@@ -29,6 +29,11 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
     titles;
   - interactive figures keep their controls in a bar at the top and never shift
     when operated ([module rules](../../docs/figures.md#the-module));
+  - every figure gets zoom (diagrams) and full-screen controls from
+    `site/assets/scripts/figure-tools.js`, typed into its top border; zoom is
+    pure CSS on the well (`data-zoom`, `--zoom`, `--lock`), so it survives a
+    diagram re-render on theme change
+    ([figure controls](../../docs/figures.md#figure-controls));
   - bars are rows of blocks, plots sit in a dot-grid well, marks are square;
   - the dark-theme series colors are deliberately brighter than a conventional
     chart palette ([ADR-003](../../decisions/ADR-003-visual-identity.md)).

@@ -191,6 +191,33 @@ A figure module:
 - is deterministic: the same inputs draw the same picture;
 - prints a useful static state and hides its controls in print.
 
+## Figure controls
+
+Every figure gets a small set of controls typed into its top border. The site
+adds them ([`figure-tools.js`](../site/assets/scripts/figure-tools.js)); an
+entry writes nothing for them, and an interactive figure's own controls stay
+inside the figure.
+
+| Control         | On           | Does                                                |
+| --------------- | ------------ | --------------------------------------------------- |
+| `−` `100%` `+`  | diagrams     | Zooms in steps from 100% to 400%, inside the figure |
+| `fit`           | diagrams     | Returns to 100%                                     |
+| `full` / `exit` | every figure | Fills the screen, and leaves it (`Esc` also leaves) |
+
+- **Zooming never moves the page.** The diagram's box keeps the size it had at
+  100%; the zoomed drawing scrolls inside it — drag, scroll, or use the arrow
+  keys once the box has focus.
+- **Full screen gives a diagram all the room there is**, so 100% there is
+  already larger; a chart or an interactive figure keeps a readable width and
+  its line plot grows taller. The controls stay in a bar at the top.
+- **Charts have no zoom.** Their values are text at the marks and in the table
+  view; a chart that needs zooming to be read has too many marks and is split.
+- **The controls are an enhancement.** Without scripts they are absent, and they
+  are never printed. So a figure must read at its normal size: do not rely on
+  zoom to make a diagram legible — keep to the node limit above.
+
+A new control is a change to this section first.
+
 ## Color
 
 Figures speak the same language as the rest of the site: phosphor first, amber

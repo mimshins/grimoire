@@ -34,6 +34,7 @@
   .anchor,
   .code__copy,
   .chart-tip,
+  .figure__tools,
   .chart__table > summary {
     display: none !important;
   }

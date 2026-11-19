@@ -102,6 +102,11 @@ bar.
   top border and a small square in the callout's color.
 - **Figures sit on `--surface`** inside a hairline, with a numbered caption
   beneath. Plots and diagrams sit in a **well** with the dot grid.
+- **Figure controls are typed into the figure's top border**, on the right, as
+  bracketed mono words (`[ + ]`, `[ fit ]`, `[ full ]`) — the same idiom as a
+  callout's label, never floating icon buttons. A control that does not apply is
+  dimmed, not removed, so the row never changes width
+  ([figures](./figures.md#figure-controls)).
 - **Disclosure rows** open with a thin chevron that turns from right to down.
 
 ## Print

@@ -217,5 +217,6 @@ initCopy();
 initSearch();
 initPrint();
 
+if (document.querySelector(".figure")) import(`./figure-tools.js${version}`);
 if ("charts" in body.dataset) import(`./charts.js${version}`);
 if (body.dataset.mermaid) import(`./diagrams.js${version}`);

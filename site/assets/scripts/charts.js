@@ -32,6 +32,8 @@ function show(title, rows, x, y) {
       return line;
     }),
   );
+  const host = document.fullscreenElement ?? document.body;
+  if (tip.parentNode !== host) host.append(tip);
   tip.hidden = false;
   const box = tip.getBoundingClientRect();
   const left = Math.min(x + 14, innerWidth - box.width - 8);

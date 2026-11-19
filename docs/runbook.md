@@ -40,7 +40,7 @@ small Node build, plain CSS, and plain browser modules.
 | `site/lib/layout.mjs`   | The page shell: top bar, navigation, header, contents, pager       |
 | `site/lib/build.mjs`    | Orchestrates a build and copies assets, fonts, and Mermaid         |
 | `site/assets/styles/`   | Stylesheets, concatenated in a fixed order into one file           |
-| `site/assets/scripts/`  | Browser modules: shell behavior, chart hover layer, diagrams       |
+| `site/assets/scripts/`  | Browser modules: shell, chart hover layer, diagrams, figure tools  |
 | `site/assets/figures/`  | Interactive figures, one custom element per file                   |
 | `site/assets/fonts/`    | The display face and its license (Geist comes from `node_modules`) |
 

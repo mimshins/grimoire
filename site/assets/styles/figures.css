@@ -7,10 +7,13 @@
 .figure {
   --dot-grid: radial-gradient(var(--grid-dot) 1px, transparent 1px) 0 0 / 12px
     12px;
+  position: relative;
   margin: 2.25rem 0;
 }
 
-.figure > :first-child {
+.figure > .diagram,
+.figure > .chart,
+.figure > .interactive {
   padding: 1.25rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -69,6 +72,170 @@
   font-size: var(--text-sm);
 }
 
+/*
+ * Figure controls are typed into the block's top border, like a callout's
+ * label: zoom steps for a diagram, and "full" for every figure. Scripts add
+ * them, so a figure without scripts has no dead buttons.
+ */
+.figure__tools {
+  position: absolute;
+  top: 0;
+  right: 0.75rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding-inline: 0.25rem;
+  translate: 0 -50%;
+  background: var(--bg);
+  color: var(--text-2);
+  font: var(--caption);
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+}
+
+.figure__tool {
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.3rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.figure__tool::before {
+  content: "[ ";
+  color: var(--muted);
+}
+
+.figure__tool::after {
+  content: " ]";
+  color: var(--muted);
+}
+
+.figure__tool:hover {
+  color: var(--accent);
+}
+
+.figure__tool[aria-disabled="true"] {
+  color: var(--border-strong);
+  cursor: default;
+}
+
+.figure__zoom {
+  min-width: 4.5ch;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/*
+ * A zoomed diagram scrolls inside its well. The well keeps the height it had
+ * at 100%, so zooming never moves the page.
+ */
+@media screen {
+  .figure > .diagram[data-zoom] {
+    height: var(--lock);
+    overflow: auto;
+    cursor: grab;
+    user-select: none;
+  }
+
+  .figure > .diagram[data-panning] {
+    cursor: grabbing;
+  }
+
+  .diagram[data-zoom] pre {
+    width: calc(var(--zoom) * 100%);
+    height: calc(var(--zoom) * 100%);
+  }
+
+  .diagram[data-zoom] svg {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+  }
+}
+
+/*
+ * A figure filling the screen: the controls become a bar at the top, a
+ * diagram takes all the room there is, and a chart or an interactive figure
+ * keeps a readable width. `.figure--expanded` is the same layout for browsers
+ * without the Fullscreen API.
+ */
+.figure:fullscreen,
+.figure--expanded {
+  --pad: clamp(1rem, 3vw, 2rem);
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  margin: 0;
+  padding: var(--pad);
+  padding-inline: max(var(--pad), calc((100vw - 72rem) / 2));
+  background: var(--bg);
+}
+
+.figure--diagram:fullscreen,
+.figure--diagram.figure--expanded {
+  padding-inline: var(--pad);
+}
+
+.figure--expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+
+.figure:fullscreen::backdrop {
+  background: var(--bg);
+}
+
+.has-expanded {
+  overflow: hidden;
+}
+
+:is(.figure:fullscreen, .figure--expanded) .figure__tools {
+  position: sticky;
+  align-self: flex-end;
+  margin-bottom: 0.75rem;
+  padding: 0;
+  translate: none;
+}
+
+:is(.figure:fullscreen, .figure--expanded) > .diagram {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+:is(.figure:fullscreen, .figure--expanded) .diagram pre[data-rendered] {
+  height: 100%;
+}
+
+:is(.figure:fullscreen, .figure--expanded) .diagram[data-zoom] pre {
+  height: calc(var(--zoom) * 100%);
+}
+
+:is(.figure:fullscreen, .figure--expanded) .diagram svg {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+}
+
+:is(.figure:fullscreen, .figure--expanded) > :is(.chart, .interactive) {
+  margin-top: auto;
+}
+
+:is(.figure:fullscreen, .figure--expanded):not(.figure--diagram) > :last-child {
+  margin-bottom: auto;
+}
+
+:is(.figure:fullscreen, .figure--expanded) .lines {
+  --plot-height: clamp(15rem, 60vh, 34rem) !important;
+}
+
 /* A diagram sits in a well: the sunken surface with the dot grid. */
 .figure > .diagram {
   overflow-x: auto;
@@ -107,6 +274,7 @@
 }
 
 .chart {
+  container-type: inline-size;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.5;
@@ -300,6 +468,13 @@
 
 .bars__axis span:first-child {
   translate: 0 0;
+}
+
+/* A narrow axis has room for its two ends only; the values are at the marks. */
+@container (width < 34rem) {
+  .bars__axis span:not(:first-child, :last-child) {
+    display: none;
+  }
 }
 
 .bars__axis-label,
