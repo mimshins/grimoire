@@ -16,6 +16,7 @@
     "check": "pnpm check:content && pnpm check:format && pnpm test",
     "check:content": "node scripts/check.mjs",
     "check:format": "oxfmt --check",
+    "sweep:figures": "node scripts/sweep-figures.mjs",
     "format": "oxfmt --write"
   },
   "dependencies": {

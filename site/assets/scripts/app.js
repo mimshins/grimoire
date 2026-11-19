@@ -113,12 +113,14 @@ function initSearch() {
 
   const score = (page, terms) => {
     const title = page.title.toLowerCase();
+    const names = (page.names ?? []).join(" · ").toLowerCase();
     const headings = page.headings.join(" ").toLowerCase();
     const rest =
       `${page.summary} ${page.section} ${page.tags.join(" ")}`.toLowerCase();
     let total = 0;
     for (const term of terms) {
       if (title.includes(term)) total += title.startsWith(term) ? 12 : 8;
+      else if (names.includes(term)) total += 7;
       else if (headings.includes(term)) total += 4;
       else if (rest.includes(term)) total += 2;
       else return 0;
@@ -218,5 +220,7 @@ initSearch();
 initPrint();
 
 if (document.querySelector(".figure")) import(`./figure-tools.js${version}`);
+if (document.querySelector(".interactive"))
+  import(`./figure-controls.js${version}`);
 if ("charts" in body.dataset) import(`./charts.js${version}`);
 if (body.dataset.mermaid) import(`./diagrams.js${version}`);

@@ -110,6 +110,10 @@ bar.
   dimmed, not removed, so the row never changes width
   ([figures](./figures.md#figure-controls)).
 - **Disclosure rows** open with a thin chevron that turns from right to down.
+- **Cross-references are typed lists**: "Read first" under an entry's header,
+  "Referenced by" after the article, each a mono label followed by links
+  separated by a middle dot. The Index of Terms is a mono label under the
+  navigation tree.
 
 ## Print
 

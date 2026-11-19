@@ -36,14 +36,18 @@ last-verified: 2026-11-19
 ---
 ```
 
-| Field           | Rule                                                                       |
-| --------------- | -------------------------------------------------------------------------- |
-| `title`         | The concept's name. The `#` heading in the body must match it.             |
-| `summary`       | One sentence, at most 200 characters. Shown under the title and in search. |
-| `type`          | The [entry type](#entry-types). It decides the sections.                   |
-| `status`        | `draft` or `reviewed` — see [Status](#status).                             |
-| `tags`          | A non-empty list of `kebab-case` tags. Reuse existing tags first.          |
-| `last-verified` | The date (`YYYY-MM-DD`) the facts were last checked against sources.       |
+| Field           | Rule                                                                             |
+| --------------- | -------------------------------------------------------------------------------- |
+| `title`         | The concept's name. The `#` heading in the body must match it.                   |
+| `summary`       | One sentence, at most 200 characters. Shown under the title and in search.       |
+| `type`          | The [entry type](#entry-types). It decides the sections.                         |
+| `status`        | `draft` or `reviewed` — see [Status](#status).                                   |
+| `tags`          | A non-empty list of `kebab-case` tags. Reuse existing tags first.                |
+| `last-verified` | The date (`YYYY-MM-DD`) the facts were last checked against sources.             |
+| `covers`        | Technology entries only, required: the product and version described.            |
+| `aliases`       | Optional. Other names for the entry — see [Cross-references](#cross-references). |
+| `terms`         | Optional. Sub-topics this entry is the home of, each with its heading.           |
+| `requires`      | Optional. Entries to read first, as relative paths.                              |
 
 Index pages (`README.md`) need only `title` and `summary`.
 
@@ -69,6 +73,40 @@ Template: [`templates/concept.md`](./templates/concept.md).
 | `Self-check`      | yes      | Questions with hidden answers, for active recall.                 |
 | `Related`         | no       | Links to neighboring entries, each with a reason to follow it.    |
 | `Sources`         | yes      | The footnotes — see [Sources](#sources).                          |
+
+### Technology
+
+Template: [`templates/technology.md`](./templates/technology.md). A technology
+entry describes one product — a database, a broker, a proxy — well enough to
+choose it, defend the choice, and know where it stops. It is not a tutorial: no
+installation steps, and commands only where they make a mechanism concrete.
+
+| Section                    | Required | Answers                                                          |
+| -------------------------- | -------- | ---------------------------------------------------------------- |
+| `TL;DR`                    | yes      | What it is and when to reach for it, in three to five bullets.   |
+| `What it is`               | yes      | The problem it was built for, and the promise it makes.          |
+| `How it works`             | yes      | Its data model and architecture: how a write and a read travel.  |
+| `What it is good at`       | yes      | The workloads it fits, each with the mechanism that makes it so. |
+| `Limits and failure modes` | yes      | What it does not do, where it bends, and how it breaks.          |
+| `Operating it`             | no       | The few settings and numbers that decide how it behaves.         |
+| `Choosing it`              | yes      | When to pick it, when not to, and what to weigh it against.      |
+| `Worked example`           | yes      | A realistic problem solved with it, step by step.                |
+| `In an interview`          | yes      | When to name it, how to say it, and the follow-ups to expect.    |
+| `Self-check`               | yes      | Questions with hidden answers, for active recall.                |
+| `Related`                  | no       | The concepts it implements and the technologies beside it.       |
+| `Sources`                  | yes      | The footnotes — see [Sources](#sources).                         |
+
+- **`covers` names the version**: `covers: PostgreSQL 18`. Products change;
+  every limit, default, and number is true of that version, and is cited to that
+  version's documentation where one exists.
+- **Link the concepts, do not re-teach them.** A technology entry says how the
+  product implements replication or indexing in a sentence, and links the
+  concept entry for the idea itself.
+- **Prefer the vendor's own documentation, papers, and engineering posts** by
+  the people who built or run it. A benchmark is quoted with its hardware and
+  date, or not at all.
+- **No comparisons by adjective.** "Faster" and "more scalable" need a number, a
+  mechanism, or a source.
 
 #### The worked example
 
@@ -154,6 +192,47 @@ the site. Beyond the basics:
   verified is left out, or marked `[unverified]` while the entry is a draft.
 - **`last-verified`** is the date someone last checked the entry against its
   sources. An entry not verified for a year is reported as stale.
+
+## Cross-references
+
+The handbook is a graph, not a list: every idea has one home, and every other
+entry points to it.
+
+- **One home per topic.** A topic is explained in exactly one entry. Any other
+  entry that needs it gives one sentence and a link. If two entries explain the
+  same thing, one of them is wrong.
+- **Link on first mention.** The first time an entry leans on another entry's
+  idea, the words are a link to that entry, or to the section inside it
+  (`./replication.md#failover`).
+- **`Related` gives the reason.** Each link there says why a reader would follow
+  it from here.
+- **`requires` names what to read first** — the entries without which this one
+  does not make sense. Keep it to the true prerequisites, usually one to three.
+  The site shows them under the title as "Read first". They cannot form a cycle.
+- **`aliases` are the entry's other names**: `dogpile effect` for Cache
+  Stampede, `2PC` for Two-Phase Commit. Search finds the entry by any of them.
+- **`terms` are the sub-topics the entry is the home of**, each with the heading
+  that explains it:
+
+  ```yaml
+  aliases: [index, indexes]
+  terms:
+    B-tree: "#b-trees"
+    LSM tree: "#lsm-trees"
+  requires:
+    - ./data-modeling.md
+  ```
+
+  Add a term when a reader might look for it by name and it has no entry of its
+  own. When it later gets its own entry, the term moves there.
+
+- **A name has one home.** A title, alias, or term may belong to one entry only;
+  the check refuses a second claim.
+
+Two things are generated from these, so nothing is maintained by hand:
+**"Referenced by"**, at the end of every entry, lists the entries that link to
+it; and the **Index of Terms** lists every title, alias, and term in
+alphabetical order.
 
 ## Originality
 

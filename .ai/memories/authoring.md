@@ -18,6 +18,15 @@ where agents slip.
   `draft`.
 - **The sections are fixed** per entry type, in order; no extra `##` headings.
   Use `###` inside a section.
+- **One home per topic.** Check `aliases` and `terms` across `content/` before
+  explaining anything; link to the owner instead. Declare the new entry's own
+  names and its `requires`
+  ([cross-references](../../docs/authoring.md#cross-references)).
+- **Technology entries** (`type: technology`) describe one product at a named
+  version (`covers`), link concepts instead of re-teaching them, and use
+  [`docs/templates/technology.md`](../../docs/templates/technology.md).
+- **Sweep figures** with `pnpm sweep:figures <slug> --shots <dir>` and look at
+  the pictures before handing off.
 - **GFM drops uncited footnotes**, so a source that is never cited silently
   disappears; the check fails on it.
 - **The worked example is required** and is not "In practice": it solves one

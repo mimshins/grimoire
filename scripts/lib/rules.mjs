@@ -4,6 +4,7 @@
  * reporting.
  */
 import { parseChartSpec } from "../../site/lib/chart.mjs";
+import { namesOf } from "../../site/lib/content.mjs";
 import { FIGURE_FENCES, parseFigureSpec } from "../../site/lib/markdown.mjs";
 import { slugify } from "../../site/lib/urls.mjs";
 import {
@@ -13,6 +14,7 @@ import {
   STALE_AFTER_DAYS,
   STATUSES,
   SUMMARY_MAX,
+  TYPE_FIELDS,
   UNRESOLVED,
 } from "./contract.mjs";
 
@@ -162,6 +164,12 @@ export function checkEntry(page, scanned, { today = new Date() } = {}) {
     add(`type must be one of: ${Object.keys(ENTRY_TYPES).join(", ")}`);
     return issues;
   }
+  for (const field of TYPE_FIELDS[type] ?? []) {
+    const value = page.data[field.name];
+    if (typeof value !== "string" || !value.trim()) {
+      add(`${field.name} is required for a ${type} entry: ${field.hint}`);
+    }
+  }
   const allowed = sections.map(section => section.title);
   const found = scanned.headings.filter(item => item.depth === 2);
   let cursor = -1;
@@ -239,4 +247,120 @@ export function checkFigures(scanned, { figures }) {
     }
   }
   return issues;
+}
+
+/**
+ * Rules for an entry's cross-reference fields (`docs/authoring.md`):
+ * `aliases`, `terms`, and `requires`.
+ *
+ * @param {object} page
+ * @param {object} context
+ * @param {Set<string>} context.anchors The entry's own heading slugs.
+ * @param {(href: string) => object | undefined} context.resolve Finds the
+ *   page a content-relative path names.
+ */
+export function checkReferences(page, { anchors: own, resolve }) {
+  const issues = [];
+  const add = message => issues.push({ line: 1, message });
+  const { aliases, terms, requires } = page.data;
+
+  if (aliases !== undefined) {
+    const valid =
+      Array.isArray(aliases) &&
+      aliases.every(alias => typeof alias === "string" && alias.trim());
+    if (!valid) add("aliases must be a list of names");
+  }
+
+  if (terms !== undefined) {
+    if (!terms || typeof terms !== "object" || Array.isArray(terms)) {
+      add('terms must map a name to a heading: "B-tree": "#b-trees"');
+    } else {
+      for (const [name, anchor] of Object.entries(terms)) {
+        if (typeof anchor !== "string" || !anchor.startsWith("#")) {
+          add(`term "${name}" must point to a heading, like "#b-trees"`);
+        } else if (!own.has(anchor.slice(1))) {
+          add(
+            `term "${name}" points to ${anchor}, which is not a heading here`,
+          );
+        }
+      }
+    }
+  }
+
+  if (requires !== undefined) {
+    if (!Array.isArray(requires)) {
+      add("requires must be a list of relative paths to entries");
+    } else {
+      for (const href of requires) {
+        const target = typeof href === "string" ? resolve(href) : undefined;
+        if (!target || target.kind !== "entry") {
+          add(`requires: ${href} is not an entry`);
+        } else if (target === page) {
+          add("requires: an entry cannot require itself");
+        }
+      }
+    }
+  }
+  return issues;
+}
+
+/**
+ * One home per name: a title, alias, or term may belong to one entry only.
+ * Returns an issue for every later claim on a name already taken.
+ *
+ * @param {object[]} entries Entries in reading order.
+ */
+export function checkNameOwners(entries) {
+  const issues = [];
+  const owners = new Map();
+  const claim = (page, name) => {
+    const key = name.toLowerCase().replace(/\s+/g, " ").trim();
+    const owner = owners.get(key);
+    if (!owner) owners.set(key, page);
+    else if (owner !== page) {
+      issues.push({
+        file: page.file,
+        line: 1,
+        message: `"${name}" already names ${owner.file}; a name has one home`,
+      });
+    }
+  };
+  for (const page of entries) {
+    if (typeof page.data.title === "string") claim(page, page.data.title);
+  }
+  for (const page of entries) {
+    for (const { name } of namesOf(page)) claim(page, name);
+  }
+  return issues;
+}
+
+/**
+ * Finds a cycle in `requires`, as the list of files that form it.
+ *
+ * @param {object[]} entries Entries with `requires` resolved to pages.
+ * @returns {string[] | null}
+ */
+export function findRequireCycle(entries) {
+  const state = new Map();
+  const trail = [];
+  const visit = page => {
+    if (state.get(page) === "done") return null;
+    if (state.get(page) === "open") {
+      return [...trail.slice(trail.indexOf(page)), page].map(item => item.file);
+    }
+    state.set(page, "open");
+    trail.push(page);
+    for (const next of page.requires ?? []) {
+      const cycle = visit(next);
+      if (cycle) return cycle;
+    }
+    trail.pop();
+    state.set(page, "done");
+    return null;
+  };
+  for (const page of entries) {
+    const cycle = visit(page);
+    if (cycle) return cycle;
+  }
+  return null;
 }

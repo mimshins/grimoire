@@ -41,3 +41,5 @@ ADR's "Options considered".
 | [003](./ADR-003-visual-identity.md)                         | Visual identity: pixel display, Geist, phosphor   | Accepted |
 | [004](./ADR-004-entry-contract.md)                          | The entry contract and figures as text            | Accepted |
 | [005](./ADR-005-worked-examples-and-interactive-figures.md) | Worked examples and interactive-first figures     | Accepted |
+| [006](./ADR-006-handbook-map-and-technology-entries.md)     | The handbook map and technology entries           | Accepted |
+| [007](./ADR-007-cross-references.md)                        | Cross-references: one home per topic              | Accepted |

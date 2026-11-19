@@ -19,7 +19,34 @@ export const ENTRY_TYPES = {
     { title: "Related", required: false },
     { title: "Sources", required: true },
   ],
+  technology: [
+    { title: "TL;DR", required: true },
+    { title: "What it is", required: true },
+    { title: "How it works", required: true },
+    { title: "What it is good at", required: true },
+    { title: "Limits and failure modes", required: true },
+    { title: "Operating it", required: false },
+    { title: "Choosing it", required: true },
+    { title: "Worked example", required: true },
+    { title: "In an interview", required: true },
+    { title: "Self-check", required: true },
+    { title: "Related", required: false },
+    { title: "Sources", required: true },
+  ],
 };
+
+/** Frontmatter fields an entry type requires beyond the shared ones. */
+export const TYPE_FIELDS = {
+  technology: [
+    {
+      name: "covers",
+      hint: "the product and version the facts describe, e.g. PostgreSQL 18",
+    },
+  ],
+};
+
+/** A generated page owns this content path; no file may use it. */
+export const RESERVED_FILES = ["terms.md"];
 
 export const STATUSES = ["draft", "reviewed"];
 

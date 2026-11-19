@@ -67,6 +67,10 @@ in the source.
 - Give every diagram a text alternative: `accTitle` (a short name) and
   `accDescr` (what it shows, in a sentence). The check requires both.
 - Keep labels short; put detail in the prose.
+- **Text stays inside its box.** A label wider than its node, note, or actor box
+  is a defect; the sweep fails on it. Mermaid sizes boxes by measuring the
+  site's mono face (set in `diagrams.js`), so most boxes grow to fit. A note
+  over two participants does not grow: break its text with `<br/>`.
 - Aim for at most eight nodes or participants. Past that, split the diagram.
 - In a sequence diagram, name participants by role (`Client`, `Leader`), and
   show one scenario per diagram.
@@ -188,8 +192,18 @@ A figure module:
   reinforce it;
 - has real `<button>` and `<input>` controls, visible focus, and a text readout
   (`role="status"`) that states what just changed, in a sentence;
+- puts each `<select>` as the last child of its `<label>` and leaves its look to
+  the site: `site/assets/scripts/figure-controls.js` appends a shared sheet to
+  every figure's shadow root that draws a dropdown as a typed box with a drawn
+  chevron, the height of a button, instead of the operating system's menu
+  button. A module may set a select's width or grid placement, nothing else;
 - is deterministic: the same inputs draw the same picture;
 - prints a useful static state and hides its controls in print.
+
+`pnpm sweep:figures <entry>` checks most of this in a real browser: it operates
+every control at desktop and phone width and fails on a size change, a script
+error, sideways overflow, a missing readout, or forbidden decoration
+([runbook](./runbook.md#sweeping-figures)). Run it before handing off a figure.
 
 ## Figure controls
 

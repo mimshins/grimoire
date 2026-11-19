@@ -9,7 +9,8 @@ from once and review quickly later.
 
 - The approved `outline.md` and `research.md` in `.ai/workspace/<slug>/`.
 - The template
-  [`docs/templates/concept.md`](../../../../docs/templates/concept.md).
+  [`docs/templates/concept.md`](../../../../docs/templates/concept.md), or
+  [`technology.md`](../../../../docs/templates/technology.md) for a product.
 - [Writing style](../../../../docs/authoring.md#writing-style) and
   [`docs/figures.md`](../../../../docs/figures.md).
 - A `reviewed` entry in the same section, as a model of tone and depth, when one

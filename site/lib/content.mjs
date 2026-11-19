@@ -140,7 +140,127 @@ export async function loadContent(contentDir) {
     if (!order.includes(page)) order.push(page);
   }
 
+  linkEntries(pages, order);
   return { pages, order, assets, root };
+}
+
+/** The page a content-relative link from `page` names, if there is one. */
+export function resolveLink(pages, page, href) {
+  const dir = path.posix.dirname(page.file);
+  return pages.get(
+    path.posix.normalize(path.posix.join(dir, String(href).split("#")[0])),
+  );
+}
+
+/**
+ * Fills each page's cross-references (`docs/authoring.md#cross-references`):
+ * `requires` is the entries it names as prerequisites, and `referencedBy` is
+ * the entries that link to it or require it, in reading order.
+ */
+function linkEntries(pages, order) {
+  for (const page of pages.values()) {
+    page.requires = [];
+    page.referencedBy = [];
+  }
+  for (const page of order) {
+    if (page.kind !== "entry") continue;
+    const required = Array.isArray(page.data.requires)
+      ? page.data.requires
+      : [];
+    for (const href of required) {
+      const target = resolveLink(pages, page, href);
+      if (target?.kind === "entry" && target !== page) {
+        if (!page.requires.includes(target)) page.requires.push(target);
+      }
+    }
+    const linked = extractLinks(page.body).map(link => link.href);
+    for (const href of [...required, ...linked]) {
+      if (/^[a-z][a-z0-9+.-]*:|^#/i.test(String(href))) continue;
+      const target = resolveLink(pages, page, href);
+      if (target?.kind !== "entry" || target === page) continue;
+      if (!target.referencedBy.includes(page)) target.referencedBy.push(page);
+    }
+  }
+}
+
+/**
+ * The names an entry is the home of beyond its title: its `aliases`, and the
+ * `terms` it defines, each pointing at one of its headings.
+ *
+ * @returns {{ name: string, anchor: string }[]}
+ */
+export function namesOf(page) {
+  const { aliases, terms } = page.data;
+  const names = (Array.isArray(aliases) ? aliases : [])
+    .filter(alias => typeof alias === "string" && alias.trim())
+    .map(alias => ({ name: alias.trim(), anchor: "" }));
+  if (terms && typeof terms === "object" && !Array.isArray(terms)) {
+    for (const [name, anchor] of Object.entries(terms)) {
+      if (typeof anchor === "string") names.push({ name, anchor });
+    }
+  }
+  return names;
+}
+
+export const TERMS_FILE = "terms.md";
+
+/**
+ * Builds the generated index of terms: every title, alias, and term, in
+ * alphabetical order, linked to its home. Returns `null` when a file already
+ * owns the path or there is nothing to list.
+ */
+export function termsPage({ pages, order, root }) {
+  if (!root || pages.has(TERMS_FILE)) return null;
+  const rows = [];
+  for (const page of order) {
+    if (page.kind !== "entry" || typeof page.data.title !== "string") continue;
+    rows.push({ name: page.data.title, href: `./${page.file}`, home: "" });
+    for (const { name, anchor } of namesOf(page)) {
+      rows.push({
+        name,
+        href: `./${page.file}${anchor}`,
+        home: page.data.title,
+      });
+    }
+  }
+  if (rows.length === 0) return null;
+  const key = row => row.name.toLowerCase();
+  rows.sort((a, b) => key(a).localeCompare(key(b)));
+  const groups = new Map();
+  for (const row of rows) {
+    const first = row.name[0].toUpperCase();
+    const letter = /[A-Z]/.test(first) ? first : "0–9";
+    if (!groups.has(letter)) groups.set(letter, []);
+    groups.get(letter).push(row);
+  }
+  const title = "Index of Terms";
+  const summary =
+    "Every name the handbook knows a topic by, and the entry that is its home.";
+  const sections = [...groups]
+    .map(([letter, items]) => {
+      const lines = items.map(
+        row =>
+          `- [${row.name}](${row.href})${row.home ? ` — in ${row.home}` : ""}`,
+      );
+      return `## ${letter}\n\n${lines.join("\n")}`;
+    })
+    .join("\n\n");
+  return {
+    file: TERMS_FILE,
+    url: pageUrl(TERMS_FILE),
+    kind: "section",
+    generated: true,
+    data: { title, summary },
+    hasFrontmatter: true,
+    frontmatterError: null,
+    body: `# ${title}\n\n${sections}\n`,
+    bodyLine: 1,
+    children: [],
+    unlisted: [],
+    parent: root,
+    requires: [],
+    referencedBy: [],
+  };
 }
 
 /** Ancestors from the home page down to (excluding) `page`. */

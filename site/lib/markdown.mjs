@@ -347,9 +347,20 @@ function rehypeStructure() {
     }
     tree.children = children;
 
+    const backrefs = new Set();
     visit(tree, "element", (node, index, parent) => {
       if (node.properties.dataFootnoteRef !== undefined) {
         delete node.properties.ariaDescribedBy;
+      }
+      // A source cited n times gets one link back, to its first citation.
+      if (node.properties.dataFootnoteBackref !== undefined && parent) {
+        if (backrefs.has(parent)) {
+          const before = parent.children[index - 1];
+          const drop = before?.type === "text" && !before.value.trim() ? 2 : 1;
+          parent.children.splice(index - drop + 1, drop);
+          return index - drop + 1;
+        }
+        backrefs.add(parent);
       }
       if (node.tagName === "img") {
         node.properties.loading = "lazy";

@@ -63,6 +63,9 @@ function meta(page, rendered) {
     page.data.status === "reviewed"
       ? '<span class="tag tag--reviewed">Reviewed</span>'
       : "",
+    page.data.covers
+      ? `<span>Covers ${escapeHtml(String(page.data.covers))}</span>`
+      : "",
     date
       ? `<span>Verified <time datetime="${escapeHtml(date)}">${escapeHtml(date)}</time></span>`
       : "",
@@ -72,6 +75,30 @@ function meta(page, rendered) {
     .map(tag => `<li>${escapeHtml(tag)}</li>`)
     .join("");
   return `<div class="page__meta">${parts.filter(Boolean).join("")}</div>${tags ? `<ul class="page__tags" aria-label="Tags">${tags}</ul>` : ""}`;
+}
+
+/** The entries to read before this one, from its `requires`. */
+function readFirst(page, link) {
+  if (page.requires.length === 0) return "";
+  const items = page.requires
+    .map(
+      target =>
+        `<li><a href="${link(target.url)}">${escapeHtml(titleOf(target))}</a></li>`,
+    )
+    .join("");
+  return `<div class="page__requires"><span id="read-first">Read first</span><ul aria-labelledby="read-first">${items}</ul></div>`;
+}
+
+/** The entries that link to this one or require it. */
+function backlinks(page, link) {
+  if (page.referencedBy.length === 0) return "";
+  const items = page.referencedBy
+    .map(
+      source =>
+        `<li><a href="${link(source.url)}">${escapeHtml(titleOf(source))}</a></li>`,
+    )
+    .join("");
+  return `<aside class="backlinks" aria-labelledby="referenced-by"><p class="backlinks__label" id="referenced-by">Referenced by</p><ul>${items}</ul></aside>`;
 }
 
 function toc(rendered) {
@@ -87,6 +114,7 @@ function toc(rendered) {
 
 function pager(page, order, link) {
   const index = order.indexOf(page);
+  if (index === -1) return "";
   const prev = order[index - 1];
   const next = order[index + 1];
   if (!prev && !next) return "";
@@ -103,10 +131,19 @@ function pager(page, order, link) {
  * @param {object} context.rendered Output of the Markdown renderer.
  * @param {object} context.root The home page (root of the navigation tree).
  * @param {object[]} context.order Pages in reading order.
+ * @param {object | null} [context.terms] The generated index of terms.
  * @param {string} context.version Cache-busting token for assets.
  * @param {boolean} context.dev Whether to include the live-reload client.
  */
-export function renderPage({ page, rendered, root, order, version, dev }) {
+export function renderPage({
+  page,
+  rendered,
+  root,
+  order,
+  terms = null,
+  version,
+  dev,
+}) {
   const link = url => escapeHtml(relativeUrl(page.url, url));
   const asset = file => `${link(`assets/${file}`)}?v=${version}`;
   const title = titleOf(page);
@@ -135,6 +172,9 @@ export function renderPage({ page, rendered, root, order, version, dev }) {
     file =>
       `<link rel="preload" href="${link(`assets/${file}`)}" as="font" type="font/woff2" crossorigin>`,
   ).join("\n");
+  const termsLink = terms
+    ? `<a class="nav__terms" href="${link(terms.url)}"${page === terms ? ' aria-current="page"' : ""}>${escapeHtml(titleOf(terms))}</a>`
+    : "";
   const reload = dev
     ? '<script>new EventSource("/__reload").onmessage=()=>location.reload()</script>'
     : "";
@@ -163,7 +203,7 @@ ${figureModules}
 <button class="icon-button" type="button" aria-label="Switch color theme" data-theme-toggle>${ICONS.theme}</button>
 </header>
 <div class="shell">
-<nav class="side" id="nav" aria-label="Handbook">${navTree(root, page, link)}</nav>
+<nav class="side" id="nav" aria-label="Handbook">${navTree(root, page, link)}${termsLink}</nav>
 <main id="content" class="main">
 <article class="page page--${page.kind}">
 <header class="page__head">
@@ -171,10 +211,12 @@ ${breadcrumbs(page, link)}
 <h1>${escapeHtml(title)}</h1>
 ${summary ? `<p class="page__summary">${escapeHtml(summary)}</p>` : ""}
 ${meta(page, rendered)}
+${readFirst(page, link)}
 </header>
 <div class="prose">
 ${rendered.html}
 </div>
+${backlinks(page, link)}
 ${pager(page, order, link)}
 </article>
 </main>

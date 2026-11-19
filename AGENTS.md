@@ -76,6 +76,10 @@ silently rewrite it: check the source, then report.
 - **Follow the entry contract.** Sections, frontmatter, footnoted sources, and
   status as in [`docs/authoring.md`](./docs/authoring.md). New and changed
   entries are `status: draft`.
+- **One home per topic.** Before explaining something, find the entry that owns
+  it (the Index of Terms, or `aliases` and `terms` in frontmatter) and link to
+  it instead. A new entry declares its own `aliases`, `terms`, and `requires`
+  ([cross-references](./docs/authoring.md#cross-references)).
 - **Keep the map current.** A new entry is linked from its directory's
   `README.md` in reading order and removed from "Planned" in the same change.
 - **Hold the design line.** The site follows
@@ -90,8 +94,8 @@ silently rewrite it: check the source, then report.
   the table below. A change that leaves a contract, an index, or a memory stale
   is incomplete.
 - **Verify before finishing.** `pnpm check`, and `pnpm build` when `site/` or
-  `content/` changed. For anything visual, look at it in a browser — both
-  themes, phone width, and print preview.
+  `content/` changed. For a figure, `pnpm sweep:figures <entry>`. For anything
+  visual, look at it in a browser — both themes, phone width, and print preview.
 
 ## Knowledge maintenance
 
@@ -134,6 +138,7 @@ silently rewrite it: check the source, then report.
 - Every entry has a worked example; an invented scenario is never presented as a
   real system.
 - Content links are relative paths to `.md` files and stay inside `content/`.
+- A topic is explained in one entry; a title, alias, or term has one home.
 
 **Site and design**
 
@@ -172,6 +177,7 @@ pnpm build           # build the site into dist/
 pnpm check           # content contracts + formatting + tests (pre-push runs it)
 pnpm check:content   # entries, figures, links, the agent layer
 pnpm test            # unit tests
+pnpm sweep:figures   # operate every interactive figure in headless Chrome
 pnpm format          # fix formatting
 ```
 

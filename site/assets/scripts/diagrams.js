@@ -28,13 +28,25 @@ function configure() {
   const node = token("--surface-2");
   const edge = token("--accent");
   const border = token("--border-strong");
+  const font = getComputedStyle(document.documentElement)
+    .getPropertyValue("--font-mono")
+    .trim();
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: "strict",
     theme: "base",
-    fontFamily: getComputedStyle(document.documentElement)
-      .getPropertyValue("--font-mono")
-      .trim(),
+    fontFamily: font,
+    // Sequence diagrams size their boxes by measuring text in these fonts, not
+    // the theme's: left at their defaults, a mono label overflows its box. A
+    // note across two participants is not widened: break it with <br/>.
+    sequence: {
+      actorFontFamily: font,
+      actorFontSize: 13,
+      noteFontFamily: font,
+      noteFontSize: 13,
+      messageFontFamily: font,
+      messageFontSize: 13,
+    },
     themeVariables: {
       fontSize: "13px",
       background: well,

@@ -6,7 +6,10 @@ import {
   anchors,
   checkEntry,
   checkFigures,
+  checkNameOwners,
   checkPageBasics,
+  checkReferences,
+  findRequireCycle,
   scan,
 } from "./rules.mjs";
 
@@ -178,4 +181,89 @@ test("figures need a caption, a valid spec, and a text alternative", () => {
 test("scan ignores headings inside nested fences", () => {
   const body = "## Real\n````md\n```js\n## Not real\n```\n````\n## Also real\n";
   assert.deepEqual([...anchors(body)], ["real", "also-real"]);
+});
+
+test("a technology entry has its own sections and needs covers", () => {
+  const sections = [
+    "TL;DR",
+    "What it is",
+    "How it works",
+    "What it is good at",
+    "Limits and failure modes",
+    "Choosing it",
+    "Worked example",
+    "In an interview",
+    "Self-check",
+    "Sources",
+  ];
+  const good = entry({
+    sections,
+    data: { type: "technology", covers: "Redis 8" },
+  });
+  assert.deepEqual(checkEntry(good, scan(good.body), { today }), []);
+
+  const bare = entry({ sections, data: { type: "technology" } });
+  assert.match(
+    messages(checkEntry(bare, scan(bare.body), { today }))[0],
+    /covers is required for a technology entry/,
+  );
+
+  const wrong = entry({ data: { type: "technology", covers: "Redis 8" } });
+  const found = messages(checkEntry(wrong, scan(wrong.body), { today }));
+  assert.ok(
+    found.some(m => m.includes('"## Why it matters" is not a section')),
+  );
+});
+
+test("cross-reference fields are well-formed and resolve", () => {
+  const other = { kind: "entry", file: "a/other.md", data: { title: "Other" } };
+  const index = { kind: "section", file: "a/README.md", data: {} };
+  const resolve = href => ({ "./other.md": other, "./README.md": index })[href];
+  const check = data => {
+    const page = entry({ data });
+    return checkReferences(page, {
+      anchors: anchors(page.body),
+      resolve,
+    }).map(issue => issue.message);
+  };
+
+  assert.deepEqual(
+    check({
+      aliases: ["cache"],
+      terms: { "Hit rate": "#how-it-works" },
+      requires: ["./other.md"],
+    }),
+    [],
+  );
+  assert.match(check({ aliases: "cache" })[0], /aliases must be a list/);
+  assert.match(check({ terms: ["x"] })[0], /terms must map a name/);
+  assert.match(check({ terms: { X: "how" } })[0], /must point to a heading/);
+  assert.match(check({ terms: { X: "#nope" } })[0], /not a heading here/);
+  assert.match(check({ requires: "./other.md" })[0], /requires must be a list/);
+  assert.match(check({ requires: ["./README.md"] })[0], /is not an entry/);
+  assert.match(check({ requires: ["./gone.md"] })[0], /is not an entry/);
+});
+
+test("a name has one home, and requires cannot form a cycle", () => {
+  const page = (file, data, requires = []) => ({ file, data, requires });
+  const caching = page("caching.md", {
+    title: "Caching",
+    aliases: ["Cache"],
+    terms: { "Cache stampede": "#stampede" },
+  });
+  const stampede = page("stampede.md", {
+    title: "Cache Stampede",
+    aliases: ["dogpile effect"],
+  });
+  const issues = checkNameOwners([caching, stampede]);
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].file, "caching.md");
+  assert.match(issues[0].message, /already names stampede\.md/);
+  assert.deepEqual(checkNameOwners([stampede]), []);
+
+  const a = page("a.md", { title: "A" });
+  const b = page("b.md", { title: "B" }, [a]);
+  assert.equal(findRequireCycle([a, b]), null);
+  a.requires.push(b);
+  assert.deepEqual(findRequireCycle([a, b]), ["a.md", "b.md", "a.md"]);
 });

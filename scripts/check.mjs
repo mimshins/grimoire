@@ -16,13 +16,18 @@ import {
   extractLinks,
   loadContent,
   parseSource,
+  resolveLink,
 } from "../site/lib/content.mjs";
 import { isExternal } from "../site/lib/urls.mjs";
+import { RESERVED_FILES } from "./lib/contract.mjs";
 import {
   anchors,
   checkEntry,
   checkFigures,
+  checkNameOwners,
   checkPageBasics,
+  checkReferences,
+  findRequireCycle,
   scan,
 } from "./lib/rules.mjs";
 
@@ -82,7 +87,18 @@ async function checkContent() {
 
     checkPageBasics(page, scanned).forEach(add);
     checkFigures(scanned, { figures }).forEach(add);
-    if (page.kind === "entry") checkEntry(page, scanned).forEach(add);
+    if (page.kind === "entry") {
+      checkEntry(page, scanned).forEach(add);
+      checkReferences(page, {
+        anchors: anchorsOf(page),
+        resolve: href => resolveLink(content.pages, page, href),
+      }).forEach(add);
+    }
+    if (RESERVED_FILES.includes(page.file)) {
+      add({
+        message: "this path belongs to a generated page; rename the file",
+      });
+    }
 
     for (const child of page.unlisted) {
       add({ message: `this index does not link to ${child}` });
@@ -121,6 +137,17 @@ async function checkContent() {
         add({ line: at, message: `broken link: ${href}` });
       }
     }
+  }
+
+  const entries = content.order.filter(page => page.kind === "entry");
+  for (const { file, ...issue } of checkNameOwners(entries)) {
+    report(`content/${file}`, issue);
+  }
+  const cycle = findRequireCycle(entries);
+  if (cycle) {
+    report(`content/${cycle[0]}`, {
+      message: `requires form a cycle: ${cycle.join(" → ")}`,
+    });
   }
   return content.pages.size;
 }

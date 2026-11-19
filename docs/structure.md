@@ -38,8 +38,9 @@ content/
 
 - A **domain** is a field of knowledge: `system-design`, later
   `software-engineering`.
-- A **section** groups entries of one kind inside a domain: `core-concepts`,
-  later `patterns`, `technologies`, `problems`.
+- A **section** groups entries on one theme inside a domain: `core-concepts`,
+  `core-technologies`, `reliability`. The domain's index lists the sections that
+  are open and the ones that are planned.
 - An **entry** is one concept in one file. If an entry needs two titles, it is
   two entries.
 
@@ -51,6 +52,10 @@ Every directory has a `README.md`, and that file is the directory's **index**:
   its previous/next links follow it. To reorder the handbook, reorder the list.
 - Planned entries go in a "Planned" table without links. A planned entry has no
   file; it gets one when its first draft lands.
+- One page is generated, not written: the **Index of Terms** at `/terms/`, built
+  from every entry's title, `aliases`, and `terms`
+  ([cross-references](./authoring.md#cross-references)). No content file may be
+  named `terms.md` at the top level.
 
 Each page's URL follows its path:
 `content/system-design/core-concepts/caching.md` is served at

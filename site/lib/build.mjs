@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 import { bundledLanguages, createHighlighter } from "shiki";
 
-import { ancestors, loadContent } from "./content.mjs";
+import { ancestors, loadContent, namesOf, termsPage } from "./content.mjs";
 import { renderPage } from "./layout.mjs";
 import { createMarkdown, fenceLanguages, THEMES } from "./markdown.mjs";
 
@@ -67,6 +67,8 @@ async function readAll(dir, files) {
  */
 export async function build({ dev = false } = {}) {
   const content = await loadContent(CONTENT_DIR);
+  const terms = termsPage(content);
+  if (terms) content.pages.set(terms.file, terms);
   const markdown = await createRenderer(content);
   const errors = [];
 
@@ -153,6 +155,7 @@ export async function build({ dev = false } = {}) {
       rendered: output,
       root: content.root,
       order: content.order,
+      terms,
       version,
       dev,
     });
@@ -161,7 +164,7 @@ export async function build({ dev = false } = {}) {
     await writeFile(target, html);
   }
 
-  const index = content.order
+  const index = [...content.order, ...(terms ? [terms] : [])]
     .filter(page => page.kind !== "home")
     .map(page => ({
       url: page.url,
@@ -172,6 +175,7 @@ export async function build({ dev = false } = {}) {
         .map(node => node.title)
         .join(" › "),
       tags: page.data.tags ?? [],
+      names: namesOf(page).map(item => item.name),
       headings: rendered.get(page).toc.map(item => item.text),
     }));
   await writeFile(

@@ -34,6 +34,10 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
     pure CSS on the well (`data-zoom`, `--zoom`, `--lock`), so it survives a
     diagram re-render on theme change
     ([figure controls](../../docs/figures.md#figure-controls));
+  - dropdowns inside interactive figures are styled by one shared sheet,
+    `site/assets/scripts/figure-controls.js`, appended to each figure's shadow
+    root; modules leave a select's look alone (native menu buttons broke the
+    typed look);
   - bars are rows of blocks, plots sit in a dot-grid well, marks are square;
   - the dark-theme series colors are deliberately brighter than a conventional
     chart palette ([ADR-003](../../decisions/ADR-003-visual-identity.md)).

@@ -1,7 +1,8 @@
 # Concept Entry Template
 
 Copy the block below to `content/<domain>/<section>/<slug>.md`, then link the
-new file from that directory's `README.md`. The contract is
+new file from that directory's `README.md`. `aliases`, `terms`, and `requires`
+are optional — delete the ones that do not apply. The contract is
 [`docs/authoring.md`](../authoring.md); figures follow
 [`docs/figures.md`](../figures.md).
 
@@ -13,6 +14,11 @@ type: concept
 status: draft
 tags: [<kebab-case>, <tags>]
 last-verified: YYYY-MM-DD
+aliases: [<other names for this concept, if any>]
+terms:
+  <Sub-topic this entry is the home of>: "#<its-heading>"
+requires:
+  - ./<entry-to-read-first>.md
 ---
 
 # <Concept Name>

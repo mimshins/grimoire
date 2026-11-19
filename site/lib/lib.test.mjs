@@ -1,11 +1,20 @@
 /** Unit tests for the site engine's pure parts. Run with `pnpm test`. */
 import assert from "node:assert/strict";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { test } from "node:test";
 
 import { createHighlighter } from "shiki";
 
 import { niceScale, parseChartSpec, renderChart } from "./chart.mjs";
-import { extractLinks, parseSource } from "./content.mjs";
+import {
+  extractLinks,
+  loadContent,
+  namesOf,
+  parseSource,
+  termsPage,
+} from "./content.mjs";
 import { createMarkdown, fenceLanguages, THEMES } from "./markdown.mjs";
 import { pageUrl, relativeUrl, slugify } from "./urls.mjs";
 
@@ -117,7 +126,7 @@ test("the Markdown pipeline applies the authoring conventions", async () => {
     "",
     "## TL;DR",
     "",
-    "See [b](./b.md#x) and a claim[^k].",
+    "See [b](./b.md#x) and a claim[^k], cited again[^k].",
     "",
     "```mermaid",
     "flowchart LR",
@@ -156,6 +165,7 @@ test("the Markdown pipeline applies the authoring conventions", async () => {
   );
   assert.doesNotMatch(out.html, /aria-describedby/);
   assert.doesNotMatch(out.html, /Footnotes/);
+  assert.equal(out.html.match(/<a [^>]*data-footnote-backref/g).length, 1);
   assert.deepEqual(
     out.toc.map(item => item.slug),
     ["tldr", "sources"],
@@ -203,4 +213,57 @@ test("fenceLanguages lists code languages and ignores figure fences", () => {
     "ts",
     "sh",
   ]);
+});
+
+test("loadContent links entries: requires, backlinks, and the term index", async t => {
+  const dir = await mkdtemp(path.join(tmpdir(), "grimoire-content-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const page = (title, extra, body) =>
+    `---\ntitle: ${title}\nsummary: s\n${extra}---\n\n# ${title}\n\n${body}\n`;
+  await mkdir(path.join(dir, "core"));
+  await writeFile(
+    path.join(dir, "README.md"),
+    page("Home", "", "- [Core](./core/README.md)"),
+  );
+  await writeFile(
+    path.join(dir, "core/README.md"),
+    page("Core", "", "- [Caching](./caching.md)\n- [Stampede](./stampede.md)"),
+  );
+  await writeFile(
+    path.join(dir, "core/caching.md"),
+    page(
+      "Caching",
+      'aliases: [cache]\nterms:\n  Hit rate: "#hit-rate"\n',
+      "## Hit rate\n\nSee [stampedes](./stampede.md) and [a site](https://example.com).",
+    ),
+  );
+  await writeFile(
+    path.join(dir, "core/stampede.md"),
+    page("Stampede", "requires: [./caching.md]\n", "Text."),
+  );
+
+  const content = await loadContent(dir);
+  const caching = content.pages.get("core/caching.md");
+  const stampede = content.pages.get("core/stampede.md");
+  assert.deepEqual(stampede.requires, [caching]);
+  assert.deepEqual(stampede.referencedBy, [caching]);
+  assert.deepEqual(caching.referencedBy, [stampede]);
+  assert.deepEqual(content.pages.get("core/README.md").referencedBy, []);
+  assert.deepEqual(namesOf(caching), [
+    { name: "cache", anchor: "" },
+    { name: "Hit rate", anchor: "#hit-rate" },
+  ]);
+
+  const terms = termsPage(content);
+  assert.equal(terms.url, "terms/");
+  assert.match(
+    terms.body,
+    /## C\n\n- \[cache\]\(\.\/core\/caching\.md\) — in Caching\n- \[Caching\]/,
+  );
+  assert.match(
+    terms.body,
+    /- \[Hit rate\]\(\.\/core\/caching\.md#hit-rate\) — in Caching/,
+  );
+  content.pages.set(terms.file, terms);
+  assert.equal(termsPage(content), null);
 });

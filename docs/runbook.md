@@ -21,6 +21,7 @@ pnpm check           # everything below; the pre-push hook and CI run this
 pnpm check:content   # the entry, figure, link, and agent-layer contracts
 pnpm check:format    # formatting (oxfmt)
 pnpm test            # unit tests for the engine and the checks
+pnpm sweep:figures   # operate every interactive figure in headless Chrome
 pnpm format          # fix formatting
 ```
 
@@ -94,6 +95,31 @@ Both are contracts, so each changes in three places at once:
   tool adapters.
 
 A stale entry (`last-verified` over a year old) is a warning, not a failure.
+
+## Sweeping figures
+
+`pnpm check` reads text; it cannot see a figure. `pnpm sweep:figures` can: it
+serves `dist/`, opens each entry in headless Chrome at 1280px and 390px, and
+operates every control of every interactive figure.
+
+```sh
+pnpm build
+pnpm sweep:figures                       # every entry
+pnpm sweep:figures caching sharding      # some entries, by slug
+pnpm sweep:figures caching --shots /tmp/shots   # also save pictures
+```
+
+It fails when a figure changes size while operated, a diagram did not render, a
+diagram's label spills out of its box, a script threw, the page or a figure
+scrolls sideways, a figure has no `role="status"` readout, or a figure uses a
+drop shadow, a gradient, a filter, or a face other than mono. `--shots` saves
+one picture per figure in the light theme at both widths and in the dark theme,
+named `<slug>-figure-<n>-<width>-<theme>.png` — look at them; the sweep cannot
+judge whether a figure reads well.
+
+It needs Chrome (`CHROME_PATH` overrides where it is looked for), so it is not
+part of `pnpm check` or CI. Run it after adding or changing a figure, and before
+handing off an entry.
 
 ## Git hooks
 
