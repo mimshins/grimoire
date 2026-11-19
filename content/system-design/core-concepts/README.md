@@ -12,22 +12,18 @@ problems all assume these, so they come first.
 
 ## Entries
 
+In reading order: how machines talk, how data is shaped and found, how it is
+spread across machines, what that spreading costs, and the numbers to size it
+all with.
+
+- [Networking Essentials](./networking-essentials.md)
+- [API Design](./api-design.md)
+- [Data Modeling](./data-modeling.md)
+- [Database Indexing](./database-indexing.md)
+- [Caching](./caching.md)
+- [Sharding](./sharding.md)
 - [Consistent Hashing](./consistent-hashing.md)
-
-## Planned
-
-The backlog, roughly in reading order. An entry moves up to the list above when
-its first draft lands.
-
-| Topic                 | Covers                                                           |
-| --------------------- | ---------------------------------------------------------------- |
-| Networking essentials | Layers, TCP and UDP, HTTP, DNS, and what each one costs          |
-| API design            | REST, RPC, and GraphQL; pagination, idempotency, versioning      |
-| Data modeling         | Relational and non-relational models, and how access shapes both |
-| Database indexing     | B-trees, LSM trees, composite and covering indexes               |
-| Caching               | Where to cache, write strategies, eviction, and stampedes        |
-| Sharding              | Partitioning schemes, choosing a shard key, rebalancing          |
-| Replication           | Leader-based, multi-leader, and leaderless; lag and failover     |
-| CAP and consistency   | What CAP does and does not say; the consistency models between   |
-| Transactions          | ACID, isolation levels, and the anomalies each level permits     |
-| Numbers to know       | Latency, throughput, and capacity figures for estimation         |
+- [Replication](./replication.md)
+- [CAP and Consistency](./cap-and-consistency.md)
+- [Transactions](./transactions.md)
+- [Numbers to Know](./numbers-to-know.md)
