@@ -1,0 +1,446 @@
+---
+title: Saga Pattern
+summary:
+  One business operation run across services as a chain of local transactions,
+  each paired with a compensating action that undoes it if a later step fails.
+type: concept
+status: draft
+tags: [transactions, distributed-systems, messaging, consistency]
+last-verified: 2026-11-19
+aliases: [saga, sagas]
+terms:
+  Compensating transaction: "#compensation-is-not-rollback"
+  Pivot transaction: "#the-pivot-step"
+  Orchestration: "#orchestration-and-choreography"
+  Choreography: "#orchestration-and-choreography"
+  Semantic lock: "#countermeasures"
+  Durable execution: "#saving-and-resuming-a-saga"
+requires:
+  - ../core-concepts/transactions.md
+  - ../core-concepts/message-queues.md
+---
+
+# Saga Pattern
+
+## TL;DR
+
+- A saga runs one operation as a sequence of local transactions, one per
+  service. Each step has a _compensating transaction_; when a step fails, the
+  compensations for the steps already done run in reverse order.
+- Compensation is a new action, not a rollback: a refund, a release, a second
+  email. Other requests may already have seen what it undoes.
+- A **pivot** step splits the saga. Before it, a failure is undone; after it,
+  steps are retried until they succeed.
+- Sagas are not isolated: others see half-finished state, so the design adds
+  countermeasures such as a `PENDING` status and commutative updates.
+- Every step must be idempotent and progress must be durable, because messages
+  are redelivered and coordinators crash. Reach for a saga when one operation
+  spans services that own their data and a distributed transaction is not an
+  option.
+
+## Why it matters
+
+A checkout touches four services — Orders, Inventory, Payment, Delivery — and
+each owns its database, while a [transaction](../core-concepts/transactions.md)
+covers one database. Run the four writes in a row with no plan for failure, and
+a crash between them leaves stock reserved for a declined card, or a card
+charged for an order that will never ship.
+
+[Two-phase commit](./distributed-transactions.md#two-phase-commit) could make
+the writes atomic, but every participant must speak the protocol and hold its
+locks until a coordinator decides, and a payment provider's public API will not.
+Garcia-Molina and Salem met a version of this problem in one database in 1987:
+_long-lived transactions_ that held resources for hours and delayed every short
+transaction. They cut such a transaction into ordinary transactions that may
+interleave with others, guaranteeing that either all complete or compensating
+transactions amend the partial run[^sagas]. The same idea now coordinates
+services[^richardson].
+
+## How it works
+
+### Steps and compensations
+
+A saga is a sequence of transactions _T₁ … Tₙ_ with compensating transactions
+_C₁ … Cₙ₋₁_. Either _T₁ … Tₙ_ runs, or _T₁ … Tⱼ_ runs followed by _Cⱼ … C₁_
+[^sagas]. The step that fails needs no compensation — its local transaction
+aborts and rolls back the ordinary way — and the committed steps before it are
+compensated, newest first[^sagas].
+
+```figure
+name: order-saga
+alt:
+  A five-step order saga with a row of compensations beneath. Stepping through
+  it shows which steps ran, the compensations run in reverse after a failure
+  before the pivot, the retry after it, and each mode's messages.
+guide:
+  - "**Forward steps** run left to right along the top (top down on a phone);
+    the label beside each says whether it can be undone, is the pivot, or is
+    retried."
+  - "**Compensations** sit under or beside their step and run in reverse; from
+    the pivot on, the cells say why none is needed."
+  - "**A filled square** marks a committed step (phosphor) or a compensation
+    that ran (amber); **a thick red border**, a step that failed or timed out.
+    The outlined cell is the one the last action touched."
+  - "**The log** lists each action's messages: a command and a reply in
+    orchestration, one event in choreography."
+  - "Fail at **card**, then at **delivery**: the first undoes two steps right
+    to left, the second resends the step and never refunds. Switch the mode to
+    compare message counts."
+```
+
+_Figure: A failure before the pivot unwinds the saga, newest step first; a
+failure after it is retried until the saga completes._
+
+### Compensation is not rollback
+
+A compensating transaction undoes a step _from a semantic point of view_; it
+does not return the database to its earlier state[^sagas]. The paper's example
+is an airline seat: the compensation cancels the reservation by subtracting one,
+instead of writing back the old seat count, because other transactions may have
+changed the count in between. Nobody who read the reservation is told it was
+undone[^sagas].
+
+So compensation is business logic, and often visible: a refund on the customer's
+statement, a cancellation under business rules that may not refund in
+full[^azure-comp], a second email that apologizes for the first. A system that
+acts on partial knowledge is guessing, and must sometimes apologize[^quicksand].
+
+### The pivot step
+
+Steps come in three kinds[^azure-saga]. **Compensable** steps can be undone by a
+later transaction. The **pivot** is the point of no return: once it commits,
+nothing is compensated and every later step must complete. **Retryable** steps
+follow it; they are idempotent, so they can be repeated through temporary
+failures until the saga reaches its final state.
+
+In the order saga, charging the card is the pivot: once the customer has paid,
+the business would rather keep retrying the delivery booking than refund. That
+choice orders the steps. The checks most likely to fail — stock, credit, fraud —
+go before the pivot, where failing is cheap; updates that others will read go
+after it, so nobody reads a change that may still be undone[^azure-saga]. The
+paper calls this path _forward recovery_: run the missing transactions instead
+of compensating the finished ones[^sagas].
+
+### Orchestration and choreography
+
+In _choreography_ there is no controller: each local transaction publishes an
+event that triggers the next service's transaction. In _orchestration_, an
+orchestrator tells each participant what to do, stores the saga's state, and
+runs the compensations when a step fails[^azure-saga].
+
+|                   | Orchestration                                          | Choreography                                              |
+| ----------------- | ------------------------------------------------------ | --------------------------------------------------------- |
+| The flow lives in | One orchestrator                                       | Every service's event handlers                            |
+| Adding a step     | Change the orchestrator                                | Hard to track which service reacts to what[^azure-saga]   |
+| Cycles            | Avoided; the orchestrator drives the flow[^azure-saga] | A risk; services consume each other's events[^azure-saga] |
+| Point of failure  | The orchestrator[^azure-saga]                          | None central[^azure-saga]                                 |
+| Messages, above   | 10 with no failure: a command and a reply per step     | 5 with no failure: one event per step                     |
+
+Choreography suits a simple saga across a few services; orchestration suits a
+complex one, or one that keeps gaining steps[^azure-saga]. Either way, each
+service must update its database and publish its message as one act — the job of
+the [transactional outbox](./transactional-outbox.md)[^richardson].
+
+### Idempotent steps
+
+Brokers deliver
+[at least once](../core-concepts/message-queues.md#delivery-guarantees), and a
+restarted orchestrator resends its current command, so every step and every
+compensation will sometimes run twice. The receiver remembers which messages it
+has processed and answers a repeat from that memory[^helland]; each step,
+compensation included, is an idempotent command[^azure-comp]. A key built from
+the saga's id and the step's name works like an
+[idempotency key](../core-concepts/api-design.md#retries-and-idempotency-keys).
+
+A compensation must also be safe when its forward step never happened, because a
+step that timed out may have failed before doing anything: "release reservation
+r-17" succeeds quietly when there is no r-17.
+
+### Isolation
+
+A saga gives up the "I" of
+[ACID](../core-concepts/transactions.md#acid-letter-by-letter): other
+transactions see the effects of a partial saga[^sagas]. That reopens the
+[anomalies](../core-concepts/transactions.md#anomalies) isolation prevents — a
+_dirty read_ of a change that will be compensated, a _lost update_ when one saga
+overwrites another's change, a _fuzzy read_ when two steps of one saga read
+different values[^azure-saga]. A shopper may see an item sold out because of a
+reservation that is about to be released.
+
+### Countermeasures
+
+Isolation is rebuilt in the application, one hazard at a time[^azure-saga]:
+
+- **Semantic lock.** The first step flags the record as in progress — an order
+  created as `PENDING`, later approved or rejected[^richardson]. Other requests
+  see the flag and refuse, wait, or show it.
+- **Commutative updates.** "Subtract 1" and "add 1" instead of "set to 7", so
+  steps and compensations of different sagas apply in any order — see
+  [commutative operations](./atomic-operations.md#atomic-idempotent-commutative).
+- **Re-read values.** Check that the data has not changed before updating it,
+  and restart the saga if it has —
+  [compare-and-set](./atomic-operations.md#compare-and-set) at saga scale.
+- **Reorder the steps**, as under [the pivot step](#the-pivot-step).
+
+### Saving and resuming a saga
+
+The process driving a saga will crash at some point. Garcia-Molina and Salem's
+_saga execution component_ logged each saga command before acting on it, read
+that log on an abort to find the compensations to run, and after a crash could
+compensate or restart from a save point[^sagas]. A service orchestrator keeps a
+row per saga — current step and status — updated in the same local transaction
+that queues the next command through the outbox. On restart it resends the
+current command of every unfinished saga, which is safe only because the steps
+are idempotent.
+
+```mermaid
+stateDiagram-v2
+    accTitle: The states of one saga
+    accDescr: A running saga either fails before the pivot and compensates to aborted, or passes the pivot and retries forward to completed. A compensation that keeps failing is parked for an operator.
+    [*] --> Running
+    Running --> Compensating: a step fails before the pivot
+    Running --> PastPivot: the pivot commits
+    PastPivot --> PastPivot: retry a step
+    PastPivot --> Completed: the last step commits
+    Compensating --> Aborted: every step undone
+    Compensating --> NeedsOperator: a compensation keeps failing
+    Completed --> [*]
+    Aborted --> [*]
+```
+
+_Figure: Past the pivot there is no path back to compensating; the only way out
+is forward._
+
+_Durable execution_ engines keep this record for you. Temporal stores an Event
+History for each workflow execution and, after a failure, resumes it from the
+last recorded event[^temporal]. AWS Step Functions Standard workflows run for up
+to a year, keep their history for 90 days after they finish, and run each state
+once unless a retry is configured[^stepfunctions]. Both are orchestration with
+the bookkeeping built in.
+
+## Trade-offs
+
+- **Against two-phase commit.** No participant holds locks while waiting for the
+  others, so a slow or dead service stalls nobody[^sagas]. The price is
+  compensations written by hand and anomalies handled by countermeasures that
+  need careful analysis[^richardson].
+- **Against one database.** If the steps can share a database, a local
+  transaction is simpler and isolated. A saga is the cost of a service boundary,
+  so draw boundaries that few operations cross.
+- **Hidden costs.** Sagas get harder to debug as services are added and need
+  [monitoring](../operations/observability.md#observability-and-monitoring) of
+  every instance[^azure-saga]. The client waits too: the response is held until
+  the saga ends, or the client gets an id and polls[^richardson].
+
+## Failure modes
+
+- **A compensation fails.** The saga can neither abort nor complete. The paper
+  offers an alternative compensation, or a person who fixes the cause and reruns
+  it; meanwhile the saga holds no locks[^sagas]. Record progress so the
+  compensation resumes where it stopped, and alert with the
+  details[^azure-comp].
+- **A step times out with an unknown outcome.** A step may block instead of
+  failing, so it needs a timeout[^azure-comp] — after which nobody knows whether
+  it ran. Before the pivot, compensate with a compensation that tolerates a step
+  that never happened; after it, retry with the same key. Setting the timeout is
+  [Timeouts and Retries](../reliability/timeouts-and-retries.md#timeouts).
+- **Dirty reads.** A request acts on a reservation a compensation is about to
+  undo[^azure-saga]; a semantic lock shows it as in flight.
+- **Lost updates between sagas.** A compensation that writes back an old value
+  erases what another saga did in between — why the paper's seat example
+  subtracts[^sagas]. Use relative or conditional updates.
+- **Cyclic event chains.** In choreography, services consume each other's
+  events, so a chain can loop back on itself[^azure-saga].
+
+## In practice
+
+- **The original setting** was one database: batch work such as computing
+  interest on every account, cut into short transactions so it does not hold
+  resources for its whole run[^sagas].
+- **Microservice checkouts** create the order as `PENDING` and approve or reject
+  it when the saga ends, driven by events or by an orchestrator in the order
+  service[^richardson].
+
+## Worked example
+
+**The situation.** A car-sharing app starts 40,000 rentals a day, touching four
+services: Rentals, Fleet, Payments, and Telematics, which reaches the car over a
+mobile network. Payments declines 3% of deposit holds; 1% of unlock commands get
+no answer within 10 seconds. These are givens of the exercise, not measurements
+of a real system. The goal: nobody pays for a car they cannot open, and nobody
+drives one without a rental.
+
+**Step 1 — Write the steps and their compensations.**
+
+| #   | Service    | Step                     | Compensation  | Kind        |
+| --- | ---------- | ------------------------ | ------------- | ----------- |
+| 1   | Rentals    | Create rental, `PENDING` | Cancel rental | Compensable |
+| 2   | Fleet      | Reserve car              | Release car   | Compensable |
+| 3   | Payments   | Place €300 deposit hold  | Void the hold | Compensable |
+| 4   | Telematics | Unlock car               | —             | Pivot       |
+| 5   | Rentals    | Mark `ACTIVE`, bill      | —             | Retryable   |
+
+Unlocking is the pivot because it cannot be taken back: once the doors open, a
+customer may be inside.
+
+**Step 2 — Put the likely failure before the pivot.** The deposit hold fails
+most, so it runs before the unlock. 3% of 40,000 is 1,200 declines a day, each
+unwound by two compensations — release the car, cancel the rental — for 2,400
+compensating transactions. With the unlock first, those 1,200 customers would
+stand at open cars with no deposit.
+
+**Step 3 — Lock the car semantically.** Fleet marks the car `RESERVED` with the
+rental's id, and the app shows it as taken, so nobody else claims it during the
+deposit check. The release is conditional — "release car 42 if rental r-81 holds
+it" — so a late, redelivered release cannot free a car a newer rental holds.
+
+**Step 4 — Handle the unlock that never answers.** 40,000 − 1,200 = 38,800 sagas
+reach the unlock each day; 1% of them, 388, time out. The car may be open, so
+compensating is wrong. Past the pivot, the orchestrator resends the command with
+the same key, and Telematics answers the repeat from its record.
+
+```mermaid
+sequenceDiagram
+    accTitle: Retrying an unlock whose outcome is unknown
+    accDescr: The orchestrator sends an unlock command with a fixed key and gets no reply in time. It sends the same command again, and Telematics answers from its record that the car is already unlocked, so the saga moves on.
+    participant O as Orchestrator
+    participant T as Telematics
+    participant C as Car 42
+    O->>T: Unlock, key r-81-unlock
+    T->>C: open doors
+    C-->>T: opened
+    Note over O: no reply within 10 s
+    O->>T: Unlock, key r-81-unlock
+    T-->>O: already unlocked
+    O->>O: record step 4 done, then activate
+```
+
+_Figure: The repeat is safe because the key makes the unlock idempotent; the
+saga learns the outcome instead of guessing it._
+
+**Step 5 — Choose orchestration.** Five steps, three compensations, and an
+operations team that must see stuck rentals point to one orchestrator with
+durable state. At a command and a reply per step, that is about ten messages a
+rental: 400,000 a day, under five a second.
+
+**The result.** An orchestrated five-step saga with the deposit before the
+unlock unwinds 1,200 declines a day cleanly and retries 388 silent unlocks
+instead of undoing them. What it did not solve: a car that stays offline after
+every retry leaves the saga waiting, and only a person can decide whether the
+customer is inside.
+
+## In an interview
+
+**Bring it up when** one user action writes to two or more services that own
+their data — checkout, booking, sign-up with billing — and someone asks what
+happens when the third write fails.
+
+**Say it in one breath:** "I'd run it as a saga: each service commits locally,
+an orchestrator drives the steps and stores the saga's state, and if a step
+before the payment fails, it runs compensations in reverse — release the stock,
+cancel the order."
+
+**Then name the cost you are accepting:** no isolation, so others see pending
+state, and hand-written compensations that, like every step, must be idempotent.
+
+**Expect these follow-ups:**
+
+- What if a compensation itself fails?
+- A step timed out. Do you retry it or compensate it?
+- Orchestration or choreography here, and why?
+- Why not two-phase commit?
+
+## Self-check
+
+<details>
+<summary>A compensation for "reserve seat" writes back the seat count it read before the reservation. What goes wrong?</summary>
+
+Other sagas may have reserved or released seats in between, and writing the old
+count erases their changes — a lost update. The compensation should subtract
+one, which is correct whatever happened in between.
+
+</details>
+
+<details>
+<summary>Why must a step after the pivot be retryable rather than compensable?</summary>
+
+Because the saga has committed to finishing: nothing before the pivot will be
+undone, so a later step that fails must be tried until it succeeds. That is only
+safe if repeating it is harmless — if it is idempotent.
+
+</details>
+
+<details>
+<summary>The orchestrator crashes after a participant committed a step but before the reply was recorded. What happens on restart?</summary>
+
+The orchestrator still sees the step as outstanding and resends the command. The
+participant recognizes the key and returns the stored outcome without redoing
+the work. Without idempotent steps, the crash would run the step twice.
+
+</details>
+
+<details>
+<summary>A shopper sees an item sold out, and a minute later it is back. Which property of sagas explains it, and what would you change?</summary>
+
+Missing isolation: the shopper read a reservation from a saga that later failed
+and released the stock. Show reserved stock as reserved rather than gone — a
+semantic lock the user can see — or move the reservation after the step most
+likely to fail.
+
+</details>
+
+## Related
+
+- [Distributed Transactions](./distributed-transactions.md) — the alternative
+  that keeps atomicity and isolation by holding locks across services.
+- [Transactional Outbox](./transactional-outbox.md) — publishing each step's
+  message together with its database write.
+- [Atomic and Commutative Operations](./atomic-operations.md) — the updates that
+  let compensations interleave safely.
+- [Message Queues](../core-concepts/message-queues.md) — why every step is
+  delivered at least once.
+- [API Design](../core-concepts/api-design.md#retries-and-idempotency-keys) —
+  the idempotency keys each step needs.
+- [Kafka](../core-technologies/kafka.md) — a common log for a choreographed
+  saga's events.
+- [Timeouts, Retries, and Jitter](../reliability/timeouts-and-retries.md) — the
+  timeouts that bound a step and the retries that carry it past the pivot.
+- [Distributed Tracing](../operations/distributed-tracing.md#async-work-and-span-links)
+  — following one saga through services and queued messages.
+
+## Sources
+
+[^sagas]:
+    Garcia-Molina, Salem. "Sagas." SIGMOD 1987.
+    <https://doi.org/10.1145/38713.38742>
+
+[^azure-saga]:
+    Microsoft. "Saga distributed transactions pattern." Azure Architecture
+    Center, 2026.
+    <https://learn.microsoft.com/en-us/azure/architecture/patterns/saga>
+
+[^azure-comp]:
+    Microsoft. "Compensating Transaction pattern." Azure Architecture
+    Center, 2026.
+    <https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction>
+
+[^richardson]:
+    Richardson. "Pattern: Saga." microservices.io.
+    <https://microservices.io/patterns/data/saga.html>
+
+[^helland]:
+    Helland. "Life beyond Distributed Transactions: an Apostate's Opinion."
+    CIDR 2007. <https://www.cidrdb.org/cidr2007/papers/cidr07p15.pdf>
+
+[^quicksand]:
+    Helland, Campbell. "Building on Quicksand." CIDR 2009.
+    <https://www.cidrdb.org/cidr2009/Paper_133.pdf>
+
+[^temporal]:
+    Temporal Technologies. "What is Temporal?" Temporal documentation.
+    <https://docs.temporal.io/temporal>
+
+[^stepfunctions]:
+    Amazon Web Services. "Choosing workflow type in Step Functions." AWS Step
+    Functions Developer Guide.
+    <https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html>
