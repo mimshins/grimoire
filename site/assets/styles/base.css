@@ -77,7 +77,7 @@ kbd {
   top: 0.5rem;
 }
 
-/* Status and metadata tags are typed, not drawn: [ draft ], [ reviewed ]. */
+/* Status and metadata tags are typed, not drawn: [ reviewed ]. */
 .tag {
   color: var(--text-2);
   font-family: var(--font-mono);

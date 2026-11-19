@@ -25,8 +25,6 @@ const PRELOAD = [
 const THEME_BOOT =
   '(function(){try{var t=localStorage.getItem("grimoire-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}})()';
 
-const STATUS = { draft: "Draft", reviewed: "Reviewed" };
-
 const titleOf = page => page.title ?? page.data.title ?? page.file;
 
 function navTree(page, current, link, depth = 0) {
@@ -34,12 +32,8 @@ function navTree(page, current, link, depth = 0) {
   const items = page.children
     .map(child => {
       const here = child === current ? ' aria-current="page"' : "";
-      const draft =
-        child.kind === "entry" && child.data.status !== "reviewed"
-          ? '<span class="nav__status">draft</span>'
-          : "";
       const cls = child.kind === "section" ? "nav__section" : "nav__entry";
-      return `<li><a class="${cls}" href="${link(child.url)}"${here}><span>${escapeHtml(titleOf(child))}</span>${draft}</a>${navTree(child, current, link, depth + 1)}</li>`;
+      return `<li><a class="${cls}" href="${link(child.url)}"${here}><span>${escapeHtml(titleOf(child))}</span></a>${navTree(child, current, link, depth + 1)}</li>`;
     })
     .join("");
   return `<ul class="nav__list nav__list--d${depth}">${items}</ul>`;
@@ -59,7 +53,6 @@ function breadcrumbs(page, link) {
 
 function meta(page, rendered) {
   if (page.kind !== "entry") return "";
-  const status = page.data.status === "reviewed" ? "reviewed" : "draft";
   const minutes = Math.max(1, Math.round(rendered.words / 220));
   const verified = page.data["last-verified"];
   const date =
@@ -67,7 +60,9 @@ function meta(page, rendered) {
       ? verified.toISOString().slice(0, 10)
       : String(verified ?? "");
   const parts = [
-    `<span class="tag tag--${status}">${STATUS[status]}</span>`,
+    page.data.status === "reviewed"
+      ? '<span class="tag tag--reviewed">Reviewed</span>'
+      : "",
     date
       ? `<span>Verified <time datetime="${escapeHtml(date)}">${escapeHtml(date)}</time></span>`
       : "",

@@ -20,7 +20,7 @@ and the figures.
   of dots, a dot-grid well behind plots and diagrams, a sigil drawn on a 7×7
   grid.
 - **Typed, not drawn.** Labels, tags, and metadata are monospace text —
-  `[ draft ]`, `FIGURE 1.` — rather than pills, badges, or icons.
+  `[ reviewed ]`, `FIGURE 1.` — rather than pills, badges, or icons.
 - **Lines, not fills.** Structure comes from hairlines and spacing. Blocks are
   outlined, never tinted.
 
@@ -96,8 +96,10 @@ bar.
 - **Navigation is a tree on a single rail.** Domains are small mono labels,
   sections are headings, entries hang off one hairline. The current entry is
   marked by an accent segment of that rail and by weight — not by a filled row.
-- **Status is typed.** A draft shows `draft` in small mono text at the end of
-  its navigation row, and `[ draft ]` in the entry's header.
+- **Status is typed, and only once earned.** A reviewed entry shows
+  `[ reviewed ]` in its header. A draft carries no label, in the header or in
+  the navigation: while most of the handbook is a draft, the label would be
+  noise. The entry's `status` field is unchanged.
 - **Callouts and the TL;DR are outlined blocks** with a mono label set into the
   top border and a small square in the callout's color.
 - **Figures sit on `--surface`** inside a hairline, with a numbered caption
