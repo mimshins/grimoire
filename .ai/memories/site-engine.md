@@ -37,5 +37,8 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
   - bars are rows of blocks, plots sit in a dot-grid well, marks are square;
   - the dark-theme series colors are deliberately brighter than a conventional
     chart palette ([ADR-003](../../decisions/ADR-003-visual-identity.md)).
+- **Commits carry no AI attribution.** `.githooks/commit-msg` refuses a
+  co-author trailer or a "Generated with" line naming an AI tool; write commit
+  messages without one ([runbook](../../docs/runbook.md#git-hooks)).
 - **Print is a target.** Check print preview after any component change.
 - Colors and sizes come from `site/assets/styles/tokens.css` only.

@@ -9,7 +9,7 @@ How to run, check, and extend Grimoire. The reasons behind the engine are in
 - pnpm 10 (`corepack enable` picks up the pinned version)
 
 ```sh
-pnpm install   # also points git at .githooks/ (pre-push runs the checks)
+pnpm install   # also points git at .githooks/ (see "Git hooks" below)
 ```
 
 ## Commands
@@ -95,7 +95,22 @@ Both are contracts, so each changes in three places at once:
 
 A stale entry (`last-verified` over a year old) is a warning, not a failure.
 
-Emergency bypass for the hook: `git push --no-verify`. CI runs the same checks.
+## Git hooks
+
+`pnpm install` points git at [`.githooks/`](../.githooks/) (`core.hooksPath`).
+
+| Hook         | Does                                                                  |
+| ------------ | --------------------------------------------------------------------- |
+| `commit-msg` | Refuses a commit message that credits an AI tool or an agent          |
+| `pre-push`   | Runs `pnpm check` and `pnpm build` before anything leaves the machine |
+
+- **No AI attribution in history.** A co-author trailer naming an AI model, a
+  "Generated with" line, or an AI vendor's noreply address stops the commit. The
+  handbook's history names only people. The hook is tested by
+  `scripts/commit-msg-hook.test.mjs`; do not bypass it to get an attribution
+  through.
+- Emergency bypass for `pre-push`: `git push --no-verify`. CI runs the same
+  checks.
 
 ## Deployment
 

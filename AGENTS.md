@@ -155,6 +155,11 @@ silently rewrite it: check the source, then report.
 **Process and safety**
 
 - The approval gate above; one logical change at a time.
+- **No AI attribution.** Commits, pull requests, issues, code, docs, and entries
+  name no AI model or agent as an author: no co-author trailer, no "Generated
+  with" line, no agent footer. The `commit-msg` hook refuses one in a commit
+  message; never bypass it (`--no-verify`) to get one through. History already
+  pushed is not rewritten.
 - No secrets, tokens, credentials, or private hostnames in any file.
 - Unknowns become `<!-- TODO -->` markers, `[unverified]` flags, or questions —
   never guesses.
