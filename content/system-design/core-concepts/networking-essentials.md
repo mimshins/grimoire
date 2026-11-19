@@ -7,6 +7,17 @@ type: concept
 status: draft
 tags: [networking, protocols, latency, load-balancing]
 last-verified: 2026-11-19
+terms:
+  TCP: "#tcp-and-udp"
+  Head-of-line blocking: "#tcp-and-udp"
+  UDP: "#tcp-and-udp"
+  TLS: "#tls"
+  HTTP/2: "#http11-http2-and-http3"
+  HTTP/3: "#http11-http2-and-http3"
+  QUIC: "#http11-http2-and-http3"
+  DNS: "#dns"
+  WebSocket: "#long-lived-connections"
+  Server-sent events: "#long-lived-connections"
 ---
 
 # Networking Essentials
@@ -113,7 +124,8 @@ application brings its own reliability, as QUIC does[^quic].
 ### TLS
 
 TLS sits on TCP and adds its own handshake, in which the two sides agree on keys
-and the server proves its identity with a certificate.
+and the server proves its identity with a
+[certificate](../networking-and-security/mtls.md#certificates-and-chains).
 
 - **TLS 1.2** takes two round trips. The first exchanges hellos and the server's
   certificate; the second exchanges key material and confirms it[^tls12].
@@ -135,8 +147,9 @@ kept from the earlier session instead of starting from nothing.
 > Early data can be replayed: someone who records the client's first flight can
 > send it again, and TLS does not guarantee the server will notice[^tls13]. An
 > HTTP client must send only safe methods this way, and a server may refuse with
-> `425 Too Early`[^early-data]. Never let a payment or any other non-idempotent
-> action ride in early data.
+> `425 Too Early`[^early-data]. Never let a payment or any other
+> [non-idempotent](./api-design.md#retries-and-idempotency-keys) action ride in
+> early data.
 
 ### Counting round trips
 
@@ -196,10 +209,11 @@ sent, so one slow response blocks the rest. Clients work around it by opening
 several connections, and each one costs the server resources[^http11].
 
 **HTTP/2** splits one TCP connection into _streams_ and interleaves them, so a
-slow response no longer blocks the others. It also compresses the headers that
-every request repeats[^http2]. The catch is underneath: TCP sees one stream of
-bytes, so a single lost packet stalls every request on the connection until it
-is retransmitted[^http3].
+slow response no longer blocks the others. It also
+[compresses the headers](../networking-and-security/compression.md#header-compression-hpack-and-qpack)
+that every request repeats[^http2]. The catch is underneath: TCP sees one stream
+of bytes, so a single lost packet stalls every request on the connection until
+it is retransmitted[^http3].
 
 **HTTP/3** replaces TCP with _QUIC_, a transport built on UDP that knows about
 streams. A lost packet holds back only the streams whose data it carried[^quic].
@@ -260,8 +274,9 @@ a planned change, then raise it again[^dns].
 
 ### Load balancers: layer 4 and layer 7
 
-A load balancer spreads traffic over a set of backends. The layer it works at
-decides what it can see, and so what it can spread.
+A [load balancer](../networking-and-security/load-balancing.md) spreads traffic
+over a set of backends. The layer it works at decides what it can see, and so
+what it can spread.
 
 ```mermaid
 flowchart LR
@@ -288,11 +303,12 @@ as a path or a cookie, and it forwards over its own connections to the
 backends[^grpc-lb]. To read a request inside TLS it has to end the TLS session
 itself. That is more work per request than layer 4[^grpc-lb].
 
-For round trips, the important property of a layer 7 balancer — or any proxy
-that ends connections — is where it stands. The client's handshake ends at the
-proxy. Put the proxy near the user, keep its connections to the backends open,
-and the handshake's round trips become short ones. The
-[worked example](#worked-example) does exactly this.
+For round trips, the important property of a layer 7 balancer — or any
+[proxy](../core-technologies/api-gateway.md#gateway-balancer-proxy-mesh) that
+ends connections — is where it stands. The client's handshake ends at the proxy.
+Put the proxy near the user, keep its connections to the backends open, and the
+handshake's round trips become short ones. The [worked example](#worked-example)
+does exactly this.
 
 ### Long-lived connections
 
@@ -328,18 +344,20 @@ nothing else in the table saves as much.
 | Short DNS TTL                         | Address changes reach clients quickly.                                 | More lookups, each one a delay before a new connection[^dns].                                                                        |
 | WebSocket instead of SSE              | Both sides can send[^websocket].                                       | The protocol is a handshake and message framing[^websocket]; reconnecting and catching up, built into SSE[^sse], are yours to write. |
 
-Two neighbors are out of scope here. Caching responses, and using a CDN to do it
-near the user, is covered in [Caching](./caching.md). The latency and throughput
-figures to plug into these counts are in
-[Numbers to Know](./numbers-to-know.md).
+Two neighbors are out of scope here. Caching responses, and using a
+[CDN](../networking-and-security/cdn.md) to do it near the user, is covered in
+[Caching](./caching.md). The latency and throughput figures to plug into these
+counts are in [Numbers to Know](./numbers-to-know.md).
 
 ## Failure modes
 
 - **Reconnect storms.** A deploy or a balancer restart closes every connection
-  at once. All clients then pay the full handshake together, and the servers pay
-  for all those handshakes in the same moment. Close connections gradually, and
-  make clients wait a randomized, growing delay before reconnecting — the SSE
-  standard suggests backoff for the same reason[^sse].
+  at once. All clients then pay the full handshake
+  [together](../reliability/thundering-herd.md#synchronized-clients), and the
+  servers pay for all those handshakes in the same moment. Close connections
+  gradually, and make clients wait a
+  [randomized, growing delay](../reliability/timeouts-and-retries.md) before
+  reconnecting — the SSE standard suggests backoff for the same reason[^sse].
 - **One loss stalls everything.** On a lossy network, HTTP/2's single TCP
   connection turns one lost packet into a pause for every request in
   flight[^http3]. HTTP/3 limits the pause to the affected streams[^quic].
@@ -349,13 +367,16 @@ figures to plug into these counts are in
 - **UDP is blocked.** Where a network drops UDP, an HTTP/3 client has to fall
   back to TCP[^http3]. HTTP/3 is an optimization; the TCP path has to keep
   working.
-- **Stale DNS.** After a failover, clients keep connecting to the old address
-  until their cached record expires[^dns].
+- **Stale DNS.** After a
+  [failover](../distributed-coordination/failover.md#redirect), clients keep
+  connecting to the old address until their cached record expires[^dns].
 - **Uneven load behind a layer 4 balancer.** With long-lived connections that
-  each carry many requests — HTTP/2, gRPC, WebSocket — a backend is chosen once
-  per connection, so load follows connections, not requests. gRPC's own guidance
-  is to balance at the application level when load varies a lot between
-  connections[^grpc-lb].
+  each carry many requests — HTTP/2,
+  [gRPC](./api-design.md#three-styles-of-contract), WebSocket — a backend is
+  chosen once per connection, so
+  [load follows connections, not requests](../networking-and-security/load-balancing.md#connections-versus-requests).
+  gRPC's own guidance is to balance at the application level when load varies a
+  lot between connections[^grpc-lb].
 - **Silent connections get dropped.** Some proxies on the path close an HTTP
   connection that has been quiet for a short while, which is why the SSE
   standard suggests sending a comment line every 15 seconds or so[^sse].
@@ -502,8 +523,8 @@ a few at a time, so the pool never drains at once.
 **Step 6 — Name what this did not solve.**
 
 - Every request still crosses the 150 ms hop once. Only moving the data closer
-  removes it: a cache at the edge ([Caching](./caching.md)) or a replica in the
-  users' region ([Replication](./replication.md)).
+  removes it: a cache at the edge ([CDNs](../networking-and-security/cdn.md)) or
+  a replica in the users' region ([Replication](./replication.md)).
 - The count stops at the first byte. A large response on a fresh connection
   needs more round trips to arrive in full.
 - The edge now holds decrypted traffic, and is one more thing that can fail.
@@ -605,6 +626,12 @@ least one old TTL before the change is needed.
   hop that connection tricks cannot.
 - [Consistent Hashing](./consistent-hashing.md) — how a layer 4 balancer keeps a
   connection on the same backend while backends come and go.
+- [Load Balancing](../networking-and-security/load-balancing.md) — the
+  algorithms and health checks that choose a backend once the layer is chosen.
+- [CDNs and Edge Servers](../networking-and-security/cdn.md) — the edge proxy of
+  the worked example, run as a service and combined with a cache.
+- [mTLS](../networking-and-security/mtls.md) — the TLS handshake with a
+  certificate on both sides, for service-to-service traffic.
 
 ## Sources
 

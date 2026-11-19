@@ -7,6 +7,18 @@ type: concept
 status: draft
 tags: [databases, indexing, storage-engines]
 last-verified: 2026-11-19
+aliases: [indexes, database index]
+terms:
+  B-tree: "#the-b-tree"
+  B+ tree: "#the-b-tree"
+  Clustered index: "#where-the-row-lives"
+  Composite index: "#composite-indexes-and-the-leftmost-prefix"
+  Covering index: "#covering-indexes"
+  Selectivity: "#selectivity"
+  LSM tree: "#lsm-trees"
+  Hash index: "#hash-indexes"
+requires:
+  - ./data-modeling.md
 ---
 
 # Database Indexing
@@ -66,13 +78,15 @@ thousandfold adds one read._
 
 The speed is not free: every index is updated on every write to its table, and
 it takes space. How long one page read takes on each kind of storage is in
-[Numbers to Know](./numbers-to-know.md); this entry counts pages.
+[Numbers to Know](./numbers-to-know.md#the-latency-ladder); this entry counts
+pages.
 
 ## How it works
 
 ### The B-tree
 
-Databases store data in fixed-size pages — usually 8 kB in PostgreSQL[^pg-page],
+Databases store data in fixed-size pages — usually 8 kB in
+[PostgreSQL](../core-technologies/postgresql.md#heap-pages-and-tuple-versions)[^pg-page],
 16 KB by default in MySQL's InnoDB engine[^mysql-physical] — and a tree index
 makes each node one page. If an entry is 16 bytes, an 8,192-byte page holds 512
 of them: one level reaches 512 keys, two reach about 262,000, three about 134
@@ -259,16 +273,20 @@ designed for tables with a high rate of inserts: it defers and batches index
 changes, moving them from memory to disk in bulk, the way a merge sort
 works[^lsm]. The shape most systems use today:
 
-1. A write is appended to a commit log for durability, then inserted into a
-   sorted in-memory buffer, the _memtable_[^bigtable].
+1. A write is appended to a
+   [commit log](./transactions.md#durability-and-the-log) for durability, then
+   inserted into a sorted in-memory buffer, the _memtable_[^bigtable].
 2. When the memtable reaches a size threshold it is frozen and written out as an
    _SSTable_: an immutable file of key-value pairs sorted by key[^bigtable].
 3. A read consults a merged view of the memtable and the SSTables, because the
-   newest value for a key may be in any of them. A Bloom filter built for an
-   SSTable lets a read skip that file when it cannot contain the key[^bigtable].
+   newest value for a key may be in any of them. A
+   [Bloom filter](../data-and-storage/probabilistic-data-structures.md#bloom-filters)
+   built for an SSTable lets a read skip that file when it cannot contain the
+   key[^bigtable].
 4. _Compaction_ merges SSTables in the background into fewer, larger ones. A
-   delete is itself a write: a marker that hides older values until a compaction
-   removes both[^bigtable].
+   delete is itself a write: a
+   [marker](../core-technologies/cassandra.md#deletes-and-tombstones) that hides
+   older values until a compaction removes both[^bigtable].
 
 ```mermaid
 flowchart TB
@@ -318,8 +336,11 @@ memory[^bitcask].
 Some questions are not about order or equality, and have structures of their
 own. These are pointers, not explanations.
 
-- **Text search** uses an _inverted index_: an entry for each word, listing
-  where that word occurs. PostgreSQL's GIN is one[^pg-textsearch].
+- **Text search** uses an
+  [inverted index](../core-technologies/elasticsearch.md#the-inverted-index-and-relevance):
+  an entry for each word, listing where that word occurs.
+  [PostgreSQL's GIN](../core-technologies/postgresql.md#index-types) is
+  one[^pg-textsearch].
 - **Location and other multi-dimensional data** use structures built for more
   than one dimension: R-trees in InnoDB's spatial indexes[^mysql-physical], and
   GiST indexes in PostgreSQL, which cover two-dimensional geometric types and
@@ -357,9 +378,11 @@ varies[^pg-bitmap].
 
 **Synchronous or asynchronous.** A relational database updates its indexes as
 part of the write to the table[^pg-intro]. A distributed store may not: DynamoDB
-updates global secondary indexes asynchronously, so a read through one can
-briefly miss a write the table already has[^dynamodb-gsi]. What that staleness
-means for callers is in [CAP and Consistency](./cap-and-consistency.md).
+updates
+[global secondary indexes](../core-technologies/dynamodb.md#secondary-indexes)
+asynchronously, so a read through one can briefly miss a write the table already
+has[^dynamodb-gsi]. What that staleness means for callers is in
+[CAP and Consistency](./cap-and-consistency.md#the-models-between-always-the-latest-and-eventually).
 
 > [!IMPORTANT]
 > An index is a bet that reads of one shape outnumber writes to the table. Name
@@ -511,9 +534,10 @@ covers that as cursor pagination.
 
 **What indexing did not solve.** A finance report — revenue per day across all
 sellers — reads most of the table whatever indexes exist; that is a job for a
-precomputed summary or a different store. And when `orders` outgrows one
-machine, each index either lives inside one shard or becomes a distributed
-structure of its own, which is [Sharding](./sharding.md).
+precomputed summary or a [different store](../data-and-storage/oltp-vs-olap.md).
+And when `orders` outgrows one machine, each index either lives inside one shard
+or becomes a distributed structure of its own, which is
+[Sharding](./sharding.md).
 
 **The result.** Two composite indexes turn both dashboard queries from a
 million-row scan into one seek and 20 entries for every seller, at the price of
@@ -605,6 +629,12 @@ lookups).
   index means for a caller who just wrote.
 - [API Design](./api-design.md) — cursor pagination, which is an index seek
   exposed through an API.
+- [OLTP vs OLAP](../data-and-storage/oltp-vs-olap.md) — the column stores and
+  zone maps that serve queries reading most of a table, where no index helps.
+- [PostgreSQL](../core-technologies/postgresql.md) — one engine's heap, index
+  types, and update path, which this entry samples.
+- [Elasticsearch](../core-technologies/elasticsearch.md) — the inverted index
+  that text search uses in place of a B-tree.
 
 ## Sources
 

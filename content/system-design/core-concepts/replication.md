@@ -7,6 +7,14 @@ type: concept
 status: draft
 tags: [replication, availability, distributed-systems]
 last-verified: 2026-11-19
+terms:
+  Single-leader replication: "#single-leader-replication"
+  Synchronous replication: "#synchronous-and-asynchronous-followers"
+  Asynchronous replication: "#synchronous-and-asynchronous-followers"
+  Replication lag: "#replication-lag"
+  Multi-leader replication: "#multi-leader-replication"
+  Leaderless replication: "#leaderless-replication-and-quorums"
+  Read and write quorums: "#leaderless-replication-and-quorums"
 ---
 
 # Replication
@@ -37,13 +45,14 @@ Copies on other machines answer all three:
 
 - **Availability.** A second server takes over quickly when the first
   fails[^pg-ha].
-- **Read scale.** Several servers serve the same data. Systems with very high
-  read rates replicate far beyond what fault tolerance needs[^vogels].
+- **[Read scale](../data-and-storage/read-scaling.md).** Several servers serve
+  the same data. Systems with very high read rates replicate far beyond what
+  fault tolerance needs[^vogels].
 - **Locality.** A copy near the user removes the long round trip. When GitHub's
   database primaries moved to the opposite coast from its application servers in
   2018, the added cross-country latency made the service unusable for many
-  users[^github]. [Numbers to know](./numbers-to-know.md) has the round-trip
-  times.
+  users[^github]. [Numbers to know](./numbers-to-know.md#the-latency-ladder) has
+  the round-trip times.
 
 Copying data that never changes is easy. The difficulty is writes: a write to
 any server has to reach all of them before they agree again[^pg-ha]. Every
@@ -65,11 +74,11 @@ later. With one writer, two writes can never conflict.
 
 What the log carries decides what a follower can be:
 
-| The log carries              | Example                                       | What follows                                                                                        |
-| ---------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| The statements as written    | Middleware that broadcasts SQL                | `random()`, `CURRENT_TIMESTAMP`, and sequences produce different values on each server[^pg-compare] |
-| The engine's write-ahead log | PostgreSQL streaming replication[^pg-standby] | The whole server or nothing[^pg-compare], and not across major versions[^pg-standby]                |
-| Row changes decoded from it  | PostgreSQL logical replication[^pg-compare]   | Replicates table by table, and can flow in more than one direction[^pg-compare]                     |
+| The log carries                                                          | Example                                                                                                                          | What follows                                                                                        |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| The statements as written                                                | Middleware that broadcasts SQL                                                                                                   | `random()`, `CURRENT_TIMESTAMP`, and sequences produce different values on each server[^pg-compare] |
+| The engine's [write-ahead log](./transactions.md#durability-and-the-log) | [PostgreSQL streaming replication](../core-technologies/postgresql.md#replication)[^pg-standby]                                  | The whole server or nothing[^pg-compare], and not across major versions[^pg-standby]                |
+| Row changes decoded from it                                              | PostgreSQL [logical replication](../data-and-storage/change-data-capture.md#logical-decoding-and-replication-slots)[^pg-compare] | Replicates table by table, and can flow in more than one direction[^pg-compare]                     |
 
 ### Synchronous and asynchronous followers
 
@@ -148,12 +157,16 @@ guide:
 _Figure: A follower knows only what it has been sent. Reading from it shows the
 past; promoting it makes that past the official history._
 
-The fixes, cheapest first:
+The fixes, cheapest first;
+[Read-Scaling Architecture](../data-and-storage/read-scaling.md#reading-your-own-writes)
+covers them in depth:
 
 - **Read from the leader** whatever the user may have just changed. Simple, and
   it puts those reads back on one machine.
-- **Pin a session to one replica.** A sticky session never jumps to a replica
-  that is further behind, which gives monotonic reads[^vogels].
+- **Pin a session to one replica.** A
+  [sticky session](../networking-and-security/load-balancing.md#session-affinity-and-slow-start)
+  never jumps to a replica that is further behind, which gives monotonic
+  reads[^vogels].
 - **Carry a version.** The client remembers the version of its last write and
   rejects, or retries elsewhere, any answer older than it[^terry][^vogels].
 - **Wait for the follower to apply.** PostgreSQL's `remote_apply` holds the
@@ -161,13 +174,16 @@ The fixes, cheapest first:
   it[^pg-standby].
 
 The formal consistency models behind these guarantees are in
-[CAP and consistency](./cap-and-consistency.md).
+[CAP and consistency](./cap-and-consistency.md#the-models-between-always-the-latest-and-eventually).
 
 ### Failover
 
-When the leader dies, a follower is promoted: a _failover_. It has three steps —
-decide that the leader is dead, usually by a timeout; pick a successor; point
-clients and the other followers at it — and each has a hazard.
+When the leader dies, a follower is promoted: a
+[failover](../distributed-coordination/failover.md). It has three steps — decide
+that the leader is dead, usually by a timeout; pick a successor; point clients
+and the other followers at it — and each has a hazard;
+[Failover](../distributed-coordination/failover.md#the-four-steps) covers the
+steps in depth.
 
 - **Lost writes.** A promoted asynchronous follower is missing the leader's last
   writes. The loss is proportional to the lag at that moment[^pg-standby]. When
@@ -177,16 +193,17 @@ clients and the other followers at it — and each has a hazard.
   leads. Two nodes now accept writes, which ends in data loss, so something must
   tell the old leader it is no longer the leader[^pg-failover].
 - **Two winners.** If followers promoted themselves independently, two could win
-  at once. Choosing exactly one leader is a consensus problem: in Raft a
-  candidate needs votes from a majority, so at most one leader exists per
-  numbered term[^raft]. This entry stops there.
+  at once. Choosing exactly one leader is a
+  [consensus problem](../distributed-coordination/consensus-and-raft.md#leader-election):
+  in Raft a candidate needs votes from a majority, so at most one leader exists
+  per numbered term[^raft]. This entry stops there.
 
 The defense against a stale leader is _fencing_: every leadership term gets a
 larger number, every request carries it, and a node refuses any request with a
 number older than one it has seen. The old leader cannot be trusted to step
 aside — it does not know it was replaced — so the receivers enforce it. Raft's
 terms work this way[^raft], and the same idea guards any shared resource as a
-_fencing token_[^fencing].
+[fencing token](../distributed-coordination/leases-and-fencing.md#fencing-tokens)[^fencing].
 
 ```mermaid
 sequenceDiagram
@@ -212,20 +229,21 @@ and refuses anything older._
 
 Several nodes accept writes, and each sends its changes to the others. It suits
 sites that must keep writing when the link between them is slow or
-down[^pg-compare], and regions that should each write locally: a DynamoDB global
-table has a replica per Region and copies a write to the others, typically
-within a second[^ddb-global].
+down[^pg-compare], and regions that should each write locally: a
+[DynamoDB global table](../core-technologies/dynamodb.md#conditional-writes-and-other-features)
+has a replica per Region and copies a write to the others, typically within a
+second[^ddb-global].
 
 The price is the _write conflict_: two leaders accept different writes to the
 same record, and neither knows until they exchange changes. Something has to
 decide the outcome.
 
-| Strategy               | How it decides                                                                                 | What it costs                                                                       |
-| ---------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Last write wins        | Keep the write with the latest timestamp[^ddb-global][^cassandra]                              | The other write vanishes silently, and correctness depends on clocks[^cassandra]    |
-| Keep both, merge later | Store the versions side by side; the application merges them on a read[^dynamo]                | Every reader handles conflicts; a merged cart can bring back deleted items[^dynamo] |
-| Convergent data types  | Use types (CRDTs) built so replicas that received the same updates reach the same state[^crdt] | Only the operations those types support                                             |
-| Avoid the conflict     | Send all writes for one record to the same leader                                              | Breaks when that leader fails or the user moves                                     |
+| Strategy               | How it decides                                                                                                                                                                                | What it costs                                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Last write wins        | Keep the write with the latest timestamp[^ddb-global][^cassandra]                                                                                                                             | The other write vanishes silently, and correctness depends on [clocks](../distributed-coordination/time-and-clocks.md)[^cassandra] |
+| Keep both, merge later | Store the versions side by side; the application merges them on a read[^dynamo]                                                                                                               | Every reader handles conflicts; a merged cart can bring back deleted items[^dynamo]                                                |
+| Convergent data types  | Use types ([CRDTs](../concurrency-and-transactions/atomic-operations.md#commutative-operations-across-replicas)) built so replicas that received the same updates reach the same state[^crdt] | Only the operations those types support                                                                                            |
+| Avoid the conflict     | Send all writes for one record to the same leader                                                                                                                                             | Breaks when that leader fails or the user moves                                                                                    |
 
 ### Leaderless replication and quorums
 
@@ -276,10 +294,10 @@ A replica that missed a write catches up in three ways:
 - **Hinted handoff.** A node that accepted a write on behalf of an unreachable
   replica keeps it with a hint and delivers it when the replica
   returns[^dynamo].
-- **Anti-entropy.** A background process compares replicas using hash trees
-  (Merkle trees), so only the ranges that differ are transferred[^dynamo]. The
-  first two are best-effort; this one is what guarantees
-  convergence[^cassandra].
+- **[Anti-entropy](../distributed-coordination/gossip-protocols.md#anti-entropy-and-rumor-mongering).**
+  A background process compares replicas using hash trees (Merkle trees), so
+  only the ranges that differ are transferred[^dynamo]. The first two are
+  best-effort; this one is what guarantees convergence[^cassandra].
 
 Two cautions. Dynamo's _sloppy quorum_ takes a write on the first _N_ healthy
 nodes, even when they are not the key's usual replicas[^dynamo]. Writes stay
@@ -334,9 +352,10 @@ mistaken delete is replicated as faithfully as any other write.
   until its disk fills, or it recycles the log and the follower must be rebuilt
   from a fresh copy[^pg-standby].
 - **Last write wins with skewed clocks.** A write that happened later but
-  carries an earlier timestamp is discarded, and nothing reports it. Cassandra's
-  documentation says its correctness depends on these clocks and asks for time
-  synchronization[^cassandra].
+  carries an earlier timestamp is discarded, and nothing reports it.
+  [Cassandra](../core-technologies/cassandra.md)'s documentation says its
+  correctness depends on these clocks and asks for
+  [time synchronization](../distributed-coordination/time-and-clocks.md#drift-skew-and-what-ntp-can-promise)[^cassandra].
 
 ## In practice
 
@@ -347,9 +366,9 @@ mistaken delete is replicated as faithfully as any other write.
   the election completes, typically within 12 seconds on default
   settings[^mongo-election]. A write acknowledged under the `majority` write
   concern is protected from rollback[^mongo-rollback].
-- **Kafka** gives every partition one leader and a set of in-sync replicas. A
-  message is committed once all of them have it, and only they may become
-  leader[^kafka].
+- **[Kafka](../core-technologies/kafka.md#replication-and-the-in-sync-set)**
+  gives every partition one leader and a set of in-sync replicas. A message is
+  committed once all of them have it, and only they may become leader[^kafka].
 - **Dynamo and Cassandra** are leaderless. Dynamo commonly ran with (_N_, _R_,
   _W_) = (3, 2, 2)[^dynamo]; Cassandra lets each operation pick its consistency
   level[^cassandra].
@@ -547,6 +566,10 @@ that merges itself.
   the same stale-read problem.
 - [Numbers to know](./numbers-to-know.md) — the round-trip times that decide
   what a synchronous follower in another zone or region costs.
+- [Failover](../distributed-coordination/failover.md) — detecting a dead leader,
+  promoting a follower, fencing the old one, and redirecting clients.
+- [Consensus and Raft](../distributed-coordination/consensus-and-raft.md) — how
+  a group elects exactly one leader and agrees on one log.
 
 ## Sources
 

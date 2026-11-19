@@ -7,6 +7,9 @@ type: concept
 status: draft
 tags: [estimation, latency, capacity-planning]
 last-verified: 2026-11-19
+aliases: [back-of-the-envelope estimation, capacity estimation]
+terms:
+  Latency numbers: "#the-latency-ladder"
 ---
 
 # Numbers to Know
@@ -88,8 +91,9 @@ Four gaps do most of the work in a design discussion. All are divisions of the
 rows above.
 
 - **Memory to a datacenter round trip: 5,000×.** A call to another service costs
-  as much as thousands of memory references. A loop that makes one remote call
-  per item is the first thing to look for in a slow request.
+  as much as thousands of memory references. A
+  [loop that makes one remote call per item](../data-and-storage/n-plus-one.md)
+  is the first thing to look for in a slow request.
 - **A datacenter round trip to a disk seek: 20×.** A seek-bound disk does 100
   random reads a second, while it reads 50 MB sequentially in the same second.
   How storage engines arrange data around that gap belongs to
@@ -130,9 +134,10 @@ faster rung only matters once it grows by the ratio between the two._
 
 The sum assumes the operations run one after another. Run them in parallel and
 the cost becomes the slowest one instead of the total — Dean's 560 ms against 18
-ms. He adds that the parallel figure ignores variance and is "really more like
-30-60 ms, probably"[^dean]: an estimate built from typical values describes a
-typical request, not a slow one.
+ms. He adds that the parallel figure
+[ignores variance](../reliability/tail-latency.md#fan-out-amplifies-the-tail)
+and is "really more like 30-60 ms, probably"[^dean]: an estimate built from
+typical values describes a typical request, not a slow one.
 
 ### Sizes and powers of two
 
@@ -156,13 +161,15 @@ The names with an _i_ — kibi, mebi, gibi — were approved by the IEC in Decem
 remain powers of ten[^nist]. NIST's account of why they were needed: memory
 makers used "megabyte" for 2²⁰ bytes while storage makers used it for
 10⁶[^nist]. Usage still varies. AWS sizes its block volumes in GiB and
-TiB[^ebs]; DynamoDB's documentation says that its "1 KB" is 1,024
-bytes[^dynamo-quotas]. When a number comes from a document, check which one it
-means.
+TiB[^ebs]; [DynamoDB](../core-technologies/dynamodb.md#capacity-units)'s
+documentation says that its "1 KB" is 1,024 bytes[^dynamo-quotas]. When a number
+comes from a document, check which one it means.
 
-A byte is 8 bits[^nist]. Storage is counted in bytes, while the Redis and S3
-documentation cited below both quote network links in bits per
-second[^redis][^s3]. A bandwidth estimate crosses that factor of 8.
+A byte is 8 bits[^nist]. Storage is counted in bytes, while the
+[Redis](../core-technologies/redis.md) and
+[S3](../core-technologies/amazon-s3.md) documentation cited below both quote
+network links in bits per second[^redis][^s3]. A bandwidth estimate crosses that
+factor of 8.
 
 ### Time conversions
 
@@ -236,8 +243,9 @@ a second, inside the magnetic volume's 40–200 IOPS, and the gp3 maximum is 400
 times the top of that range.
 
 A benchmark is the best case under its own conditions, and a limit is a ceiling,
-not a promise. PostgreSQL's documentation says so directly: practical limits
-such as performance or disk space may apply before the hard ones[^pg].
+not a promise. [PostgreSQL](../core-technologies/postgresql.md)'s documentation
+says so directly: practical limits such as performance or disk space may apply
+before the hard ones[^pg].
 
 ### Checking an estimate, and how wrong it may be
 
@@ -323,10 +331,10 @@ Product limits change with versions, so a remembered limit is a lead to look up.
 - **Errors that all lean one way.** The cancelling in the chart needs
   independent errors. Inputs padded upward by the same cautious person all err
   high, and the estimate drifts toward the worst case.
-- **A benchmark read as a promise.** The Kafka figures are for 100-byte records
-  from a single producer thread[^kafka]. The Redis documentation warns that
-  pipelined results are realistic only at the pipeline length your application
-  will really use[^redis].
+- **A benchmark read as a promise.** The [Kafka](../core-technologies/kafka.md)
+  figures are for 100-byte records from a single producer thread[^kafka]. The
+  Redis documentation warns that pipelined results are realistic only at the
+  pipeline length your application will really use[^redis].
 - **False precision.** Four significant digits from an assumed user count invite
   trust the inputs cannot support. State one or two.
 - **Sizing the wrong resource.** Effort goes into the request rate while storage
@@ -523,6 +531,10 @@ adds nothing to the decision.
   estimate comes from.
 - [Consistent Hashing](./consistent-hashing.md) — placing keys on the nodes once
   the estimate says how many there are.
+- [Tail Latency](../reliability/tail-latency.md) — the slow requests that an
+  estimate built from typical values leaves out.
+- [Back-pressure](../reliability/backpressure.md#queue-time-not-queue-length) —
+  Little's law, which turns a rate and a latency into the work in flight.
 
 ## Sources
 

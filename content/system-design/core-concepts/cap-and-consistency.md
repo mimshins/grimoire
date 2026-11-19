@@ -7,6 +7,14 @@ type: concept
 status: draft
 tags: [consistency, availability, replication, distributed-systems]
 last-verified: 2026-11-19
+aliases: [CAP theorem]
+terms:
+  PACELC: "#pacelc-the-trade-you-make-every-day"
+  Linearizability: "#the-models-between-always-the-latest-and-eventually"
+  Eventual consistency: "#the-models-between-always-the-latest-and-eventually"
+  Causal consistency: "#the-models-between-always-the-latest-and-eventually"
+requires:
+  - ./replication.md
 ---
 
 # CAP and Consistency
@@ -137,8 +145,9 @@ loses exactly one thing: answers, or their correctness._
 The figure simplifies two things. It fixes which side keeps working, where real
 systems usually let the side holding a majority of replicas continue
 ([Replication](./replication.md)). And it settles a conflict by keeping the
-later write, as Cassandra does with timestamps[^cassandra]; Dynamo can instead
-return both versions for the application to merge[^dynamo].
+later write, as [Cassandra](../core-technologies/cassandra.md) does with
+timestamps[^cassandra]; Dynamo can instead return both versions for the
+application to merge[^dynamo].
 
 ### Why "pick two" misleads
 
@@ -170,14 +179,16 @@ both consistent and available[^brewer-spanner].
   faults, the category that holds partitions, were under 8% of Spanner's
   incidents inside Google[^brewer-spanner].
 - **Nothing about latency.** In the proof a response may take arbitrarily
-  long[^gilbert-lynch]. A real request has a timeout, and when it fires the node
-  must make what Brewer calls the _partition decision_: cancel the operation and
-  lose availability, or proceed and risk inconsistency. In practice a partition
-  is a time bound on communication[^brewer-2012].
-- **Nothing about transactions.** The C in ACID means a transaction leaves the
+  long[^gilbert-lynch]. A real request has a
+  [timeout](../reliability/timeouts-and-retries.md#timeouts), and when it fires
+  the node must make what Brewer calls the _partition decision_: cancel the
+  operation and lose availability, or proceed and risk inconsistency. In
+  practice a partition is a time bound on communication[^brewer-2012].
+- **Nothing about transactions.** The C in
+  [ACID](./transactions.md#acid-letter-by-letter) means a transaction leaves the
   database satisfying its rules, such as unique keys; the C in CAP means the
   copies behave as a single copy[^brewer-2012]. Isolation levels belong to
-  [Transactions](./transactions.md).
+  [Transactions](./transactions.md#isolation-levels).
 
 ### PACELC: the trade you make every day
 
@@ -215,24 +226,29 @@ Two neighbors are often confused with it:
 - _Sequential consistency_ asks only that some single order explains every
   result. It need not match real time, so a read may miss a write that finished
   before the read began[^herlihy-wing].
-- _Serializability_ is about transactions that touch several objects: they must
-  behave as if run one after another, in some order. Linearizability is the
-  special case of _strict_ serializability in which each transaction is one
-  operation on one object[^herlihy-wing]. See [Transactions](./transactions.md).
+- [Serializability](../concurrency-and-transactions/serializability.md) is about
+  transactions that touch several objects: they must behave as if run one after
+  another, in some order. Linearizability is the special case of _strict_
+  serializability in which each transaction is one operation on one
+  object[^herlihy-wing]. See
+  [Serializability](../concurrency-and-transactions/serializability.md#serializable-strictly-serializable-linearizable).
 
-**Causal consistency.** If one operation could have influenced another — because
-the same client did both in sequence, or because the second read what the first
-wrote — every replica shows them in that order. Operations with no such link may
-appear in different orders on different replicas[^cops]. A reply is never
-visible before the message it answers; two unrelated messages may arrive in
-either order.
+**Causal consistency.** If one operation
+[could have influenced](../distributed-coordination/time-and-clocks.md#happens-before)
+another — because the same client did both in sequence, or because the second
+read what the first wrote — every replica shows them in that order. Operations
+with no such link may appear in different orders on different replicas[^cops]. A
+reply is never visible before the message it answers; two unrelated messages may
+arrive in either order.
 
 **Session guarantees.** These are promises to one client about its own sequence
-of requests, a _session_[^terry]. _Read-your-writes_: the session's reads
-reflect its own earlier writes. _Monotonic reads_: once the session has seen
-some state, it never sees an older one. Two more constrain the order in which a
-session's writes spread[^terry]. Without them, a user saves a profile and
-reloads into the old one, or refreshes a feed and watches a post vanish.
+of requests, a _session_[^terry].
+[Read-your-writes](../data-and-storage/read-scaling.md#reading-your-own-writes):
+the session's reads reflect its own earlier writes. _Monotonic reads_: once the
+session has seen some state, it never sees an older one. Two more constrain the
+order in which a session's writes spread[^terry]. Without them, a user saves a
+profile and reloads into the old one, or refreshes a feed and watches a post
+vanish.
 
 **Eventual consistency.** If no new updates are made, all reads eventually
 return the last written value[^vogels]. It says nothing about what a read
@@ -294,10 +310,12 @@ multi-region account with strong consistency as twice the round-trip time
 between its two farthest regions, plus 10 ms, at the 99th percentile — and
 blocks strong consistency by default for regions more than 5,000 miles
 apart[^cosmos]. etcd notes that linearizable requests must pass through
-consensus, and offers the stale read to avoid that[^etcd]. DynamoDB charges
-twice as much for a strongly consistent read as for an eventually consistent
-one[^dynamodb]. Abadi cites studies in which as little as 100 ms of added
-latency sharply lowers the chance that a customer keeps interacting[^abadi].
+[consensus](../distributed-coordination/consensus-and-raft.md), and offers the
+stale read to avoid that[^etcd]. [DynamoDB](../core-technologies/dynamodb.md)
+charges twice as much for a strongly consistent read as for an eventually
+consistent one[^dynamodb]. Abadi cites studies in which as little as 100 ms of
+added latency sharply lowers the chance that a customer keeps
+interacting[^abadi].
 
 There is ground between the two:
 
@@ -306,9 +324,10 @@ There is ground between the two:
 - **Bound the risk.** Keep serving during a partition, but limit what an
   operation may do. Brewer's example is a cash machine that, cut off from the
   bank, still dispenses up to a fixed amount[^brewer-2012].
-- **Make writes mergeable.** If every operation commutes, the two sides can
-  replay each other's writes in any order and converge. It is harder than it
-  sounds: addition commutes, addition with a balance check does
+- **Make writes mergeable.** If every operation
+  [commutes](../concurrency-and-transactions/atomic-operations.md#commutative-operations-across-replicas),
+  the two sides can replay each other's writes in any order and converge. It is
+  harder than it sounds: addition commutes, addition with a balance check does
   not[^brewer-2012].
 
 ## Failure modes
@@ -317,9 +336,9 @@ There is ground between the two:
   partition behavior when the network is merely slow[^brewer-2012]. A
   consistency-favoring store then refuses requests it could have served.
 - **A session that changes replica.** Read-your-writes and monotonic reads are
-  easy while a client keeps talking to one replica, and break when a failover or
-  a load balancer moves it[^vogels]: the user's own write looks lost, though the
-  data is fine.
+  easy while a client keeps talking to one replica, and break when a
+  [failover](../distributed-coordination/failover.md) or a load balancer moves
+  it[^vogels]: the user's own write looks lost, though the data is fine.
 - **Lost and resurrected writes.** After a partition, "last write wins" silently
   discards a write that was acknowledged. Merging instead keeps both sides, but
   Dynamo's shopping cart shows the price: deleted items can come back[^dynamo].
@@ -558,10 +577,16 @@ only from replicas that have reached it.
   one partition can touch.
 - [Caching](./caching.md) — a cache is a deliberately stale copy, and raises the
   same questions about what a reader may see.
-- [Networking Essentials](./networking-essentials.md) — timeouts and retries,
+- [Timeouts, Retries, and Jitter](../reliability/timeouts-and-retries.md) —
   where a slow link becomes a partition decision.
 - [Numbers to Know](./numbers-to-know.md) — the round-trip times that set the
   price of a linearizable operation.
+- [Serializability](../concurrency-and-transactions/serializability.md) — the
+  transaction-level guarantee, and how strict serializability relates to
+  linearizability.
+- [Consensus and Raft](../distributed-coordination/consensus-and-raft.md) — how
+  a majority agrees on one order, which is what a linearizable operation waits
+  for.
 
 ## Sources
 

@@ -7,6 +7,11 @@ type: concept
 status: draft
 tags: [partitioning, hashing, distributed-systems]
 last-verified: 2026-11-19
+aliases: [hash ring]
+terms:
+  Virtual nodes: "#virtual-nodes"
+requires:
+  - ./sharding.md
 ---
 
 # Consistent Hashing
@@ -31,8 +36,9 @@ service on each request.
 
 The obvious rule is `node = hash(key) % n`. It is fast, even, and needs no
 state. It also breaks the moment `n` changes: almost every key now maps to a
-different node. For a cache, that is a cluster-wide miss storm that lands on the
-database. For a store, it is a migration of nearly all the data.
+different node. For a cache, that is a cluster-wide
+[miss storm](../reliability/cache-stampede.md) that lands on the database. For a
+store, it is a migration of nearly all the data.
 
 ```chart
 type: bar
@@ -176,10 +182,12 @@ many small ranges that have to be tracked, streamed, and repaired separately.
 
 ### Replication on the ring
 
-The ring also answers "where do the copies go?" Store a key on its owner and on
-the next _N − 1_ nodes clockwise. With virtual nodes, skip positions that belong
-to a machine already chosen, so the copies land on _N_ distinct machines. Dynamo
-calls this list of nodes the key's _preference list_[^dynamo].
+The ring also answers "where do the
+[copies](./replication.md#leaderless-replication-and-quorums) go?" Store a key
+on its owner and on the next _N − 1_ nodes clockwise. With virtual nodes, skip
+positions that belong to a machine already chosen, so the copies land on _N_
+distinct machines. Dynamo calls this list of nodes the key's _preference
+list_[^dynamo].
 
 ## Trade-offs
 
@@ -196,13 +204,14 @@ memory, or tighter balance.
 
 Against schemes outside the family:
 
-- **Range partitioning** keeps keys in order, so range scans work. Hashing
-  destroys order; a ring cannot serve "all keys from A to F" without asking
-  every node.
+- **[Range partitioning](./sharding.md#three-ways-to-map-a-key-to-a-shard)**
+  keeps keys in order, so range scans work. Hashing destroys order; a ring
+  cannot serve "all keys from A to F" without asking every node.
 - **A fixed number of slots** mapped to nodes by a directory moves whole slots
-  instead of rehashing keys. Redis Cluster does this with 16,384 hash
-  slots[^redis]. It is simpler to operate when you control placement, at the
-  cost of maintaining the directory.
+  instead of rehashing keys.
+  [Redis Cluster](../core-technologies/redis.md#redis-cluster) does this with
+  16,384 hash slots[^redis]. It is simpler to operate when you control
+  placement, at the cost of maintaining the directory.
 
 > [!TIP]
 > If your database or cache already shards for you, say so and move on. Reach
@@ -220,7 +229,8 @@ Against schemes outside the family:
 - **Disagreeing rings.** Two clients with different views of membership send the
   same key to different nodes. In a cache that means stale or duplicated
   entries; in a store it means writes that some readers cannot find. Membership
-  has to be versioned and spread quickly.
+  has to be versioned and
+  [spread quickly](../distributed-coordination/gossip-protocols.md).
 - **Unstable node identity.** If a node's position comes from something that
   changes on restart, such as an address, a restart looks like one node leaving
   and another joining, and keys move for no reason.
@@ -232,9 +242,9 @@ Against schemes outside the family:
 
 - **Dynamo-style stores** place data on a ring with virtual nodes and replicate
   along it[^dynamo].
-- **Network load balancers** use a consistent-hashing table so that a connection
-  keeps reaching the same backend when the set of backends or balancers
-  changes[^maglev].
+- **[Network load balancers](../networking-and-security/load-balancing.md#hashing-for-affinity)**
+  use a consistent-hashing table so that a connection keeps reaching the same
+  backend when the set of backends or balancers changes[^maglev].
 - **Not everything uses a ring.** Redis Cluster uses fixed hash slots with an
   explicit slot-to-node map[^redis].
 
@@ -372,6 +382,21 @@ belong to a machine already in the list, so the copies sit on _N_ distinct
 machines.
 
 </details>
+
+## Related
+
+- [Sharding](./sharding.md) — the problem the ring answers, and the fixed-slot
+  and directory designs that compete with it.
+- [Caching](./caching.md) — the cache tiers a ring keeps mostly warm while nodes
+  come and go.
+- [Replication](./replication.md) — the copies a ring's preference list places,
+  and how leaderless stores read and write them.
+- [Load Balancing](../networking-and-security/load-balancing.md) — Maglev and
+  the other hashing schemes that keep a connection on one backend.
+- [Cassandra](../core-technologies/cassandra.md) — a Dynamo-style store that
+  puts each node's tokens on a ring.
+- [Gossip Protocols](../distributed-coordination/gossip-protocols.md) — how
+  nodes learn the ring's membership without a coordinator.
 
 ## Sources
 

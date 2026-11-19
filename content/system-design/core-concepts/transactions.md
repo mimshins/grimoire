@@ -7,6 +7,16 @@ type: concept
 status: draft
 tags: [transactions, isolation, concurrency, databases, distributed-systems]
 last-verified: 2026-11-19
+terms:
+  ACID: "#acid-letter-by-letter"
+  Dirty read: "#anomalies"
+  Phantom read: "#anomalies"
+  Lost update: "#anomalies"
+  Write skew: "#anomalies"
+  Isolation levels: "#isolation-levels"
+  Snapshot isolation: "#isolation-levels"
+  MVCC: "#how-isolation-is-enforced"
+  Write-ahead log: "#durability-and-the-log"
 ---
 
 # Transactions
@@ -76,9 +86,10 @@ different mechanism.
   "consistency" of the CAP theorem, which is about replicas agreeing; see
   [CAP and consistency](./cap-and-consistency.md).
 - **Isolation.** What happens inside a transaction is hidden from transactions
-  running at the same time[^haerder]. The strictest form is _serializability_:
-  the result of running transactions concurrently equals the result of running
-  them one at a time in some order[^pg-iso].
+  running at the same time[^haerder]. The strictest form is
+  [serializability](../concurrency-and-transactions/serializability.md): the
+  result of running transactions concurrently equals the result of running them
+  one at a time in some order[^pg-iso].
 - **Durability.** Once a transaction has committed, its results survive any
   later malfunction[^haerder].
 
@@ -103,7 +114,8 @@ otherwise a rollback cannot tell which value to restore[^berenson].
 
 The figure below runs each anomaly, and a deadlock, on a small model of a
 database engine — not a real database. Its read committed, snapshot, and
-serializable levels follow the behavior PostgreSQL documents[^pg-iso]; its read
+serializable levels follow the behavior
+[PostgreSQL](../core-technologies/postgresql.md) documents[^pg-iso]; its read
 uncommitted level shows other transactions' uncommitted writes, which InnoDB
 allows[^mysql-iso] and PostgreSQL never does[^pg-iso].
 
@@ -195,40 +207,46 @@ write[^pg-iso].
 
 Three techniques, usually combined.
 
-**Locks.** A transaction takes a shared lock to read and an exclusive lock to
-write; two locks on the same item conflict when at least one is exclusive, and
-the later request waits[^berenson]. Under _two-phase locking_ a transaction
-locks everything it reads or writes and takes no new lock after it has released
-one; that discipline is what guarantees serializability[^berenson]. The weaker
-levels are the same scheme with shorter read locks: read committed releases a
-read lock as soon as the read is done, while write locks are held to the end at
-every level[^berenson]. Stopping phantoms needs a lock on a _condition_ rather
-than on rows, covering rows that do not exist yet[^berenson]. InnoDB does this
-with _next-key locks_: a lock on an index record plus the gap before
-it[^mysql-lock]. How those indexes are built is in
-[Database indexing](./database-indexing.md).
+**Locks.** A transaction takes a
+[shared lock to read and an exclusive lock to write](../concurrency-and-transactions/locks-and-deadlocks.md#shared-and-exclusive-locks);
+two locks on the same item conflict when at least one is exclusive, and the
+later request waits[^berenson]. Under
+[two-phase locking](../concurrency-and-transactions/locks-and-deadlocks.md#two-phase-locking)
+a transaction locks everything it reads or writes and takes no new lock after it
+has released one; that discipline is what guarantees serializability[^berenson].
+The weaker levels are the same scheme with shorter read locks: read committed
+releases a read lock as soon as the read is done, while write locks are held to
+the end at every level[^berenson]. Stopping phantoms needs a lock on a
+_condition_ rather than on rows, covering rows that do not exist yet[^berenson].
+InnoDB does this with
+[next-key locks](../concurrency-and-transactions/locks-and-deadlocks.md#index-range-locks):
+a lock on an index record plus the gap before it[^mysql-lock]. How those indexes
+are built is in [Database indexing](./database-indexing.md).
 
-**Multiversion concurrency control (MVCC).** The engine keeps several versions
-of a row[^berenson], and a reader is given a snapshot: the versions that were
-committed at one point in time. Readers and writers then do not block each
-other[^pg-mvcc]. A fresh snapshot for every statement gives read committed; one
-snapshot for the whole transaction gives snapshot isolation[^pg-iso]. Writers
-still lock rows: a second transaction that updates the same row waits for the
-first to commit or roll back[^pg-iso].
+**Multiversion concurrency control (MVCC).** The engine keeps
+[several versions of a row](../core-technologies/postgresql.md#heap-pages-and-tuple-versions)[^berenson],
+and a reader is given a snapshot: the versions that were committed at one point
+in time. Readers and writers then do not block each other[^pg-mvcc]. A fresh
+snapshot for every statement gives read committed; one snapshot for the whole
+transaction gives snapshot isolation[^pg-iso]. Writers still lock rows: a second
+transaction that updates the same row waits for the first to commit or roll
+back[^pg-iso].
 
 **Optimistic concurrency control.** Instead of waiting, a transaction runs
 against private copies, and its reads and writes are validated when it finishes;
 if validation fails, the transaction is thrown away and run again. The bet is
-that conflicts are rare[^kung]. PostgreSQL's serializable level is in this
-spirit: it adds no blocking to snapshot isolation, watches for combinations of
-reads and writes that no serial order could produce, and aborts a transaction
-when it finds one[^pg-iso].
+that conflicts are rare[^kung].
+[PostgreSQL's serializable level](../concurrency-and-transactions/serializability.md#serializable-snapshot-isolation)
+is in this spirit: it adds no blocking to snapshot isolation, watches for
+combinations of reads and writes that no serial order could produce, and aborts
+a transaction when it finds one[^pg-iso].
 
 ### Deadlocks
 
 Locks that wait can wait for each other. T1 locks row A and asks for B; T2 has
-locked B and asks for A. Neither can proceed: a _deadlock_[^pg-lock]. The
-deadlock scenario in the figure above ends the same way at every isolation
+locked B and asks for A. Neither can proceed: a
+[deadlock](../concurrency-and-transactions/locks-and-deadlocks.md#deadlocks-and-the-wait-for-graph)[^pg-lock].
+The deadlock scenario in the figure above ends the same way at every isolation
 level, because writers lock rows at every level.
 
 The database detects the cycle and aborts one transaction to break it; which one
@@ -277,10 +295,11 @@ two databases, two shards, or two services, each has its own log, and the commit
 must appear in all of them or in none[^gray81]. Which operations end up crossing
 shards is a consequence of how the data is split; see [Sharding](./sharding.md).
 
-_Two-phase commit_ (2PC) solves this with a coordinator. In the first phase it
-asks every participant to prepare. A participant that answers yes gives up its
-right to abort on its own. If all answer yes, the coordinator decides to commit
-and tells everyone; otherwise everyone aborts[^gray81].
+[Two-phase commit](../concurrency-and-transactions/distributed-transactions.md#two-phase-commit)
+(2PC) solves this with a coordinator. In the first phase it asks every
+participant to prepare. A participant that answers yes gives up its right to
+abort on its own. If all answer yes, the coordinator decides to commit and tells
+everyone; otherwise everyone aborts[^gray81].
 
 ```mermaid
 sequenceDiagram
@@ -302,22 +321,27 @@ sequenceDiagram
 _Figure: After voting yes, a participant can neither commit nor abort until the
 coordinator's decision reaches it._
 
-That window is the protocol's weakness. If the coordinator fails after every
-participant has prepared, the participants cannot know whether the decision was
-commit or abort, and the protocol blocks until the coordinator is
-repaired[^gray-lamport]. A prepared transaction keeps the locks it
-held[^pg-prepare], so the stall spreads to every transaction that needs those
-rows. The protocol is not free when it works, either: it takes 3N − 1 messages
-for N participants in the normal case[^gray-lamport].
+That window is the protocol's weakness, and
+[Distributed Transactions](../concurrency-and-transactions/distributed-transactions.md#the-in-doubt-window)
+covers it in depth. If the coordinator fails after every participant has
+prepared, the participants cannot know whether the decision was commit or abort,
+and the protocol blocks until the coordinator is repaired[^gray-lamport]. A
+prepared transaction keeps the locks it held[^pg-prepare], so the stall spreads
+to every transaction that needs those rows. The protocol is not free when it
+works, either: it takes 3N − 1 messages for N participants in the normal
+case[^gray-lamport].
 
 There are two ways out. One keeps atomic commit and removes the single point of
-failure: several coordinators reach the decision through a consensus protocol,
-which keeps making progress while a majority of them work[^gray-lamport]. The
-other gives up the single transaction. A _saga_ splits the work into a sequence
-of local transactions, each paired with a _compensating transaction_ that undoes
-it in business terms; either the whole sequence completes, or the compensations
-for the completed steps run[^sagas]. A saga has atomicity of a kind and no
-isolation: other transactions can see the intermediate states, and a
+failure: several coordinators reach the decision through a
+[consensus protocol](../distributed-coordination/consensus-and-raft.md), which
+keeps making progress while a majority of them work[^gray-lamport]. The other
+gives up the single transaction. A
+[saga](../concurrency-and-transactions/saga.md) splits the work into a sequence
+of local transactions, each paired with a
+[compensating transaction](../concurrency-and-transactions/saga.md#compensation-is-not-rollback)
+that undoes it in business terms; either the whole sequence completes, or the
+compensations for the completed steps run[^sagas]. A saga has atomicity of a
+kind and no isolation: other transactions can see the intermediate states, and a
 compensation does not restore the earlier state, because other work may have
 happened in between[^sagas].
 
@@ -339,12 +363,14 @@ conflicts are rare[^kung] and wasteful when they are not: a long transaction
 competing with many short ones on the same rows is unlikely to be the first
 writer of everything it writes, and so will probably be aborted[^berenson].
 
-**Often the best transaction is one statement.** A check and a write folded into
-a single `UPDATE … WHERE` cannot be interleaved with another writer of that row:
-at read committed PostgreSQL makes the second writer wait and then re-evaluates
-its `WHERE` clause against the new version of the row[^pg-iso]. Likewise, data
-that must change together is cheapest to keep consistent when it lives in one
-row or one partition; that is a [data modeling](./data-modeling.md) decision.
+**Often the best transaction is one statement.** A
+[check and a write](../concurrency-and-transactions/atomic-operations.md#compare-and-set)
+folded into a single `UPDATE … WHERE` cannot be interleaved with another writer
+of that row: at read committed PostgreSQL makes the second writer wait and then
+re-evaluates its `WHERE` clause against the new version of the row[^pg-iso].
+Likewise, data that must change together is cheapest to keep consistent when it
+lives in one row or one partition; that is a [data modeling](./data-modeling.md)
+decision.
 
 **Across services.** Two-phase commit keeps all-or-nothing and holds locks until
 the decision, so one dead coordinator can stall its participants[^gray-lamport].
@@ -371,8 +397,8 @@ compensating action for every step[^sagas].
   failed[^pg-iso][^pg-lock].
 - **Side effects inside a retried transaction.** The database rolls back its own
   writes, not the message that was sent or the card that was charged in the
-  middle. An action that cannot be undone has to wait until the transaction has
-  committed[^gray81].
+  middle. An action that cannot be undone has to
+  [wait until the transaction has committed](../concurrency-and-transactions/transactional-outbox.md)[^gray81].
 - **Long transactions.** A transaction waiting for a lock waits for as long as
   the holder stays open, so a transaction left open across user input or a slow
   call stalls everyone who needs its rows[^pg-lock]. Long transactions also
@@ -380,7 +406,8 @@ compensating action for every step[^sagas].
 - **Participants left in doubt.** A coordinator that dies after the prepare
   phase leaves participants unable to decide[^gray-lamport], with their locks
   still held. PostgreSQL warns that a transaction left prepared for long also
-  stops storage from being reclaimed[^pg-prepare].
+  stops
+  [storage from being reclaimed](../core-technologies/postgresql.md#vacuum)[^pg-prepare].
 
 ## In practice
 
@@ -395,8 +422,9 @@ compensating action for every step[^sagas].
 - **Spanner** uses two-phase locking for read-write transactions. A transaction
   that stays inside one replicated group — most of them — needs no 2PC; one that
   spans groups runs 2PC between the groups' leaders. Each group is replicated
-  with Paxos, which the authors say mitigates 2PC's availability
-  problems[^spanner].
+  with
+  [Paxos](../distributed-coordination/consensus-and-raft.md#paxos-and-its-relatives),
+  which the authors say mitigates 2PC's availability problems[^spanner].
 
 ## Worked example
 
@@ -593,6 +621,10 @@ because the retry would repeat it.
   that row locks and gap locks are taken on.
 - [API design](./api-design.md) — idempotency keys, which make it safe to retry
   a request whose transaction was aborted.
+- [Serializability](../concurrency-and-transactions/serializability.md) — the
+  strongest level in depth: serial execution, two-phase locking, and SSI.
+- [Distributed Transactions](../concurrency-and-transactions/distributed-transactions.md)
+  — two-phase commit across databases, its in-doubt window, and XA.
 
 ## Sources
 

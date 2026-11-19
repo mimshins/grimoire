@@ -13,13 +13,10 @@ trade-offs between them, and the vocabulary to reason about both.
 ## Sections
 
 - [Core Concepts](./core-concepts/README.md)
-
-## Planned
-
-These sections open once the core concepts stand on their own:
-
-| Section      | Holds                                                            |
-| ------------ | ---------------------------------------------------------------- |
-| Patterns     | Recurring solutions: scaling reads, contention, long tasks       |
-| Technologies | What specific tools are good at, and when to reach for them      |
-| Problems     | Worked designs that combine the concepts and patterns end to end |
+- [Core Technologies](./core-technologies/README.md)
+- [Data and Storage](./data-and-storage/README.md)
+- [Concurrency and Transactions](./concurrency-and-transactions/README.md)
+- [Distributed Coordination](./distributed-coordination/README.md)
+- [Reliability](./reliability/README.md)
+- [Networking and Security](./networking-and-security/README.md)
+- [Operations](./operations/README.md)

@@ -8,6 +8,11 @@ type: concept
 status: draft
 tags: [data-modeling, databases, schema-design]
 last-verified: 2026-11-19
+terms:
+  Data model relationships: "#entities-relationships-and-keys"
+  Normalization: "#the-relational-model-and-normalization"
+  Denormalization: "#denormalization"
+  Schema evolution: "#schema-evolution"
 ---
 
 # Data Modeling
@@ -225,11 +230,12 @@ across it[^aggregate].
 | Wide-column | A row of columns under a row key; rows are kept sorted by key[^bigtable]   | One row, or a short run of neighboring keys           | Any question the key does not lead to: there are no joins[^cassandra]               |
 | Graph       | Nodes and typed, directed relationships, both with properties[^neo4j]      | Paths: following relationships from a starting node   | Splitting across machines: it has no aggregate to use as the unit[^aggregate]       |
 
-In a wide-column store the key carries most of the model. Cassandra splits a
-table's primary key in two: the _partition key_ decides where a group of rows
-lives, and the _clustering keys_ sort the rows inside that group[^cassandra].
-Choosing them is choosing which reads are a single lookup. How partitions spread
-over machines belongs to [Sharding](./sharding.md).
+In a wide-column store the key carries most of the model.
+[Cassandra](../core-technologies/cassandra.md#the-data-model) splits a table's
+primary key in two: the _partition key_ decides where a group of rows lives, and
+the _clustering keys_ sort the rows inside that group[^cassandra]. Choosing them
+is choosing which reads are a single lookup. How partitions spread over machines
+belongs to [Sharding](./sharding.md).
 
 ### Design from the access patterns
 
@@ -240,10 +246,11 @@ without knowing the queries, and extend the model when new questions
 arrive[^ddb-design]. Joins make up the difference at read time.
 
 **Queries first.** In a store without joins, the shape has to match the question
-in advance. DynamoDB's guidance is not to start on a schema until you know the
-questions it must answer, because data can be queried efficiently in only a
-limited number of ways[^ddb-design]. Cassandra's is the same: each query is
-backed by a table, so one entity is written into several[^cassandra].
+in advance. [DynamoDB](../core-technologies/dynamodb.md#tables-items-and-keys)'s
+guidance is not to start on a schema until you know the questions it must
+answer, because data can be queried efficiently in only a limited number of
+ways[^ddb-design]. Cassandra's is the same: each query is backed by a table, so
+one entity is written into several[^cassandra].
 
 An _access pattern_ is one such question, stated precisely: what the caller
 knows, what it gets back, and how often it asks.
@@ -321,10 +328,12 @@ it was written. Every change has to be readable from both sides.
 Where the schema lives decides what a change involves:
 
 - **In the database.** A relational database checks writes against the schema,
-  and a change is a statement it executes. In PostgreSQL, adding a column with a
+  and a change is a statement it executes. In
+  [PostgreSQL](../core-technologies/postgresql.md), adding a column with a
   non-volatile default does not rewrite the table, but changing a column's type
   normally rewrites the whole table and its indexes, and `ALTER TABLE` takes an
-  exclusive lock unless a form says otherwise[^pg-alter].
+  [exclusive lock](../concurrency-and-transactions/locks-and-deadlocks.md#shared-and-exclusive-locks)
+  unless a form says otherwise[^pg-alter].
 - **In the code.** Documents in one MongoDB collection need not share a set of
   fields, and structure is enforced only where validation is turned
   on[^mongo-model]. A new field needs no migration[^mongo-practices] — but the
@@ -369,9 +378,10 @@ Before copying a fact by hand, ask who else could keep the copy:
 
 - **An index** is a copy the database maintains, arranged for one kind of lookup
   — see [Database Indexing](./database-indexing.md).
-- **A materialized view** is the stored result of a query: often much faster to
-  read than the query is to run, and only as current as its last
-  refresh[^pg-matview].
+- **A
+  [materialized view](../data-and-storage/read-scaling.md#materialized-views-and-precomputed-aggregates)**
+  is the stored result of a query: often much faster to read than the query is
+  to run, and only as current as its last refresh[^pg-matview].
 - **A cache** is a copy outside the database that expires instead of being
   updated — see [Caching](./caching.md).
 
@@ -384,7 +394,8 @@ Before copying a fact by hand, ask who else could keep the copy:
 ## Failure modes
 
 - **Copies that disagree.** A fan-out stops half-way, or two writers race, and
-  the store holds two values for one fact. Name one copy the source of truth,
+  the store holds two values for one fact. Name one copy the
+  [source of truth](../data-and-storage/polyglot-persistence.md#system-of-record-and-derived-data),
   make the fan-out safe to run again, and where copies must change together use
   a [transaction](./transactions.md).
 - **Fan-out storms.** The average number of copies is small, but one value has
@@ -396,7 +407,9 @@ Before copying a fact by hand, ask who else could keep the copy:
   write of the parent on the way there.
 - **The question nobody listed.** A store designed around its queries is
   expensive and slow outside them[^ddb-design]. A new question means a new table
-  or index, and a backfill of everything already stored.
+  or index, and a
+  [backfill](../data-and-storage/batch-processing.md#idempotent-jobs-and-backfills)
+  of everything already stored.
 - **Schema drift.** Where the store enforces no schema, each past version of the
   writer leaves its shape behind, and a reader that handles only the newest one
   breaks on old data.
@@ -621,6 +634,12 @@ the old name.
   instead of being updated.
 - [API Design](./api-design.md) — the same compatibility rules, applied to the
   shapes that cross the network.
+- [Polyglot Persistence](../data-and-storage/polyglot-persistence.md) — giving
+  each access pattern a store of its own, and keeping the copies in sync.
+- [CQRS and Event Sourcing](../data-and-storage/cqrs-and-event-sourcing.md) — a
+  write model and read models shaped separately, each for its own side.
+- [The N+1 Problem](../data-and-storage/n-plus-one.md) — what a normalized read
+  costs when the code fetches each referenced row on its own.
 
 ## Sources
 

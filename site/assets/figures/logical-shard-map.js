@@ -37,7 +37,7 @@ styles.replaceSync(`
   button:hover:not([aria-disabled="true"]) { border-color: var(--accent); }
   button[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; gap: 1.5rem; align-items: start; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 13.5rem; gap: 1.5rem; align-items: start; }
   ol, ul { list-style: none; margin: 0; padding: 0; }
   .map { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
   .cell { display: grid; justify-items: center; gap: 2px; padding: 5px 0 6px; border: 1px solid var(--border-strong); }

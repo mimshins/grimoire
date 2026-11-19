@@ -8,6 +8,15 @@ type: concept
 status: draft
 tags: [api, http, pagination, idempotency, distributed-systems]
 last-verified: 2026-11-19
+terms:
+  REST: "#three-styles-of-contract"
+  gRPC: "#three-styles-of-contract"
+  GraphQL: "#three-styles-of-contract"
+  Pagination: "#pagination"
+  Cursor pagination: "#pagination"
+  Idempotency: "#retries-and-idempotency-keys"
+  Idempotency key: "#retries-and-idempotency-keys"
+  API versioning: "#changing-the-contract"
 ---
 
 # API Design
@@ -42,9 +51,10 @@ Three things go wrong at this boundary, and none of them is a bug in anyone's
 code:
 
 - **A response is lost.** A client asks to create an order and the connection
-  drops before the answer arrives. A timeout does not mean the work did not
-  happen[^aws-retries]. If the client retries, the customer may pay twice; if it
-  does not, the order may not exist.
+  drops before the answer arrives. A
+  [timeout](../reliability/timeouts-and-retries.md#timeouts) does not mean the
+  work did not happen[^aws-retries]. If the client retries, the customer may pay
+  twice; if it does not, the order may not exist.
 - **A list moves under its reader.** A client reads a list a page at a time
   while rows are being written. With the common way of paging, it receives some
   rows twice and never receives others[^slack-pagination].
@@ -74,8 +84,9 @@ public HTTP APIs[^aip121].
 **RPC** makes the unit a _procedure_. In gRPC, a service is a list of methods
 with typed request and response messages, written by default in Protocol
 Buffers, and tooling generates client and server code from that definition. A
-method can also stream in either direction, and a client can set a deadline
-after which the call fails[^grpc-concepts].
+method can also stream in either direction, and a client can set a
+[deadline](../reliability/timeouts-and-retries.md#deadline-propagation) after
+which the call fails[^grpc-concepts].
 
 **GraphQL** makes the unit a _query_. The service publishes a typed schema at a
 single endpoint; the client sends a query that names the fields it wants and
@@ -127,8 +138,9 @@ client and the server, which is why they matter:
   may call them freely[^rfc9110]. A state change behind a `GET` will be
   triggered by software that was told it could not hurt anything.
 - An idempotent request can be repeated automatically when the connection fails
-  before the response is read. A non-idempotent one should not be, and a proxy
-  must never do so[^rfc9110].
+  before the response is read. A non-idempotent one should not be, and a
+  [proxy](../core-technologies/api-gateway.md#gateway-balancer-proxy-mesh) must
+  never do so[^rfc9110].
 - Idempotent describes the intended effect, not the response[^rfc9110]. A second
   `DELETE` may answer "not found"; the resource is gone either way.
 
@@ -259,8 +271,8 @@ Four details decide whether the key protects anything:
 How clients retry is part of the contract as well. A retry spends more of the
 server's time to raise one client's chance of success, and when the failure is
 overload, retries make it worse. Clients should wait longer after each attempt
-and add randomness to the wait, so they do not all return at the same
-moment[^aws-retries].
+and [add randomness to the wait](../reliability/timeouts-and-retries.md#jitter),
+so they do not all return at the same moment[^aws-retries].
 
 ### Changing the contract
 
@@ -303,16 +315,16 @@ An error is a response a program has to act on. **The status code** is the layer
 every proxy, library, and monitor reads; a client must understand at least its
 class — the first digit[^rfc9110].
 
-| Status      | It says                                         | Retry?                            |
-| ----------- | ----------------------------------------------- | --------------------------------- |
-| `400`       | The request is malformed                        | No — fix it                       |
-| `401`/`403` | No valid credentials / not allowed              | Not with the same credentials     |
-| `404`       | No such resource                                | No                                |
-| `409`       | Conflicts with the resource's current state     | After resolving the conflict      |
-| `422`       | Well-formed, but the instructions cannot be run | No — fix it                       |
-| `429`       | Too many requests in a period of time           | Yes, after `Retry-After`          |
-| `500`       | The server hit an unexpected condition          | Yes, if the request is idempotent |
-| `503`       | Overloaded or under maintenance                 | Yes, later                        |
+| Status      | It says                                                                                                                       | Retry?                            |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `400`       | The request is malformed                                                                                                      | No — fix it                       |
+| `401`/`403` | [No valid credentials / not allowed](../networking-and-security/authentication-and-authorization.md#two-questions-two-checks) | Not with the same credentials     |
+| `404`       | No such resource                                                                                                              | No                                |
+| `409`       | Conflicts with the resource's current state                                                                                   | After resolving the conflict      |
+| `422`       | Well-formed, but the instructions cannot be run                                                                               | No — fix it                       |
+| `429`       | Too many requests in a period of time                                                                                         | Yes, after `Retry-After`          |
+| `500`       | The server hit an unexpected condition                                                                                        | Yes, if the request is idempotent |
+| `503`       | Overloaded or under maintenance                                                                                               | Yes, later                        |
 
 The meanings are from the specifications[^rfc9110][^rfc6585]; the "Retry?"
 column is this handbook's reading of them.
@@ -342,13 +354,14 @@ answers `2xx` whenever the response contains any data, even alongside errors, so
 a GraphQL client must read the body to learn whether a call
 succeeded[^graphql-http].
 
-**A rate limit** belongs in the contract because a limit the client cannot see
-is an outage it cannot avoid. The signal is `429 Too Many Requests`, which may
-carry a `Retry-After` header; the specification leaves it to the server how
-requests are counted and who counts as one caller[^rfc6585], so the
-documentation has to say. Better still, tell clients before they hit the wall:
-GitHub's REST API returns the limit, the requests remaining, and the reset time
-as headers on every response[^github-rate-limits].
+**A [rate limit](../reliability/rate-limiting.md#rate-limits-and-quotas)**
+belongs in the contract because a limit the client cannot see is an outage it
+cannot avoid. The signal is `429 Too Many Requests`, which may carry a
+`Retry-After` header; the specification leaves it to the server how requests are
+counted and who counts as one caller[^rfc6585], so the documentation has to say.
+Better still, tell clients before they hit the wall: GitHub's REST API returns
+the limit, the requests remaining, and the reset time as headers on every
+response[^github-rate-limits].
 
 ## Trade-offs
 
@@ -368,10 +381,12 @@ as headers on every response[^github-rate-limits].
   HTTP/2 form of the protocol cannot be implemented in a browser, so browser
   clients use the gRPC-Web variant through a proxy[^grpc-web].
 - **GraphQL moves work to the server.** Resolving a list naively makes one
-  backend request per item — the _N+1 problem_ — and a client can compose a
+  backend request per item — the
+  [N+1 problem](../data-and-storage/n-plus-one.md) — and a client can compose a
   query expensive enough to need depth and complexity limits. Because everything
-  goes to one endpoint, HTTP caches help only when queries are sent with
-  `GET`[^graphql-performance].
+  goes to one endpoint,
+  [HTTP caches](../networking-and-security/cdn.md#http-caching-at-the-edge) help
+  only when queries are sent with `GET`[^graphql-performance].
 
 The styles combine: gRPC between internal services and resource-oriented HTTP at
 the edge is a common arrangement, and GitHub offers both a REST API and a
@@ -643,6 +658,12 @@ do not know, which the contract should state.
   and why the two should not mirror each other.
 - [Caching](./caching.md) — what safe, repeatable reads make possible once
   responses can be reused.
+- [Timeouts, Retries, and Jitter](../reliability/timeouts-and-retries.md) — the
+  client side of a retry: how long to wait, how often, and when to stop.
+- [Rate Limiting and Load Shedding](../reliability/rate-limiting.md) — how the
+  server decides when to answer `429`, and what it counts.
+- [The N+1 Problem](../data-and-storage/n-plus-one.md) — the per-item backend
+  calls a list or a GraphQL query makes unless it batches them.
 
 ## Sources
 

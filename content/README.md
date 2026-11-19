@@ -24,6 +24,10 @@ Every entry has the same shape, so you always know where to look:
 - **Self-check** — questions to answer before you open the answer.
 - **Sources** — where every claim comes from.
 
+An entry about a product — Core Technologies — swaps the middle for **What it is
+good at**, **Limits and failure modes**, and **Choosing it**, and names the
+version it describes.
+
 An entry marked _reviewed_ has been checked against its sources. One without
 that mark has not been through review yet; treat it as a working note.
 

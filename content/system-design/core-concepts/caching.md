@@ -7,6 +7,18 @@ type: concept
 status: draft
 tags: [caching, performance, distributed-systems]
 last-verified: 2026-11-19
+aliases: [cache]
+terms:
+  Hit rate: "#hit-miss-and-hit-rate"
+  Cache-aside: "#reading-cache-aside-and-read-through"
+  Read-through cache: "#reading-cache-aside-and-read-through"
+  Write-through cache: "#writing-through-behind-and-around"
+  Write-behind cache: "#writing-through-behind-and-around"
+  TTL: "#expiry-and-invalidation"
+  Cache invalidation: "#expiry-and-invalidation"
+  Eviction policy: "#eviction"
+  LRU: "#eviction"
+  LFU: "#eviction"
 ---
 
 # Caching
@@ -76,7 +88,8 @@ Two things follow from a hit rate _h_ at _R_ requests per second:
 
 - **Mean read time** is `h × t_cache + (1 − h) × t_source`. With a 1 ms cache
   and a 50 ms source, 90% gives 5.9 ms and 99% gives 1.49 ms. (Realistic values
-  for each kind of hop are in [numbers to know](./numbers-to-know.md).)
+  for each kind of hop are in
+  [numbers to know](./numbers-to-know.md#the-latency-ladder).)
 - **Load on the source** is `(1 − h) × R`. Only the misses arrive.
 
 So read a hit rate from the other end, as a _miss rate_. A fall from 99% to 98%
@@ -92,19 +105,20 @@ A request passes several places that can hold a copy. Each one that answers
 saves everything behind it; each one is also further from the write that should
 change it.
 
-| Layer               | What it is                                                                                                     | A hit saves          | The catch                                                                                                       |
-| ------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Client              | A _private_ HTTP cache, dedicated to one user[^rfc9111]                                                        | The whole round trip | A fresh copy is reused without contacting the server[^rfc9111], so the server cannot correct it early           |
-| Edge                | A _shared_ HTTP cache that reuses a response for many users[^rfc9111]: a caching proxy or a CDN[^aws-builders] | The trip to origin   | Only safe for responses that are the same for everyone who shares the key                                       |
-| Application memory  | A hash table inside each server process[^aws-builders]                                                         | Every network hop    | One copy per server, so servers disagree; source load grows with the fleet; a deploy starts cold[^aws-builders] |
-| Shared cache tier   | A separate fleet, such as Memcached or Redis, read by every server[^aws-builders]                              | The source's work    | Another fleet to run, and code for when it is slow or down[^aws-builders]                                       |
-| Inside the database | Pages of the data files mirrored in memory, as in PostgreSQL's shared buffers[^pg-glossary]                    | Disk reads           | It holds pages, not finished answers: the query still runs                                                      |
+| Layer               | What it is                                                                                                                                                     | A hit saves          | The catch                                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Client              | A _private_ HTTP cache, dedicated to one user[^rfc9111]                                                                                                        | The whole round trip | A fresh copy is reused without contacting the server[^rfc9111], so the server cannot correct it early           |
+| Edge                | A _shared_ HTTP cache that reuses a response for many users[^rfc9111]: a caching proxy or a CDN[^aws-builders]                                                 | The trip to origin   | Only safe for responses that are the same for everyone who shares the key                                       |
+| Application memory  | A hash table inside each server process[^aws-builders]                                                                                                         | Every network hop    | One copy per server, so servers disagree; source load grows with the fleet; a deploy starts cold[^aws-builders] |
+| Shared cache tier   | A separate fleet, such as Memcached or [Redis](../core-technologies/redis.md), read by every server[^aws-builders]                                             | The source's work    | Another fleet to run, and code for when it is slow or down[^aws-builders]                                       |
+| Inside the database | Pages of the data files mirrored in memory, as in [PostgreSQL's shared buffers](../core-technologies/postgresql.md#processes-and-shared-buffers)[^pg-glossary] | Disk reads           | It holds pages, not finished answers: the query still runs                                                      |
 
 Three neighbors of this topic have their own entries. `Cache-Control`,
 validators, and conditional requests are in
-[networking essentials](./networking-essentials.md). How a tier decides which
-node holds which key is [consistent hashing](./consistent-hashing.md). How the
-source itself is copied is [replication](./replication.md).
+[CDNs and edge servers](../networking-and-security/cdn.md#http-caching-at-the-edge).
+How a tier decides which node holds which key is
+[consistent hashing](./consistent-hashing.md). How the source itself is copied
+is [replication](./replication.md).
 
 ### Reading: cache-aside and read-through
 
@@ -161,7 +175,8 @@ limits the set of keys worth holding, however much memory there is[^twitter].
 servers delete the key after the database write, rather than writing the new
 value into the cache, because a delete is idempotent: it can be repeated or
 arrive twice without harm[^memcache]. They also embed the keys to invalidate in
-the SQL statement; a daemon on every database reads the committed statements and
+the SQL statement; a daemon on every database
+[reads the committed statements](../data-and-storage/change-data-capture.md) and
 broadcasts the deletes, and because the commit log is reliable, invalidations
 that went missing can be replayed[^memcache].
 
@@ -254,13 +269,15 @@ mainly when the cache is very small[^twitter].
 
 ### Stampedes
 
-A _cache stampede_, or thundering herd, starts when a popular entry expires.
-Every request that arrives before the first reload finishes sees a miss, and
-each one starts the same reload[^stampede]. The size of the herd is the request
-rate times the reload time: a key read 10 times a second that takes 3 seconds to
-rebuild is rebuilt by 30 requests at once[^stampede].
+A [cache stampede](../reliability/cache-stampede.md), or
+[thundering herd](../reliability/thundering-herd.md), starts when a popular
+entry expires. Every request that arrives before the first reload finishes sees
+a miss, and each one starts the same reload[^stampede]. The size of the herd is
+the request rate times the reload time: a key read 10 times a second that takes
+3 seconds to rebuild is rebuilt by 30 requests at once[^stampede].
 
-Four mitigations, usually combined:
+Four mitigations, usually combined, each covered in depth in
+[Cache Stampede and Singleflight](../reliability/cache-stampede.md#how-it-works):
 
 - **Coalesce.** Allow one reload per key at a time; other requests for that key
   wait for its result[^aws-builders]. Facebook built this into the cache: a miss
@@ -281,7 +298,7 @@ The cache and the source are two systems, and a write reaches them at two
 different moments. Cache-aside does not guarantee they agree[^cache-aside]; the
 question is how long they disagree, and whether that is bounded. (What a stale
 read means as a guarantee is in
-[CAP and consistency](./cap-and-consistency.md).)
+[CAP and consistency](./cap-and-consistency.md#the-models-between-always-the-latest-and-eventually).)
 
 Deleting after the write still leaves a race. Facebook's engineers call its
 result a _stale set_: a value written to the cache that is no longer the latest
@@ -319,7 +336,8 @@ Three things bound the damage:
 
 One more stale set hides behind the database: when a miss is filled from a
 replica that has not yet applied the write, the old value goes straight back
-into the cache. See [replication](./replication.md) for replica lag.
+into the cache. See [replication](./replication.md#replication-lag) for replica
+lag.
 
 ## Trade-offs
 
@@ -350,7 +368,8 @@ the tier is unreachable[^aws-builders].
 
 Before adding a cache at all, check the alternatives that keep one copy of the
 truth: an [index](./database-indexing.md) that makes the query fast, or
-[read replicas](./replication.md) that spread it.
+[read replicas](../data-and-storage/read-scaling.md#read-replicas-and-routing)
+that spread it.
 
 > [!TIP]
 > Add a cache when you can state three numbers: the hit rate you expect, the
@@ -586,8 +605,8 @@ backstop.
 
 - [Consistent hashing](./consistent-hashing.md) — how a cache tier decides which
   node holds a key, and why adding a node need not empty the cache.
-- [Networking essentials](./networking-essentials.md) — HTTP caching at the
-  protocol level: `Cache-Control`, validators, and CDNs.
+- [CDNs and edge servers](../networking-and-security/cdn.md) — HTTP caching at
+  the edge: `Cache-Control`, validators, and purging.
 - [Replication](./replication.md) — the other way to scale reads, and the
   replica lag that can put old data back in a cache.
 - [CAP and consistency](./cap-and-consistency.md) — which guarantee a stale read
@@ -596,6 +615,10 @@ backstop.
   deciding to remember its answer.
 - [Numbers to know](./numbers-to-know.md) — the latencies of memory, network,
   and disk that decide what a hit is worth.
+- [Cache stampede and singleflight](../reliability/cache-stampede.md) — the
+  fixes for many requests rebuilding one expired entry at once.
+- [Redis](../core-technologies/redis.md) — the shared cache tier most designs
+  reach for, with its eviction policies and failure modes.
 
 ## Sources
 

@@ -7,6 +7,11 @@ type: concept
 status: draft
 tags: [partitioning, sharding, databases, distributed-systems]
 last-verified: 2026-11-19
+aliases: [partitioning, horizontal partitioning]
+terms:
+  Shard key: "#choosing-a-shard-key"
+  Hot shard: "#hot-shards-and-skew"
+  Resharding: "#rebalancing-and-resharding"
 ---
 
 # Sharding
@@ -31,7 +36,9 @@ last-verified: 2026-11-19
 
 One database node has three ceilings: how much it can store, how many writes it
 can apply, and how long its housekeeping takes — backups, restores, schema
-changes, vacuums. Reads can be spread over [replicas](./replication.md) and
+changes, [vacuums](../core-technologies/postgresql.md#vacuum). Reads can be
+spread over
+[replicas](../data-and-storage/read-scaling.md#read-replicas-and-routing) and
 absorbed by a [cache](./caching.md). Writes and storage cannot: every replica
 still applies every write and stores every row.
 
@@ -110,9 +117,11 @@ every row. Five tests, in the order they usually eliminate candidates:
 
 1. **Most queries carry it.** A query that includes the shard key goes to one
    shard. A query that does not is sent to every shard and the answers are
-   merged — a _scatter-gather_ query[^mongo-router]. Citus's guide gives a test
-   to run on each query the application makes: would it still work with "and
-   key = ?" added[^citus-model]?
+   merged — a
+   [scatter-gather](../reliability/fan-out-and-fan-in.md#scatter-gather)
+   query[^mongo-router]. Citus's guide gives a test to run on each query the
+   application makes: would it still work with "and key = ?"
+   added[^citus-model]?
 2. **It has many distinct values.** All rows with the same key value live
    together, so the number of distinct values caps the number of pieces the data
    can ever be cut into[^mongo-key]. A boolean column can use two shards.
@@ -165,9 +174,9 @@ skew, and they need different fixes.
   report that tenant sizes tend to follow a Zipf distribution, a few very large
   tenants and many small ones[^citus-tenant].
 - **Traffic skew**: the rows are spread evenly but the requests are not.
-  DynamoDB's team found that real workloads are uneven both across keys and over
-  time, so a table could be throttled on one partition while its total capacity
-  sat unused[^ddb-paper].
+  [DynamoDB](../core-technologies/dynamodb.md)'s team found that real workloads
+  are uneven both across keys and over time, so a table could be throttled on
+  one partition while its total capacity sat unused[^ddb-paper].
 
 Splitting a hot shard helps only when the heat is spread over many keys.
 DynamoDB splits a partition when its traffic crosses a threshold, and skips the
@@ -180,15 +189,15 @@ the reads off the shard with a [cache](./caching.md).
 
 Everything that used to span the dataset now spans machines.
 
-| Operation                    | Inside one shard        | Across shards                                                                                                     |
-| ---------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Query without the shard key  | —                       | Scatter-gather: every shard answers, the router merges[^mongo-router]                                             |
-| Join                         | Works as before         | Works locally only if both tables are sharded by the same key and placed together[^citus-model]                   |
-| Foreign key                  | Works as before         | Enforceable only when it is the shard key[^figma]                                                                 |
-| Transaction                  | Works as before         | Needs a commit protocol across shards, or gives up atomicity[^vitess-txn] — see [transactions](./transactions.md) |
-| Unique constraint            | Works as before         | Enforceable only if the constraint includes the shard key[^mongo-unique]                                          |
-| Secondary index              | Local index, cheap      | Scatter-gather read, or a global index with its own costs                                                         |
-| Sorted, limited result pages | One index scan and stop | Every shard returns its own first page; the router merges and discards[^mongo-router]                             |
+| Operation                    | Inside one shard        | Across shards                                                                                                                                                           |
+| ---------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Query without the shard key  | —                       | Scatter-gather: every shard answers, the router merges[^mongo-router]                                                                                                   |
+| Join                         | Works as before         | Works locally only if both tables are sharded by the same key and placed together[^citus-model]                                                                         |
+| Foreign key                  | Works as before         | Enforceable only when it is the shard key[^figma]                                                                                                                       |
+| Transaction                  | Works as before         | Needs a commit protocol across shards, or gives up atomicity[^vitess-txn] — see [distributed transactions](../concurrency-and-transactions/distributed-transactions.md) |
+| Unique constraint            | Works as before         | Enforceable only if the constraint includes the shard key[^mongo-unique]                                                                                                |
+| Secondary index              | Local index, cheap      | Scatter-gather read, or a global index with its own costs                                                                                                               |
+| Sorted, limited result pages | One index scan and stop | Every shard returns its own first page; the router merges and discards[^mongo-router]                                                                                   |
 
 **Joins and co-location.** The usual way to keep joins is to shard every related
 table by the same key and store matching ranges on the same node, so that a join
@@ -197,7 +206,7 @@ _co-location_; Figma groups tables the same way and gets joins and full
 transactions inside one key value[^citus-model][^figma]. Small tables that every
 shard needs — currencies, plans — are copied to all shards
 instead[^citus-model]. The remaining joins are removed by denormalizing; see
-[data modeling](./data-modeling.md).
+[data modeling](./data-modeling.md#denormalization).
 
 **Unique constraints.** A unique index can only see the rows on its own shard.
 It can promise global uniqueness only when the shard key is part of the
@@ -215,15 +224,18 @@ write touches two shards. Vitess's lookup tables are global indexes, and its
 documentation says plainly that maintaining them amounts to a distributed
 transaction[^vitess-vindex]. DynamoDB offers both kinds and makes the trade
 visible: a local secondary index must share the table's partition key and can be
-read with strong consistency; a global one can use any key and is eventually
-consistent only[^ddb-indexes].
+read with strong consistency; a global one can use any key and is
+[eventually consistent](./cap-and-consistency.md#the-models-between-always-the-latest-and-eventually)
+only[^ddb-indexes].
 
 **Scatter-gather.** A query without the shard key costs every shard some work,
 however few rows match, and the client waits for the slowest of them. To return
 the newest 20 rows, the router asks every shard for its own newest 20, merges
 them, and throws the rest away[^mongo-router].
 
-The wait compounds. Suppose each shard answers slowly one time in a hundred,
+The wait compounds, as
+[Tail Latency](../reliability/tail-latency.md#fan-out-amplifies-the-tail)
+explains in depth. Suppose each shard answers slowly one time in a hundred,
 independently. A query that needs one shard is slow 1% of the time. A query that
 needs all of 16 shards is slow whenever any of them is: 1 − 0.99¹⁶ ≈ 15% of the
 time. And because each such query loads every shard, adding shards does not add
@@ -240,10 +252,11 @@ not: change the count and nearly every key maps elsewhere — the problem
 larger than the number of machines, and never change it. A key's logical shard
 is `hash(key) % logical_shards`, forever. A small table maps each logical shard
 to a machine. Growing the cluster edits that table and moves whole logical
-shards; no key is rehashed. Redis Cluster has 16,384 such slots and adds a node
-by moving some slots to it[^redis]. Notion split its data into 480 logical
-shards on 32 databases, and chose 480 because it divides evenly by many machine
-counts[^notion].
+shards; no key is rehashed.
+[Redis Cluster](../core-technologies/redis.md#redis-cluster) has 16,384 such
+slots and adds a node by moving some slots to it[^redis]. Notion split its data
+into 480 logical shards on 32 databases, and chose 480 because it divides evenly
+by many machine counts[^notion].
 
 ```figure
 name: logical-shard-map
@@ -486,7 +499,7 @@ without scattering every tenant._
 - The largest tenant keeps growing; two shards become three. The compound key
   makes that a routine split, but it is still work.
 - Moving an order between two tenants spans two shards and needs a
-  [cross-shard transaction](./transactions.md).
+  [cross-shard transaction](./transactions.md#across-databases).
 - Each of the 16 shards can still lose its machine;
   [replication](./replication.md) is a separate decision.
 
@@ -586,6 +599,10 @@ keyed by email.
   that most queries carry the shard key.
 - [Numbers to Know](./numbers-to-know.md) — the capacity figures that tell you
   whether one node is still enough.
+- [Distributed Transactions](../concurrency-and-transactions/distributed-transactions.md)
+  — the commit protocol a write needs once it spans two shards, and its costs.
+- [DynamoDB](../core-technologies/dynamodb.md) — a store that shards for you,
+  splitting partitions by size and by traffic; the shard key is still yours.
 
 ## Sources
 
