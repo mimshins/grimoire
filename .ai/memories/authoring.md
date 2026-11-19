@@ -1,0 +1,39 @@
+---
+description:
+  What agents most often get wrong when writing or editing entries, with links
+  to the rules. Read before touching content/.
+last-verified: 2026-11-19
+---
+
+# Authoring orientation
+
+The contract is [`docs/authoring.md`](../../docs/authoring.md); this is only
+where agents slip.
+
+- **Recall is not a source.** Every factual claim needs a footnote to a source
+  that was actually opened. Unsourced means `[unverified]` or cut
+  ([sources](../../docs/authoring.md#sources)).
+- **Only the author sets `status: reviewed`**
+  ([status](../../docs/authoring.md#status)). New and changed entries are
+  `draft`.
+- **The sections are fixed** per entry type, in order; no extra `##` headings.
+  Use `###` inside a section.
+- **GFM drops uncited footnotes**, so a source that is never cited silently
+  disappears; the check fails on it.
+- **The worked example is required** and is not "In practice": it solves one
+  realistic problem step by step, with givens named as givens and numbers from a
+  script or a source
+  ([the contract](../../docs/authoring.md#the-worked-example)).
+- **Mechanisms get interactive figures**, each with a `guide` in the block.
+- **A figure is a fence plus a caption** on the next line (`_Figure: …_`), and
+  needs a text alternative ([figures](../../docs/figures.md)). Charts need real
+  data with a `source`.
+- **A new entry must be linked from its directory's `README.md`**, or the check
+  fails; link order is the site's reading order.
+- **Own words only.** Other handbooks and courses are leads, never text to adapt
+  ([originality](../../docs/authoring.md#originality)).
+- **The exemplar** for tone, depth, and figure use is
+  [`consistent-hashing.md`](../../content/system-design/core-concepts/consistent-hashing.md)
+  — still a `draft` until the author accepts it.
+- Working material goes in `.ai/workspace/<slug>/` (gitignored), never in
+  `content/`.

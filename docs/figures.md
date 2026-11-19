@@ -1,0 +1,237 @@
+# Figures
+
+How Grimoire shows things: diagrams, sequences, charts, and interactive figures.
+A figure earns its place when the idea has **shape**, **order**, or
+**magnitude** that prose would make the reader assemble in their head.
+
+Every figure is a fenced block in the entry's Markdown, so it is text: it diffs,
+it reviews, and it survives without the site.
+
+| Fence     | For                                                  | Rendered                                      |
+| --------- | ---------------------------------------------------- | --------------------------------------------- |
+| `mermaid` | Structure, flow, sequence, state                     | In the browser, themed by the site            |
+| `chart`   | Quantities: comparisons and trends                   | At build time, to HTML and SVG                |
+| `figure`  | A mechanism the reader operates — the preferred form | By a custom element in `site/assets/figures/` |
+
+## Choosing a form
+
+Decide what the figure is _for_ before choosing how it looks.
+
+| The reader needs to see…                                | Use                                      |
+| ------------------------------------------------------- | ---------------------------------------- |
+| Who talks to whom, and in what order                    | `mermaid` — `sequenceDiagram`            |
+| How parts are arranged or connected                     | `mermaid` — `flowchart`                  |
+| The states something moves through                      | `mermaid` — `stateDiagram-v2`            |
+| How data is shaped and related                          | `mermaid` — `erDiagram`                  |
+| Magnitudes compared across categories                   | `chart` — `bar`                          |
+| A quantity changing over an ordered axis                | `chart` — `line`                         |
+| A handful of exact values, or more than seven classes   | A table                                  |
+| One number                                              | A sentence. One number is not a chart.   |
+| A mechanism: how something behaves as its inputs change | `figure` — interactive, the first choice |
+
+Rules that hold for every figure:
+
+- **Prefer the interactive form.** When the idea is a mechanism — something that
+  responds to a change — let the reader make the change. A static figure is for
+  what does not move: a structure, an order of messages, a set of measurements.
+- **One point per figure.** If the caption needs "and", it is two figures.
+- **The text carries the argument.** A reader who skips the figure still follows
+  the entry; the figure makes it faster and stickier.
+- **Never a dual axis**, never 3D, never a pie or donut for comparing values.
+- **No decoration.** Every mark is data or a label.
+
+## Captions
+
+Every figure is followed, on the next line, by a caption in italics that starts
+with `Figure:`.
+
+````md
+```mermaid
+sequenceDiagram
+    …
+```
+
+_Figure: The new node serves a range only after it has copied it._
+````
+
+The site numbers figures in order. Write the caption as the **takeaway** — what
+the reader should notice — not as a description of what is drawn. Captions can
+contain links, code, and citations.
+
+## Diagrams
+
+Diagrams are [Mermaid](https://mermaid.js.org/). The site themes them from its
+tokens in both color schemes, so do not set colors, themes, or `classDef` styles
+in the source.
+
+- Give every diagram a text alternative: `accTitle` (a short name) and
+  `accDescr` (what it shows, in a sentence). The check requires both.
+- Keep labels short; put detail in the prose.
+- Aim for at most eight nodes or participants. Past that, split the diagram.
+- In a sequence diagram, name participants by role (`Client`, `Leader`), and
+  show one scenario per diagram.
+
+## Charts
+
+A `chart` block is a YAML spec. The build validates it and renders it; an
+invalid spec fails the build.
+
+````md
+```chart
+type: bar
+title: Keys that change owner when one node joins
+subtitle: Share of 100,000 keys, by cluster size before the join
+unit: "%"
+labels: ["4 nodes", "8 nodes", "16 nodes"]
+series:
+  - name: Modulo
+    values: [80.1, 88.8, 94.1]
+  - name: Hash ring
+    values: [20.3, 11.3, 6]
+source: Simulation, `scripts/experiments/consistent-hashing.mjs`.
+```
+````
+
+| Field       | Required | Meaning                                                                             |
+| ----------- | -------- | ----------------------------------------------------------------------------------- |
+| `type`      | yes      | `bar` (horizontal, from a zero baseline) or `line`.                                 |
+| `title`     | yes      | What is plotted, in plain words.                                                    |
+| `subtitle`  | no       | Units, sample, or conditions.                                                       |
+| `labels`    | yes      | The categories (`bar`) or the ordered x positions (`line`).                         |
+| `series`    | yes      | One to five series, each with a `name` and one value per label.                     |
+| `unit`      | no       | Appended to every value (`"%"`, `ms`).                                              |
+| `xLabel`    | no       | Axis title for a line chart's x axis.                                               |
+| `yLabel`    | no       | Axis title for the value axis.                                                      |
+| `zero`      | no       | `false` lets a line chart's value axis start above zero. Bars always start at zero. |
+| `highlight` | no       | A series name: that series takes the accent, the rest turn gray.                    |
+| `source`    | yes      | A citation, or the script that produced the data. Markdown allowed.                 |
+
+What the renderer does for you, and why:
+
+- **Bars are rows of blocks**: lit cells up to the value, dim cells for the rest
+  of the scale, like a meter. They start at zero and carry their exact value at
+  the tip (up to twelve bars; beyond that the axis and the table carry the
+  values). The lit length is exact; the cells are texture, not rounding.
+- **Lines are 2px with a square mark at each point** (up to twelve points), in a
+  well with the dot grid, and a crosshair that reads every series at once. A
+  line chart's x positions are evenly spaced — say so in `xLabel` when the steps
+  are not even.
+- **Values and axes are monospace; titles are in the display face.** Legends,
+  axis titles, and table toggles are captions: mono, upper case, tracked.
+- **A legend appears for two or more series**; a single series is named by the
+  title. Two to four lines are also labeled at their ends when the labels fit.
+- **Every chart has a table view** with the exact values, so no value depends on
+  hover or on color.
+- **`highlight` is for a story about one series.** If the point is "this one
+  went up", gray the rest instead of coloring everything.
+
+Data comes from a cited source or from a script in `scripts/experiments/` that
+anyone can re-run. Round to the precision the source supports.
+
+## Interactive figures
+
+An interactive figure is Grimoire's preferred way to teach a mechanism: the
+reader adds a node, drops a message, or moves a threshold, and sees what
+follows. Reach for one whenever an entry explains how something behaves, and
+again in the worked example when the reader can try the decision themselves.
+
+````md
+```figure
+name: hash-ring
+alt: A hash ring with three nodes; adding a node recolors the keys in one arc.
+nodes: 3
+guide:
+  - "**Large squares** are nodes, placed where their identifiers hash to."
+  - "**Small squares** are keys; each belongs to the first node clockwise."
+  - "**An outlined key** changed owner in the last step."
+```
+````
+
+| Field   | Required | Meaning                                                                    |
+| ------- | -------- | -------------------------------------------------------------------------- |
+| `name`  | yes      | Selects `site/assets/figures/<name>.js`, which defines `<gr-<name>>`.      |
+| `alt`   | yes      | What the figure shows, for readers who cannot run it.                      |
+| `guide` | yes      | At least two lines explaining what the reader is seeing. Markdown allowed. |
+| others  | no       | Every other key becomes an attribute on the element.                       |
+
+### The guide
+
+Every interactive figure explains itself. The `guide` is rendered under the
+figure as "Reading this figure", as static text, so it works without scripts and
+prints.
+
+- **One line per thing on screen**: each kind of mark, each color or outline
+  that carries meaning, each control whose effect is not obvious.
+- **Say what it means, not what it looks like**: "an outlined key changed owner
+  in the last step", not "some squares have borders".
+- **End with something to try** and what to watch for when it happens.
+- The caption still states the takeaway; the guide teaches how to read.
+
+### The module
+
+A figure module:
+
+- is a self-contained ES module with no dependencies, using a shadow root for
+  its markup and styles;
+- **keeps its controls in one bar at the top**, above the stage, in a fixed
+  order;
+- **never shifts**: every part that changes with state has a reserved size. A
+  list shows a row for every possible item, a readout reserves its tallest
+  message, and the drawing keeps one aspect ratio. Operating the figure moves
+  nothing on the page;
+- updates in place instead of rebuilding itself, so keyboard focus stays on the
+  control that was used; a control that cannot act is marked `aria-disabled`,
+  not removed;
+- reads colors, fonts, and spacing from the site's tokens (`var(--surface)`,
+  `var(--series-1)`), so it follows the theme without code;
+- encodes meaning in position, shape, or text first, and uses color only to
+  reinforce it;
+- has real `<button>` and `<input>` controls, visible focus, and a text readout
+  (`role="status"`) that states what just changed, in a sentence;
+- is deterministic: the same inputs draw the same picture;
+- prints a useful static state and hides its controls in print.
+
+## Color
+
+Figures speak the same language as the rest of the site: phosphor first, amber
+second. Chart colors are a fixed palette of five series colors, defined once in
+[`site/assets/styles/tokens.css`](../site/assets/styles/tokens.css) as
+`--series-1` … `--series-5`, with separate light and dark steps: phosphor,
+amber, cyan, magenta, violet.
+
+- **Assign series colors in order**, never by rank and never cycled. A sixth
+  series folds into "Other" or the chart is split.
+- **Color follows the entity.** The same series keeps its color across the
+  figures of an entry.
+- **Text is never in a series color.** Labels use the text tokens; a colored
+  mark beside the label carries identity.
+- **Status colors** (`--good`, `--warning`, `--critical`) mean state only and
+  always come with a word.
+- **Diagrams are themed, never colored by hand**: nodes and actors are outlined
+  in phosphor, notes in amber, lines and labels in ink, all in the mono face on
+  the dot grid. No shadows and no glows.
+- The palette was run through a palette validator on the figure surfaces in both
+  themes. It passes for chroma, adjacent separation under color vision
+  deficiencies, and normal-vision separation. Two results are accepted
+  knowingly: the light-theme amber sits under 3:1 contrast against the surface,
+  and the dark-theme colors are brighter than a conventional chart palette's
+  lightness band — emitted phosphor is the identity, and marks are thin blocks,
+  not large fills. Both are why every chart ships exact values at the marks and
+  a table view. **Changing a series color or a figure surface means re-running a
+  validator on the new values** and recording the result in an ADR
+  ([ADR-003](../decisions/ADR-003-visual-identity.md)).
+
+## Accessibility
+
+- Every figure has a text alternative: `accTitle` and `accDescr` for a diagram,
+  the table view for a chart, `alt` for an interactive figure.
+- Nothing is conveyed by color alone.
+- Every interactive control is reachable and operable from the keyboard. Chart
+  bars are focusable; a line chart reads out with the arrow keys.
+- Motion is optional and respects `prefers-reduced-motion`.
+
+## Print
+
+Entries print as chapters ([design](./design.md#print)). Charts print in color
+with their data tables expanded; diagrams print as ink on paper in either theme;
+interactive figures print their current state without controls.

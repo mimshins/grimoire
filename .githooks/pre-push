@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# pre-push: run the local quality gate before anything leaves the machine.
+# Installed by `pnpm install` (prepare: git config core.hooksPath .githooks).
+# Emergency bypass: `git push --no-verify` (CI still runs the same gate).
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+echo "pre-push: running pnpm check and pnpm build..."
+if ! pnpm check || ! pnpm build; then
+  echo >&2
+  echo "pre-push: checks failed; push aborted. Fix the issues above (pnpm format fixes formatting)." >&2
+  exit 1
+fi

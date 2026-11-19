@@ -1,0 +1,36 @@
+---
+description:
+  The site engine's shape, the properties it must keep, and the design rules
+  that are easy to break. Read before touching site/ or scripts/.
+last-verified: 2026-11-19
+---
+
+# Site engine orientation
+
+Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
+[ADR-002](../../decisions/ADR-002-static-site-engine.md).
+
+- **Pipeline:** `site/lib/content.mjs` (tree) → `markdown.mjs` (unified: remark
+  plugins for title, figures, callouts, links; rehype for highlighting and
+  sections) → `layout.mjs` (shell) → `build.mjs` (assets, fonts, Mermaid).
+- **Keep:** a strict build, relative URLs only, nothing fetched from third
+  parties, content readable without JavaScript, no framework or bundler, no
+  reads from `.ai/`.
+- **Contracts live in three places at once:** the doc, the code, and the check
+  (`scripts/lib/contract.mjs`, `scripts/lib/rules.mjs`). Change them together.
+- **`pnpm dev` loads the engine once.** Restart it after editing `site/lib/`.
+- **Design decisions not to "fix"** ([design](../../docs/design.md#rules)):
+  - no tinted cards, no accent side bars, no pills — the author rejected them;
+    blocks are outlined, labels are typed mono text;
+  - monospace is the default face; Geist is only for the article body and its
+    summary;
+  - nothing glows or casts a shadow, in the chrome or in figures;
+  - the display face only at 20/30/40px, for the wordmark, `h1`, `h2`, and chart
+    titles;
+  - interactive figures keep their controls in a bar at the top and never shift
+    when operated ([module rules](../../docs/figures.md#the-module));
+  - bars are rows of blocks, plots sit in a dot-grid well, marks are square;
+  - the dark-theme series colors are deliberately brighter than a conventional
+    chart palette ([ADR-003](../../decisions/ADR-003-visual-identity.md)).
+- **Print is a target.** Check print preview after any component change.
+- Colors and sizes come from `site/assets/styles/tokens.css` only.

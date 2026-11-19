@@ -1,0 +1,117 @@
+# Runbook
+
+How to run, check, and extend Grimoire. The reasons behind the engine are in
+[ADR-002](../decisions/ADR-002-static-site-engine.md).
+
+## Prerequisites
+
+- Node.js 24 or newer
+- pnpm 10 (`corepack enable` picks up the pinned version)
+
+```sh
+pnpm install   # also points git at .githooks/ (pre-push runs the checks)
+```
+
+## Commands
+
+```sh
+pnpm dev             # preview at http://localhost:4321 with live reload
+pnpm build           # build the site into dist/
+pnpm check           # everything below; the pre-push hook and CI run this
+pnpm check:content   # the entry, figure, link, and agent-layer contracts
+pnpm check:format    # formatting (oxfmt)
+pnpm test            # unit tests for the engine and the checks
+pnpm format          # fix formatting
+```
+
+`pnpm dev` watches `content/` and `site/assets/`. Restart it after changing
+`site/lib/` — the engine is loaded once.
+
+## The site engine
+
+`site/` turns `content/` into a static site in `dist/`. It has no framework: a
+small Node build, plain CSS, and plain browser modules.
+
+| Path                    | Does                                                               |
+| ----------------------- | ------------------------------------------------------------------ |
+| `site/lib/content.mjs`  | Loads `content/` into a page tree; reading order from the indexes  |
+| `site/lib/markdown.mjs` | The unified pipeline: Markdown → HTML, figures, callouts, links    |
+| `site/lib/chart.mjs`    | Validates a `chart` spec and renders it to HTML and SVG            |
+| `site/lib/layout.mjs`   | The page shell: top bar, navigation, header, contents, pager       |
+| `site/lib/build.mjs`    | Orchestrates a build and copies assets, fonts, and Mermaid         |
+| `site/assets/styles/`   | Stylesheets, concatenated in a fixed order into one file           |
+| `site/assets/scripts/`  | Browser modules: shell behavior, chart hover layer, diagrams       |
+| `site/assets/figures/`  | Interactive figures, one custom element per file                   |
+| `site/assets/fonts/`    | The display face and its license (Geist comes from `node_modules`) |
+
+Properties worth keeping:
+
+- **The build is strict.** An unresolved link or an invalid figure spec fails
+  it.
+- **Every URL is relative**, so `dist/` works from any base path without
+  configuration.
+- **Nothing is fetched from a third party at run time.** Fonts and Mermaid are
+  copied into `dist/`.
+- **The page works without JavaScript**: content, navigation, code, and charts
+  are static HTML. Scripts add search, the theme toggle, hover layers, diagram
+  rendering, and interactive figures.
+- **Runtime code never reads from `.ai/`.**
+
+## Adding an interactive figure
+
+Interactive figures are the preferred form for a mechanism
+([figures](./figures.md#interactive-figures)).
+
+1. Create `site/assets/figures/<name>.js` defining the custom element
+   `gr-<name>`. Start from `hash-ring.js`: a control bar at the top, a stage
+   below it, and reserved sizes for everything that changes.
+2. Use it in an entry with a `figure` block naming it, with `alt`, a `guide`,
+   and a caption.
+3. Operate every control and confirm **nothing on the page moves**, and that
+   focus stays on the control you used.
+4. Check it in both themes, at phone width, with the keyboard, and in print
+   preview.
+
+## Adding a chart type or an entry type
+
+Both are contracts, so each changes in three places at once:
+
+- a chart type: `site/lib/chart.mjs`, its tests, and
+  [figures](./figures.md#charts);
+- an entry type: `scripts/lib/contract.mjs`, a template in `docs/templates/`,
+  and [authoring](./authoring.md#entry-types) — plus an ADR.
+
+## Checks
+
+`pnpm check:content` reports `file:line  level  message` and fails on any error:
+
+- frontmatter, the title heading, sections and their order, tags, dates;
+- sources: every footnote cited, every citation defined;
+- figures: a caption, a valid spec, a text alternative;
+- indexes that miss a child, and broken links or anchors anywhere in the
+  repository;
+- the agent layer: skill and agent frontmatter, the `.ai/README.md` index, the
+  tool adapters.
+
+A stale entry (`last-verified` over a year old) is a warning, not a failure.
+
+Emergency bypass for the hook: `git push --no-verify`. CI runs the same checks.
+
+## Deployment
+
+Not set up yet. `pnpm build` produces a self-contained `dist/` that any static
+host can serve from any path. Choosing a host and a domain is a decision to
+record in an ADR when the handbook is ready to be public.
+
+<!-- TODO: deployment target, domain, and a 404 page once the host is chosen. -->
+
+## Troubleshooting
+
+- **A diagram shows its source instead of a drawing.** Mermaid failed to parse
+  it; the browser console has the error.
+- **A heading in the display face looks blurry.** Its size is not a multiple of
+  10px — use a `--display-*` token.
+- **The check reports an unlisted child.** Link the new file from its
+  directory's `README.md`.
+- **Symlinks under `.claude/` or `.opencode/` are plain files on Windows.**
+  Enable `git config core.symlinks true` and check out again.

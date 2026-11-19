@@ -1,0 +1,486 @@
+/*
+ * Figures: diagrams, charts, and interactive figures, in the same voice as the
+ * chrome — blocks rather than bars, square pixel marks, a dot-grid well, mono
+ * values, phosphor first. Specs come from docs/figures.md; change them there
+ * first.
+ */
+.figure {
+  --dot-grid: radial-gradient(var(--grid-dot) 1px, transparent 1px) 0 0 / 12px
+    12px;
+  margin: 2.25rem 0;
+}
+
+.figure > :first-child {
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.figure figcaption {
+  margin-top: 0.6rem;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.figure__num {
+  color: var(--accent);
+  font: var(--caption);
+  font-weight: 600;
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+}
+
+/*
+ * Every interactive figure carries a guide: what the reader is seeing, in
+ * words, under the widget. It is static, so it reads without scripts and
+ * prints.
+ */
+.figure__guide {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.prose .figure__guide-label {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font: var(--caption);
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+}
+
+.prose .figure__guide ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.prose .figure__guide li {
+  margin-block: 0.25rem;
+}
+
+.figure__fallback {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+/* A diagram sits in a well: the sunken surface with the dot grid. */
+.figure > .diagram {
+  overflow-x: auto;
+  background: var(--dot-grid), var(--well);
+  text-align: center;
+}
+
+.diagram pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  text-align: left;
+  white-space: pre;
+}
+
+.diagram pre[data-rendered] {
+  text-align: center;
+  white-space: normal;
+}
+
+.diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.diagram svg rect {
+  rx: 0;
+  ry: 0;
+}
+
+/* Mermaid draws shadows and glows on boxes and notes; figures have none. */
+.diagram svg * {
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+.chart {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.chart .chart__title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--display-3);
+  font-weight: 500;
+  line-height: var(--display-leading);
+  letter-spacing: 0;
+  text-shadow: var(--display-strike);
+  -webkit-font-smoothing: none;
+}
+
+.chart .chart__subtitle {
+  margin: 0.1rem 0 0;
+  color: var(--muted);
+}
+
+.chart .chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.25rem;
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  color: var(--text-2);
+  font: var(--caption);
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+}
+
+.chart .chart__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.chart .chart__legend li::marker {
+  content: none;
+}
+
+.chart__key {
+  display: inline-block;
+  background: var(--c);
+}
+
+.chart__key--rect {
+  width: 8px;
+  height: 8px;
+}
+
+.chart__key--line {
+  width: 14px;
+  height: 2px;
+}
+
+.chart__body {
+  margin-top: 1rem;
+}
+
+.chart__table {
+  margin: 1rem 0 0 !important;
+  border: 0 !important;
+  background: none !important;
+}
+
+.chart__table summary {
+  padding: 0 0 0 1.15rem !important;
+  border: 0 !important;
+  color: var(--muted);
+  font: var(--caption) !important;
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+}
+
+.chart__table summary::before {
+  top: 0;
+  left: -0.2rem;
+  width: 1rem;
+  height: 1.5em;
+  mask-size: 1rem;
+}
+
+.chart__table .table-wrap {
+  margin: 0.6rem 0 0 !important;
+}
+
+.chart__table td {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.prose .chart__source {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* Bars are rows of blocks: lit cells for the value, dim cells for the rest. */
+.bars {
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  gap: 10px 14px;
+  align-items: center;
+}
+
+.bars__label {
+  grid-column: 1;
+  color: var(--text);
+  text-align: right;
+}
+
+.bars__tracks,
+.bars__axis,
+.bars__axis-label {
+  grid-column: 2;
+  margin-right: var(--value-space);
+}
+
+.bars__tracks {
+  display: grid;
+  gap: 3px;
+}
+
+.bars__track {
+  position: relative;
+  height: 14px;
+}
+
+.bars__track:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.bars__cells {
+  position: absolute;
+  inset: 0;
+  background: var(--chart-cell);
+  mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}
+
+.bars__bar {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: max(var(--p), 2px);
+  background: var(--c);
+}
+
+.bars__track:hover .bars__bar,
+.bars__track:focus-visible .bars__bar {
+  filter: brightness(1.15);
+}
+
+.bars__value {
+  position: absolute;
+  top: 50%;
+  left: var(--p);
+  padding-inline: 6px;
+  translate: 0 -50%;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.bars__axis {
+  position: relative;
+  height: 1.2rem;
+  margin-top: -2px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bars__axis span {
+  position: absolute;
+  left: var(--p);
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+.bars__axis span:first-child {
+  translate: 0 0;
+}
+
+.bars__axis-label,
+.lines__x-label,
+.lines__y-label {
+  color: var(--muted);
+  font: var(--caption);
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+}
+
+.lines__x-label {
+  margin-top: 0.4rem;
+  text-align: center;
+}
+
+.lines__y-label {
+  margin-bottom: 0.6rem;
+}
+
+/* A line chart plots into a well with the dot grid; points are pixels. */
+.lines {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) var(--end-space);
+  grid-template-rows: var(--plot-height) auto;
+  column-gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+}
+
+.lines__y {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: space-between;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.lines__y span {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 0;
+}
+
+.lines__plot {
+  position: relative;
+  grid-column: 2;
+  background: var(--dot-grid), var(--well);
+  cursor: crosshair;
+}
+
+.lines__grid span {
+  position: absolute;
+  right: 0;
+  bottom: var(--p);
+  left: 0;
+  height: 1px;
+  background: var(--chart-grid);
+}
+
+.lines__grid span:first-child {
+  background: var(--chart-axis);
+}
+
+.lines__plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lines__plot polyline {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  vector-effect: non-scaling-stroke;
+}
+
+.lines__dot {
+  position: absolute;
+  bottom: var(--p);
+  left: var(--x);
+  width: 7px;
+  height: 7px;
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--well);
+  translate: -50% 50%;
+}
+
+.lines__cross {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: 1px;
+  background: var(--attention);
+}
+
+.lines__ends {
+  position: relative;
+  grid-column: 3;
+  grid-row: 1;
+  color: var(--text-2);
+}
+
+.lines__ends span {
+  position: absolute;
+  bottom: var(--p);
+  left: 4px;
+  translate: 0 50%;
+  white-space: nowrap;
+}
+
+.lines__x {
+  position: relative;
+  grid-column: 2;
+  grid-row: 2;
+  height: 1.5rem;
+  margin-top: 8px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lines__x span {
+  position: absolute;
+  left: var(--x);
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+.chart-tip {
+  position: fixed;
+  z-index: 50;
+  max-width: 18rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 0 6px 20px var(--shadow);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.chart-tip__title {
+  margin-bottom: 0.2rem;
+  color: var(--muted);
+  font: var(--caption);
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+}
+
+.chart-tip__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.chart-tip__row strong {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-tip__key {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--c);
+}
+
+@media (forced-colors: active) {
+  .bars__bar,
+  .lines__dot,
+  .chart__key {
+    forced-color-adjust: none;
+  }
+}

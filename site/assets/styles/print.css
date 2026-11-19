@@ -1,0 +1,114 @@
+/*
+ * Print is a first-class target: an entry prints as a clean, ink-on-paper
+ * chapter. The light palette is forced, the shell is removed, figures and code
+ * stay whole, and app.js opens every <details> before printing so answers and
+ * data tables are on paper. Rules: docs/design.md#print.
+ */
+@page {
+  margin: 18mm 16mm 20mm;
+}
+
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light !important;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --text: #000000;
+    --text-base: 10.5pt;
+    --display-1: 30px;
+    --display-2: 20px;
+  }
+
+  body {
+    background: #ffffff;
+    line-height: 1.5;
+  }
+
+  .top,
+  .side,
+  .toc,
+  .pager,
+  .skip,
+  .search,
+  .anchor,
+  .code__copy,
+  .chart-tip,
+  .chart__table > summary {
+    display: none !important;
+  }
+
+  .shell {
+    display: block;
+    max-width: none;
+  }
+
+  .main {
+    padding: 0 1px;
+  }
+
+  .page {
+    max-width: none;
+  }
+
+  .prose p,
+  .prose li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .prose h2,
+  .prose h3,
+  .prose h4,
+  .callout__label,
+  .prose summary {
+    break-after: avoid;
+  }
+
+  .figure,
+  .code,
+  .callout,
+  .prose details,
+  .prose tr,
+  .sec[data-sec="tldr"] {
+    break-inside: avoid;
+  }
+
+  .code pre {
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .table-wrap,
+  .diagram {
+    overflow: visible;
+  }
+
+  .bars__bar,
+  .bars__cells,
+  .lines__dot,
+  .lines__plot polyline,
+  .chart__key,
+  .tag::before {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* A diagram rendered for the dark theme is flipped back to ink on paper. */
+  .diagram pre[data-rendered="dark"] svg {
+    filter: invert(1) hue-rotate(180deg);
+  }
+
+  .prose a {
+    color: inherit;
+  }
+
+  .sec[data-sec="sources"] a[href^="http"]::after,
+  .chart__source a[href^="http"]::after {
+    content: " <" attr(href) ">";
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+}

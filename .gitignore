@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+
+# Logs and diagnostics
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.pnpm-debug.log*
+report.*.json
+
+# Caches
+.cache/
+.eslintcache
+*.tsbuildinfo
+
+# Environment and secrets (never commit)
+.env
+.env.*
+!.env.example
+
+# OS and editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Local-only AI workspaces: task specs and research packs (never committed)
+.ai/specs/
+.ai/workspace/
+
+# Per-machine AI tool settings (shared adapters in .claude/ are committed)
+.claude/settings.local.json

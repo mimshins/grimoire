@@ -1,0 +1,193 @@
+# Authoring
+
+The contract every entry follows, and the pipeline that produces one. It is
+enforced by `pnpm check:content`
+([`scripts/lib/contract.mjs`](../scripts/lib/contract.mjs)); when the check and
+this document disagree, this document wins and the check is fixed. The reasons
+are in [ADR-004](../decisions/ADR-004-entry-contract.md).
+
+## What an entry is for
+
+An entry is read twice: once to **learn** the concept, and many times to
+**review** it — before an interview, a design review, or a decision. So every
+entry is layered: the idea in a minute, then the mechanics, then the judgment.
+
+Four tests decide whether an entry is done:
+
+1. **Review test.** Reading only the TL;DR and the figures brings the concept
+   back.
+2. **Explain test.** After the body, the reader can explain _why_ it works, not
+   only what it is.
+3. **Apply test.** After the worked example, the reader could solve a similar
+   problem on their own.
+4. **Trust test.** Every factual claim traces to a source, and nothing is stated
+   more confidently than its source allows.
+
+## Frontmatter
+
+```yaml
+---
+title: Consistent Hashing
+summary: One sentence that says what it is and why it matters.
+type: concept
+status: draft
+tags: [partitioning, hashing]
+last-verified: 2026-11-19
+---
+```
+
+| Field           | Rule                                                                       |
+| --------------- | -------------------------------------------------------------------------- |
+| `title`         | The concept's name. The `#` heading in the body must match it.             |
+| `summary`       | One sentence, at most 200 characters. Shown under the title and in search. |
+| `type`          | The [entry type](#entry-types). It decides the sections.                   |
+| `status`        | `draft` or `reviewed` — see [Status](#status).                             |
+| `tags`          | A non-empty list of `kebab-case` tags. Reuse existing tags first.          |
+| `last-verified` | The date (`YYYY-MM-DD`) the facts were last checked against sources.       |
+
+Index pages (`README.md`) need only `title` and `summary`.
+
+## Entry types
+
+An entry type is a fixed list of `##` sections in a fixed order. No other `##`
+headings are allowed; use `###` inside a section for structure.
+
+### Concept
+
+Template: [`templates/concept.md`](./templates/concept.md).
+
+| Section           | Required | Answers                                                           |
+| ----------------- | -------- | ----------------------------------------------------------------- |
+| `TL;DR`           | yes      | The whole idea in three to five bullets. Written last.            |
+| `Why it matters`  | yes      | The problem that makes the concept necessary.                     |
+| `How it works`    | yes      | The mechanics, built up step by step.                             |
+| `Trade-offs`      | yes      | What it costs, its variants, and the alternatives to it.          |
+| `Failure modes`   | no       | How it breaks, and what each failure looks like.                  |
+| `In practice`     | no       | Where real systems use it, with sources.                          |
+| `Worked example`  | yes      | A realistic problem solved step by step with the entry's ideas.   |
+| `In an interview` | yes      | When to bring it up, how to say it, and the follow-ups to expect. |
+| `Self-check`      | yes      | Questions with hidden answers, for active recall.                 |
+| `Related`         | no       | Links to neighboring entries, each with a reason to follow it.    |
+| `Sources`         | yes      | The footnotes — see [Sources](#sources).                          |
+
+#### The worked example
+
+"In practice" says where real systems use the concept. The **worked example**
+puts the reader in the chair: one realistic problem, solved from start to end
+with what the entry just taught.
+
+- **Open with the situation**: a system, a constraint, and a goal a reader will
+  recognize from real work. State the givens, and say plainly that they are
+  givens of the exercise — an invented scenario is never presented as a real
+  company's system. If it retells a real system, every detail is cited.
+- **Solve it in numbered steps.** Each step applies one idea from the entry: the
+  mechanism, then a trade-off decided, then a failure mode checked.
+- **Use numbers.** Every number is derived in the text, quoted from a cited
+  source, or produced by a script in `scripts/experiments/`.
+- **Show at least one figure**, and prefer an interactive one when the reader
+  can try the decision themselves.
+- **End with what the concept did not solve**, and the result in one sentence.
+
+Self-check questions use `<details>`, with a blank line after the `<summary>` so
+the answer is parsed as Markdown:
+
+```md
+<details>
+<summary>What moves when a node joins?</summary>
+
+Only the keys between the new node and its predecessor.
+
+</details>
+```
+
+## Writing style
+
+- **Lead with the problem.** Show what goes wrong without the concept before
+  explaining the concept.
+- **Build up.** One new idea per paragraph, each resting on the one before.
+  Start with the simplest version that is true; add the complications after.
+- **Define a term where it first appears**, in italics, and use that one term
+  from then on.
+- **Be concrete.** Prefer an example, a number, or a figure to an adjective.
+  Every number has a source or a script behind it.
+- **Say why.** A rule without its reason is forgotten; give the reason in the
+  same sentence.
+- **Plain, direct sentences.** Active voice, present tense, no filler, no hype.
+  If a sentence can be cut without losing meaning, cut it.
+- **Show it.** Reach for a figure when the idea has shape, sequence, or
+  magnitude, and for an **interactive** one whenever the idea is a mechanism the
+  reader can operate — see [figures](./figures.md).
+- **Code is minimal.** The fewest lines that make the point, in a named
+  language, correct as written.
+- **Callouts are rare.** Use a [callout](#markdown) for the one thing a reader
+  must not miss, not for emphasis.
+- **Link generously** to other entries, with relative links to the `.md` file.
+
+### Markdown
+
+Entries are GitHub-flavored Markdown, so they read correctly on GitHub and on
+the site. Beyond the basics:
+
+- **Callouts** use GitHub's alert syntax: `> [!NOTE]`, `> [!TIP]`,
+  `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`.
+- **Figures** are fenced blocks — `mermaid`, `chart`, `figure` — followed by a
+  caption. See [figures](./figures.md).
+- **Links** between entries are relative paths to the `.md` file
+  (`./sharding.md#choosing-a-shard-key`); the site rewrites them. Content links
+  never leave `content/`.
+- **Images** live in a directory named after the entry, beside it, and always
+  have alt text.
+
+## Sources
+
+- **Cite with footnotes.** Put `[^key]` after the claim, and define every source
+  under `## Sources` with authors, title, venue, year, and a link.
+- **Every source is cited; every citation has a source.** The check enforces
+  both directions.
+- **Prefer primary sources**: the paper, the specification, the official
+  documentation, the engineering post by the people who built it. A secondary
+  explanation is a lead to the primary source, not a substitute for it.
+- **Numbers need provenance.** A number is quoted from a cited source, or
+  produced by a script committed under `scripts/experiments/` and named in the
+  figure's `source`.
+- **Never fabricate** a fact, a quote, a number, or a source. What cannot be
+  verified is left out, or marked `[unverified]` while the entry is a draft.
+- **`last-verified`** is the date someone last checked the entry against its
+  sources. An entry not verified for a year is reported as stale.
+
+## Originality
+
+Grimoire is written in its own words. Other handbooks, courses, and articles —
+including paid ones — may show which topics matter and may be cited, but their
+text, structure, examples, and figures are never copied or closely paraphrased.
+Draw figures from scratch; quote sparingly and with attribution.
+
+## Status
+
+| Status     | Means                                                                       |
+| ---------- | --------------------------------------------------------------------------- |
+| `draft`    | Written, not yet trusted. May carry `[unverified]` and `TODO` markers.      |
+| `reviewed` | Checked against its sources, passes the four tests, accepted by the author. |
+
+Only the author moves an entry to `reviewed`. An AI reviewer can recommend it;
+it cannot grant it. A `reviewed` entry cannot carry `[unverified]` or `TODO`
+markers. Any substantive change to a `reviewed` entry is checked against its
+sources again and updates `last-verified`.
+
+## Pipeline
+
+An entry moves through six stages. Each has one output and one gate; nothing
+skips a gate.
+
+| #   | Stage    | Output                                             | Gate                                                   |
+| --- | -------- | -------------------------------------------------- | ------------------------------------------------------ |
+| 1   | Scope    | Title, slug, section, the questions it must answer | The author agrees it is one entry, in the right place  |
+| 2   | Research | A research pack: claims, each tied to a source     | Every planned claim has a primary source or is dropped |
+| 3   | Outline  | Sections, key points, and the planned figures      | The author approves the outline                        |
+| 4   | Draft    | The entry, `status: draft`, listed in its index    | `pnpm check` passes                                    |
+| 5   | Review   | Findings against this contract and the sources     | No blocking finding remains                            |
+| 6   | Accept   | `status: reviewed`, `last-verified` set            | The author says so                                     |
+
+Scope, research, and outline are working material: they live in
+`.ai/workspace/<slug>/` (gitignored) or in the author's head, never in
+`content/`. The entry itself is the only durable output.
