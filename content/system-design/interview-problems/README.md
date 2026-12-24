@@ -31,6 +31,9 @@ Whole systems, roughly from the smallest to the most involved.
 - [Design a Web Crawler](./web-crawler.md)
 - [Design an Ad Click Aggregator](./ad-click-aggregator.md)
 - [Design Search Autocomplete](./search-autocomplete.md)
+- [Design a Customer Support Assistant](./support-assistant.md)
+- [Design an LLM Gateway](./llm-gateway.md)
+- [Design a Cloud Coding Agent](./coding-agent-service.md)
 
 ## Focused questions
 
