@@ -60,7 +60,6 @@ function initContents() {
     bar!.setAttribute("aria-expanded", String(open));
   };
   if (bar) {
-    bar.hidden = false;
     bar.addEventListener("click", () => set(!panel.hasAttribute("data-open")));
     panel.addEventListener("click", event => {
       if ((event.target as Element).closest("a")) set(false);

@@ -5,7 +5,7 @@
 
 import { el } from "./dom.ts";
 import { grade } from "./progress-model.ts";
-import { sigilRows, sigilSvg } from "./sigil.ts";
+import { sigilSvg } from "./sigil.ts";
 import * as store from "./store.ts";
 
 const root = document.documentElement;
@@ -35,6 +35,7 @@ function initResume() {
       '.toc a[aria-current="true"]',
     );
     if (!here || scrollY < innerHeight) return;
+    document.querySelector(".resume")?.remove();
     store.update(
       state => {
         state.last = {
@@ -66,26 +67,11 @@ const HIDDEN = [
 ];
 
 function initViews() {
-  const bar = document.querySelector<HTMLElement>("[data-views]")!;
-  const buttons = [
-    ["read", "Read", "The whole entry"],
-    ["review", "Review", "Only the summary, figures, tables, and questions"],
-    ...(type === "problem"
-      ? [["try", "Try it first", "Hide the solutions and start a clock"]]
-      : []),
-  ].map(([view, label, hint]) =>
-    el(
-      "button",
-      {
-        type: "button",
-        "data-view-set": view,
-        title: hint,
-        onclick: () => set(view),
-      },
-      label,
-    ),
-  );
-  const clock = el("output", { class: "views__clock" });
+  const buttons = document.querySelectorAll<HTMLElement>("[data-view-set]");
+  const clock = document.querySelector<HTMLElement>(".views__clock")!;
+  for (const button of buttons) {
+    button.addEventListener("click", () => set(button.dataset.viewSet!));
+  }
   let started = 0;
   let ticking: ReturnType<typeof setTimeout> | undefined;
   const tick = () => {
@@ -134,8 +120,6 @@ function initViews() {
       );
     }
   }
-  bar.append(...buttons, clock);
-  bar.hidden = false;
   const kept = ".figure, .table-wrap, .callout";
   for (const heading of document.querySelectorAll(".prose h3")) {
     let node = heading.nextElementSibling;
@@ -145,8 +129,6 @@ function initViews() {
     heading.toggleAttribute("data-bare", !node?.matches(kept));
   }
   root.dataset.view = "read";
-  buttons[0].setAttribute("aria-pressed", "true");
-  clock.hidden = true;
 }
 
 async function initSelfCheck() {
@@ -154,7 +136,7 @@ async function initSelfCheck() {
   const items = [...(section?.querySelectorAll("details") ?? [])];
   if (items.length === 0) return;
   const cards = (await store.data("cards")).filter(card => card.url === url);
-  const score = el("p", { class: "self-score", role: "status" });
+  const score = section!.querySelector(".self-score")!;
   const show = () => {
     const known = cards.filter(
       card => store.state.cards[card.id]?.known,
@@ -203,32 +185,13 @@ async function initSelfCheck() {
     if (known !== undefined)
       details.dataset.graded = known ? "known" : "missed";
   });
-  section!.append(score);
   show();
-}
-
-function drawSigil(host: HTMLElement) {
-  const cells = sigilRows(url).flatMap((row, y) =>
-    [...row].flatMap((cell, x) => (cell === "#" ? [[x, y]] : [])),
-  );
-  const order = cells.toSorted(
-    ([ax, ay], [bx, by]) =>
-      Math.hypot(ax - 4, ay - 4) - Math.hypot(bx - 4, by - 4),
-  );
-  host.innerHTML = `<svg class="sigil" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">${order
-    .map(
-      ([x, y], i) =>
-        `<rect x="${x}" y="${y}" width="1" height="1" style="--i:${i}"/>`,
-    )
-    .join("")}</svg>`;
 }
 
 function initInk() {
   const box = document.querySelector<HTMLElement>("[data-ink]")!;
-  const art = el("span", { class: "finish__sigil", "data-entry": url });
-  const text = el("p", { role: "status" });
-  const button = el("button", { type: "button", class: "button button--main" });
-  drawSigil(art);
+  const text = box.querySelector("p")!;
+  const button = box.querySelector("button")!;
   const show = async (fresh?: boolean) => {
     const read = url in store.state.read;
     const count = Object.keys(store.state.read).length;
@@ -250,10 +213,6 @@ function initInk() {
     );
     show(!read);
   });
-  document.querySelector('[data-sec="self-check"]')?.after(box);
-  box.append(art, el("div", {}, text, button));
-  box.hidden = false;
-  store.paint(box);
   show();
 }
 

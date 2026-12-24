@@ -4,6 +4,7 @@
  * generated pages are in `pages.ts`. Every URL is relative to the current page,
  * except the metadata for search engines in `seo.ts`.
  */
+import { sigilRows } from "../assets/scripts/sigil.ts";
 import { iconSvg, sigilSvg, titleOf } from "./atlas.ts";
 import { ancestors, extractLinks, resolveLink } from "./content.ts";
 import { AUTHOR, documentTitle, headMeta, LICENSE_URL } from "./seo.ts";
@@ -30,6 +31,13 @@ const PRELOAD = [
 ];
 const BOOT =
   '(function(d){d.classList.add("js");try{var g=function(k){return localStorage.getItem("grimoire-"+k)},t=g("theme"),s=g("size"),m=g("measure");if(t==="light"||t==="dark")d.dataset.theme=t;if(s)d.dataset.size=s;if(m)d.dataset.measure=m}catch(e){}})(document.documentElement)';
+/**
+ * A reader who lands partway down (a link to a section, a reload, the way back)
+ * would see the text jump when a figure above grows to its size. Only then, the
+ * first paint waits for the figures.
+ */
+const LANDING =
+  '(function(d){if(!location.hash&&performance.getEntriesByType("navigation")[0].type==="navigate")return;d.querySelectorAll("[data-figure-module]").forEach(function(f){var s=d.createElement("script");s.type="module";s.setAttribute("blocking","render");s.src=f.src;d.head.append(s)})})(document)';
 
 const TOP_LINKS = ["map", "library", "paths", "practice", "arcade", "notes"];
 const COLOPHON = `<footer class="colophon">© 2026 <a href="${AUTHOR.url}">${AUTHOR.name}</a>. Text and diagrams are under <a href="${LICENSE_URL}" rel="license">CC BY 4.0</a>, and code is under <a href="https://github.com/mimshins/grimoire/blob/main/LICENSE">MIT</a>.</footer>`;
@@ -149,7 +157,57 @@ function nextEntries(page: Page, { pages }: Context) {
   return [...new Set(targets)].slice(0, 3);
 }
 
-/** The end of an entry: ink its sigil, then somewhere to go. */
+/** The ways to read an entry, and the way to the reader's notes on it. */
+function views(page: Page) {
+  const modes = [
+    ["read", "Read", "The whole entry"],
+    ["review", "Review", "Only the summary, figures, tables, and questions"],
+    ...(page.data.type === "problem"
+      ? [["try", "Try it first", "Hide the solutions and start a clock"]]
+      : []),
+  ];
+  const buttons = modes
+    .map(
+      ([view, label, hint]) =>
+        `<button type="button" data-view-set="${view}" title="${hint}" aria-pressed="${view === "read"}">${label}</button>`,
+    )
+    .join("");
+  return `<div class="views"><div class="views__modes">${buttons}</div><a class="views__notes" href="#your-notes">Your notes <span data-note-count></span></a><output class="views__clock" hidden></output></div>`;
+}
+
+/** The entry's sigil in single pixels, lit from the center outward. */
+function pixels(url: string) {
+  const cells = sigilRows(url).flatMap((row, y) =>
+    [...row].flatMap((cell, x) => (cell === "#" ? [[x, y]] : [])),
+  );
+  const rects = cells
+    .toSorted(
+      ([ax, ay], [bx, by]) =>
+        Math.hypot(ax - 4, ay - 4) - Math.hypot(bx - 4, by - 4),
+    )
+    .map(
+      ([x, y], i) =>
+        `<rect x="${x}" y="${y}" width="1" height="1" style="--i:${i}"/>`,
+    );
+  return `<svg class="sigil" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">${rects.join("")}</svg>`;
+}
+
+/** Puts the score inside the self-check, and the box that marks it read after. */
+function withInk(page: Page, html: string) {
+  const ink = `<div class="finish__ink" data-ink><span class="finish__sigil" data-entry="${escapeHtml(page.url)}">${pixels(page.url)}</span><div><p role="status">Done with this one? Light its sigil on the map.</p><button type="button" class="button button--main">Mark as read</button></div></div>`;
+  return html.replace(
+    /(<section[^>]*data-sec="self-check"[\s\S]*?)<\/section>/,
+    (_, section) =>
+      `${section}<p class="self-score" role="status"></p></section>${ink}`,
+  );
+}
+
+/** Last on the page, so that a list that loads late moves nothing above it. */
+function notes({ link }: Context) {
+  return `<section class="mine" id="your-notes" aria-labelledby="your-notes-title"><h2 class="label" id="your-notes-title">Your notes</h2><p class="quiet">Select any text to highlight it or to add a note. Notes stay in this browser.</p><ul class="annots"></ul><p class="actions"><button type="button" class="button">Add a note on this entry</button><a href="${link("notes/")}">All your notes</a></p></section>`;
+}
+
+/** The end of an entry: somewhere to go. */
 function finish(page: Page, context: Context) {
   const { atlas, link } = context;
   const cards = nextEntries(page, context)
@@ -158,7 +216,7 @@ function finish(page: Page, context: Context) {
       return `<li><a class="card" href="${link(target.url)}" data-entry="${escapeHtml(target.url)}"${hueOf(entry.realm)}>${sigilSvg(target.url)}<strong>${escapeHtml(entry.title)}</strong><span>${entry.minutes} min</span></a></li>`;
     })
     .join("");
-  return `<section class="finish" aria-label="After this entry"><div class="finish__ink" data-ink hidden></div>${cards ? `<h2 class="label">Read next</h2><ul class="cards">${cards}</ul>` : ""}</section>`;
+  return `<section class="finish" aria-label="After this entry">${cards ? `<h2 class="label">Read next</h2><ul class="cards">${cards}</ul>` : ""}</section>`;
 }
 
 /** Turns the index's list into rows: sigil, name, one line, reading time. */
@@ -228,7 +286,7 @@ export function renderPage({
   const figureModules = [...rendered.uses.figures]
     .map(
       name =>
-        `<script type="module" src="${asset(`figures/${name}.js`)}"></script>`,
+        `<script type="module" src="${asset(`figures/${name}.js`)}" data-figure-module></script>`,
     )
     .join("");
   const bodyData = [
@@ -288,13 +346,13 @@ ${breadcrumbs(page, context)}
 ${summary ? `<p class="page__summary">${escapeHtml(summary)}</p>` : ""}
 ${isEntry ? meta(page, context) : sectionBar(page, context)}
 ${readFirst(page, context)}
-${isEntry ? '<div class="views" data-views hidden></div>' : ""}
+${isEntry ? views(page) : ""}
 </header>`;
   const main =
     page.special || isHome
       ? rendered.html
       : `<div class="prose">
-${page.kind === "section" ? sectionBody(page, rendered, context) : rendered.html}
+${page.kind === "section" ? sectionBody(page, rendered, context) : withInk(page, rendered.html)}
 </div>`;
 
   return `<!doctype html>
@@ -311,7 +369,7 @@ ${headMeta(page)}
 ${preload}
 <link rel="stylesheet" href="${asset("grimoire.css")}">
 <script type="module" src="${asset("scripts/app.js")}"></script>
-${figureModules}
+${figureModules && `${figureModules}<script>${LANDING}</script>`}
 </head>
 <body ${bodyData}${hueOf(realm)}>
 <a class="skip" href="#content">Skip to content</a>
@@ -319,12 +377,12 @@ ${figureModules}
 <button class="icon-button top__menu" type="button" aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation" data-nav-toggle>${iconSvg("menu")}</button>
 <a class="brand" href="${link("")}"${isHome ? ' aria-current="page"' : ""}>${MARK}<span>grimoire</span></a>
 <nav class="top__links" aria-label="Site">${topLinks}</nav>
-<button class="search-button" type="button" data-search-open>${iconSvg("search")}<span>Search</span><kbd>/</kbd></button>
 <a class="top__ink" href="${link("progress/")}" data-ink-count hidden></a>
+<button class="search-button" type="button" data-search-open>${iconSvg("search")}<span>Search</span><kbd>/</kbd></button>
 <button class="top__type" type="button" popovertarget="settings" aria-label="Reading settings">Aa</button>
 ${isEntry ? '<span class="read-line" aria-hidden="true"></span>' : ""}
 </header>
-${contents ? `<button class="toc-bar" type="button" aria-expanded="false" aria-controls="toc" data-toc-toggle hidden><span data-toc-here>On this page</span></button>` : ""}
+${contents ? `<button class="toc-bar" type="button" aria-expanded="false" aria-controls="toc" data-toc-toggle><span data-toc-here>On this page</span></button>` : ""}
 <div class="shell${wide ? " shell--wide" : ""}">
 <nav class="side" id="nav" aria-label="Handbook">${navTree(root, page, context)}${termsLink}</nav>
 <main id="content" class="main">
@@ -334,6 +392,7 @@ ${main}
 ${isEntry ? finish(page, context) : ""}
 ${pager(page, context)}
 ${backlinks(page, context)}
+${isEntry ? notes(context) : ""}
 </article>
 ${COLOPHON}
 </main>

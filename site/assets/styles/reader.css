@@ -73,12 +73,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 0.75rem 1.1rem;
   margin-top: 1.4rem;
   font-size: var(--text-xs);
 }
 
-.views[hidden] {
-  display: none;
+.views__modes {
+  display: flex;
 }
 
 .views button {
@@ -102,14 +103,36 @@
 }
 
 .views__clock {
-  margin-left: 1.25rem;
   color: var(--attention);
 }
 
+.views__notes {
+  display: inline-flex;
+  gap: 1ch;
+}
+
+.views__notes span {
+  min-width: 2ch;
+  font-weight: 600;
+}
+
+/* Floats, because the reader's place is known only after the page is drawn. */
 .resume {
-  display: inline-block;
-  margin-top: 1rem;
+  position: fixed;
+  inset: auto 1rem calc(1rem + env(safe-area-inset-bottom)) auto;
+  z-index: 20;
+  max-width: calc(100vw - 2rem);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   font-size: var(--text-xs);
+}
+
+@media (max-width: 60rem) {
+  .resume {
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
 }
 
 /* Review: the parts worth seeing again. The rest is one key away. */
@@ -179,11 +202,8 @@
   color: var(--accent);
 }
 
-.self-score:empty {
-  display: none;
-}
-
 .prose .self-score {
+  min-height: 1.5em;
   color: var(--text-2);
   font: 500 var(--text-xs) / 1.5 var(--font-mono);
 }
@@ -305,10 +325,6 @@
   font-size: var(--text-sm);
 }
 
-.mine .quiet:empty {
-  display: none;
-}
-
 .annots {
   list-style: none;
   margin: 0 0 1.25rem;
@@ -368,10 +384,6 @@
   padding: 1.5rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-}
-
-.finish__ink[hidden] {
-  display: none;
 }
 
 .finish__ink p,

@@ -111,33 +111,12 @@ const make = (passage?: Passage): Note => ({
   lost: false,
 });
 
-const add = el(
-  "button",
-  {
-    type: "button",
-    class: "button",
-    onclick: () => edit(make(), { fresh: true }),
-  },
-  "Add a note on this entry",
-);
-const list = el("ul", { class: "annots" });
-const hint = el("p", { class: "quiet" });
-const section = el(
-  "section",
-  { class: "mine", id: "your-notes", "aria-labelledby": "your-notes-title" },
-  el("h2", { class: "label", id: "your-notes-title" }, "Your notes"),
-  hint,
-  list,
-  el(
-    "p",
-    { class: "actions" },
-    add,
-    el("a", { href: store.href("notes/") }, "All your notes"),
-  ),
-);
-const count = el("a", { href: "#your-notes", hidden: true });
-document.querySelector(".finish")!.before(section);
-document.querySelector(".page__meta")!.append(count);
+const section = document.querySelector("#your-notes")!;
+const hint = section.querySelector("p")!;
+const list = section.querySelector("ul")!;
+const add = section.querySelector("button")!;
+const count = document.querySelector("[data-note-count]")!;
+add.addEventListener("click", () => edit(make(), { fresh: true }));
 
 async function refresh() {
   let notes: Note[];
@@ -171,11 +150,7 @@ async function refresh() {
       item(note, { href: HASH + note.id, onclick: () => jump(note.id) }),
     ),
   );
-  hint.textContent = notes.length
-    ? ""
-    : "Select any text to highlight it or to add a note. Notes stay in this browser.";
-  count.hidden = notes.length === 0;
-  count.textContent = `${notes.length} ${notes.length === 1 ? "note" : "notes"} of yours`;
+  count.textContent = notes.length ? String(notes.length) : "";
   return true;
 }
 

@@ -321,6 +321,11 @@
   display: none;
 }
 
+/* Built with the page so that nothing moves when the scripts arrive. */
+html:not(.js) :is(.toc-bar, .views, .finish__ink, .mine) {
+  display: none;
+}
+
 .crumbs ol {
   display: flex;
   flex-wrap: wrap;
@@ -736,7 +741,7 @@
   }
 
   /* The contents move into a bar under the top bar that says where you are. */
-  .toc-bar:not([hidden]) {
+  .toc-bar {
     position: sticky;
     top: var(--top-height);
     z-index: 12;
@@ -796,7 +801,7 @@
     padding-block: 0.5rem;
   }
 
-  html:has(.toc-bar:not([hidden])) {
+  html:has(.toc-bar) {
     scroll-padding-top: calc(var(--top-height) + 3.4rem);
   }
 }

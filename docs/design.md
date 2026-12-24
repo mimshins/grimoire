@@ -170,17 +170,21 @@ draws in `site/lib/share-card.ts`:
   tables, callouts, and questions. _Try it first_, on an interview problem,
   covers the solutions and starts a clock.
 - **Settings.** Theme, text size, and column width, kept in the browser.
-- **Resume.** The site offers the section where the reader stopped. It never
-  scrolls there on its own.
+- **Resume.** A box at the bottom of the screen offers the section where the
+  reader stopped. It never scrolls there on its own, and it goes away once they
+  read on.
 - **Previews.** Pointing at a link to an entry shows its summary. The preview
   can be hovered, and Escape closes it.
 - **Marking read is a choice.** Nothing is marked by scrolling.
 - **Highlights.** Selecting text offers "Highlight" and "Add a note" beside it.
   A highlight has the `--mark` background, and one with a note is also
   underlined. The entry's own elements never change.
-- **Your notes** closes an entry. It lists every note there, takes one on the
-  whole entry, and is the way to each note without a mouse. A note whose passage
-  has changed says so.
+- **Nothing moves when the scripts arrive.** Every control is in the HTML from
+  the start, and hidden only without JavaScript. What only the browser knows
+  gets reserved room, floats, or comes last on the page.
+- **Your notes** closes an entry, and a link with their number is beside the
+  views. It lists every note there, takes one on the whole entry, and is the way
+  to each note without a mouse. A note whose passage has changed says so.
 - **Closing the note editor saves what was written,** also with Escape.
 
 ## Play

@@ -63,5 +63,8 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
 - **Commits carry no AI attribution.** `.githooks/commit-msg` refuses a
   co-author trailer or a "Generated with" line naming an AI tool; write commit
   messages without one ([runbook](../../docs/runbook.md#git-hooks)).
+- **Nothing on an entry may move when the scripts arrive.** `layout.ts` renders
+  each control, and `html:not(.js)` hides it without JavaScript. The scripts
+  only fill it in ([reading tools](../../docs/design.md#reading-tools)).
 - **Print is a target.** Check print preview after any component change.
 - Colors and sizes come from `site/assets/styles/tokens.css` only.
