@@ -154,17 +154,21 @@ export async function build({ dev = false } = {}) {
   if ([...rendered.values()].some(output => output.uses.mermaid)) {
     const source = path.join(ROOT, "node_modules/mermaid/dist");
     const target = path.join(DIST_DIR, "assets/vendor/mermaid");
-    const noMaps = file => !file.endsWith(".map");
+    const chunks = path.join(source, "chunks");
+    const minified = file =>
+      !file.endsWith(".map") && file !== path.join(chunks, "esm");
     await mkdir(target, { recursive: true });
     await cp(
       path.join(source, "mermaid.esm.min.mjs"),
       path.join(target, "mermaid.esm.min.mjs"),
     );
-    await cp(
-      path.join(source, "chunks/mermaid.esm.min"),
-      path.join(target, "chunks/mermaid.esm.min"),
-      { recursive: true, filter: noMaps },
-    );
+    for (const notice of ["LICENSE", "THIRD_PARTY_NOTICES"]) {
+      await cp(path.join(source, "..", notice), path.join(target, notice));
+    }
+    await cp(chunks, path.join(target, "chunks"), {
+      recursive: true,
+      filter: minified,
+    });
   }
 
   const fonts = path.join(DIST_DIR, "assets/fonts");

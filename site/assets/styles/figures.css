@@ -267,10 +267,9 @@
   ry: 0;
 }
 
-/* Mermaid draws shadows and glows on boxes and notes; figures have none. */
-.diagram svg * {
-  filter: none !important;
-  box-shadow: none !important;
+/* A label on an edge is text on the line, not a box. */
+.diagram svg .edgeLabel rect {
+  stroke: none;
 }
 
 .chart {

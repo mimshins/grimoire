@@ -41,11 +41,11 @@ function configure() {
     // note across two participants is not widened: break it with <br/>.
     sequence: {
       actorFontFamily: font,
-      actorFontSize: 13,
+      actorFontSize: 16,
       noteFontFamily: font,
-      noteFontSize: 13,
+      noteFontSize: 16,
       messageFontFamily: font,
-      messageFontSize: 13,
+      messageFontSize: 16,
     },
     themeVariables: {
       fontSize: "13px",
@@ -63,6 +63,8 @@ function configure() {
       textColor: text,
       mainBkg: node,
       nodeBorder: edge,
+      rowOdd: well,
+      rowEven: node,
       clusterBkg: well,
       clusterBorder: border,
       edgeLabelBackground: well,
