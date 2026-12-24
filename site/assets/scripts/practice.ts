@@ -249,3 +249,4 @@ document.addEventListener("keydown", event => {
 options.hidden = false;
 deck.hidden = false;
 deal();
+deck.removeAttribute("aria-busy");

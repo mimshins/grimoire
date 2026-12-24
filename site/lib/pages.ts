@@ -76,7 +76,7 @@ function map({ atlas, link }: Context) {
 function library({ atlas, link }: Context) {
   const option = (value: string, label: string) =>
     `<option value="${attr(value)}">${escapeHtml(label)}</option>`;
-  const filters = `<form class="filters" data-filters hidden>
+  const filters = `<form class="filters" data-filters>
 <label class="filters__text"><span>Filter</span><input type="search" name="text" placeholder="queue, lock, cache" autocomplete="off"></label>
 <label><span>Section</span><select name="realm">${option("", "All")}${atlas.realms.map(realm => option(realm.page.url, titleOf(realm.page))).join("")}</select></label>
 <label><span>Kind</span><select name="type">${option("", "All")}${Object.entries(
@@ -86,8 +86,8 @@ function library({ atlas, link }: Context) {
     .join("")}</select></label>
 <label><span>State</span><select name="state">${option("", "All")}${option("new", "Not read")}${option("read", "Read")}</select></label>
 <label><span>Order</span><select name="order">${option("", "Reading order")}${option("short", "Shortest first")}${option("title", "A to Z")}</select></label>
-<output data-filter-count></output>
-</form>`;
+<output data-filter-count>${atlas.entries.length} entries</output>
+</form><script>if(location.search)document.querySelector("[data-filters]").setAttribute("aria-busy","true")</script>`;
   const groups = atlas.realms
     .map(
       realm =>
@@ -119,7 +119,7 @@ function practice({ atlas, link }: Context) {
     (sum, entry) => sum + entry.cards.length,
     0,
   );
-  return `<div class="deck" data-deck hidden></div>
+  return `<div class="deck" data-deck aria-busy="true" hidden></div>
 <form class="filters" data-deck-options hidden><label><span>Draw from</span><select name="realm"><option value="">Everything</option><option value="read">What I have read</option>${atlas.realms.map(option).join("")}</select></label></form>
 <noscript><p>Practice needs JavaScript. All ${count} questions are also at the end of their entries: start in the <a href="${link("library/")}">library</a>.</p></noscript>`;
 }
@@ -141,7 +141,7 @@ function arcade({ atlas, link }: Context) {
         : "";
     })
     .join("");
-  return `<div class="cabinet"><div class="cabinet__stage" data-stage hidden></div><div class="cabinet__list">${groups}</div></div>`;
+  return `<div class="cabinet"><div class="cabinet__stage" data-stage aria-busy="true"></div><div class="cabinet__list">${groups}</div></div>`;
 }
 
 const notes =

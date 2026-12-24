@@ -77,8 +77,8 @@ function apply() {
   history.replaceState(null, "", next.size ? `?${next}` : location.pathname);
 }
 
-form.hidden = false;
 form.addEventListener("input", apply);
 form.addEventListener("submit", event => event.preventDefault());
 document.addEventListener("grimoire:progress", apply);
 apply();
+form.removeAttribute("aria-busy");

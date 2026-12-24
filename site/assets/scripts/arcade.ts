@@ -61,7 +61,7 @@ async function play(id: string, { scroll = true } = {}) {
     ),
     box,
   );
-  stage.hidden = false;
+  stage.removeAttribute("aria-busy");
   for (const link of links) {
     if (link.dataset.figure === id) link.setAttribute("aria-current", "true");
     else link.removeAttribute("aria-current");

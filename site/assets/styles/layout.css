@@ -322,7 +322,8 @@
 }
 
 /* Built with the page so that nothing moves when the scripts arrive. */
-html:not(.js) :is(.toc-bar, .views, .finish__ink, .mine, [data-surprise]) {
+html:not(.js)
+  :is(.toc-bar, .views, .finish__ink, .mine, [data-surprise], [data-filters]) {
   display: none;
 }
 

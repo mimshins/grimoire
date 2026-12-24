@@ -603,6 +603,10 @@
   color: var(--text-2);
 }
 
+[data-filter-count] {
+  min-width: 11ch;
+}
+
 .deck {
   max-width: 46rem;
   margin: 0 auto 2.5rem;
@@ -714,8 +718,15 @@
   gap: 2.5rem;
 }
 
-.cabinet:not(:has(.cabinet__stage:not([hidden]))) {
+html:not(.js) .cabinet {
   display: block;
+}
+
+/* Beside the stage, the list has its place before the figure loads. */
+@media (min-width: 60.01rem) {
+  .js .cabinet__list {
+    animation: none;
+  }
 }
 
 .cabinet__stage {
