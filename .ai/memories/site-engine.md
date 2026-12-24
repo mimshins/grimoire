@@ -2,7 +2,7 @@
 description:
   The site engine's shape, the properties it must keep, and the design rules
   that are easy to break. Read before touching site/ or scripts/.
-last-verified: 2026-11-19
+last-verified: 2026-12-24
 ---
 
 # Site engine orientation
@@ -12,7 +12,15 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
 
 - **Pipeline:** `site/lib/content.mjs` (tree) → `markdown.mjs` (unified: remark
   plugins for title, figures, callouts, links; rehype for highlighting and
-  sections) → `layout.mjs` (shell) → `build.mjs` (assets, fonts, Mermaid).
+  sections) → `atlas.mjs` (realms, cards, figures, paths, map) → `pages.mjs`
+  (home and generated pages) → `layout.mjs` (shell) → `build.mjs` (assets,
+  fonts, Mermaid, JSON for the browser).
+- **Browser modules:** `app.js` loads the module of the page. `store.js` is the
+  only owner of progress; `progress-model.js` holds its rules and is pure.
+  Imports carry the version query, so import siblings the way they do, or a page
+  gets two copies of the store.
+- **Sigils and hues** come from an entry's address and its section's order
+  ([ADR-009](../../decisions/ADR-009-reader-progress-and-sigils.md)).
 - **Keep:** a strict build, relative URLs only, nothing fetched from third
   parties, content readable without JavaScript, no framework or bundler, no
   reads from `.ai/`.
@@ -25,8 +33,9 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
   - monospace is the default face; Geist is only for the article body and its
     summary;
   - nothing glows or casts a shadow, in the chrome or in figures;
-  - the display face only at 20/30/40px, for the wordmark, `h1`, `h2`, and chart
-    titles;
+  - the display face only at 20/30/40px (60px for the home headline and the
+    rank), for the wordmark, `h1`, `h2`, path names, and chart titles;
+  - reading is marked by the reader, never by scrolling;
   - interactive figures keep their controls in a bar at the top and never shift
     when operated ([module rules](../../docs/figures.md#the-module));
   - every figure gets zoom (diagrams) and full-screen controls from

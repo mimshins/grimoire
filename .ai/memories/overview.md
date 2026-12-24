@@ -2,7 +2,7 @@
 description:
   What Grimoire is, its shape, and where every kind of knowledge lives. Read
   first on any task.
-last-verified: 2026-11-19
+last-verified: 2026-12-24
 ---
 
 # Overview
@@ -18,19 +18,24 @@ is [README.md](../../README.md); do not restate it.
 - `content/<domain>/<section>/<entry>.md` — one concept per file. Each
   directory's `README.md` is its index, and link order is reading order
   ([structure](../../docs/structure.md)).
-- Current scope: the `system-design` domain, in eight sections grouped by theme,
-  not by entry type
-  ([ADR-006](../../decisions/ADR-006-handbook-map-and-technology-entries.md)).
-  All eight sections are open and every mapped entry (67) has a draft; the
-  sections are listed in
-  [`content/system-design/README.md`](../../content/system-design/README.md).
-  Nothing is `reviewed` yet — the author reads and decides. Worked design
-  problems are out of scope until the author opens them.
-- Two entry types: `concept` (also used for patterns) and `technology` (one
-  product, with a `covers` version).
+- Two domains, in sections grouped by theme, not by entry type
+  ([ADR-006](../../decisions/ADR-006-handbook-map-and-technology-entries.md),
+  [ADR-008](../../decisions/ADR-008-software-engineering-and-problems.md)):
+  [`system-design`](../../content/system-design/README.md), nine sections
+  including Interview Problems, and
+  [`software-engineering`](../../content/software-engineering/README.md), with
+  Architecture. Every mapped entry has a draft. Nothing is `reviewed` yet — the
+  author reads and decides.
+- Three entry types: `concept` (also used for patterns), `technology` (one
+  product, with a `covers` version), and `problem` (an interview question: three
+  solutions, compared, one recommended).
 - Every topic has one home. Entries declare `aliases`, `terms`, and `requires`;
   "Referenced by" and the Index of Terms are generated
   ([ADR-007](../../decisions/ADR-007-cross-references.md)).
+- The site is more than the entries: a map, a library, learning paths
+  (`content/paths.yaml`), practice cards, an arcade of figures, and progress
+  kept in the browser
+  ([ADR-009](../../decisions/ADR-009-reader-progress-and-sigils.md)).
 - `site/` — a small unified-based static build with plain CSS and browser
   modules; `scripts/` — the contract checks and chart experiments.
 

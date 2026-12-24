@@ -38,10 +38,12 @@ small Node build, plain CSS, and plain browser modules.
 | `site/lib/content.mjs`  | Loads `content/` into a page tree; reading order from the indexes  |
 | `site/lib/markdown.mjs` | The unified pipeline: Markdown → HTML, figures, callouts, links    |
 | `site/lib/chart.mjs`    | Validates a `chart` spec and renders it to HTML and SVG            |
-| `site/lib/layout.mjs`   | The page shell: top bar, navigation, header, contents, pager       |
+| `site/lib/layout.mjs`   | The page shell: top bar, navigation, header, contents, end, dock   |
+| `site/lib/atlas.mjs`    | Realms, cards, figures, paths, the map, and the browser's data     |
+| `site/lib/pages.mjs`    | The home page and the six generated pages                          |
 | `site/lib/build.mjs`    | Orchestrates a build and copies assets, fonts, and Mermaid         |
 | `site/assets/styles/`   | Stylesheets, concatenated in a fixed order into one file           |
-| `site/assets/scripts/`  | Browser modules: shell, chart hover layer, diagrams, figure tools  |
+| `site/assets/scripts/`  | Browser modules: `app.js` loads the one a page needs               |
 | `site/assets/figures/`  | Interactive figures, one custom element per file                   |
 | `site/assets/fonts/`    | The display face and its license (Geist comes from `node_modules`) |
 
@@ -54,9 +56,22 @@ Properties worth keeping:
 - **Nothing is fetched from a third party at run time.** Fonts and Mermaid are
   copied into `dist/`.
 - **The page works without JavaScript**: content, navigation, code, and charts
-  are static HTML. Scripts add search, the theme toggle, hover layers, diagram
-  rendering, and interactive figures.
+  are static HTML, and so are the map, the library, and the paths. Scripts add
+  search, settings, progress, practice, hover layers, diagram rendering, and
+  interactive figures.
+- **Progress stays in the browser.** `store.js` owns the `grimoire-progress` key
+  in `localStorage`; no other module touches it. The rules are in
+  `progress-model.js`, which has no page or storage in it, so it is tested.
 - **Runtime code never reads from `.ai/`.**
+
+### What the browser loads
+
+| File            | Holds                                             | Loaded                  |
+| --------------- | ------------------------------------------------- | ----------------------- |
+| `handbook.json` | Every page: title, summary, names, headings, size | Search, map, previews   |
+| `words.json`    | The distinct words of every entry                 | When search opens       |
+| `cards.json`    | Every self-check question and answer              | Entries, home, practice |
+| `figures.json`  | Every interactive figure's HTML                   | The arcade              |
 
 ## Adding an interactive figure
 
@@ -91,6 +106,7 @@ Both are contracts, so each changes in three places at once:
 - figures: a caption, a valid spec, a text alternative;
 - indexes that miss a child, and broken links or anchors anywhere in the
   repository;
+- learning paths that name a missing entry, or one entry twice;
 - the agent layer: skill and agent frontmatter, the `.ai/README.md` index, the
   tool adapters.
 

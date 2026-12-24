@@ -3,7 +3,8 @@
 Grimoire's visual identity and the rules that keep it coherent. Tokens live in
 [`site/assets/styles/tokens.css`](../site/assets/styles/tokens.css); this
 document says what they mean and when to use them. The reasons are in
-[ADR-003](../decisions/ADR-003-visual-identity.md).
+[ADR-003](../decisions/ADR-003-visual-identity.md) and
+[ADR-009](../decisions/ADR-009-reader-progress-and-sigils.md).
 
 ## Identity
 
@@ -17,8 +18,10 @@ and the figures.
 - **Quiet page, lit data.** Neutrals are _ink_: grays with the screen's green
   tint. Color belongs to the accent and to figures.
 - **Pixels where it counts.** Block meters instead of bars, square marks instead
-  of dots, a dot-grid well behind plots and diagrams, a sigil drawn on a 7×7
-  grid.
+  of dots, a dot-grid well behind plots and diagrams, the mark drawn on a 7×7
+  grid, and a 9×9 sigil for every entry.
+- **It fills in.** The art is the reader's progress: sigils light up as entries
+  are read. Nothing is drawn only to decorate.
 - **Typed, not drawn.** Labels, tags, and metadata are monospace text —
   `[ reviewed ]`, `FIGURE 1.` — rather than pills, badges, or icons.
 - **Lines, not fills.** Structure comes from hairlines and spacing. Blocks are
@@ -44,8 +47,9 @@ the summary under the title.
 
 The display face is a pixel grid with a 0.1em cell and a single weight:
 
-- Sizes are **multiples of 10px** (40, 30, 20) with leading 1.4, so every pixel
-  lands on the device grid. Use the `--display-*` tokens; never a fluid size.
+- Sizes are **multiples of 10px** (60 on the home and progress pages, then 40,
+  30, 20) with leading 1.4 (1.2 at 60px), so every pixel lands on the device
+  grid. Use the `--display-*` tokens; never a fluid size.
 - Letter spacing is 0 and font smoothing is off for display text.
 - Weight comes from the **double strike** (`--display-strike`): the glyph drawn
   again a fraction to the right. Never synthesize bold or italic.
@@ -78,6 +82,8 @@ flips `color-scheme`. Both themes are designed, not derived.
 | `--border-strong`       | Outlines of blocks and controls                                |
 | `--accent`              | Phosphor green: `#3dff8a` on dark, `#00753b` on light          |
 | `--attention`           | Amber, the second voice: `#ffb000` on dark, `#8f5c00` on light |
+| `--realm`               | The section's color, from its `--hue`; chrome only             |
+| `--unlit`               | A sigil that is not lit yet: the realm mixed into the page     |
 | `--series-1…5`          | Chart series — see [figures](./figures.md#color)               |
 | `--good` … `--critical` | Status only, always with a word                                |
 
@@ -89,13 +95,20 @@ chart, a warning. In figures, phosphor is the first series and amber the second.
 
 ## Layout
 
-Three columns on wide screens — navigation, the entry, the table of contents —
-collapsing to the entry alone on small ones, where navigation opens from the top
-bar.
+An entry has three columns on wide screens: navigation, the entry, and its
+contents. The generated pages have one wide column and no sidebar.
+
+| Width       | What changes                                                               |
+| ----------- | -------------------------------------------------------------------------- |
+| above 80rem | Three columns                                                              |
+| 60 to 80rem | The contents move into a bar under the top bar that names the section      |
+| below 60rem | Navigation opens from the menu; a dock at the bottom holds five places     |
+| below 40rem | Display sizes step down; the map gives way to the section list on the home |
 
 - **Navigation is a tree on a single rail.** Domains are small mono labels,
-  sections are headings, entries hang off one hairline. The current entry is
-  marked by an accent segment of that rail and by weight — not by a filled row.
+  sections open and close, and entries hang off one hairline. Only the current
+  section is open. The current entry is marked by weight and a segment of the
+  rail, not by a filled row. A read entry's segment has the section's color.
 - **Status is typed, and only once earned.** A reviewed entry shows
   `[ reviewed ]` in its header. A draft carries no label, in the header or in
   the navigation: while most of the handbook is a draft, the label would be
@@ -111,9 +124,50 @@ bar.
   ([figures](./figures.md#figure-controls)).
 - **Disclosure rows** open with a thin chevron that turns from right to down.
 - **Cross-references are typed lists**: "Read first" under an entry's header,
-  "Referenced by" after the article, each a mono label followed by links
+  "Referenced by" folded after the article, each a mono label followed by links
   separated by a middle dot. The Index of Terms is a mono label under the
   navigation tree.
+- **Buttons are outlined.** One per view may be filled with the accent: the next
+  thing to do.
+
+## The atlas
+
+The home page and six more are generated from the entries by
+[`atlas.mjs`](../site/lib/atlas.mjs) and [`pages.mjs`](../site/lib/pages.mjs).
+
+- **Sigils.** Every entry has one, computed from its address. It is dim until
+  the reader marks the entry read, then it takes its section's color. Its state
+  is never only a color: the page says "read" in words where the state matters.
+- **Realms.** A section that holds entries is a realm with one hue. Text in a
+  realm's color stays above 4.5:1 on the page, and an unlit sigil above 3:1, in
+  both themes. Never use a realm's color inside a chart.
+- **Map.** Sigils grouped by section. A line joins an entry to what it
+  `requires`. Lines between sections appear only for the entry being pointed at.
+- **Library.** Every entry, with filters that live in the address.
+- **Paths.** Ordered lists with one goal, from `content/paths.yaml`.
+- **Practice.** Every self-check question as a card, ten to a hand.
+- **Arcade.** Every interactive figure, one at a time.
+- **Progress.** Rank, run of days, marks, the collection, and the reader's data.
+
+## Reading tools
+
+- **Views.** _Read_ is the whole entry. _Review_ keeps the TL;DR, figures,
+  tables, callouts, and questions. _Try it first_, on an interview problem,
+  covers the solutions and starts a clock.
+- **Settings.** Theme, text size, and column width, kept in the browser.
+- **Resume.** The site offers the section where the reader stopped. It never
+  scrolls there on its own.
+- **Previews.** Pointing at a link to an entry shows its summary. The preview
+  can be hovered, and Escape closes it.
+- **Marking read is a choice.** Nothing is marked by scrolling.
+
+## Play
+
+Play serves learning. A new mechanic must make a reader understand or remember
+more, must never punish an absence, and must work with progress erased. No
+points, no notifications, no comparisons with other readers, no sound. The rules
+that decide a rank, a mark, or a card's schedule are in
+[`progress-model.js`](../site/assets/scripts/progress-model.js) and are tested.
 
 ## Print
 
@@ -121,7 +175,8 @@ Print is a first-class target; an entry prints as a clean chapter
 ([`print.css`](../site/assets/styles/print.css)).
 
 - The light palette is forced regardless of the reader's theme.
-- The top bar, navigation, table of contents, pager, and controls are removed.
+- The top bar, navigation, contents, dock, pager, views, and controls are
+  removed.
 - Every `<details>` is opened before printing, so self-check answers and chart
   data tables are on paper.
 - Figures, code blocks, callouts, and table rows are kept whole across pages;
@@ -139,7 +194,9 @@ Check print with the browser's print preview whenever a component changes.
   colored edge on one side.
 - **No pills or badges.** Status and metadata are bracketed mono text.
 - **No decoration.** No gradients, no glows anywhere, no drop shadows on blocks,
-  no emoji, and no icons where a word works.
+  no emoji, and no icons where a word works. Pixel art is allowed where it
+  carries meaning: a sigil is an entry, and the book on the home page holds
+  them.
 - **Square, not round.** Marks, keys, and blocks have square corners; only
   containers and controls are rounded, by 4 or 6px.
 - **Focus is always visible**, motion always respects `prefers-reduced-motion`,

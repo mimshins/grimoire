@@ -4,6 +4,7 @@
  * - entries follow `docs/authoring.md` (frontmatter, sections, sources);
  * - figures follow `docs/figures.md` (caption, valid spec, text alternative);
  * - every index lists its children, and every relative link resolves;
+ * - every learning path in `content/paths.yaml` names entries that exist;
  * - the AI layer in `.ai/` is well-formed and its adapters point into it.
  *
  * Exits non-zero on any error. Warnings (stale entries) do not fail the check.
@@ -11,7 +12,13 @@
 import { lstat, readdir, readFile, readlink, stat } from "node:fs/promises";
 import path from "node:path";
 
-import { CONTENT_DIR, listFigures, ROOT } from "../site/lib/build.mjs";
+import { PATHS_FILE } from "../site/lib/atlas.mjs";
+import {
+  CONTENT_DIR,
+  listFigures,
+  loadPaths,
+  ROOT,
+} from "../site/lib/build.mjs";
 import {
   extractLinks,
   loadContent,
@@ -142,6 +149,9 @@ async function checkContent() {
   const entries = content.order.filter(page => page.kind === "entry");
   for (const { file, ...issue } of checkNameOwners(entries)) {
     report(`content/${file}`, issue);
+  }
+  for (const message of (await loadPaths(content)).errors) {
+    report(`content/${PATHS_FILE}`, { message });
   }
   const cycle = findRequireCycle(entries);
   if (cycle) {

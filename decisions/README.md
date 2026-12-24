@@ -43,3 +43,5 @@ ADR's "Options considered".
 | [005](./ADR-005-worked-examples-and-interactive-figures.md) | Worked examples and interactive-first figures     | Accepted |
 | [006](./ADR-006-handbook-map-and-technology-entries.md)     | The handbook map and technology entries           | Accepted |
 | [007](./ADR-007-cross-references.md)                        | Cross-references: one home per topic              | Accepted |
+| [008](./ADR-008-software-engineering-and-problems.md)       | The Software Engineering domain and problems      | Accepted |
+| [009](./ADR-009-reader-progress-and-sigils.md)              | Sigils, generated pages, and local progress       | Accepted |

@@ -36,6 +36,20 @@
   .chart-tip,
   .figure__tools,
   .backlinks,
+  .dock,
+  .toc-bar,
+  .settings,
+  .views,
+  .resume,
+  .finish,
+  .grade,
+  .self-score,
+  .note,
+  .preview,
+  .hero .actions,
+  .desk,
+  .filters,
+  .read-line,
   .chart__table > summary {
     display: none !important;
   }

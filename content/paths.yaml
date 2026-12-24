@@ -1,0 +1,68 @@
+# Learning paths: ordered walks through the handbook. Contract: docs/structure.md.
+- name: Interview week
+  slug: interview-week
+  promise:
+    The ideas that come up in every system design round, then two full problems.
+  entries:
+    - system-design/core-concepts/numbers-to-know.md
+    - system-design/core-concepts/networking-essentials.md
+    - system-design/core-concepts/api-design.md
+    - system-design/core-concepts/database-indexing.md
+    - system-design/core-concepts/caching.md
+    - system-design/core-concepts/sharding.md
+    - system-design/core-concepts/replication.md
+    - system-design/core-concepts/cap-and-consistency.md
+    - system-design/core-concepts/message-queues.md
+    - system-design/interview-problems/url-shortener.md
+    - system-design/interview-problems/news-feed.md
+- name: Data that outgrows one machine
+  slug: data-at-scale
+  promise: From one busy database to many, and what each step costs you.
+  entries:
+    - system-design/core-concepts/database-indexing.md
+    - system-design/data-and-storage/read-scaling.md
+    - system-design/core-concepts/replication.md
+    - system-design/data-and-storage/table-partitioning.md
+    - system-design/core-concepts/sharding.md
+    - system-design/core-concepts/consistent-hashing.md
+    - system-design/data-and-storage/unique-id-generation.md
+    - system-design/interview-problems/hot-key.md
+    - system-design/interview-problems/zero-downtime-migration.md
+- name: Keep it standing
+  slug: keep-it-standing
+  promise: How one slow service takes down ten, and the patterns that stop it.
+  entries:
+    - system-design/reliability/timeouts-and-retries.md
+    - system-design/reliability/circuit-breaker.md
+    - system-design/reliability/bulkhead.md
+    - system-design/reliability/backpressure.md
+    - system-design/reliability/thundering-herd.md
+    - system-design/reliability/cache-stampede.md
+    - system-design/operations/health-checks.md
+    - system-design/distributed-coordination/failover.md
+    - system-design/interview-problems/service-to-service-calls.md
+- name: Never twice, never lost
+  slug: never-twice-never-lost
+  promise:
+    Queues, retries, and money. Get a result right when any step can fail.
+  entries:
+    - system-design/core-concepts/message-queues.md
+    - system-design/core-concepts/transactions.md
+    - system-design/concurrency-and-transactions/transactional-outbox.md
+    - system-design/concurrency-and-transactions/saga.md
+    - system-design/core-technologies/kafka.md
+    - system-design/interview-problems/process-exactly-once.md
+    - system-design/interview-problems/payment-system.md
+- name: The shape of the code
+  slug: shape-of-the-code
+  promise: Boundaries inside one program first, then between many.
+  entries:
+    - software-engineering/architecture/domain-driven-design.md
+    - software-engineering/architecture/ddd-building-blocks.md
+    - software-engineering/architecture/layered-and-clean-architecture.md
+    - software-engineering/architecture/hexagonal-architecture.md
+    - software-engineering/architecture/modular-monolith.md
+    - software-engineering/architecture/microservices.md
+    - software-engineering/architecture/event-driven-architecture.md
+    - software-engineering/architecture/strangler-fig.md
+    - system-design/interview-problems/split-a-monolith.md

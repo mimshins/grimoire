@@ -1,0 +1,341 @@
+/* Reading tools: views, resume, graded answers, previews, the end of an entry. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--text);
+}
+
+.button--main {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.button--main:hover {
+  border-color: var(--text);
+}
+
+.button--main:focus-visible {
+  outline-offset: 3px;
+}
+
+.button--main kbd {
+  border-color: currentColor;
+  color: inherit;
+}
+
+.button input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.button:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (hover: none) {
+  .button kbd {
+    display: none;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 1.4rem;
+  font-size: var(--text-xs);
+}
+
+.views[hidden] {
+  display: none;
+}
+
+.views button {
+  margin-right: -1px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--border-strong);
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.views button:hover {
+  color: var(--text);
+}
+
+.views button[aria-pressed="true"] {
+  position: relative;
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.views__clock {
+  margin-left: 1.25rem;
+  color: var(--attention);
+}
+
+.resume {
+  display: inline-block;
+  margin-top: 1rem;
+  font-size: var(--text-xs);
+}
+
+/* Review: the parts worth seeing again. The rest is one key away. */
+[data-view="review"] .prose > :not(.sec),
+[data-view="review"] .prose [data-bare],
+[data-view="review"]
+  .sec:not([data-sec="tldr"], [data-sec="self-check"])
+  > :not(h2, h3, .figure, .table-wrap, .callout),
+[data-view="review"]
+  .sec:is(
+    [data-sec="sources"],
+    [data-sec="related"],
+    [data-sec="the-problem"],
+    [data-sec="in-practice"]
+  ),
+[data-view="review"]
+  .sec:not([data-sec="self-check"], [data-sec="tldr"]):not(
+    :has(.figure, .table-wrap, .callout)
+  ) {
+  display: none;
+}
+
+[data-view="review"] .prose h3 {
+  margin-top: 1.25rem;
+  color: var(--text-2);
+  font-size: 1.05rem;
+}
+
+.cover {
+  display: none;
+}
+
+[data-covered] > :not(h2, .cover) {
+  display: none;
+}
+
+[data-covered] > .cover {
+  display: inline-flex;
+}
+
+.grade {
+  display: flex;
+  gap: 0.6rem;
+  padding-bottom: 0.4rem;
+}
+
+.grade .button {
+  min-height: 2.25rem;
+  font-size: var(--text-xs);
+}
+
+.prose details[data-graded] summary {
+  padding-right: 6rem;
+}
+
+.prose details[data-graded] summary::after {
+  content: "[ not yet ]";
+  position: absolute;
+  top: 0.95rem;
+  right: 0.9rem;
+  color: var(--attention);
+  font: 500 0.6875rem / 1.5 var(--font-mono);
+}
+
+.prose details[data-graded="known"] summary::after {
+  content: "[ known ]";
+  color: var(--accent);
+}
+
+.self-score:empty {
+  display: none;
+}
+
+.prose .self-score {
+  color: var(--text-2);
+  font: 500 var(--text-xs) / 1.5 var(--font-mono);
+}
+
+.finish {
+  margin-top: 3rem;
+}
+
+.finish__ink {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-block: 2.5rem;
+  padding: 1.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.finish__ink[hidden] {
+  display: none;
+}
+
+.finish__ink p,
+.prose .finish__ink p {
+  margin: 0 0 0.9rem;
+  font-family: var(--font-sans);
+}
+
+.finish__sigil {
+  flex: none;
+}
+
+.finish__sigil .sigil {
+  display: block;
+  width: 90px;
+  height: 90px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 27px 1fr;
+  align-content: start;
+  gap: 0.35rem 0.9rem;
+  height: 100%;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.card:hover {
+  border-color: var(--realm);
+}
+
+.card .sigil {
+  grid-row: 1 / 3;
+  width: 27px;
+  height: 27px;
+}
+
+.card strong {
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.card span {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.card p {
+  margin: 0;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.preview {
+  position: fixed;
+  z-index: 35;
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 0.3rem 0.9rem;
+  width: min(23rem, calc(100vw - 1.5rem));
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 10px 30px var(--shadow);
+}
+
+.preview[hidden] {
+  display: none;
+}
+
+.preview > span {
+  grid-row: 1 / 4;
+}
+
+.preview .sigil {
+  width: 36px;
+}
+
+.preview strong {
+  font-size: var(--text-sm);
+}
+
+.preview p {
+  margin: 0;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.preview small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-fresh] .finish__sigil rect {
+    animation: ink 260ms steps(2) backwards;
+    animation-delay: calc(var(--i) * 38ms);
+  }
+}
+
+@keyframes ink {
+  from {
+    fill: var(--border-strong);
+  }
+
+  50% {
+    fill: var(--text);
+  }
+}
+
+@media (max-width: 40rem) {
+  .finish__ink {
+    gap: 1.1rem;
+    padding: 1.1rem;
+  }
+
+  .finish__sigil .sigil {
+    width: 63px;
+    height: 63px;
+  }
+}

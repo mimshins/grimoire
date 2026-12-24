@@ -28,6 +28,10 @@
   /* Amber: the second voice — attention. */
   --attention: light-dark(#8f5c00, #ffb000);
 
+  /* A realm is a section. Its hue colors sigils and the chrome of its pages,
+     never a chart. The hue is set by the build (site/lib/atlas.mjs). */
+  --hue: 150;
+
   --series-1: light-dark(#00753b, #3dff8a);
   --series-2: light-dark(#e09a00, #ffb000);
   --series-3: light-dark(#0b84b5, #4cc9f0);
@@ -52,6 +56,7 @@
 
   /* The display face is a pixel grid with a 0.1em cell: sizes stay multiples
      of 10px and leading 1.4 so every pixel lands on the device grid. */
+  --display-0: 60px;
   --display-1: 40px;
   --display-2: 30px;
   --display-3: 20px;
@@ -66,11 +71,44 @@
   --radius-sm: 4px;
   --top-height: 3.5rem;
   --side-width: 17rem;
+  --wide: 80rem;
   --toc-width: 15rem;
 
   /* A caption: what a value is, or the head of a group. */
   --caption: 500 0.6875rem / 1.5 var(--font-mono);
   --caption-tracking: 0.08em;
+}
+
+/* Declared on every element, so a realm is always read from the nearest --hue. */
+*,
+*::before,
+*::after {
+  --realm: light-dark(oklch(0.46 0.13 var(--hue)), oklch(0.85 0.16 var(--hue)));
+  /* A sigil that is not lit yet. It stays above 3:1, because it is a link. */
+  --unlit: light-dark(
+    color-mix(in oklab, var(--realm) 68%, var(--bg)),
+    color-mix(in oklab, var(--realm) 57%, var(--bg))
+  );
+}
+
+:root[data-size="s"] {
+  --text-base: 1rem;
+}
+
+:root[data-size="l"] {
+  --text-base: 1.1875rem;
+}
+
+:root[data-size="xl"] {
+  --text-base: 1.3125rem;
+}
+
+:root[data-measure="narrow"] {
+  --measure: 38rem;
+}
+
+:root[data-measure="wide"] {
+  --measure: 60rem;
 }
 
 :root[data-theme="light"] {
@@ -83,6 +121,7 @@
 
 @media (max-width: 40rem) {
   :root {
+    --display-0: 40px;
     --display-1: 30px;
     --display-2: 20px;
   }

@@ -112,7 +112,7 @@ function sync() {
   document.documentElement.classList.toggle("has-expanded", Boolean(expanded));
 }
 
-for (const figure of document.querySelectorAll(".figure")) {
+function enhance(figure) {
   const tools = document.createElement("div");
   tools.className = "figure__tools";
   tools.setAttribute("role", "group");
@@ -155,6 +155,9 @@ for (const figure of document.querySelectorAll(".figure")) {
   });
 }
 
+const enhanceAll = root => root.querySelectorAll(".figure").forEach(enhance);
+enhanceAll(document);
+document.addEventListener("grimoire:figure", event => enhanceAll(event.detail));
 document.addEventListener("fullscreenchange", sync);
 document.addEventListener("keydown", event => {
   const expanded = document.querySelector(".figure--expanded");

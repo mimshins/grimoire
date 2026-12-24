@@ -28,7 +28,10 @@ description: Use when the author wants to study from the handbook — a recall d
    it).
 6. In **mock interview** mode, set a design prompt that needs the entries'
    concepts, let the author drive, and interrupt only as an interviewer would.
-   Debrief at the end instead of grading each turn.
+   Debrief at the end instead of grading each turn. A `problem` entry
+   ([Interview Problems](../../../content/system-design/interview-problems/README.md))
+   is a ready prompt: ask its question, keep its solutions hidden, and debrief
+   against its comparison and recommendation.
 7. Finish with a summary.
 
 ## Constraints

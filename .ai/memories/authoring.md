@@ -2,7 +2,7 @@
 description:
   What agents most often get wrong when writing or editing entries, with links
   to the rules. Read before touching content/.
-last-verified: 2026-11-19
+last-verified: 2026-12-24
 ---
 
 # Authoring orientation
@@ -25,6 +25,12 @@ where agents slip.
 - **Technology entries** (`type: technology`) describe one product at a named
   version (`covers`), link concepts instead of re-teaching them, and use
   [`docs/templates/technology.md`](../../docs/templates/technology.md).
+- **Problem entries** (`type: problem`) follow the author's explicit rule:
+  assume nothing, explain everything
+  ([the contract](../../docs/authoring.md#problem)). State each assumption and
+  its reason, say what every component is before linking it, walk the request
+  through all three solutions. The exemplar is
+  [`url-shortener.md`](../../content/system-design/interview-problems/url-shortener.md).
 - **Sweep figures** with `pnpm sweep:figures <slug> --shots <dir>` and look at
   the pictures before handing off.
 - **GFM drops uncited footnotes**, so a source that is never cited silently

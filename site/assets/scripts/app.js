@@ -1,30 +1,34 @@
 /**
- * Handbook shell behavior: theme toggle, mobile navigation, table-of-contents
- * tracking, code copy, search, and print preparation. Every feature is an
- * enhancement — the page reads fine without this file.
+ * Handbook shell behavior: reading settings, navigation, contents tracking,
+ * code copy, keys, print preparation, and loading the module of the page. Every
+ * feature is an enhancement: the page reads fine without this file.
  */
 const root = document.documentElement;
 const body = document.body;
 const version = new URL(import.meta.url).search;
 
-function initTheme() {
-  const toggle = document.querySelector("[data-theme-toggle]");
-  const current = () =>
-    root.dataset.theme ??
-    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  toggle?.addEventListener("click", () => {
-    const next = current() === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
-    try {
-      localStorage.setItem("grimoire-theme", next);
-    } catch {}
-    document.dispatchEvent(new CustomEvent("grimoire:theme", { detail: next }));
-  });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+function initSettings() {
+  const panel = document.getElementById("settings");
+  const dark = matchMedia("(prefers-color-scheme: dark)");
+  const announce = () =>
     document.dispatchEvent(
-      new CustomEvent("grimoire:theme", { detail: current() }),
+      new CustomEvent("grimoire:theme", {
+        detail: root.dataset.theme ?? (dark.matches ? "dark" : "light"),
+      }),
     );
-  });
+  for (const input of panel?.querySelectorAll("input") ?? []) {
+    const { name } = input;
+    input.checked = input.value === (root.dataset[name] ?? "");
+    input.addEventListener("change", () => {
+      if (input.value) root.dataset[name] = input.value;
+      else delete root.dataset[name];
+      try {
+        localStorage.setItem(`grimoire-${name}`, input.value);
+      } catch {}
+      if (name === "theme") announce();
+    });
+  }
+  dark.addEventListener("change", announce);
 }
 
 function initNavigation() {
@@ -49,20 +53,55 @@ function initNavigation() {
 function initContents() {
   const links = [...document.querySelectorAll(".toc a")];
   if (links.length === 0) return;
+  const bar = document.querySelector("[data-toc-toggle]");
+  const label = bar?.querySelector("[data-toc-here]");
+  const panel = document.getElementById("toc");
+  const set = open => {
+    panel.toggleAttribute("data-open", open);
+    bar.setAttribute("aria-expanded", String(open));
+  };
+  if (bar) {
+    bar.hidden = false;
+    bar.addEventListener("click", () => set(!panel.hasAttribute("data-open")));
+    panel.addEventListener("click", event => {
+      if (event.target.closest("a")) set(false);
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") set(false);
+    });
+  }
   const byId = new Map(
     links.map(link => [decodeURIComponent(link.hash.slice(1)), link]),
   );
   const headings = [...byId.keys()]
     .map(id => document.getElementById(id))
     .filter(Boolean);
+  const line = document.querySelector(".read-line");
+  const prose = document.querySelector(".prose");
+  const tail = document.querySelector(
+    '[data-sec="related"], [data-sec="sources"]',
+  );
   const update = () => {
-    const line = innerHeight * 0.25;
-    let active = headings[0];
+    const mark = innerHeight * 0.25;
+    let active = null;
     for (const heading of headings) {
-      if (heading.getBoundingClientRect().top <= line) active = heading;
+      if (heading.offsetParent && heading.getBoundingClientRect().top <= mark) {
+        active = heading;
+      }
     }
     for (const link of links) link.removeAttribute("aria-current");
-    byId.get(active.id)?.setAttribute("aria-current", "true");
+    const current = byId.get((active ?? headings[0]).id);
+    current?.setAttribute("aria-current", "true");
+    if (label)
+      label.textContent = active ? current.textContent : "On this page";
+    if (line) {
+      const start = prose.getBoundingClientRect().top;
+      const end = tail
+        ? tail.getBoundingClientRect().top
+        : prose.getBoundingClientRect().bottom;
+      const done = (innerHeight * 0.7 - start) / Math.max(1, end - start);
+      line.style.setProperty("--done", Math.min(1, Math.max(0, done)));
+    }
   };
   let queued = false;
   addEventListener(
@@ -94,109 +133,32 @@ function initCopy() {
 }
 
 function initSearch() {
-  const dialog = document.getElementById("search");
-  const input = dialog?.querySelector(".search__input");
-  const results = dialog?.querySelector(".search__results");
-  const empty = dialog?.querySelector(".search__empty");
-  if (!dialog || !input || !results || !empty) return;
-  const base = body.dataset.root ?? "./";
-  let index = null;
-  let selected = 0;
+  const load = () => import(`./search.js${version}`);
+  for (const button of document.querySelectorAll("[data-search-open]")) {
+    button.addEventListener("click", async () => (await load()).open());
+  }
+}
 
-  const load = async () => {
-    index ??= await fetch(`${base}search-index.json${version}`).then(
-      response => response.json(),
-      () => [],
-    );
-    return index;
-  };
-
-  const score = (page, terms) => {
-    const title = page.title.toLowerCase();
-    const names = (page.names ?? []).join(" · ").toLowerCase();
-    const headings = page.headings.join(" ").toLowerCase();
-    const rest =
-      `${page.summary} ${page.section} ${page.tags.join(" ")}`.toLowerCase();
-    let total = 0;
-    for (const term of terms) {
-      if (title.includes(term)) total += title.startsWith(term) ? 12 : 8;
-      else if (names.includes(term)) total += 7;
-      else if (headings.includes(term)) total += 4;
-      else if (rest.includes(term)) total += 2;
-      else return 0;
-    }
-    return total;
-  };
-
-  const select = next => {
-    const items = [...results.children];
-    if (items.length === 0) return;
-    selected = (next + items.length) % items.length;
-    items.forEach((item, i) =>
-      item.setAttribute("aria-selected", String(i === selected)),
-    );
-    items[selected].scrollIntoView({ block: "nearest" });
-  };
-
-  const render = async () => {
-    const pages = await load();
-    const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-    const matches = pages
-      .map(page => ({ page, score: terms.length ? score(page, terms) : 1 }))
-      .filter(match => match.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 12);
-    results.replaceChildren(
-      ...matches.map(({ page }) => {
-        const item = document.createElement("li");
-        item.setAttribute("role", "option");
-        const link = document.createElement("a");
-        link.href = base + page.url;
-        const title = document.createElement("strong");
-        title.textContent = page.title;
-        const section = document.createElement("span");
-        section.textContent = page.section;
-        const summary = document.createElement("p");
-        summary.textContent = page.summary;
-        link.append(title, section, summary);
-        item.append(link);
-        return item;
-      }),
-    );
-    empty.hidden = matches.length > 0;
-    select(0);
-  };
-
-  const open = () => {
-    if (dialog.open) return;
-    dialog.showModal();
-    input.select();
-    render();
-  };
-
-  document.querySelector("[data-search-open]")?.addEventListener("click", open);
-  input.addEventListener("input", render);
-  dialog.addEventListener("click", event => {
-    if (event.target === dialog) dialog.close();
-  });
-  input.addEventListener("keydown", event => {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+function initKeys() {
+  const panel = document.getElementById("settings");
+  document.addEventListener("keydown", async event => {
+    const { key, target } = event;
+    if (key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      select(selected + (event.key === "ArrowDown" ? 1 : -1));
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      results.children[selected]?.querySelector("a")?.click();
+      (await import(`./search.js${version}`)).open();
+      return;
     }
-  });
-  document.addEventListener("keydown", event => {
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName);
-    const slash = event.key === "/" && !typing;
-    const palette =
-      event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey);
-    if (slash || palette) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+    if (document.querySelector("dialog[open]")) return;
+    if (key === "/") {
       event.preventDefault();
-      open();
-    }
+      (await import(`./search.js${version}`)).open();
+    } else if (key === "?") panel?.togglePopover();
+    else if (key === "[") document.querySelector(".pager__link--prev")?.click();
+    else if (key === "]") document.querySelector(".pager__link--next")?.click();
+    else if (key === "r")
+      document.querySelector('[data-view-set="review"]')?.click();
   });
 }
 
@@ -212,11 +174,12 @@ function initPrint() {
   });
 }
 
-initTheme();
+initSettings();
 initNavigation();
 initContents();
 initCopy();
 initSearch();
+initKeys();
 initPrint();
 
 if (document.querySelector(".figure")) import(`./figure-tools.js${version}`);
@@ -224,3 +187,18 @@ if (document.querySelector(".interactive"))
   import(`./figure-controls.js${version}`);
 if ("charts" in body.dataset) import(`./charts.js${version}`);
 if (body.dataset.mermaid) import(`./diagrams.js${version}`);
+
+const MODULES = {
+  home: ["map", "paths", "home"],
+  entry: ["reader"],
+  map: ["map"],
+  library: ["library"],
+  paths: ["paths"],
+  practice: ["practice"],
+  arcade: ["arcade"],
+  progress: ["progress"],
+};
+import(`./store.js${version}`);
+for (const name of MODULES[body.dataset.page] ?? []) {
+  import(`./${name}.js${version}`);
+}

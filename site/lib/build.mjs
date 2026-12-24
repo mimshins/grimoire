@@ -10,9 +10,17 @@ import { fileURLToPath } from "node:url";
 
 import { bundledLanguages, createHighlighter } from "shiki";
 
-import { ancestors, loadContent, namesOf, termsPage } from "./content.mjs";
+import {
+  clientData,
+  createAtlas,
+  isBuildInput,
+  parsePaths,
+  PATHS_FILE,
+} from "./atlas.mjs";
+import { loadContent, termsPage } from "./content.mjs";
 import { renderPage } from "./layout.mjs";
 import { createMarkdown, fenceLanguages, THEMES } from "./markdown.mjs";
+import { generatedPages, pageBody } from "./pages.mjs";
 
 export const ROOT = path.resolve(fileURLToPath(import.meta.url), "../../..");
 export const CONTENT_DIR = path.join(ROOT, "content");
@@ -26,6 +34,8 @@ const STYLES = [
   "layout.css",
   "prose.css",
   "figures.css",
+  "reader.css",
+  "pages.css",
   "print.css",
 ];
 
@@ -57,6 +67,13 @@ export async function createRenderer(content) {
   });
 }
 
+/** The learning paths; a handbook without the file has none. */
+export async function loadPaths(content) {
+  if (!content.assets.includes(PATHS_FILE)) return { paths: [], errors: [] };
+  const source = await readFile(path.join(CONTENT_DIR, PATHS_FILE), "utf8");
+  return parsePaths(source, content.pages);
+}
+
 async function readAll(dir, files) {
   return Promise.all(files.map(file => readFile(path.join(dir, file), "utf8")));
 }
@@ -85,7 +102,29 @@ export async function build({ dev = false } = {}) {
       errors.push(`content/${page.file}: ${error}`);
     }
   }
+  const { paths, errors: pathErrors } = await loadPaths(content);
+  errors.push(...pathErrors.map(error => `content/${PATHS_FILE}: ${error}`));
   if (errors.length && !dev) return { pages: 0, errors };
+
+  const atlas = createAtlas({ content, rendered, paths });
+  const specials = generatedPages(content.root);
+  const plain = { toc: [], words: 0, uses: { figures: new Set() } };
+  for (const page of specials) {
+    rendered.set(page, { ...plain, html: pageBody(page, { atlas }) });
+  }
+  const homeOutput = rendered.get(content.root);
+  rendered.set(content.root, {
+    ...homeOutput,
+    html: pageBody(content.root, { atlas, body: homeOutput.html }),
+  });
+  const generated = [...specials, ...(terms ? [terms] : [])];
+  const site = {
+    root: content.root,
+    order: content.order,
+    pages: content.pages,
+    atlas,
+    generated,
+  };
 
   const styles = (await readAll(path.join(ASSETS_DIR, "styles"), STYLES)).join(
     "\n",
@@ -143,45 +182,23 @@ export async function build({ dev = false } = {}) {
     }
   }
 
-  for (const file of content.assets) {
+  for (const file of content.assets.filter(file => !isBuildInput(file))) {
     const target = path.join(DIST_DIR, file);
     await mkdir(path.dirname(target), { recursive: true });
     await cp(path.join(CONTENT_DIR, file), target);
   }
 
   for (const [page, output] of rendered) {
-    const html = renderPage({
-      page,
-      rendered: output,
-      root: content.root,
-      order: content.order,
-      terms,
-      version,
-      dev,
-    });
+    const html = renderPage({ page, rendered: output, site, version, dev });
     const target = path.join(DIST_DIR, page.url, "index.html");
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, html);
   }
 
-  const index = [...content.order, ...(terms ? [terms] : [])]
-    .filter(page => page.kind !== "home")
-    .map(page => ({
-      url: page.url,
-      title: page.title ?? page.file,
-      summary: page.data.summary ?? "",
-      section: ancestors(page)
-        .filter(node => node.kind === "section")
-        .map(node => node.title)
-        .join(" › "),
-      tags: page.data.tags ?? [],
-      names: namesOf(page).map(item => item.name),
-      headings: rendered.get(page).toc.map(item => item.text),
-    }));
-  await writeFile(
-    path.join(DIST_DIR, "search-index.json"),
-    JSON.stringify(index),
-  );
+  const data = clientData({ atlas, content, rendered, generated });
+  for (const [file, value] of Object.entries(data)) {
+    await writeFile(path.join(DIST_DIR, file), JSON.stringify(value));
+  }
 
   return { pages: rendered.size, errors };
 }

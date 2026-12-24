@@ -51,8 +51,14 @@ const dress = element => {
   }
 };
 
-for (const host of document.querySelectorAll(".interactive > *")) {
-  const name = host.localName;
-  if (name.startsWith("gr-"))
-    customElements.whenDefined(name).then(() => dress(host));
+function dressAll(root) {
+  for (const host of root.querySelectorAll(".interactive > *")) {
+    const name = host.localName;
+    if (name.startsWith("gr-")) {
+      customElements.whenDefined(name).then(() => dress(host));
+    }
+  }
 }
+
+dressAll(document);
+document.addEventListener("grimoire:figure", event => dressAll(event.detail));
