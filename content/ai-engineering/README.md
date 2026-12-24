@@ -21,3 +21,4 @@ entry teaches the mechanism first and gives a date for what may change.
 - [Building with Models](./building-with-models/README.md)
 - [Retrieval](./retrieval/README.md)
 - [Agents](./agents/README.md)
+- [Agentic Coding](./agentic-coding/README.md)
