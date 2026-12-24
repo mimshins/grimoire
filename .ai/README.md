@@ -7,9 +7,16 @@ the checks, and every decision would still stand on their own
 ([ADR-001](../decisions/ADR-001-knowledge-layout-and-agent-layer.md)).
 
 Entry point for agents: [`AGENTS.md`](../AGENTS.md) — the only instruction
-source. Tool adapters (`CLAUDE.md`, `.claude/skills`, `.claude/agents`,
-`.opencode/skills`, `.opencode/agents`, `.agents/skills`) are pointers into this
-layer and never contain content.
+source. The tool adapters are pointers into this layer and never contain
+content: `CLAUDE.md` (the line `@AGENTS.md`), and the symlinks
+`.claude/{agents,skills}`, `.omp/{agents,skills}`, `.opencode/{agents,skills}`,
+and `.agents/skills`. `.claude/settings.json` is the only real file in those
+folders. It holds permissions, not instructions. `pnpm check` enforces all of
+this.
+
+To support another tool, add its symlinks and list them in `ADAPTERS` in
+[`scripts/check.mjs`](../scripts/check.mjs). A tool that reads `AGENTS.md` and
+`.agents/skills` needs nothing.
 
 ## Placement rules
 

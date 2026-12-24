@@ -59,9 +59,9 @@ and one gate; every claim is tied to a source that was opened; an entry is a
 ## Working with AI agents
 
 [`AGENTS.md`](./AGENTS.md) is the single instruction source for every AI tool.
-Skills and role agents live in [`.ai/`](./.ai/README.md); tool folders
-(`.claude/`, `.opencode/`, `.agents/`) are symlinks into it, so any tool that
-reads `AGENTS.md` or the open `SKILL.md` format works without extra setup.
+Skills and role agents live once in [`.ai/`](./.ai/README.md). The tool folders
+(`.claude/`, `.omp/`, `.opencode/`, `.agents/`) only point into it, through
+relative symlinks. On Windows, enable `core.symlinks` before you clone.
 
 | To…                        | Ask for                                                             |
 | -------------------------- | ------------------------------------------------------------------- |
@@ -73,9 +73,15 @@ reads `AGENTS.md` or the open `SKILL.md` format works without extra setup.
 | Change the site            | the engineer                                                        |
 | Tidy up before handing off | the `sync-knowledge` skill                                          |
 
-In Claude Code, skills are slash commands (`/write-entry consistent-hashing`)
-and agents are subagents ("use the reviewer agent on …"). In other tools, name
-the skill or the role and point the tool at `AGENTS.md`.
+Name the skill in any tool ("use the write-entry skill for …"). Role agents are
+called like this:
+
+| Tool             | Finds the agents in | Call one with                                             |
+| ---------------- | ------------------- | --------------------------------------------------------- |
+| Claude Code      | `.claude/agents`    | "use the reviewer agent on …"                             |
+| Oh My Pi         | `.omp/agents`       | "use the reviewer agent on …"                             |
+| OpenCode         | `.opencode/agents`  | `@reviewer`                                               |
+| Codex and others | —                   | "act as the reviewer defined in `.ai/agents/reviewer.md`" |
 
 Agents never stage, commit, or push on their own, and never mark an entry
 `reviewed`.

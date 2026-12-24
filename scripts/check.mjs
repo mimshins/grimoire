@@ -9,6 +9,7 @@
  *
  * Exits non-zero on any error. Warnings (stale entries) do not fail the check.
  */
+import { execFileSync } from "node:child_process";
 import { lstat, readdir, readFile, readlink, stat } from "node:fs/promises";
 import path from "node:path";
 
@@ -42,10 +43,13 @@ const SKIP_DIRS = new Set(["node_modules", "dist", ".git", "content"]);
 const ADAPTERS = {
   ".claude/skills": "../.ai/skills",
   ".claude/agents": "../.ai/agents",
+  ".omp/skills": "../.ai/skills",
+  ".omp/agents": "../.ai/agents",
   ".opencode/skills": "../.ai/skills",
   ".opencode/agents": "../.ai/agents",
   ".agents/skills": "../.ai/skills",
 };
+const TOOL_SETTINGS = ".claude/settings.json";
 
 const issues = [];
 const report = (file, { line = 1, message, level = "error" }) =>
@@ -241,6 +245,20 @@ async function checkAiLayer() {
       report(link, { message: `must be a symlink to ${target}` });
     } else if ((await readlink(path.join(ROOT, link))) !== target) {
       report(link, { message: `must point to ${target}` });
+    }
+  }
+
+  const folders = new Set(
+    Object.keys(ADAPTERS).map(link => path.dirname(link)),
+  );
+  const files = execFileSync(
+    "git",
+    ["ls-files", "-z", "-co", "--exclude-standard", "--", ...folders],
+    { cwd: ROOT, encoding: "utf8" },
+  );
+  for (const file of new Set(files.split("\0").filter(Boolean))) {
+    if (!(file in ADAPTERS) && file !== TOOL_SETTINGS) {
+      report(file, { message: "tool folders only point into `.ai/`; move it" });
     }
   }
 

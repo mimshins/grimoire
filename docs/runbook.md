@@ -110,7 +110,7 @@ Both are contracts, so each changes in three places at once:
   repository;
 - learning paths that name a missing entry, or one entry twice;
 - the agent layer: skill and agent frontmatter, the `.ai/README.md` index, the
-  tool adapters.
+  tool adapters, and any stray file in a tool folder.
 
 A stale entry (`last-verified` over a year old) is a warning, not a failure.
 
@@ -225,5 +225,6 @@ account.
   10px — use a `--display-*` token.
 - **The check reports an unlisted child.** Link the new file from its
   directory's `README.md`.
-- **Symlinks under `.claude/` or `.opencode/` are plain files on Windows.**
-  Enable `git config core.symlinks true` and check out again.
+- **Symlinks in the tool folders (`.claude/`, `.omp/`, `.opencode/`, `.agents/`)
+  are plain files on Windows.** Enable `git config core.symlinks true` and check
+  out again.
