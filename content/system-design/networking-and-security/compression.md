@@ -123,13 +123,15 @@ with a pointer back to an earlier copy, then entropy-code the result.
 | --------- | ------------------ | ------------------------------------- | --------------------------------------------------------------------------------------- |
 | gzip      | DEFLATE[^rfc1951]  | 32 KB                                 | Read by everything, so it is the baseline                                               |
 | Brotli    | RFC 7932[^rfc7932] | Up to 16 MiB                          | A built-in dictionary of 122,784 bytes of words, each usable in 121 transformed forms   |
-| Zstandard | RFC 8878[^rfc8878] | Up to 8 MB recommended                | The fastest at its low levels in this entry's experiment, supports trained dictionaries |
+| Zstandard | RFC 8878[^rfc8878] | Up to 8 MB over HTTP[^rfc9659]        | The fastest at its low levels in this entry's experiment, supports trained dictionaries |
 
 The DEFLATE specification sets expectations. English text usually compresses
 2.5× to 3×, and incompressible data grows by at most 5 bytes per 32 KB
 block[^rfc1951]. A bigger window finds repeats further apart, but it costs
 memory. A Zstandard decoder must hold the whole window, and it may refuse a
-frame that asks for more than it allows[^rfc8878].
+frame that asks for more than it allows[^rfc8878]. Over HTTP, 8 MB is a rule on
+both sides: encoders must not go above it, and decoders must support
+it[^rfc9659].
 
 ### Compression levels
 
@@ -435,6 +437,10 @@ header decoding on the others. QPACK tolerates out-of-order delivery.
 [^rfc8878]:
     Collet, Kucherawy (ed.). "Zstandard Compression and the 'application/zstd'
     Media Type." RFC 8878, IETF, 2021. <https://www.rfc-editor.org/rfc/rfc8878>
+
+[^rfc9659]:
+    Jaju, Handte (eds.). "Window Sizing for Zstandard Content Encoding." RFC
+    9659, IETF, 2024. <https://www.rfc-editor.org/rfc/rfc9659>
 
 [^rfc9842]:
     Meenan, Weiss (eds.). "Compression Dictionary Transport." RFC 9842,

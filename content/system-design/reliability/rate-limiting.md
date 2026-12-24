@@ -188,7 +188,7 @@ to the server to decide how it identifies callers and counts requests[^rfc6585].
 `Retry-After` is a date or a whole number of seconds[^rfc9110]. The IETF's draft
 `RateLimit-Policy` and `RateLimit` fields would let a server advertise its
 quota, and what is left of it, before the caller hits the wall. They are still
-an Internet-Draft, version 11 of May 2026[^ratelimit-draft].
+an Internet-Draft, version 12 of November 2026[^ratelimit-draft].
 [API Design](../core-concepts/api-design.md#errors-and-rate-limits) covers how
 to make the limit part of the contract.
 
@@ -447,7 +447,7 @@ Dropping by age removes exactly the work that no one is waiting for.
 
 [^ratelimit-draft]:
     Polli, Martinez, Miller. "RateLimit header fields for HTTP."
-    draft-ietf-httpapi-ratelimit-headers-11, IETF, 2026.
+    draft-ietf-httpapi-ratelimit-headers-12, IETF, 2026.
     <https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/>
 
 [^redis-incr]:

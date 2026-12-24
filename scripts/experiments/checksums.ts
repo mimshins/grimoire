@@ -6,7 +6,7 @@
  *
  * 1. Test vectors: each algorithm is checked against published values —
  *    CRC-32 and CRC-32C against the CRC RevEng catalogue's check values
- *    (CRC-32/ISO-HDLC and CRC-32/ISCSI over "123456789") and RFC 3720 B.4,
+ *    (CRC-32/ISO-HDLC and CRC-32/ISCSI over "123456789") and RFC 7143 A.4,
  *    the Internet checksum against the worked example in RFC 1071 section 3,
  *    SHA-256 against the "abc" example of FIPS 180.
  * 2. The figure's block and its corruptions: which check catches each one.

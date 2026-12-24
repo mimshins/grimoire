@@ -458,7 +458,7 @@ without a parent.
 
 [^otel-messaging]:
     OpenTelemetry. "Semantic conventions for messaging spans." Semantic
-    Conventions 1.45.0 (status: development), 2026.
+    Conventions 1.46.0 (status: development), 2026.
     <https://opentelemetry.io/docs/specs/semconv/messaging/messaging-spans/>
 
 [^istio]:

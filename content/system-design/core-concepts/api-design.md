@@ -705,7 +705,7 @@ do not know, which the contract should state.
 
 [^idempotency-draft]:
     Jena, Dalal, Tishkin. "The Idempotency-Key HTTP Header Field." IETF
-    Internet-Draft `draft-ietf-httpapi-idempotency-key-header-08`, 2026. A work
+    Internet-Draft `draft-ietf-httpapi-idempotency-key-header-09`, 2026. A work
     in progress, not a standard.
     <https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/>
 
