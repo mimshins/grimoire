@@ -67,12 +67,12 @@ the data, and the second one lags.
 | Data             | The current state                        | History, often from many sources          |
 | What is measured | Latency of each request, and concurrency | Time to scan, bytes and rows per second   |
 
-ClickHouse's documentation draws the line the same way. Transactional queries
-read and write a few rows and finish in milliseconds, while analytical queries
-routinely process billions of rows[^ch-intro]. The C-Store paper names the
-consequence. OLTP suits a _write-optimized_ row layout, but warehouses are
-loaded in bulk and then queried ad hoc, so they want a _read-optimized_
-one[^cstore].
+[ClickHouse](../core-technologies/clickhouse.md)'s documentation draws the line
+the same way. Transactional queries read and write a few rows and finish in
+milliseconds, while analytical queries routinely process billions of
+rows[^ch-intro]. The C-Store paper names the consequence. OLTP suits a
+_write-optimized_ row layout, but warehouses are loaded in bulk and then queried
+ad hoc, so they want a _read-optimized_ one[^cstore].
 
 ### Row and column layouts
 
@@ -128,9 +128,9 @@ which opens three more:
     small integer codes.
   - _Bit-packing_ stores N values of K bits in N × K bits[^cstore].
 
-  Parquet, an open columnar file format, defines all three. It has a dictionary
-  page per column chunk, and writes the codes in a run-length and bit-packing
-  hybrid[^parquet-encodings].
+  [Parquet](./data-lakes.md#column-files), an open columnar file format, defines
+  all three. It has a dictionary page per column chunk, and writes the codes in
+  a run-length and bit-packing hybrid[^parquet-encodings].
 
 - **Vectorized execution.** A classic engine pulls one tuple at a time through
   each operator. That adds interpretation overhead to every value, and it hides
@@ -160,13 +160,14 @@ column-oriented, loaded in bulk and queried ad hoc[^cstore], and it often
 integrates data from many sources[^sqlserver-rtoa].
 
 Data reaches it through a pipeline. _ETL_ (extract, transform, load) cleans,
-joins, and aggregates the data in a separate engine before loading it. _ELT_
-loads the raw data first and transforms it inside the warehouse. That removes
-the separate engine, but the warehouse must be powerful enough to do the
-work[^azure-etl]. The extract runs as a scheduled
-[batch job](./batch-processing.md#scheduling-a-dag-of-jobs), or continuously
-from the database's log through [change data capture](./change-data-capture.md).
-In ELT the raw files often land first in scalable storage[^azure-etl] such as
+joins, and aggregates the data in a separate engine before loading it.
+[_ELT_](./data-lakes.md#raw-to-refined) loads the raw data first and transforms
+it inside the warehouse. That removes the separate engine, but the warehouse
+must be powerful enough to do the work[^azure-etl]. The extract runs as a
+scheduled [batch job](./batch-processing.md#scheduling-a-dag-of-jobs), or
+continuously from the database's log through
+[change data capture](./change-data-capture.md). In ELT the raw files often land
+first in scalable storage[^azure-etl] such as
 [object storage](../core-technologies/amazon-s3.md).
 
 Every pipeline opens a _freshness gap_, because analytics see the data as of the
@@ -246,9 +247,11 @@ C-Store resolves the tension with three parts:
   corrections. Show the load time on every report, and alert on it.
 - **A column store used for point lookups and small updates.** ClickHouse works
   in granules of 8,192 rows by default[^ch-index], so a lookup by key reads at
-  least a granule of every column it returns[^ch-skip]. An update or delete is a
-  _mutation_ that rewrites every affected data part in the background, with
-  significant I/O[^ch-mutations].
+  least a granule of every column it returns[^ch-skip]. An `ALTER TABLE` update
+  or delete is a _mutation_ that rewrites every affected data part in the
+  background, with significant I/O[^ch-mutations]. The lighter `UPDATE` and
+  `DELETE FROM` statements write less at first, and merges and queries pay for
+  it later[^ch-update][^ch-delete].
 
 ## In practice
 
@@ -447,6 +450,14 @@ the way a warehouse does.
 [^ch-mutations]:
     ClickHouse. "Avoid mutations." Best practices documentation.
     <https://clickhouse.com/docs/concepts/best-practices/avoid-mutations>
+
+[^ch-update]:
+    ClickHouse. "UPDATE" (lightweight updates). Documentation.
+    <https://clickhouse.com/docs/reference/statements/update>
+
+[^ch-delete]:
+    ClickHouse. "DELETE" (lightweight delete). Documentation.
+    <https://clickhouse.com/docs/reference/statements/delete>
 
 [^sqlserver-rtoa]:
     Microsoft. "Get started with Columnstore for real-time operational
