@@ -24,8 +24,10 @@ is [README.md](../../README.md); do not restate it.
   [`system-design`](../../content/system-design/README.md), nine sections
   including Interview Problems, and
   [`software-engineering`](../../content/software-engineering/README.md), with
-  Architecture. Every mapped entry has a draft. Nothing is `reviewed` yet — the
-  author reads and decides.
+  Architecture. The author accepted all 100 entries on 2026-12-24, so they are
+  `reviewed`. A new entry starts as a `draft`.
+- The repository is public, and every push to `main` publishes the site to
+  GitHub Pages ([ADR-010](../../decisions/ADR-010-github-pages.md)).
 - Three entry types: `concept` (also used for patterns), `technology` (one
   product, with a `covers` version), and `problem` (an interview question: three
   solutions, compared, one recommended).

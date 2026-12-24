@@ -45,3 +45,4 @@ ADR's "Options considered".
 | [007](./ADR-007-cross-references.md)                        | Cross-references: one home per topic              | Accepted |
 | [008](./ADR-008-software-engineering-and-problems.md)       | The Software Engineering domain and problems      | Accepted |
 | [009](./ADR-009-reader-progress-and-sigils.md)              | Sigils, generated pages, and local progress       | Accepted |
+| [010](./ADR-010-github-pages.md)                            | A public repository, published on GitHub Pages    | Accepted |

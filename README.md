@@ -10,8 +10,9 @@ interactive figures. It is written by its author together with AI agents, and
 built to outlive any particular tool.
 
 > [!NOTE]
-> Private for now. Two domains are open: **System Design** and **Software
-> Engineering**. Every entry is a draft until its author accepts it.
+> Read it at **<https://mimshins.github.io/grimoire/>**. Two domains are open:
+> **System Design** and **Software Engineering**. A new entry is a draft until
+> its author accepts it.
 
 ## Start here
 
@@ -81,6 +82,6 @@ Agents never stage, commit, or push on their own, and never mark an entry
 
 ## Licenses
 
-The handbook's text and code have no license yet; that is decided when it goes
-public. The typefaces — undefined medium, Geist, and Geist Mono — are under the
-SIL Open Font License 1.1 and ship unmodified with their license files.
+The handbook's text and code have no license yet, so all rights are reserved.
+The typefaces — undefined medium, Geist, and Geist Mono — are under the SIL Open
+Font License 1.1 and ship unmodified with their license files.

@@ -125,13 +125,14 @@ pnpm sweep:figures caching sharding      # some entries, by slug
 pnpm sweep:figures caching --shots /tmp/shots   # also save pictures
 ```
 
-It fails when a figure changes size while operated, a diagram did not render, a
-diagram's label spills out of its box, a script threw, the page or a figure
-scrolls sideways, a figure has no `role="status"` readout, or a figure uses a
-drop shadow, a gradient, a filter, or a face other than mono. `--shots` saves
-one picture per figure in the light theme at both widths and in the dark theme,
-named `<slug>-figure-<n>-<width>-<theme>.png` — look at them; the sweep cannot
-judge whether a figure reads well.
+It fails when a figure changes size while operated, a diagram did not render or
+the page's CSS hides part of it, a diagram's label spills out of its box, a
+script threw, the page or a figure scrolls sideways, a figure has no
+`role="status"` readout, or a figure uses a drop shadow, a gradient, a filter,
+or a face other than mono. `--shots` saves one picture per figure in the light
+theme at both widths and in the dark theme, named
+`<slug>-figure-<n>-<width>-<theme>.png` — look at them; the sweep cannot judge
+whether a figure reads well.
 
 It needs Chrome (`CHROME_PATH` overrides where it is looked for), so it is not
 part of `pnpm check` or CI. Run it after adding or changing a figure, and before
@@ -156,11 +157,20 @@ handing off an entry.
 
 ## Deployment
 
-Not set up yet. `pnpm build` produces a self-contained `dist/` that any static
-host can serve from any path. Choosing a host and a domain is a decision to
-record in an ADR when the handbook is ready to be public.
+The site is at <https://mimshins.github.io/grimoire/>, on GitHub Pages
+([ADR-010](../decisions/ADR-010-github-pages.md)). Every push to `main` runs
+[`ci.yml`](../.github/workflows/ci.yml): it checks, builds, and then publishes
+`dist/`. A failed check publishes nothing, and the last good site stays up. A
+pull request is checked but never published.
 
-<!-- TODO: deployment target, domain, and a 404 page once the host is chosen. -->
+- **Publish again without a change:** re-run the latest CI run on `main`.
+- **Go back to an older version:** revert the commit and push. Re-running an old
+  run publishes that old version too, until the next push.
+
+`pnpm build` produces a self-contained `dist/` that any static host can serve
+from any path, so moving to another host needs no change to the site.
+
+<!-- TODO: a custom domain and a 404 page, if the author wants them. -->
 
 ## Troubleshooting
 
