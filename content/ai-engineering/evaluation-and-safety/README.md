@@ -22,5 +22,7 @@ an agent may do. The last one covers what to record in production.
 - [LLM as a Judge](./llm-as-judge.md)
 - [Evaluating Agents](./agent-evaluation.md)
 - [Prompt Injection](./prompt-injection.md)
+- [Guardrails](./guardrails.md)
+- [Red Teaming](./red-teaming.md)
 - [Agent Permissions and Sandboxing](./agent-permissions-and-sandboxing.md)
 - [LLM Observability](./llm-observability.md)

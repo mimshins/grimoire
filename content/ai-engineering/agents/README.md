@@ -29,3 +29,5 @@ or many hours.
 - [Agent Skills](./agent-skills.md)
 - [Subagents and Multi-Agent Systems](./multi-agent-systems.md)
 - [Long-Running Agents](./long-running-agents.md)
+- [Computer and Browser Use](./computer-use.md)
+- [Voice Agents](./voice-agents.md)

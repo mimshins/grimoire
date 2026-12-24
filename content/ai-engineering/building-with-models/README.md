@@ -23,5 +23,7 @@ cheaper one, or run one yourself.
 - [Tool Calling](./tool-calling.md)
 - [Prompt Caching](./prompt-caching.md)
 - [Fine-Tuning and Distillation](./fine-tuning-and-distillation.md)
+- [Synthetic Data](./synthetic-data.md)
 - [Choosing and Routing Models](./model-selection-and-routing.md)
 - [LLM Inference and Serving](./llm-inference.md)
+- [Designing AI Features](./ai-interfaces.md)
