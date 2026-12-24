@@ -8,9 +8,9 @@ summary:
 # AI Engineering
 
 How to build software on language models. It starts with what a model does with
-your text. Then it covers how to give a model knowledge and tools, and how to
-run it in a loop as an agent. The last part is about knowing whether the result
-is any good.
+your text. Then it covers how to give a model knowledge and tools, how to run it
+in a loop as an agent, and how to know whether the result is any good. The last
+section is about models that you train on your own data.
 
 You need no background in machine learning. The field changes quickly, so an
 entry teaches the mechanism first and gives a date for what may change.

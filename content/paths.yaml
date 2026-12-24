@@ -66,6 +66,36 @@
     - software-engineering/architecture/event-driven-architecture.md
     - software-engineering/architecture/strangler-fig.md
     - system-design/interview-problems/split-a-monolith.md
+- name: Ship it safely
+  slug: ship-it-safely
+  promise:
+    From a test you trust to a release you can undo, and what to do when it
+    still breaks.
+  entries:
+    - software-engineering/testing/testing-strategy.md
+    - software-engineering/testing/test-doubles.md
+    - software-engineering/testing/flaky-tests.md
+    - software-engineering/delivery/continuous-integration.md
+    - software-engineering/delivery/trunk-based-development.md
+    - software-engineering/delivery/feature-flags.md
+    - system-design/operations/deployment-strategies.md
+    - system-design/operations/observability.md
+    - software-engineering/working-in-a-team/incident-response.md
+    - software-engineering/working-in-a-team/postmortems.md
+- name: Keep attackers out
+  slug: keep-attackers-out
+  promise:
+    How a web application gets broken into, and what stops it at each door.
+  entries:
+    - system-design/security/threat-modeling.md
+    - system-design/networking-and-security/hashing-encoding-encryption.md
+    - system-design/networking-and-security/authentication-and-authorization.md
+    - system-design/security/oauth-and-openid-connect.md
+    - system-design/security/injection-attacks.md
+    - system-design/security/cross-origin-requests.md
+    - system-design/security/secrets-management.md
+    - system-design/security/multi-tenancy.md
+    - system-design/security/software-supply-chain.md
 - name: From tokens to agents
   slug: from-tokens-to-agents
   promise:
