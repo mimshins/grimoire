@@ -14,7 +14,6 @@ terms:
   Compare-and-set: "#compare-and-set"
   Optimistic locking: "#compare-and-set"
 
-  CRDT: "#commutative-operations-across-replicas"
   G-Counter: "#commutative-operations-across-replicas"
   PN-Counter: "#commutative-operations-across-replicas"
 requires:
@@ -201,7 +200,8 @@ Everything above assumes one store that sees every write. Under
 two replicas accept writes to the same record without seeing each other's, and
 something has to reconcile them later. If all concurrent operations commute,
 there is nothing to reconcile. Every order of applying them is equivalent, so
-the replicas converge to the same state. Data types built on this are _CRDTs_,
+the replicas converge to the same state. Data types built on this are
+[CRDTs](../distributed-coordination/conflict-resolution.md#data-types-that-always-agree),
 which means convergent or commutative replicated data types[^shapiro].
 
 A counter is the smallest one. Replicas could ship operations ("+1"), since

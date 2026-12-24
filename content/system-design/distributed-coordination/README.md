@@ -29,5 +29,7 @@ The links follow that order:
 - [Consensus and Raft](./consensus-and-raft.md)
 - [Leases and Fencing](./leases-and-fencing.md)
 - [Gossip Protocols](./gossip-protocols.md)
+- [Conflicts and CRDTs](./conflict-resolution.md)
+- [Service Discovery](./service-discovery.md)
 - [Failover](./failover.md)
 - [Job Scheduling](./job-scheduling.md)

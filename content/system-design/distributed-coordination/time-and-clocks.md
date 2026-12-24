@@ -249,8 +249,8 @@ Choose by the question you must answer:
 
 Detecting a conflict is half the job. The rules for resolving one, including
 data types built to merge concurrent updates
-([CRDTs](../concurrency-and-transactions/atomic-operations.md#commutative-operations-across-replicas)),
-are listed under
+([CRDTs](./conflict-resolution.md#data-types-that-always-agree)), are listed
+under
 [multi-leader replication](../core-concepts/replication.md#multi-leader-replication).
 
 ## Failure modes

@@ -25,7 +25,9 @@ The entries are in reading order. They cover:
 - how you process data in bulk, as it arrives, and approximately
 - how you find records by place and by meaning.
 
+- [Storage Engines](./storage-engines.md)
 - [OLTP vs OLAP](./oltp-vs-olap.md)
+- [Data Lakes and Lakehouses](./data-lakes.md)
 - [Polyglot Persistence](./polyglot-persistence.md)
 - [Unique ID Generation](./unique-id-generation.md)
 - [Table Partitioning](./table-partitioning.md)

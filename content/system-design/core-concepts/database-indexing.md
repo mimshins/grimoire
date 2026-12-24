@@ -15,7 +15,6 @@ terms:
   Composite index: "#composite-indexes-and-the-leftmost-prefix"
   Covering index: "#covering-indexes"
   Selectivity: "#selectivity"
-  LSM tree: "#lsm-trees"
   Hash index: "#hash-indexes"
 requires:
   - ./data-modeling.md
@@ -277,10 +276,11 @@ matches too large a part of the table[^mysql-tablescan].
 ### LSM trees
 
 A B-tree updates pages in place, so inserts with scattered keys become random
-page writes[^lsm-survey]. The _log-structured merge-tree_ (LSM tree) targets
-tables with a high rate of inserts. It defers and batches index changes, and
-then moves them from memory to disk in bulk, the way a merge sort works[^lsm].
-Most systems today use this shape:
+page writes[^lsm-survey]. The
+[log-structured merge-tree](../data-and-storage/storage-engines.md#writing-in-order)
+(LSM tree) targets tables with a high rate of inserts. It defers and batches
+index changes, and then moves them from memory to disk in bulk, the way a merge
+sort works[^lsm]. Most systems today use this shape:
 
 1. The database appends a write to a
    [commit log](./transactions.md#durability-and-the-log) for durability. Then

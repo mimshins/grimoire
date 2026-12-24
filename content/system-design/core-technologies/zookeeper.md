@@ -17,7 +17,6 @@ terms:
   Ensemble: "#the-ensemble-and-zab"
   Zab: "#the-ensemble-and-zab"
   zxid: "#ordering-guarantees"
-  Service discovery: "#recipes"
 requires:
   - ../distributed-coordination/consensus-and-raft.md
   - ../distributed-coordination/leases-and-fencing.md
@@ -173,9 +172,11 @@ server[^zk-recipes]:
 
 - **Configuration.** Keep it in a znode, read it with a watch, and read again
   when the watch fires[^hunt].
-- **Group membership and service discovery.** Each member creates an ephemeral
-  child under a group znode and puts its address in it. The children are the
-  live members, and a caller lists them with a watch[^hunt].
+- **Group membership and
+  [service discovery](../distributed-coordination/service-discovery.md).** Each
+  member creates an ephemeral child under a group znode and puts its address in
+  it. The children are the live members, and a caller lists them with a
+  watch[^hunt].
 - **Lock.** Each contender creates an ephemeral sequential child. The lowest
   number holds the lock and the rest wait in line[^zk-recipes]. The holder still
   needs a

@@ -31,3 +31,4 @@ the loss of a whole region.
 - [Request Hedging](./request-hedging.md)
 - [Fan-out and Fan-in](./fan-out-and-fan-in.md)
 - [Multi-Region Architecture](./multi-region.md)
+- [Backups and Disaster Recovery](./backups.md)

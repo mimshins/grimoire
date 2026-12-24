@@ -323,7 +323,7 @@ unattended night. With `max_slot_wal_keep_size` at 100 GB, a stall past 100 ÷ 1
 type: bar
 title: Hours of connector stall until each threshold
 subtitle: A stalled slot retains 18 GB of WAL per hour
-unit: " h"
+unit: "h"
 labels: ["Alert at 20 GB", "Slot cap at 100 GB", "250 GB volume full"]
 series:
   - name: Hours of stall

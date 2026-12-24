@@ -239,8 +239,8 @@ stream.
 
 - **LSM storage engines** keep a filter per sorted file, so a point read skips
   files that cannot hold the key
-  ([LSM trees](../core-concepts/database-indexing.md#lsm-trees)). RocksDB embeds
-  one in each SST file[^rocksdb]. Cassandra builds one per SSTable, defaults
+  ([LSM trees](./storage-engines.md#writing-in-order)). RocksDB embeds one in
+  each SST file[^rocksdb]. Cassandra builds one per SSTable, defaults
   `bloom_filter_fp_chance` to 0.01 (0.1 under leveled compaction), and writes it
   with the file. So a new setting reaches old files only when Cassandra rewrites
   them[^cassandra]. [Cassandra](../core-technologies/cassandra.md) shows the
@@ -397,8 +397,8 @@ twice.
 
 ## Related
 
-- [Database indexing](../core-concepts/database-indexing.md#lsm-trees) — the LSM
-  tree, where per-file Bloom filters cut read amplification.
+- [Storage engines](./storage-engines.md#writing-in-order) — the LSM tree, where
+  per-file Bloom filters cut read amplification.
 - [Cassandra](../core-technologies/cassandra.md) — a read path that consults a
   filter per SSTable.
 - [Redis](../core-technologies/redis.md) — HyperLogLog as a built-in type,

@@ -91,8 +91,8 @@ groups[^flink-stateful][^carbone-vldb].
 A _state backend_ decides where the state lives[^flink-backends].
 `HashMapStateBackend`, the default, holds objects on the JVM heap, so the state
 must fit in memory. `EmbeddedRocksDBStateBackend` holds serialized bytes in
-RocksDB, an [LSM tree](../core-concepts/database-indexing.md#lsm-trees) on local
-disk. Disk then limits the state instead, and every access pays for
+RocksDB, an [LSM tree](../data-and-storage/storage-engines.md#writing-in-order)
+on local disk. Disk then limits the state instead, and every access pays for
 serialization. By the documentation's estimate, that is an order of magnitude
 slower on average. This backend offers incremental checkpoints, which record
 only what changed. An experimental third backend, ForSt, keeps its files on

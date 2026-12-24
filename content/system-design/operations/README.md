@@ -23,4 +23,5 @@ concerns to a service without changing it.
 - [Health Checks](./health-checks.md)
 - [SLOs and Error Budgets](./slos-and-error-budgets.md)
 - [Canary and Blue-Green Deployments](./deployment-strategies.md)
+- [Autoscaling and Capacity Planning](./autoscaling.md)
 - [Sidecar Pattern](./sidecar.md)

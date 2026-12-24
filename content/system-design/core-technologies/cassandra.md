@@ -112,7 +112,7 @@ sorted file that nothing modifies again[^storage].
 
 No step reads existing data[^storage], and every disk write is
 sequential[^lakshman]. That is why writes are cheap. The structure is an
-[LSM tree](../core-concepts/database-indexing.md#lsm-trees).
+[LSM tree](../data-and-storage/storage-engines.md#writing-in-order).
 
 ```mermaid
 sequenceDiagram
