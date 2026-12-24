@@ -6,7 +6,7 @@
  */
 import { iconSvg, sigilSvg, titleOf } from "./atlas.mjs";
 import { ancestors, extractLinks, resolveLink } from "./content.mjs";
-import { documentTitle, headMeta } from "./seo.mjs";
+import { AUTHOR, documentTitle, headMeta, LICENSE_URL } from "./seo.mjs";
 import { escapeHtml, relativeUrl } from "./urls.mjs";
 
 const SIGIL = "M3 0h1v2h1v1h2v1h-2v1h-1v2h-1v-2h-1v-1h-2v-1h2v-1h1z";
@@ -22,6 +22,7 @@ const BOOT =
   '(function(d){d.classList.add("js");try{var g=function(k){return localStorage.getItem("grimoire-"+k)},t=g("theme"),s=g("size"),m=g("measure");if(t==="light"||t==="dark")d.dataset.theme=t;if(s)d.dataset.size=s;if(m)d.dataset.measure=m}catch(e){}})(document.documentElement)';
 
 const TOP_LINKS = ["map", "library", "paths", "practice", "arcade"];
+const COLOPHON = `<footer class="colophon">© 2026 <a href="${AUTHOR.url}">${AUTHOR.name}</a>. Text and diagrams are under <a href="${LICENSE_URL}" rel="license">CC BY 4.0</a>, and code is under <a href="https://github.com/mimshins/grimoire/blob/main/LICENSE">MIT</a>.</footer>`;
 
 const hueOf = realm => (realm ? ` style="--hue:${realm.hue}"` : "");
 
@@ -312,6 +313,7 @@ ${isEntry ? finish(page, context) : ""}
 ${pager(page, context)}
 ${backlinks(page, context)}
 </article>
+${COLOPHON}
 </main>
 ${contents}
 </div>

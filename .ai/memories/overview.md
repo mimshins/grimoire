@@ -27,7 +27,9 @@ is [README.md](../../README.md); do not restate it.
   Architecture. The author accepted all 100 entries on 2026-12-24, so they are
   `reviewed`. A new entry starts as a `draft`.
 - The repository is public, and every push to `main` publishes the site to
-  GitHub Pages ([ADR-010](../../decisions/ADR-010-github-pages.md)).
+  GitHub Pages ([ADR-010](../../decisions/ADR-010-github-pages.md)). `content/`
+  is under CC BY 4.0 and the rest under MIT
+  ([ADR-011](../../decisions/ADR-011-licenses.md)).
 - Three entry types: `concept` (also used for patterns), `technology` (one
   product, with a `covers` version), and `problem` (an interview question: three
   solutions, compared, one recommended).

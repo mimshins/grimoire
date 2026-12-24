@@ -127,6 +127,8 @@ contents. The generated pages have one wide column and no sidebar.
   "Referenced by" folded after the article, each a mono label followed by links
   separated by a middle dot. The Index of Terms is a mono label under the
   navigation tree.
+- **The license is the last line** of every page, in small muted text. It
+  prints, so a paper copy says what may be done with it.
 - **Buttons are outlined.** One per view may be filled with the accent: the next
   thing to do.
 

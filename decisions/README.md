@@ -46,3 +46,4 @@ ADR's "Options considered".
 | [008](./ADR-008-software-engineering-and-problems.md)       | The Software Engineering domain and problems      | Accepted |
 | [009](./ADR-009-reader-progress-and-sigils.md)              | Sigils, generated pages, and local progress       | Accepted |
 | [010](./ADR-010-github-pages.md)                            | A public repository, published on GitHub Pages    | Accepted |
+| [011](./ADR-011-licenses.md)                                | CC BY 4.0 for the handbook, MIT for the code      | Accepted |

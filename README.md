@@ -82,8 +82,19 @@ Agents never stage, commit, or push on their own, and never mark an entry
 
 ## Licenses
 
-The handbook's text and code have no license yet, so all rights are reserved.
-The typefaces — undefined medium, Geist, and Geist Mono — are under the SIL Open
-Font License 1.1 and ship unmodified with their license files. The sharing
-pictures use bitmaps sampled from undefined medium
-(`site/lib/share-glyphs.json`), which are under the same license.
+© 2026 Mostafa Shamsitabar.
+
+- **The handbook,** which is everything in [`content/`](./content/README.md), is
+  under [Creative Commons Attribution 4.0](./LICENSE-CONTENT). Share it and
+  adapt it, and give credit with a link to
+  <https://mimshins.github.io/grimoire/>.
+- **Everything else** is under the [MIT license](./LICENSE). So are the code
+  samples inside the entries.
+
+Parts made by others keep their own licenses. Quotations belong to their
+authors. Mermaid and the two writing skills in `.ai/skills/` (`asd-ste100` and
+`humanizer`) are under the MIT license. The typefaces — undefined medium, Geist,
+and Geist Mono — are under the SIL Open Font License 1.1 and ship unmodified
+with their license files. The sharing pictures use bitmaps sampled from
+undefined medium (`site/lib/share-glyphs.json`), which are under the same
+license.

@@ -18,7 +18,9 @@ const GOOGLE_VERIFICATION = "lImzY8vitKCjgpG_XofiYAEJdiMQXTFxIs1B3xvUFSk";
 /** Every page's sharing picture sits beside it, under this name. */
 export const SHARE_CARD = "share.png";
 
-const AUTHOR = {
+export const LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/";
+
+export const AUTHOR = {
   "@type": "Person",
   name: "Mostafa Shamsitabar",
   url: "https://github.com/mimshins",
@@ -55,6 +57,7 @@ function structuredData(page) {
       inLanguage: "en",
       keywords: (page.data.tags ?? []).join(", "),
       author: AUTHOR,
+      license: LICENSE_URL,
     });
   }
   if (trail.length > 1) {

@@ -208,6 +208,13 @@ account.
 
 ## Troubleshooting
 
+- **Search Console says "Sitemap could not be read".** Google showed this for
+  our sitemap on 2026-12-24, while the file was well formed and opened normally.
+  Other owners of `github.io` sites report the same, and some say that a custom
+  domain ended it. Nobody has confirmed the cause. Check that the file still
+  opens and lists every page, then leave it. Google also finds pages through
+  links, and "Request indexing" works without the sitemap.
+
 - **The build says the display face cannot draw a character.** A title or a
   summary uses a character that is not in `site/lib/share-glyphs.json`. Reword
   it, or add the character's bitmap there.

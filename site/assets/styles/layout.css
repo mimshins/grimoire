@@ -466,6 +466,16 @@
   padding-top: 0.5rem;
 }
 
+.colophon {
+  margin-top: 3rem;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.colophon a {
+  color: inherit;
+}
+
 .pager {
   display: grid;
   grid-template-columns: 1fr 1fr;
