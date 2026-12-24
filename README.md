@@ -10,9 +10,9 @@ interactive figures. It is written by its author together with AI agents, and
 built to outlive any particular tool.
 
 > [!NOTE]
-> Read it at **<https://mimshins.github.io/grimoire/>**. Two domains are open:
-> **System Design** and **Software Engineering**. A new entry is a draft until
-> its author accepts it.
+> Read it at **<https://mimshins.github.io/grimoire/>**. Three domains are open:
+> **System Design**, **Software Engineering**, and **AI Engineering**. A new
+> entry is a draft until its author accepts it.
 
 ## Start here
 

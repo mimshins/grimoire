@@ -7,25 +7,28 @@ last-verified: 2026-12-24
 
 # Overview
 
-Grimoire is the author's handbook of system design and software engineering:
-Markdown entries in `content/`, published as a static site built by `site/`. It
-is private for now and meant to become a free public handbook. The author uses
-it to learn concepts once and review them before interviews. Human orientation
-is [README.md](../../README.md); do not restate it.
+Grimoire is the author's handbook of system design, software engineering, and AI
+engineering: Markdown entries in `content/`, published as a static site built by
+`site/`. The author uses it to learn concepts once and review them before
+interviews. Human orientation is [README.md](../../README.md); do not restate
+it.
 
 ## Shape
 
 - `content/<domain>/<section>/<entry>.md` — one concept per file. Each
   directory's `README.md` is its index, and link order is reading order
   ([structure](../../docs/structure.md)).
-- Two domains, in sections grouped by theme, not by entry type
+- Three domains, in sections grouped by theme, not by entry type
   ([ADR-006](../../decisions/ADR-006-handbook-map-and-technology-entries.md),
-  [ADR-008](../../decisions/ADR-008-software-engineering-and-problems.md)):
+  [ADR-008](../../decisions/ADR-008-software-engineering-and-problems.md),
+  [ADR-014](../../decisions/ADR-014-ai-engineering-domain.md)):
   [`system-design`](../../content/system-design/README.md), nine sections
-  including Interview Problems, and
+  including Interview Problems,
   [`software-engineering`](../../content/software-engineering/README.md), with
-  Architecture. The author accepted all 100 entries on 2026-12-24, so they are
-  `reviewed`. A new entry starts as a `draft`.
+  Architecture, and [`ai-engineering`](../../content/ai-engineering/README.md).
+  The author accepted the first 100 entries on 2026-12-24, so they are
+  `reviewed`. The AI Engineering entries are drafts, and their facts age fast. A
+  new entry starts as a `draft`.
 - The repository is public, and every push to `main` publishes the site to
   GitHub Pages ([ADR-010](../../decisions/ADR-010-github-pages.md)). `content/`
   is under CC BY 4.0 and the rest under MIT

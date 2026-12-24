@@ -1,0 +1,20 @@
+---
+title: AI Engineering
+summary:
+  How to build software on language models. Covers what a model does with your
+  text, and how to give it knowledge, tools, and limits.
+---
+
+# AI Engineering
+
+How to build software on language models. It starts with what a model does with
+your text. Then it covers how to give a model knowledge and tools, and how to
+run it in a loop as an agent. The last part is about knowing whether the result
+is any good.
+
+You need no background in machine learning. The field changes quickly, so an
+entry teaches the mechanism first and gives a date for what may change.
+
+## Sections
+
+- [Model Foundations](./model-foundations/README.md)

@@ -49,3 +49,4 @@ ADR's "Options considered".
 | [011](./ADR-011-licenses.md)                                | CC BY 4.0 for the handbook, MIT for the code             | Accepted |
 | [012](./ADR-012-notes-and-bundling.md)                      | Notes in the browser, TanStack DB, and one bundling step | Accepted |
 | [013](./ADR-013-typescript.md)                              | TypeScript for the engine, the scripts, and the figures  | Accepted |
+| [014](./ADR-014-ai-engineering-domain.md)                   | The AI Engineering domain                                | Accepted |

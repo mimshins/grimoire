@@ -40,3 +40,4 @@ entry without that mark is not reviewed yet, so treat it as a working note.
 
 - [System Design](./system-design/README.md)
 - [Software Engineering](./software-engineering/README.md)
+- [AI Engineering](./ai-engineering/README.md)
