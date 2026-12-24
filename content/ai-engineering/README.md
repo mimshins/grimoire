@@ -18,3 +18,4 @@ entry teaches the mechanism first and gives a date for what may change.
 ## Sections
 
 - [Model Foundations](./model-foundations/README.md)
+- [Building with Models](./building-with-models/README.md)
