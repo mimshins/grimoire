@@ -181,8 +181,9 @@ draws in `site/lib/share-card.ts`:
   underlined. The entry's own elements never change.
 - **Nothing moves when the scripts arrive.** Every control is in the HTML from
   the start, and hidden only without JavaScript. What only the browser knows
-  gets reserved room, floats, or comes last on the page. On Notes and Progress,
-  what follows the part being filled (`aria-busy`) appears together with it.
+  gets reserved room, floats, or comes last on the page. On Home, Notes, and
+  Progress, what follows the part being filled (`aria-busy`) appears together
+  with it.
 - **Your notes** closes an entry, and a link with their number is beside the
   views. It lists every note there, takes one on the whole entry, and is the way
   to each note without a mouse. A note whose passage has changed says so.

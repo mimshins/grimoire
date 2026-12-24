@@ -178,7 +178,7 @@ function show() {
     ),
   );
   store.paint(desk);
-  desk.hidden = false;
+  desk.removeAttribute("aria-busy");
   const { last, read } = store.state;
   const action = document.querySelector<HTMLAnchorElement>("[data-continue]")!;
   if (last && byUrl.has(last.url) && !(last.url in read)) {
@@ -187,9 +187,7 @@ function show() {
   }
 }
 
-const surprise = document.querySelector<HTMLElement>("[data-surprise]")!;
-surprise.hidden = false;
-surprise.addEventListener("click", () => {
+document.querySelector("[data-surprise]")!.addEventListener("click", () => {
   const unread = entries.filter(entry => !(entry.url in store.state.read));
   const pool = unread.length ? unread : entries;
   location.href = store.href(pool[Math.floor(Math.random() * pool.length)].url);

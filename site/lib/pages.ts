@@ -253,9 +253,9 @@ function home({ atlas, link, body }: HomeContext) {
     .join("");
   return `<section class="hero"><div class="hero__copy"><h1>How big systems work, one page at a time.</h1>
 <p>A handbook of system design and software engineering. Every claim has a source, most ideas have a figure you can operate, and every entry ends with questions to check yourself.</p>
-<p class="actions"><a class="button button--main" href="${first ? link(first.url) : "#"}" data-continue>Start reading</a><a class="button" href="${link("practice/")}">Try a question</a><button class="button" type="button" data-surprise hidden>Surprise me</button></p>
+<p class="actions"><a class="button button--main" href="${first ? link(first.url) : "#"}" data-continue>Start reading</a><a class="button" href="${link("practice/")}">Try a question</a><button class="button" type="button" data-surprise>Surprise me</button></p>
 <p class="hero__counts"><span><b>${atlas.entries.length}</b> entries</span><span><b>${figures}</b> playable figures</span><span><b>${questions}</b> questions</span></p></div>${bookArt(atlas)}</section>
-<div class="desk" data-desk hidden></div>
+<div class="desk" data-desk aria-busy="true"></div>
 <section class="band band--map"><h2>The map</h2><p>Each sigil is an entry. Read one and it lights up. Lines join an entry to what it builds on.</p>${map({ atlas, link })}</section>
 <section class="band"><h2>Pick a path</h2><p>Not sure where to start? Each path is a short, ordered reading list with one goal.</p><div class="paths">${atlas.paths.map(path => pathCard(path, { atlas, link }, false)).join("")}</div></section>
 <section class="band"><h2>Play with it</h2><p>Some ideas only click when you push on them. <a href="${link("arcade/")}">All ${figures} figures are in the arcade</a>.</p><ul class="cards cards--play">${picks}</ul></section>
