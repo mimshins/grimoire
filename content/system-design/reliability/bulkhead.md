@@ -179,7 +179,7 @@ series:
     values: [100, 25, 3.6]
 source:
   AWS Builders' Library, "Workload isolation using shuffle-sharding"; 1/28
-  rounded by `scripts/experiments/bulkhead.mjs`.
+  rounded by `scripts/experiments/bulkhead.ts`.
 ```
 
 _Figure: The same eight workers, arranged differently. Shuffle sharding shrinks
@@ -324,7 +324,7 @@ series:
     values: [20, 15, 20]
   - name: Recommendations held to its 2 s timeout
     values: [20, 15, 400]
-source: Arithmetic, `scripts/experiments/bulkhead.mjs`.
+source: Arithmetic, `scripts/experiments/bulkhead.ts`.
 ```
 
 _Figure: A slow dependency's demand for threads grows with its latency, not its

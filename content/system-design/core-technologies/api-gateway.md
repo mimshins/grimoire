@@ -339,7 +339,7 @@ series:
   - name: Attempts
     values: [1, 4, 8, 24]
 source:
-  Arithmetic, `scripts/experiments/api-gateway.mjs`. Five retries is the Kong
+  Arithmetic, `scripts/experiments/api-gateway.ts`. Five retries is the Kong
   Gateway 3.16 default.
 ```
 

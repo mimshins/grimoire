@@ -87,9 +87,8 @@ advertisements. [Ranking](#ranking-as-an-extension) is only an extension.
 
 ## Estimates
 
-The script `scripts/experiments/news-feed.mjs` repeats this arithmetic. A day
-has 86,400 seconds. We assume a peak of three times the average, a guess to
-measure.
+The script `scripts/experiments/news-feed.ts` repeats this arithmetic. A day has
+86,400 seconds. We assume a peak of three times the average, a guess to measure.
 
 | Quantity                   | Derivation                 | Average   | Peak     |
 | -------------------------- | -------------------------- | --------- | -------- |

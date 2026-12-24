@@ -268,7 +268,7 @@ rest. Traffic is 1,500 requests per second: 90% cheap (about 6 ms of work), 10%
 expensive (about 46 ms), from 40 clients of very different sizes. The target is
 a [p99](../reliability/tail-latency.md#percentiles-not-averages) latency under
 200 ms. These are givens of the exercise, not a real system's numbers. Every
-result below comes from `scripts/experiments/load-balancing.mjs`, which the
+result below comes from `scripts/experiments/load-balancing.ts`, which the
 figure also runs.
 
 **Step 1 — Check round robin against capacity.** The mean request costs 0.9 ×

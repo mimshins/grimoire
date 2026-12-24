@@ -15,7 +15,7 @@ folders. It holds permissions, not instructions. `pnpm check` enforces all of
 this.
 
 To support another tool, add its symlinks and list them in `ADAPTERS` in
-[`scripts/check.mjs`](../scripts/check.mjs). A tool that reads `AGENTS.md` and
+[`scripts/check.ts`](../scripts/check.ts). A tool that reads `AGENTS.md` and
 `.agents/skills` needs nothing.
 
 ## Placement rules

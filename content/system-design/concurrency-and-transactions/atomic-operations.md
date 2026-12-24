@@ -57,7 +57,7 @@ counter drops by one. This
 [lost update](../core-concepts/transactions.md#anomalies) is the normal outcome.
 Take three buyers and a stock of 2. Their reads and writes have 90 possible
 orderings, and 84 of them sell a third unit. Only the 6 in which the buyers take
-strict turns are correct (`scripts/experiments/atomic-operations.mjs`).
+strict turns are correct (`scripts/experiments/atomic-operations.ts`).
 
 The classic fix is a lock that you hold from the read to the write
 ([Locks and deadlocks](./locks-and-deadlocks.md)). It makes every buyer queue
@@ -292,8 +292,8 @@ The job has three parts:
 - keep a purchase to one round trip
 - make the like count agree everywhere
 
-The numbers come from `scripts/experiments/atomic-operations.mjs`, in which
-every buyer acts in each round and retries at once.
+The numbers come from `scripts/experiments/atomic-operations.ts`, in which every
+buyer acts in each round and retries at once.
 
 **Step 1 — Rule out read-then-write.** All 500 read 100 before the first write
 lands, and each writes 99. That makes 500 sales, and a counter that says 99 are
@@ -337,7 +337,7 @@ series:
     values: [2, 6, 8, 8]
   - name: ap
     values: [2, 2, 8, 8]
-source: Computed by `scripts/experiments/atomic-operations.mjs`.
+source: Computed by `scripts/experiments/atomic-operations.ts`.
 ```
 
 _Figure: Each region counts alone, and three pairwise exchanges of state are

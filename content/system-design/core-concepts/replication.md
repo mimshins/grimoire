@@ -516,7 +516,7 @@ logout. Only W = 2, R = 2 keeps the overlap and survives a zone on both paths._
 | 3   | 1   | Yes                | 0              | 2 zones down  | One zone down stops logins     |
 | 2   | 2   | Yes                | 1 zone down    | 1 zone down   | Meets goals 1 and 2            |
 
-The script `scripts/experiments/replication.mjs` checks the overlap column: it
+The script `scripts/experiments/replication.ts` checks the overlap column: it
 enumerates every pair of write set and read set. The same count sizes the miss.
 With _W_ = 1 and _R_ = 1, 66.7% of the possible reads ask a replica that does
 not hold the write yet.

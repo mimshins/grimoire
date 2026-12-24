@@ -2,7 +2,7 @@
 
 The contract every entry follows, and the pipeline that produces one. It is
 enforced by `pnpm check:content`
-([`scripts/lib/contract.mjs`](../scripts/lib/contract.mjs)); when the check and
+([`scripts/lib/contract.ts`](../scripts/lib/contract.ts)); when the check and
 this document disagree, this document wins and the check is fixed. The reasons
 are in [ADR-004](../decisions/ADR-004-entry-contract.md).
 

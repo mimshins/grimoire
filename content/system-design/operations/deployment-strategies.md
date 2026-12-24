@@ -298,7 +298,7 @@ in its first step and hold it to a few hundred failed requests.
 
 **Step 1 — Compare the strategies.** Model ten-minute steps of 60,000 requests
 and a bad release that fails 4%. This is the figure's model, computed by
-`scripts/experiments/deployment-strategies.mjs`.
+`scripts/experiments/deployment-strategies.ts`.
 
 ```chart
 type: bar
@@ -313,7 +313,7 @@ labels:
 series:
   - name: Failed requests
     values: [14700, 16800, 2100, 9660, 105]
-source: Model, `scripts/experiments/deployment-strategies.mjs`.
+source: Model, `scripts/experiments/deployment-strategies.ts`.
 ```
 
 _Figure: The analysis, not the split, is what protects users._

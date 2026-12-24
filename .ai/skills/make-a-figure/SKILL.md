@@ -61,7 +61,7 @@ description: Use when adding or improving a figure in an entry — a diagram, a 
 ## Useful commands
 
 ```sh
-node scripts/experiments/<name>.mjs   # reproduce a chart's data
+node scripts/experiments/<name>.ts   # reproduce a chart's data
 pnpm dev                              # look at the figure
 pnpm check:content                    # caption, spec, text alternative
 ```

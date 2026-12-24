@@ -114,7 +114,7 @@ guide:
 
 _Figure: The row layout reads one page for one order, and the column layout
 reads one column for one aggregate. Neither layout is cheaper for both.
-Arithmetic: `scripts/experiments/oltp-vs-olap.mjs`._
+Arithmetic: `scripts/experiments/oltp-vs-olap.ts`._
 
 ### Encoding, vectors, and skipping
 
@@ -268,7 +268,7 @@ wants a dashboard of daily revenue by region for the last 365 days, refreshed
 every hour. The query needs three columns: the order date, the region (one of
 12), and the amount in cents (always under $10,000). These are givens of the
 exercise, not a real shop. The numbers come from
-`scripts/experiments/oltp-vs-olap.mjs`.
+`scripts/experiments/oltp-vs-olap.ts`.
 
 **Step 1 — Price the query on the OLTP database.** A row store reads every page,
 which is 50 million × 200 B = 10 GB per run. It does that 24 times a day, beside

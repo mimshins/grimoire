@@ -80,7 +80,7 @@ second. It is the same ladder at a size people have a feel for.
 
 Every row but one comes from Dean's 2009 slide[^dean]. The SSD row is the
 average latency AWS designs its io2 Block Express volumes for[^ebs]. The script
-`scripts/experiments/numbers-to-know.mjs` reproduces the two right-hand columns,
+`scripts/experiments/numbers-to-know.ts` reproduces the two right-hand columns,
 like every derived number in this entry.
 
 > [!WARNING]
@@ -287,7 +287,7 @@ series:
   - name: Nine in ten land within
     values: [1.9, 2.6, 3.2, 3.7, 4.4, 5.0]
 source:
-  Simulation, `scripts/experiments/numbers-to-know.mjs` (200,000 runs per point;
+  Simulation, `scripts/experiments/numbers-to-know.ts` (200,000 runs per point;
   each input's error is 2^u with u uniform in [−1, 1]). The worst case doubles
   with every input — 2, 4, 8, 16, 32, 64.
 ```

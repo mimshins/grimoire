@@ -420,7 +420,7 @@ series:
     values: [18, 0, 0]
   - name: Seat limit (write skew)
     values: [18, 18, 0]
-source: Exhaustive enumeration, `scripts/experiments/transactions.mjs`.
+source: Exhaustive enumeration, `scripts/experiments/transactions.ts`.
 ```
 
 _Figure: Snapshot isolation stops the double sale and leaves the seat limit

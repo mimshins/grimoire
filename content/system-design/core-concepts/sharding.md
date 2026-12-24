@@ -511,7 +511,7 @@ series:
   - name: Largest shard ÷ even share
     values: [1, 2.48, 1.96, 1]
 source:
-  Simulation, `scripts/experiments/sharding.mjs` (tenant sizes follow a Zipf
+  Simulation, `scripts/experiments/sharding.ts` (tenant sizes follow a Zipf
   distribution; SHA-256 of the tenant id).
 ```
 

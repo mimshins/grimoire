@@ -133,8 +133,8 @@ _Figure: A hedge at the p95 cuts the p99 by a factor of eight for 5.5% more
 requests. It does so only while replicas are slow for different reasons and the
 servers have room._
 
-In the figure's model (`scripts/experiments/request-hedging.mjs`), a hedge at
-the p99 costs 1.5% and leaves the 303 ms p99 where it was. A hedge at the median
+In the figure's model (`scripts/experiments/request-hedging.ts`), a hedge at the
+p99 costs 1.5% and leaves the 303 ms p99 where it was. A hedge at the median
 sends 76% more requests, not 50%. This is because the hedges' own load lengthens
 the queues and pushes more first copies past the delay.
 
@@ -292,7 +292,7 @@ launching backup copies near the end of a stage. This is
 **The situation.** A product page reads each item's price from a key-value store
 with three replicas per key. The read is a `GET` by key, so it is safe to send
 twice. One read's latency follows the model in
-`scripts/experiments/request-hedging.mjs`, simulated over 100,000 reads. The
+`scripts/experiments/request-hedging.ts`, simulated over 100,000 reads. The
 median is 11.2 ms and the p95 is 25.4 ms in that run. The p99 is 254 ms, and the
 p99.9 is 597 ms in that run. The tail comes from slow episodes that hit 4% of
 reads, independently on each replica, and the replicas run 30% busy. The goal is
@@ -319,7 +319,7 @@ series:
     values: [254.3, 40.4, 254.7]
   - name: p99.9
     values: [597, 107, 597]
-source: Simulation, `scripts/experiments/request-hedging.mjs`.
+source: Simulation, `scripts/experiments/request-hedging.ts`.
 ```
 
 _Figure: The same hedge and the same 5% of extra reads give a sixfold cut when

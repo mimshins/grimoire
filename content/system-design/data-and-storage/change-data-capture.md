@@ -327,7 +327,7 @@ labels: ["Alert at 20 GB", "Slot cap at 100 GB", "250 GB volume full"]
 series:
   - name: Hours of stall
     values: [1.1, 5.6, 13.9]
-source: Givens of the exercise, `scripts/experiments/change-data-capture.mjs`.
+source: Givens of the exercise, `scripts/experiments/change-data-capture.ts`.
 ```
 
 _Figure: The alert fires hours before the cap, and the cap trips hours before

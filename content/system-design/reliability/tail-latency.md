@@ -330,7 +330,7 @@ series:
   - name: Pages over 200 ms
     values: [22.2, 2.6, 0.2]
 source:
-  Computed in `scripts/experiments/tail-latency.mjs` from the givens of the
+  Computed in `scripts/experiments/tail-latency.ts` from the givens of the
   exercise.
 ```
 

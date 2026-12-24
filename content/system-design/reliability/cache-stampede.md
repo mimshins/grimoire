@@ -331,7 +331,7 @@ series:
   - name: XFetch + singleflight
     values: [257, 152, 118, 143]
 source:
-  Simulation, `scripts/experiments/cache-stampede.mjs` (400 expiries per bar,
+  Simulation, `scripts/experiments/cache-stampede.ts` (400 expiries per bar,
   seeded).
 ```
 

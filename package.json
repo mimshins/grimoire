@@ -11,14 +11,15 @@
   },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
-    "dev": "node site/dev.mjs",
-    "build": "node site/build.mjs",
-    "test": "node --test \"site/**/*.test.mjs\" \"scripts/**/*.test.mjs\"",
-    "check": "pnpm check:content && pnpm check:lint && pnpm check:format && pnpm test",
-    "check:content": "node scripts/check.mjs",
+    "dev": "node site/dev.ts",
+    "build": "node site/build.ts",
+    "test": "node --test \"site/**/*.test.ts\" \"scripts/**/*.test.ts\"",
+    "check": "pnpm check:content && pnpm check:types && pnpm check:lint && pnpm check:format && pnpm test",
+    "check:content": "node scripts/check.ts",
+    "check:types": "tsc",
     "check:lint": "oxlint",
     "check:format": "oxfmt --check",
-    "sweep:figures": "node scripts/sweep-figures.mjs",
+    "sweep:figures": "node scripts/sweep-figures.ts",
     "format": "oxfmt --write"
   },
   "dependencies": {
@@ -28,6 +29,9 @@
     "mermaid": "^13.0.0"
   },
   "devDependencies": {
+    "@types/hast": "3.0.5",
+    "@types/mdast": "4.0.4",
+    "@types/node": "26.6.12",
     "esbuild": "^0.28.2",
     "oxfmt": "^0.79.0",
     "oxlint": "1.98.0",
@@ -36,6 +40,7 @@
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
     "shiki": "^4.6.0",
+    "typescript": "7.0.2",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.2.0",
     "yaml": "^2.9.1"

@@ -54,7 +54,7 @@ description: Use when the author asks for an entry to be reviewed or re-verified
 
 ```sh
 pnpm check:content
-node scripts/experiments/<name>.mjs
+node scripts/experiments/<name>.ts
 ```
 
 ## Expected output

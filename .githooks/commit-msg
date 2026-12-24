@@ -3,7 +3,7 @@
 # co-author trailer, a "Generated with" line, an Anthropic noreply address).
 # The handbook is meant to be public, and its history names only people.
 # Installed by `pnpm install` (prepare: git config core.hooksPath .githooks);
-# tested by scripts/commit-msg-hook.test.mjs.
+# tested by scripts/commit-msg-hook.test.ts.
 set -euo pipefail
 message_file="$1"
 # Drop what git's cleanup drops: the `git commit -v` diff below the scissors

@@ -18,9 +18,9 @@ run_on() {
   fi
 }
 
-for pattern in '*.js' '*.mjs' '*.ts' '*.json' '*.css' '*.md' '*.yml' '*.yaml'; do
+for pattern in '*.ts' '*.json' '*.css' '*.md' '*.yml' '*.yaml'; do
   run_on "$pattern" oxfmt --check --no-error-on-unmatched-pattern
 done
-for pattern in '*.js' '*.mjs' '*.ts'; do
+for pattern in '*.ts'; do
   run_on "$pattern" oxlint --no-error-on-unmatched-pattern
 done

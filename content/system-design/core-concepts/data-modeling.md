@@ -198,7 +198,7 @@ series:
     values: [2, 1.98, 1.96, 1.94, 1.92, 1.9, 1.88, 1.86]
   - name: Name copied into orders
     values: [1, 1.24, 1.48, 1.72, 1.96, 2.2, 2.44, 2.68]
-source: Counted by `scripts/experiments/data-modeling.mjs`.
+source: Counted by `scripts/experiments/data-modeling.ts`.
 ```
 
 _Figure: With 12 copies per name the lines cross at 7.7% renames — one operation
@@ -461,7 +461,7 @@ system. Four access patterns matter:
 
 The job: choose a shape that keeps the two reads cheap, and know what it costs.
 Every count below is records touched, from
-`scripts/experiments/data-modeling.mjs`.
+`scripts/experiments/data-modeling.ts`.
 
 **Step 1 — Name the entities and normalize.** Customer, shop, product, order,
 order line: five tables, each fact stored once. Nine customers in ten have fewer

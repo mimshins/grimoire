@@ -236,7 +236,7 @@ series:
     values: [100, 75.8, 37.8, 15.1, 7.6]
 source:
   Simulation of leaf pages only,
-  `scripts/experiments/unique-id-generation.mjs`.
+  `scripts/experiments/unique-id-generation.ts`.
 ```
 
 _Figure: Random keys are free while the index fits in memory, then the hit rate
@@ -501,5 +501,5 @@ may get a neighboring value. Return the ID as a string.
     <https://docs.x.com/fundamentals/x-ids>
 
 [^script]:
-    Computed by `scripts/experiments/unique-id-generation.mjs` in this
+    Computed by `scripts/experiments/unique-id-generation.ts` in this
     repository.

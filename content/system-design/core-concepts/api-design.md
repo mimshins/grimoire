@@ -495,7 +495,7 @@ paging scheme delivers:
 
 "Twice" counts extra deliveries of an order. "Never" counts orders that were in
 the list from start to end that the client did not receive. Source:
-`scripts/experiments/api-design.mjs`.
+`scripts/experiments/api-design.ts`.
 
 Arrivals turn into duplicates and departures into gaps. When both happen they
 partly cancel, which is worse than it sounds. The error depends on the mix of
@@ -516,7 +516,7 @@ series:
   - name: Cursor
     values: [100, 100, 100, 100, 100, 100]
 source:
-  Model, `scripts/experiments/api-design.mjs` — a scan in sort order, in which
+  Model, `scripts/experiments/api-design.ts` — a scan in sort order, in which
   an offset page walks every entry before it.
 ```
 

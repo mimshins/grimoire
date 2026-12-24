@@ -104,7 +104,7 @@ a ride gets a position every 4 seconds, so the server pushes 420,000 ÷ 4 ≈
 
 **How much memory for positions?** In Redis, a server that keeps data in memory,
 one entry per driver measured 31 bytes with short identifiers
-(`scripts/experiments/ride-hailing.mjs`). Allow 100 bytes, and two entries per
+(`scripts/experiments/ride-hailing.ts`). Allow 100 bytes, and two entries per
 driver: 1,000,000 × 200 bytes = 200 MB. _Decides:_ positions fit in one
 machine's memory. The write rate is what needs more machines.
 
@@ -321,7 +321,7 @@ meters apart can fall in different cells. So a search
 as Redis does inside one key[^geoadd].
 
 **Is it fast enough?** A test on a laptop put 50,000 drivers in one key
-(`scripts/experiments/ride-hailing.mjs`). One 2 km search for 20 drivers took
+(`scripts/experiments/ride-hailing.ts`). One 2 km search for 20 drivers took
 about 0.05 ms, and 50 clients wrote about 265,000 positions a second to one
 Redis server. The largest city needs 12,500 reports a second, two commands each.
 A laptop benchmark is a best case, but the margin is tenfold.
@@ -379,7 +379,7 @@ longer.
 
 **How much does it help?** A simulation places riders and free drivers at random
 in a 5 km square. It compares both matchers on the same positions
-(`scripts/experiments/ride-hailing.mjs`):
+(`scripts/experiments/ride-hailing.ts`):
 
 | Riders waiting | Free drivers | One at a time | In a batch | Pickup distance saved |
 | -------------- | ------------ | ------------- | ---------- | --------------------- |

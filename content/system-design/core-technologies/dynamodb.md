@@ -303,7 +303,7 @@ second at peak it takes 1,200 new orders, ships 1,200, marks 12 late, and
 clears 12. It also serves 3,000 single-order reads and 500 "recent orders" pages
 of 20. Support wants a list of the 5,000 or so orders that are late right now.
 These are givens of the exercise. Every number below is from
-`scripts/experiments/dynamodb.mjs`.
+`scripts/experiments/dynamodb.ts`.
 
 **Step 1 — Choose keys from the access patterns.** The partition key is
 `customer`, and the sort key is `date` plus the order id. This is the table of

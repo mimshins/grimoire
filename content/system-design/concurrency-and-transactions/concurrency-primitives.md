@@ -64,7 +64,7 @@ the count is just wrong. It is the in-memory twin of a database's
 Whether it goes wrong depends on the order the scheduler picks. Take two threads
 that each increment twice, as a read and a write. They can interleave in 70
 orders. A walk through all of them
-(`scripts/experiments/concurrency-primitives.mjs`) finds 6 that end at 4, 32 at
+(`scripts/experiments/concurrency-primitives.ts`) finds 6 that end at 4, 32 at
 3, and 32 at 2. A real scheduler does not choose among them evenly, so the wrong
 ones can stay hidden through testing.
 
@@ -291,7 +291,7 @@ the others.
 above zero, writes back one less. With one seat left and two threads there are 6
 orders for their two reads and two writes. In 4 of them both threads read 1 and
 both sell. With three threads, both or all three sell in 72 orders out of 90
-(`scripts/experiments/concurrency-primitives.mjs`). The count ends at 0 every
+(`scripts/experiments/concurrency-primitives.ts`). The count ends at 0 every
 time, so the stored state looks right.
 
 **Step 2 — Rule out the easy fix.** Suppose you make the count atomic, with an

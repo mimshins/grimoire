@@ -114,7 +114,7 @@ series:
     values: [4.5, 6.6, 8.7, 10.7, 12.7, 14.6]
   - name: Fanout 3
     values: [3.4, 5.2, 6.7, 8.2, 9.6, 11.1]
-source: Simulation, `scripts/experiments/gossip-protocols.mjs` (seeded).
+source: Simulation, `scripts/experiments/gossip-protocols.ts` (seeded).
 ```
 
 _Figure: A cluster four times larger needs a fixed number of extra rounds, not
@@ -331,7 +331,7 @@ series:
     values: [18, 19, 24, 26]
   - name: Fanout 3
     values: [8, 9, 10, 11]
-source: Simulation, `scripts/experiments/gossip-protocols.mjs` (seeded).
+source: Simulation, `scripts/experiments/gossip-protocols.ts` (seeded).
 ```
 
 _Figure: Losing 30% of the packets and a tenth of the nodes costs three rounds

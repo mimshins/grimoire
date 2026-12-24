@@ -19,7 +19,7 @@ description: Use before handing off any non-trivial change. Reconciles entries, 
    - a new or renamed entry → its directory's `README.md` lists it in reading
      order, its "Planned" row is gone, and every link to the old slug is
      updated;
-   - a contract changed → `scripts/lib/contract.mjs`, the template in
+   - a contract changed → `scripts/lib/contract.ts`, the template in
      `docs/templates/`, and existing entries all agree with it;
    - a component or token changed → `docs/design.md` or `docs/figures.md`
      describes it;

@@ -318,7 +318,7 @@ series:
     values: [31.1, 62.2, 93.3, 124.4, 155.5, 186.6]
   - name: Keyed by device and day
     values: [6.2, 6.2, 6.2, 6.2, 6.2, 6.2]
-source: The documented size estimate, `scripts/experiments/cassandra.mjs`.
+source: The documented size estimate, `scripts/experiments/cassandra.ts`.
 ```
 
 _Figure: Keyed by device alone, a partition passes the 100 MB cap on day 17. A

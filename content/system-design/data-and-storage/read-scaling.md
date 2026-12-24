@@ -320,7 +320,7 @@ series:
     values: [120, 111, 70.5, 57, 50.2, 43.5, 40.1]
   - name: 3,500 writes/s
     values: [160, 151, 110.5, 97, 90.3, 83.5, 80.1]
-source: Model, `scripts/experiments/read-scaling.mjs`.
+source: Model, `scripts/experiments/read-scaling.ts`.
 ```
 
 _Figure: Each replica helps less than the one before, and the curve flattens at

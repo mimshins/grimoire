@@ -325,7 +325,7 @@ series:
     values: [251, 3, 1]
   - name: 5 ms round trip
     values: [1255, 15, 5]
-source: Model in `scripts/experiments/n-plus-one.mjs`.
+source: Model in `scripts/experiments/n-plus-one.ts`.
 ```
 
 _Figure: Moving the database to a 5 ms round trip adds 1,004 ms to the lazy page

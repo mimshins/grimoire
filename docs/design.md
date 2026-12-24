@@ -135,7 +135,7 @@ contents. The generated pages have one wide column and no sidebar.
 ## The atlas
 
 The home page and seven more are generated from the entries by
-[`atlas.mjs`](../site/lib/atlas.mjs) and [`pages.mjs`](../site/lib/pages.mjs).
+[`atlas.ts`](../site/lib/atlas.ts) and [`pages.ts`](../site/lib/pages.ts).
 
 - **Sigils.** Every entry has one, computed from its address. It is dim until
   the reader marks the entry read, then it takes its section's color. Its state
@@ -155,7 +155,7 @@ The home page and seven more are generated from the entries by
 ## The sharing picture
 
 A link to any page shows a picture of its own (1200 × 630), which the build
-draws in `site/lib/share-card.mjs`:
+draws in `site/lib/share-card.ts`:
 
 - **What it says:** the mark and the wordmark, the section, the title, and the
   summary. Nothing is written for it by hand, so a new entry has one at once.
@@ -189,7 +189,7 @@ Play serves learning. A new mechanic must make a reader understand or remember
 more, must never punish an absence, and must work with progress erased. No
 points, no notifications, no comparisons with other readers, no sound. The rules
 that decide a rank, a mark, or a card's schedule are in
-[`progress-model.js`](../site/assets/scripts/progress-model.js) and are tested.
+[`progress-model.ts`](../site/assets/scripts/progress-model.ts) and are tested.
 
 ## Print
 

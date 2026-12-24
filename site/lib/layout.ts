@@ -1,0 +1,356 @@
+/**
+ * HTML templates for the handbook shell: top bar, navigation tree, page header,
+ * table of contents, the end of an entry, and the phone dock. The bodies of the
+ * generated pages are in `pages.ts`. Every URL is relative to the current page,
+ * except the metadata for search engines in `seo.ts`.
+ */
+import { iconSvg, sigilSvg, titleOf } from "./atlas.ts";
+import { ancestors, extractLinks, resolveLink } from "./content.ts";
+import { AUTHOR, documentTitle, headMeta, LICENSE_URL } from "./seo.ts";
+import type { Atlas, Link, Page, Realm, Rendered } from "./types.ts";
+import { escapeHtml, relativeUrl } from "./urls.ts";
+
+type Site = {
+  root: Page;
+  order: Page[];
+  pages: Map<string, Page>;
+  atlas: Atlas;
+  generated: Page[];
+};
+type Context = Pick<Site, "order" | "pages" | "atlas"> & { link: Link };
+
+const SIGIL = "M3 0h1v2h1v1h2v1h-2v1h-1v2h-1v-2h-1v-1h-2v-1h2v-1h1z";
+const MARK = `<svg class="mark" viewBox="0 0 7 7" width="21" height="21" shape-rendering="crispEdges" aria-hidden="true"><path d="${SIGIL}" fill="currentColor"/></svg>`;
+const FAVICON = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 11 11" shape-rendering="crispEdges"><rect x="-2" y="-2" width="11" height="11" rx="2" fill="#0a0d0b"/><path d="${SIGIL}" fill="#3dff8a"/></svg>`,
+)}`;
+const PRELOAD = [
+  "fonts/geist/geist-latin-wght-normal.woff2",
+  "fonts/undefined-medium/undefined-medium.woff2",
+];
+const BOOT =
+  '(function(d){d.classList.add("js");try{var g=function(k){return localStorage.getItem("grimoire-"+k)},t=g("theme"),s=g("size"),m=g("measure");if(t==="light"||t==="dark")d.dataset.theme=t;if(s)d.dataset.size=s;if(m)d.dataset.measure=m}catch(e){}})(document.documentElement)';
+
+const TOP_LINKS = ["map", "library", "paths", "practice", "arcade", "notes"];
+const COLOPHON = `<footer class="colophon">© 2026 <a href="${AUTHOR.url}">${AUTHOR.name}</a>. Text and diagrams are under <a href="${LICENSE_URL}" rel="license">CC BY 4.0</a>, and code is under <a href="https://github.com/mimshins/grimoire/blob/main/LICENSE">MIT</a>.</footer>`;
+
+const hueOf = (realm?: Realm) => (realm ? ` style="--hue:${realm.hue}"` : "");
+
+function navTree(page: Page, current: Page, context: Context): string {
+  const { link, atlas } = context;
+  const items = page.children
+    .map(child => {
+      const here = child === current ? ' aria-current="page"' : "";
+      const name = escapeHtml(titleOf(child));
+      if (child.kind === "entry") {
+        return `<li><a class="nav__entry" href="${link(child.url)}" data-entry="${escapeHtml(child.url)}"${here}>${name}</a></li>`;
+      }
+      const realm = atlas.realmOf.get(child);
+      if (!realm) {
+        return `<li><a class="nav__domain" href="${link(child.url)}"${here}>${name}</a>${navTree(child, current, context)}</li>`;
+      }
+      const open =
+        child === current || realm.entries.includes(current) ? " open" : "";
+      return `<li><details class="nav__realm"${hueOf(realm)}${open}><summary>${name}<span class="nav__count" data-count="${escapeHtml(child.url)}">${realm.entries.length}</span></summary><ul><li><a class="nav__entry" href="${link(child.url)}"${here}>Overview</a></li>${navTree(child, current, context).replace(/^<ul>/, "")}</details></li>`;
+    })
+    .join("");
+  return `<ul>${items}</ul>`;
+}
+
+function breadcrumbs(page: Page, { link }: Context) {
+  const chain = ancestors(page).filter(node => node.kind !== "home");
+  if (chain.length === 0) return "";
+  const items = chain
+    .map(
+      node =>
+        `<li><a href="${link(node.url)}">${escapeHtml(titleOf(node))}</a></li>`,
+    )
+    .join("");
+  return `<nav class="crumbs" aria-label="Breadcrumb"><ol>${items}</ol></nav>`;
+}
+
+function meta(page: Page, { atlas }: Context) {
+  const entry = atlas.byPage.get(page);
+  if (!entry) return "";
+  const verified = page.data["last-verified"];
+  const date =
+    verified instanceof Date
+      ? verified.toISOString().slice(0, 10)
+      : String(verified ?? "");
+  const count = (n: number, one: string) =>
+    n ? `<span>${n} ${one}${n > 1 ? "s" : ""}</span>` : "";
+  const parts = [
+    page.data.status === "reviewed"
+      ? '<span class="tag tag--reviewed">Reviewed</span>'
+      : "",
+    `<span>${entry.minutes} min read</span>`,
+    count(entry.figures.length, "playable figure"),
+    count(entry.cards.length, "question"),
+    page.data.covers
+      ? `<span>Covers ${escapeHtml(String(page.data.covers))}</span>`
+      : "",
+    date
+      ? `<span>Verified <time datetime="${escapeHtml(date)}">${escapeHtml(date)}</time></span>`
+      : "",
+  ];
+  return `<div class="page__meta">${parts.filter(Boolean).join("")}</div>`;
+}
+
+const inline = (pages: Page[], link: Link) =>
+  pages
+    .map(
+      target =>
+        `<li><a href="${link(target.url)}">${escapeHtml(titleOf(target))}</a></li>`,
+    )
+    .join("");
+
+/** The entries to read before this one, from its `requires`. */
+function readFirst(page: Page, { link }: Context) {
+  if (page.requires.length === 0) return "";
+  return `<div class="page__requires"><span id="read-first">Read first</span><ul aria-labelledby="read-first">${inline(page.requires, link)}</ul></div>`;
+}
+
+/** The entries that link to this one or require it. */
+function backlinks(page: Page, { link }: Context) {
+  if (page.referencedBy.length === 0) return "";
+  return `<details class="backlinks"><summary>Referenced by ${page.referencedBy.length} ${page.referencedBy.length === 1 ? "entry" : "entries"}</summary><ul>${inline(page.referencedBy, link)}</ul></details>`;
+}
+
+function toc(rendered: Rendered) {
+  if (rendered.toc.filter(item => item.depth === 2).length < 2) return "";
+  const items = rendered.toc
+    .map(
+      item =>
+        `<li class="toc__d${item.depth}"><a href="#${item.slug}">${escapeHtml(item.text)}</a></li>`,
+    )
+    .join("");
+  return `<aside class="toc" id="toc" aria-label="On this page"><p class="toc__title">On this page</p><ul>${items}</ul></aside>`;
+}
+
+function pager(page: Page, { order, link }: Context) {
+  const entries = order.filter(item => item.kind === "entry");
+  const index = entries.indexOf(page);
+  if (index === -1) return "";
+  const cell = (target: Page | undefined, label: string, cls: string) =>
+    target
+      ? `<a class="pager__link pager__link--${cls}" href="${link(target.url)}" rel="${cls}" data-entry="${escapeHtml(target.url)}"><span>${label}</span>${escapeHtml(titleOf(target))}</a>`
+      : "<span></span>";
+  return `<nav class="pager" aria-label="Pagination">${cell(entries[index - 1], "Previous", "prev")}${cell(entries[index + 1], "Next", "next")}</nav>`;
+}
+
+/** Up to three entries worth reading next: the first ones under "Related". */
+function nextEntries(page: Page, { pages }: Context) {
+  const related = page.body.split(/^## Related\s*$/m)[1]?.split(/^## /m)[0];
+  const targets = extractLinks(related ?? page.body)
+    .map(({ href }) => resolveLink(pages, page, href))
+    .filter(
+      (target): target is Page => target?.kind === "entry" && target !== page,
+    );
+  return [...new Set(targets)].slice(0, 3);
+}
+
+/** The end of an entry: ink its sigil, then somewhere to go. */
+function finish(page: Page, context: Context) {
+  const { atlas, link } = context;
+  const cards = nextEntries(page, context)
+    .map(target => {
+      const entry = atlas.byPage.get(target)!;
+      return `<li><a class="card" href="${link(target.url)}" data-entry="${escapeHtml(target.url)}"${hueOf(entry.realm)}>${sigilSvg(target.url)}<strong>${escapeHtml(entry.title)}</strong><span>${entry.minutes} min</span></a></li>`;
+    })
+    .join("");
+  return `<section class="finish" aria-label="After this entry"><div class="finish__ink" data-ink hidden></div>${cards ? `<h2 class="label">Read next</h2><ul class="cards">${cards}</ul>` : ""}</section>`;
+}
+
+/** Turns the index's list into rows: sigil, name, one line, reading time. */
+function sectionBody(page: Page, rendered: Rendered, { atlas, link }: Context) {
+  const realm = atlas.realmOf.get(page);
+  if (!realm) return rendered.html;
+  return rendered.html.replace(
+    /<li>\s*<a href="([^"#]+)">([\s\S]*?)<\/a>(\s*<\/li>)?/g,
+    (match, href, name, end) => {
+      const child = realm.entries.find(entry => link(entry.url) === href);
+      if (!child) return match;
+      const entry = atlas.byPage.get(child)!;
+      const line = end ? `<p>${escapeHtml(entry.summary)}</p></li>` : "";
+      return `<li class="row" data-entry="${escapeHtml(child.url)}">${sigilSvg(child.url)}<span class="row__time">${entry.minutes} min</span><a href="${href}">${name}</a>${line}`;
+    },
+  );
+}
+
+function sectionBar(page: Page, { atlas, link }: Context) {
+  const realm = atlas.realmOf.get(page);
+  if (!realm) return "";
+  const minutes = realm.entries.reduce(
+    (sum, entry) => sum + atlas.byPage.get(entry)!.minutes,
+    0,
+  );
+  const cards = realm.entries.reduce(
+    (sum, entry) => sum + atlas.byPage.get(entry)!.cards.length,
+    0,
+  );
+  return `<div class="page__meta"><span><b data-count="${escapeHtml(page.url)}">${realm.entries.length}</b> entries</span><span>${Math.round(minutes / 60)} h to read it all</span><a href="${link("practice/")}?realm=${encodeURIComponent(page.url)}">Practice ${cards} questions</a></div>`;
+}
+
+const SETTINGS = `<div class="settings" id="settings" popover aria-label="Reading settings">
+<fieldset><legend>Theme</legend><label><input type="radio" name="theme" value=""><span>Auto</span></label><label><input type="radio" name="theme" value="light"><span>Light</span></label><label><input type="radio" name="theme" value="dark"><span>Dark</span></label></fieldset>
+<fieldset><legend>Text size</legend><label><input type="radio" name="size" value="s"><span>S</span></label><label><input type="radio" name="size" value=""><span>M</span></label><label><input type="radio" name="size" value="l"><span>L</span></label><label><input type="radio" name="size" value="xl"><span>XL</span></label></fieldset>
+<fieldset class="settings__measure"><legend>Column</legend><label><input type="radio" name="measure" value="narrow"><span>Narrow</span></label><label><input type="radio" name="measure" value=""><span>Normal</span></label><label><input type="radio" name="measure" value="wide"><span>Wide</span></label></fieldset>
+<p><kbd>/</kbd> search <kbd>[</kbd> <kbd>]</kbd> previous, next <kbd>r</kbd> review <kbd>h</kbd> <kbd>n</kbd> highlight or note on selected text <kbd>?</kbd> this panel</p>
+</div>`;
+
+export function renderPage({
+  page,
+  rendered,
+  site,
+  version,
+  dev,
+}: {
+  page: Page;
+  /** Output of the Markdown renderer, or a generated page in its shape. */
+  rendered: Rendered;
+  site: Site;
+  /** Added to the address of every asset, so a new build is seen. */
+  version: string;
+  /** Whether to include the live-reload client. */
+  dev: boolean;
+}) {
+  const { root, order, pages, atlas, generated } = site;
+  const link = (url: string) => escapeHtml(relativeUrl(page.url, url));
+  const asset = (file: string) => `${link(`assets/${file}`)}?v=${version}`;
+  const context = { order, pages, atlas, link };
+  const title = titleOf(page);
+  const summary = page.data.summary ?? "";
+  const realm = atlas.realmOf.get(page);
+  const isEntry = page.kind === "entry";
+  const isHome = page.kind === "home";
+  const wide = isHome || Boolean(page.special);
+  const contents = wide ? "" : toc(rendered);
+  const figureModules = [...rendered.uses.figures]
+    .map(
+      name =>
+        `<script type="module" src="${asset(`figures/${name}.js`)}"></script>`,
+    )
+    .join("");
+  const bodyData = [
+    `data-root="${link("")}"`,
+    `data-build="${version}"`,
+    `data-url="${escapeHtml(page.url)}"`,
+    `data-page="${page.special ?? page.kind}"`,
+    isEntry ? `data-type="${escapeHtml(page.data.type ?? "concept")}"` : "",
+    rendered.uses.chart ? "data-charts" : "",
+    rendered.uses.mermaid
+      ? `data-mermaid="${link("assets/vendor/mermaid/mermaid.esm.min.mjs")}"`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const preload = PRELOAD.map(
+    file =>
+      `<link rel="preload" href="${link(`assets/${file}`)}" as="font" type="font/woff2" crossorigin>`,
+  ).join("\n");
+  const special = (name: string) =>
+    generated.find(item => item.special === name)!;
+  const current = (target: Page) =>
+    target === page ? ' aria-current="page"' : "";
+  const topLinks = TOP_LINKS.map(special)
+    .map(
+      item =>
+        `<a href="${link(item.url)}"${current(item)}>${escapeHtml(titleOf(item))}</a>`,
+    )
+    .join("");
+  const places: [icon: string, page: Page, label: string][] = [
+    ["home", root, "Home"],
+    ["library", special("library"), "Library"],
+    ["practice", special("practice"), "Practice"],
+    ["progress", special("progress"), "Progress"],
+  ];
+  const dock = places.map(
+    ([icon, item, label]) =>
+      `<a href="${link(item.url)}"${current(item)}>${iconSvg(icon)}<span>${label}</span></a>`,
+  );
+  dock.splice(
+    2,
+    0,
+    `<button type="button" data-search-open>${iconSvg("search")}<span>Search</span></button>`,
+  );
+  const terms = generated.find(item => item.file === "terms.md");
+  const termsLink = terms
+    ? `<a class="nav__domain nav__terms" href="${link(terms.url)}"${current(terms)}>${escapeHtml(titleOf(terms))}</a>`
+    : "";
+  const reload = dev
+    ? '<script>new EventSource("/__reload").onmessage=()=>location.reload()</script>'
+    : "";
+  const head = isHome
+    ? ""
+    : `<header class="page__head">
+${breadcrumbs(page, context)}
+<div class="page__title">${isEntry ? `<span data-entry="${escapeHtml(page.url)}">${sigilSvg(page.url)}</span>` : ""}<h1>${escapeHtml(title)}</h1></div>
+${summary ? `<p class="page__summary">${escapeHtml(summary)}</p>` : ""}
+${isEntry ? meta(page, context) : sectionBar(page, context)}
+${readFirst(page, context)}
+${isEntry ? '<div class="views" data-views hidden></div>' : ""}
+</header>`;
+  const main =
+    page.special || isHome
+      ? rendered.html
+      : `<div class="prose">
+${page.kind === "section" ? sectionBody(page, rendered, context) : rendered.html}
+</div>`;
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${escapeHtml(documentTitle(page))}</title>
+<meta name="description" content="${escapeHtml(summary)}">
+${headMeta(page)}
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="${FAVICON}">
+<script>${BOOT}</script>
+${preload}
+<link rel="stylesheet" href="${asset("grimoire.css")}">
+<script type="module" src="${asset("scripts/app.js")}"></script>
+${figureModules}
+</head>
+<body ${bodyData}${hueOf(realm)}>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+<button class="icon-button top__menu" type="button" aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation" data-nav-toggle>${iconSvg("menu")}</button>
+<a class="brand" href="${link("")}"${isHome ? ' aria-current="page"' : ""}>${MARK}<span>grimoire</span></a>
+<nav class="top__links" aria-label="Site">${topLinks}</nav>
+<button class="search-button" type="button" data-search-open>${iconSvg("search")}<span>Search</span><kbd>/</kbd></button>
+<a class="top__ink" href="${link("progress/")}" data-ink-count hidden></a>
+<button class="top__type" type="button" popovertarget="settings" aria-label="Reading settings">Aa</button>
+${isEntry ? '<span class="read-line" aria-hidden="true"></span>' : ""}
+</header>
+${contents ? `<button class="toc-bar" type="button" aria-expanded="false" aria-controls="toc" data-toc-toggle hidden><span data-toc-here>On this page</span></button>` : ""}
+<div class="shell${wide ? " shell--wide" : ""}">
+<nav class="side" id="nav" aria-label="Handbook">${navTree(root, page, context)}${termsLink}</nav>
+<main id="content" class="main">
+<article class="page page--${page.special ?? page.kind}">
+${head}
+${main}
+${isEntry ? finish(page, context) : ""}
+${pager(page, context)}
+${backlinks(page, context)}
+</article>
+${COLOPHON}
+</main>
+${contents}
+</div>
+<nav class="dock" aria-label="Quick links">${dock.join("")}</nav>
+${SETTINGS}
+<dialog class="search" id="search" aria-label="Search the handbook">
+<form method="dialog" class="search__form">
+<input class="search__input" type="search" placeholder="A topic, a term, a problem" aria-label="Search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="search-results">
+<button class="search__close" type="submit">Esc</button>
+</form>
+<ul class="search__results" id="search-results" role="listbox" aria-label="Results"></ul>
+<p class="search__empty" hidden></p>
+</dialog>
+${reload}
+</body>
+</html>
+`;
+}

@@ -108,8 +108,8 @@ silently rewrite it: check the source, then report.
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | an entry (new, renamed, removed)               | its directory's `README.md`, every link to its slug, `.ai/memories/authoring.md` if it is the exemplar |
 | a `reviewed` entry's facts                     | its sources again, then `last-verified`                                                                |
-| the entry contract or an entry type            | `docs/authoring.md`, `scripts/lib/contract.mjs`, `docs/templates/`, existing entries, an ADR           |
-| the figure contract, a chart type, a mark spec | `docs/figures.md`, `site/lib/chart.mjs` and its tests, `site/assets/styles/figures.css`                |
+| the entry contract or an entry type            | `docs/authoring.md`, `scripts/lib/contract.ts`, `docs/templates/`, existing entries, an ADR            |
+| the figure contract, a chart type, a mark spec | `docs/figures.md`, `site/lib/chart.ts` and its tests, `site/assets/styles/figures.css`                 |
 | tokens, typefaces, color, layout, a component  | `docs/design.md`, `site/assets/styles/tokens.css`, print preview, an ADR for identity changes          |
 | the content tree or a section                  | `docs/structure.md`, the parent index, `.ai/memories/overview.md`                                      |
 | the engine, scripts, hooks, or CI              | `docs/runbook.md`, `README.md`, `.ai/memories/site-engine.md`                                          |
@@ -149,7 +149,7 @@ silently rewrite it: check the source, then report.
 
 - No framework, no third-party requests at run time; esbuild bundles the browser
   scripts and nothing else; every URL relative, except the metadata in
-  `site/lib/seo.mjs`; content readable without JavaScript.
+  `site/lib/seo.ts`; content readable without JavaScript.
 - Colors, fonts, and sizes come from `tokens.css`. The display face only at 20,
   30, or 40px, and 60px for the home headline and the rank.
 - Monospace is the default face; the reading face is only for the article body
@@ -182,6 +182,7 @@ pnpm dev             # preview with live reload (restart after editing site/lib/
 pnpm build           # build the site into dist/
 pnpm check           # content contracts + lint + formatting + tests (pre-push runs it)
 pnpm check:content   # entries, figures, links, the agent layer
+pnpm check:types     # tsc
 pnpm check:lint      # oxlint
 pnpm test            # unit tests
 pnpm sweep:figures   # operate every interactive figure in headless Chrome

@@ -19,6 +19,7 @@ pnpm dev             # preview at http://localhost:4321 with live reload
 pnpm build           # build the site into dist/
 pnpm check           # everything below; the pre-push hook and CI run this
 pnpm check:content   # the entry, figure, link, and agent-layer contracts
+pnpm check:types     # types (tsc)
 pnpm check:lint      # code mistakes (oxlint)
 pnpm check:format    # formatting (oxfmt)
 pnpm test            # unit tests for the engine and the checks
@@ -32,23 +33,27 @@ pnpm format          # fix formatting
 ## The site engine
 
 `site/` turns `content/` into a static site in `dist/`. It has no framework: a
-small Node build, plain CSS, and plain browser modules.
+small Node build, plain CSS, and browser modules. All of it is TypeScript
+([ADR-013](../decisions/ADR-013-typescript.md)). Node runs the files directly
+and esbuild compiles what the browser loads. Neither checks types, so run
+`pnpm check:types`.
 
-| Path                      | Does                                                                  |
-| ------------------------- | --------------------------------------------------------------------- |
-| `site/lib/content.mjs`    | Loads `content/` into a page tree; reading order from the indexes     |
-| `site/lib/markdown.mjs`   | The unified pipeline: Markdown → HTML, figures, callouts, links       |
-| `site/lib/chart.mjs`      | Validates a `chart` spec and renders it to HTML and SVG               |
-| `site/lib/layout.mjs`     | The page shell: top bar, navigation, header, contents, end, dock      |
-| `site/lib/atlas.mjs`      | Realms, cards, figures, paths, the map, and the browser's data        |
-| `site/lib/pages.mjs`      | The home page and the seven generated pages                           |
-| `site/lib/seo.mjs`        | Metadata for search engines and link previews, and the sitemap        |
-| `site/lib/share-card.mjs` | The picture a shared link shows, drawn for every page                 |
-| `site/lib/build.mjs`      | Orchestrates a build and copies assets, fonts, and Mermaid            |
-| `site/assets/styles/`     | Stylesheets, concatenated in a fixed order into one file              |
-| `site/assets/scripts/`    | Browser modules, bundled by esbuild; `app.js` loads what a page needs |
-| `site/assets/figures/`    | Interactive figures, one custom element per file                      |
-| `site/assets/fonts/`      | The display face and its license (Geist comes from `node_modules`)    |
+| Path                     | Does                                                                  |
+| ------------------------ | --------------------------------------------------------------------- |
+| `site/lib/content.ts`    | Loads `content/` into a page tree; reading order from the indexes     |
+| `site/lib/markdown.ts`   | The unified pipeline: Markdown → HTML, figures, callouts, links       |
+| `site/lib/chart.ts`      | Validates a `chart` spec and renders it to HTML and SVG               |
+| `site/lib/layout.ts`     | The page shell: top bar, navigation, header, contents, end, dock      |
+| `site/lib/atlas.ts`      | Realms, cards, figures, paths, the map, and the browser's data        |
+| `site/lib/pages.ts`      | The home page and the seven generated pages                           |
+| `site/lib/seo.ts`        | Metadata for search engines and link previews, and the sitemap        |
+| `site/lib/share-card.ts` | The picture a shared link shows, drawn for every page                 |
+| `site/lib/build.ts`      | Orchestrates a build and copies assets, fonts, and Mermaid            |
+| `site/lib/types.ts`      | The shapes the engine passes around and the browser's data            |
+| `site/assets/styles/`    | Stylesheets, concatenated in a fixed order into one file              |
+| `site/assets/scripts/`   | Browser modules, bundled by esbuild; `app.ts` loads what a page needs |
+| `site/assets/figures/`   | Interactive figures, one custom element per file                      |
+| `site/assets/fonts/`     | The display face and its license (Geist comes from `node_modules`)    |
 
 Properties worth keeping:
 
@@ -62,13 +67,13 @@ Properties worth keeping:
   are static HTML, and so are the map, the library, and the paths. Scripts add
   search, settings, progress, notes, practice, hover layers, diagram rendering,
   and interactive figures.
-- **Progress stays in the browser.** `store.js` owns the `grimoire-progress` key
+- **Progress stays in the browser.** `store.ts` owns the `grimoire-progress` key
   in `localStorage`; no other module touches it. The rules are in
-  `progress-model.js`, which has no page or storage in it, so it is tested.
-- **Notes have one storage layer.** `notes-store.js` is the only file that knows
+  `progress-model.ts`, which has no page or storage in it, so it is tested.
+- **Notes have one storage layer.** `notes-store.ts` is the only file that knows
   TanStack DB and IndexedDB, and its header states what each function promises.
   To change the storage, change that file. The rules for finding a passage,
-  merging, and checking a file are in `notes-model.js`, and are tested.
+  merging, and checking a file are in `notes-model.ts`, and are tested.
 - **`@tanstack/db` is pinned to an exact version,** because it is a release
   candidate. After an upgrade, try notes in a browser: add, edit, delete all,
   reload, load a file, and watch a second tab.
@@ -88,8 +93,8 @@ Properties worth keeping:
 Interactive figures are the preferred form for a mechanism
 ([figures](./figures.md#interactive-figures)).
 
-1. Create `site/assets/figures/<name>.js` defining the custom element
-   `gr-<name>`. Start from `hash-ring.js`: a control bar at the top, a stage
+1. Create `site/assets/figures/<name>.ts` defining the custom element
+   `gr-<name>`. Start from `hash-ring.ts`: a control bar at the top, a stage
    below it, and reserved sizes for everything that changes.
 2. Use it in an entry with a `figure` block naming it, with `alt`, a `guide`,
    and a caption.
@@ -102,10 +107,10 @@ Interactive figures are the preferred form for a mechanism
 
 Both are contracts, so each changes in three places at once:
 
-- a chart type: `site/lib/chart.mjs`, its tests, and
+- a chart type: `site/lib/chart.ts`, its tests, and
   [figures](./figures.md#charts);
-- an entry type: `scripts/lib/contract.mjs`, a template in `docs/templates/`,
-  and [authoring](./authoring.md#entry-types) — plus an ADR.
+- an entry type: `scripts/lib/contract.ts`, a template in `docs/templates/`, and
+  [authoring](./authoring.md#entry-types) — plus an ADR.
 
 ## Checks
 
@@ -179,7 +184,7 @@ handing off an entry.
 - **No AI attribution in history.** A co-author trailer naming an AI model, a
   "Generated with" line, or an AI vendor's noreply address stops the commit. The
   handbook's history names only people. The hook is tested by
-  `scripts/commit-msg-hook.test.mjs`; do not bypass it to get an attribution
+  `scripts/commit-msg-hook.test.ts`; do not bypass it to get an attribution
   through.
 - Emergency bypass for `pre-push`: `git push --no-verify`. CI runs the same
   checks.
@@ -203,7 +208,7 @@ from any path, so moving to another host needs no change to the site.
 
 ## Search engines
 
-`site/lib/seo.mjs` writes what a search engine and a link preview read:
+`site/lib/seo.ts` writes what a search engine and a link preview read:
 
 - **A canonical address** for every page, so `practice/?realm=…` and other
   variants count as one page.

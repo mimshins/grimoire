@@ -53,7 +53,7 @@ series:
   - name: Hash ring
     values: [20.3, 11.3, 6, 2.9, 1.4]
 source:
-  Simulation, `scripts/experiments/consistent-hashing.mjs` (SHA-256 positions,
+  Simulation, `scripts/experiments/consistent-hashing.ts` (SHA-256 positions,
   200 virtual nodes per node).
 ```
 
@@ -173,7 +173,7 @@ series:
   - name: Busiest node ÷ mean
     values: [3.09, 1.84, 1.8, 1.38, 1.39, 1.24, 1.18, 1.09, 1.07]
 source:
-  Simulation, `scripts/experiments/consistent-hashing.mjs` (SHA-256 positions).
+  Simulation, `scripts/experiments/consistent-hashing.ts` (SHA-256 positions).
 ```
 
 _Figure: The first few positions buy the most. Ten per node removes most of the
@@ -284,7 +284,7 @@ series:
   - name: Keys moved
     values: [75.1, 25.5, 8.1, 7.6, 6.3, 6.4]
 source:
-  Simulation, `scripts/experiments/consistent-hashing.mjs` (SHA-256 positions,
+  Simulation, `scripts/experiments/consistent-hashing.ts` (SHA-256 positions,
   150 virtual nodes per node).
 ```
 

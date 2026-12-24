@@ -66,7 +66,7 @@ labels: ["Top 0.1%", "Top 1%", "Top 10%", "Top 30%", "Top 50%"]
 series:
   - name: Share of requests
     values: [52, 68, 84, 91.6, 95.2]
-source: Computed, `scripts/experiments/caching.mjs`.
+source: Computed, `scripts/experiments/caching.ts`.
 ```
 
 _Figure: Under a Zipf workload a thousand keys out of a million take half of the
@@ -256,14 +256,14 @@ series:
     values: [65.9, 70.7, 77.1, 82, 86.9, 89.9]
   - name: FIFO
     values: [55, 60.8, 68.7, 74.9, 81.6, 85.7]
-source: Simulation, `scripts/experiments/caching.mjs`.
+source: Simulation, `scripts/experiments/caching.ts`.
 ```
 
 _Figure: Every policy climbs the same slope. Each doubling of the cache buys
 five or six points of hit rate, and the policies converge as the cache grows._
 
 Then the popular keys change. The same simulation
-(`scripts/experiments/caching.mjs`) runs this with a cache of 10% of the keys.
+(`scripts/experiments/caching.ts`) runs this with a cache of 10% of the keys.
 LFU with plain counts falls from 82.0% to 43.1% over the next five minutes. LRU
 and FIFO lose about a point each. LFU's lead depends on the past predicting the
 future.
@@ -469,7 +469,7 @@ costs hit rate:
 | 900 s  | 86.9%    | 653/s                        | Within        |
 | No TTL | 88.1%    | 594/s                        | Within        |
 
-Simulation, `scripts/experiments/caching.mjs`: an LRU cache of 30% of the keys.
+Simulation, `scripts/experiments/caching.ts`: an LRU cache of 30% of the keys.
 
 Even with room for 300,000 entries, a 60-second TTL holds the hit rate to 73%. A
 listing that buyers read less than once a minute has usually expired by the time
@@ -505,7 +505,7 @@ series:
   - name: Database load
     values: [653, 1280, 1048, 890, 800, 701]
 source:
-  Simulation, `scripts/experiments/caching.mjs` (four LRU nodes, 30% of the keys
+  Simulation, `scripts/experiments/caching.ts` (four LRU nodes, 30% of the keys
   in total, TTL 900 s).
 ```
 

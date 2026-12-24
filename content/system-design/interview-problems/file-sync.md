@@ -540,4 +540,4 @@ only leave unused bytes, which a job cleans up later.
 
 [^sim]:
     Grimoire. Simulation of fixed-size and content-defined chunking,
-    `scripts/experiments/file-sync.mjs`.
+    `scripts/experiments/file-sync.ts`.

@@ -1,7 +1,7 @@
 /*
  * Print is a first-class target: an entry prints as a clean, ink-on-paper
  * chapter. The light palette is forced, the shell is removed, figures and code
- * stay whole, and app.js opens every <details> before printing so answers and
+ * stay whole, and app.ts opens every <details> before printing so answers and
  * data tables are on paper. Rules: docs/design.md#print.
  */
 @page {

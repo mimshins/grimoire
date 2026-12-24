@@ -129,7 +129,7 @@ a full outage may last:
 | 99.99% | 4.32 min                        |
 
 (1 − SLO) × 43,200 minutes, from
-`scripts/experiments/slos-and-error-budgets.mjs`. At 99.99%, one bad five-minute
+`scripts/experiments/slos-and-error-budgets.ts`. At 99.99%, one bad five-minute
 deploy misses the month.
 
 ### The error budget
@@ -358,7 +358,7 @@ That is 82.3% in all, with 17.7% left. The static 1% threshold pages eight
 times, six of them for blips, and never for the leak. The multiwindow rule pages
 after 1 minute of the outage and 18 minutes of the 5% errors. It raises no alarm
 for the blips, and it opens a ticket 1 day 12 hours into the leak. (Numbers:
-`scripts/experiments/slos-and-error-budgets.mjs`.)
+`scripts/experiments/slos-and-error-budgets.ts`.)
 
 **Step 6 — Apply the policy.** The outage spent more than 20% of the budget, so
 it gets a postmortem with a top-priority fix. Launches continue with 17.7% left.

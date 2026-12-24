@@ -200,7 +200,7 @@ recovering server rejects most of each spike. Jitter spreads the same clients
 across the seconds._
 
 With an 8 s outage and 4 retries, the model
-(`scripts/experiments/timeouts-and-retries.mjs`) ends four ways:
+(`scripts/experiments/timeouts-and-retries.ts`) ends four ways:
 
 - With no backoff, the clients spend every retry in the first 5 s, and all 20
   fail.
@@ -334,7 +334,7 @@ series:
     values: [1000, 1390, 1429, 1100]
   - name: Outage
     values: [1000, 3000, 18000, 1100]
-source: Arithmetic, `scripts/experiments/timeouts-and-retries.mjs`.
+source: Arithmetic, `scripts/experiments/timeouts-and-retries.ts`.
 ```
 
 _Figure: In a brownout, retries cost about 40% extra wherever they sit. In an

@@ -32,7 +32,7 @@
   --mark: color-mix(in oklab, var(--attention) 26%, transparent);
 
   /* A realm is a section. Its hue colors sigils and the chrome of its pages,
-     never a chart. The hue is set by the build (site/lib/atlas.mjs). */
+     never a chart. The hue is set by the build (site/lib/atlas.ts). */
   --hue: 150;
 
   --series-1: light-dark(#00753b, #3dff8a);

@@ -71,7 +71,7 @@ series:
   - name: Branch 512 ways per page
     values: [2, 3, 4, 5]
 source:
-  Computed, `scripts/experiments/database-indexing.mjs` (8,192-byte pages,
+  Computed, `scripts/experiments/database-indexing.ts` (8,192-byte pages,
   16-byte entries).
 ```
 
@@ -465,7 +465,7 @@ The givens are inputs to the exercise, not measurements of a real system:
 Sellers are uneven. In the generated data set the largest has 7,313 orders and
 the median has 36. Dashboard loads far outnumber new orders. The job is to make
 both queries cheap for every seller and to know what that costs. The counts come
-from `scripts/experiments/database-indexing.mjs`, which builds this table and
+from `scripts/experiments/database-indexing.ts`, which builds this table and
 counts what each plan reads.
 
 **Step 1 — Rule out the low-selectivity index.** With no index, each load reads

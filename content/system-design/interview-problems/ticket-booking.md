@@ -582,7 +582,7 @@ loses a seat is not charged.
     aws-solutions repository on GitHub.
     <https://github.com/aws-solutions/virtual-waiting-room-on-aws/blob/main/docs/developer-guide.md>
 
-[^script]: A model of the sale in `scripts/experiments/ticket-booking.mjs`.
+[^script]: A model of the sale in `scripts/experiments/ticket-booking.ts`.
 
 [^tm-queue]:
     Ticketmaster. "How the Ticketmaster Queue Works." Ticketmaster Blog.

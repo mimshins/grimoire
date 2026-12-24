@@ -10,26 +10,30 @@ last-verified: 2026-12-24
 Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
 [ADR-002](../../decisions/ADR-002-static-site-engine.md).
 
-- **Pipeline:** `site/lib/content.mjs` (tree) → `markdown.mjs` (unified: remark
+- **Pipeline:** `site/lib/content.ts` (tree) → `markdown.ts` (unified: remark
   plugins for title, figures, callouts, links; rehype for highlighting and
-  sections) → `atlas.mjs` (realms, cards, figures, paths, map) → `pages.mjs`
-  (home and generated pages) → `layout.mjs` (shell) → `build.mjs` (assets,
-  fonts, Mermaid, JSON for the browser). `seo.mjs` writes the metadata for
-  search engines and holds the site's one absolute address. `share-card.mjs`
-  draws each page's sharing picture; `pnpm dev` skips that step.
-- **Browser modules:** `app.js` loads the module of the page. `store.js` is the
-  only owner of progress, and `notes-store.js` the only owner of notes and the
+  sections) → `atlas.ts` (realms, cards, figures, paths, map) → `pages.ts` (home
+  and generated pages) → `layout.ts` (shell) → `build.ts` (assets, fonts,
+  Mermaid, JSON for the browser). `seo.ts` writes the metadata for search
+  engines and holds the site's one absolute address. `share-card.ts` draws each
+  page's sharing picture; `pnpm dev` skips that step.
+- **Browser modules:** `app.ts` loads the module of the page. `store.ts` is the
+  only owner of progress, and `notes-store.ts` the only owner of notes and the
   only file that knows TanStack DB. Their rules are pure and tested, in
-  `progress-model.js` and `notes-model.js`. esbuild bundles these scripts, so
+  `progress-model.ts` and `notes-model.ts`. esbuild bundles these scripts, so
   they import each other normally
   ([ADR-012](../../decisions/ADR-012-notes-and-bundling.md)).
+- **Strict TypeScript, checked only by `pnpm check:types`.** Node and esbuild
+  remove the types without checking them. The shared shapes are in
+  `site/lib/types.ts`. No `any`, and only syntax that can be removed
+  ([ADR-013](../../decisions/ADR-013-typescript.md)).
 - **Sigils and hues** come from an entry's address and its section's order
   ([ADR-009](../../decisions/ADR-009-reader-progress-and-sigils.md)).
 - **Keep:** a strict build, relative URLs only, nothing fetched from third
   parties, content readable without JavaScript, no framework, no reads from
   `.ai/`.
 - **Contracts live in three places at once:** the doc, the code, and the check
-  (`scripts/lib/contract.mjs`, `scripts/lib/rules.mjs`). Change them together.
+  (`scripts/lib/contract.ts`, `scripts/lib/rules.ts`). Change them together.
 - **`pnpm dev` loads the engine once.** Restart it after editing `site/lib/`.
 - **Mermaid's class names are generic** (`note`, `actor`, `edge`). Do not reuse
   one for a page element: a `.note` rule once hid every note in the diagrams.
@@ -45,12 +49,12 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
   - interactive figures keep their controls in a bar at the top and never shift
     when operated ([module rules](../../docs/figures.md#the-module));
   - every figure gets zoom (diagrams) and full-screen controls from
-    `site/assets/scripts/figure-tools.js`, typed into its top border; zoom is
+    `site/assets/scripts/figure-tools.ts`, typed into its top border; zoom is
     pure CSS on the well (`data-zoom`, `--zoom`, `--lock`), so it survives a
     diagram re-render on theme change
     ([figure controls](../../docs/figures.md#figure-controls));
   - dropdowns inside interactive figures are styled by one shared sheet,
-    `site/assets/scripts/figure-controls.js`, appended to each figure's shadow
+    `site/assets/scripts/figure-controls.ts`, appended to each figure's shadow
     root; modules leave a select's look alone (native menu buttons broke the
     typed look);
   - bars are rows of blocks, plots sit in a dot-grid well, marks are square;

@@ -69,7 +69,7 @@ in the source.
 - Keep labels short; put detail in the prose.
 - **Text stays inside its box.** A label wider than its node, note, or actor box
   is a defect; the sweep fails on it. Mermaid sizes boxes by measuring the
-  site's mono face (set in `diagrams.js`), so most boxes grow to fit. A note
+  site's mono face (set in `diagrams.ts`), so most boxes grow to fit. A note
   over two participants does not grow: break its text with `<br/>`.
 - **Site CSS must not reach into a diagram.** Mermaid puts plain class names on
   its shapes, such as `note`, `actor`, and `edge`. A page class with the same
@@ -95,7 +95,7 @@ series:
     values: [80.1, 88.8, 94.1]
   - name: Hash ring
     values: [20.3, 11.3, 6]
-source: Simulation, `scripts/experiments/consistent-hashing.mjs`.
+source: Simulation, `scripts/experiments/consistent-hashing.ts`.
 ```
 ````
 
@@ -156,7 +156,7 @@ guide:
 
 | Field   | Required | Meaning                                                                    |
 | ------- | -------- | -------------------------------------------------------------------------- |
-| `name`  | yes      | Selects `site/assets/figures/<name>.js`, which defines `<gr-<name>>`.      |
+| `name`  | yes      | Selects `site/assets/figures/<name>.ts`, which defines `<gr-<name>>`.      |
 | `alt`   | yes      | What the figure shows, for readers who cannot run it.                      |
 | `guide` | yes      | At least two lines explaining what the reader is seeing. Markdown allowed. |
 | others  | no       | Every other key becomes an attribute on the element.                       |
@@ -178,8 +178,8 @@ prints.
 
 A figure module:
 
-- is a self-contained ES module with no dependencies, using a shadow root for
-  its markup and styles;
+- is a self-contained TypeScript module with no dependencies, using a shadow
+  root for its markup and styles;
 - **keeps its controls in one bar at the top**, above the stage, in a fixed
   order;
 - **never shifts**: every part that changes with state has a reserved size. A
@@ -196,7 +196,7 @@ A figure module:
 - has real `<button>` and `<input>` controls, visible focus, and a text readout
   (`role="status"`) that states what just changed, in a sentence;
 - puts each `<select>` as the last child of its `<label>` and leaves its look to
-  the site: `site/assets/scripts/figure-controls.js` appends a shared sheet to
+  the site: `site/assets/scripts/figure-controls.ts` appends a shared sheet to
   every figure's shadow root that draws a dropdown as a typed box with a drawn
   chevron, the height of a button, instead of the operating system's menu
   button. A module may set a select's width or grid placement, nothing else;
@@ -211,7 +211,7 @@ error, sideways overflow, a missing readout, or forbidden decoration
 ## Figure controls
 
 Every figure gets a small set of controls typed into its top border. The site
-adds them ([`figure-tools.js`](../site/assets/scripts/figure-tools.js)); an
+adds them ([`figure-tools.ts`](../site/assets/scripts/figure-tools.ts)); an
 entry writes nothing for them, and an interactive figure's own controls stay
 inside the figure.
 

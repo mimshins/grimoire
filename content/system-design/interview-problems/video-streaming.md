@@ -620,4 +620,4 @@ chunk.
     published 2026-12-14.
     <https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/us-east-1/index.json>
 
-[^script]: Arithmetic in `scripts/experiments/video-streaming.mjs`.
+[^script]: Arithmetic in `scripts/experiments/video-streaming.ts`.

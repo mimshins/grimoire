@@ -38,7 +38,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check contracts, lint, formatting, and tests
+      - name: Check contracts, types, lint, formatting, and tests
         run: pnpm check
 
       - name: Build the site

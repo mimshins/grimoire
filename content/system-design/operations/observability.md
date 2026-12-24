@@ -290,7 +290,7 @@ Its latency histogram has labels `method` (5 values), `status` (6), and
 `endpoint` (40), with 10 buckets. Some customers report slow checkouts, but the
 p99 graph is flat. An engineer proposes adding `user_id` (100,000 customers).
 These are givens of the exercise, not a real system. The numbers come from
-`scripts/experiments/observability.mjs`.
+`scripts/experiments/observability.ts`.
 
 **Step 1 — Count what exists.** Each pod reports 5 × 6 × 40 = 1,200 label sets.
 A classic histogram with 10 buckets is 12 series per set: the buckets, `_sum`,

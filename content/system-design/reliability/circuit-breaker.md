@@ -308,7 +308,7 @@ is 88 threads, inside the pool, and the breaker trips at 0.346 s.
 | 250 ms timeout, no breaker       |                 63 |                          75,000 |                 18,750 |
 | 250 ms timeout, breaker          |                 63 |                             232 |                     58 |
 
-Numbers from `scripts/experiments/circuit-breaker.mjs`, which simulates the
+Numbers from `scripts/experiments/circuit-breaker.ts`, which simulates the
 settings above at one call every 4 ms.
 
 **Step 4 — Decide the fallback.** Render the page without the recommendations

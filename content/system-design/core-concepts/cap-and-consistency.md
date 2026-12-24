@@ -421,7 +421,7 @@ series:
     values: [322, 382, 162]
 source:
   Computed from the exercise's round-trip times by
-  `scripts/experiments/cap-and-consistency.mjs`.
+  `scripts/experiments/cap-and-consistency.ts`.
 ```
 
 _Figure: The leader belongs in Europe, because its worst case, 252 ms, is the

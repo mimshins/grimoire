@@ -165,7 +165,7 @@ series:
   - name: Compression ratio
     values: [1.02, 2.47, 10.05, 5.37, 1.0]
 source:
-  Experiment, `scripts/experiments/compression.mjs` (Node 24.20, zlib). Random
+  Experiment, `scripts/experiments/compression.ts` (Node 24.20, zlib). Random
   bytes stand in for a JPEG or any already-compressed media.
 ```
 
@@ -283,8 +283,8 @@ the transfer time saved. The [worked example](#worked-example) lets you run it.
 times a second at peak. Most of those calls go to phone apps on links of about
 10 Mbps. It also returns a 155-byte order-status reply, and the apps upload
 batches of analytics events. These are givens of the exercise, not a real
-system. Sizes and times come from `scripts/experiments/compression.mjs` (Apple
-M4 Pro, Node 24.20, one core).
+system. Sizes and times come from `scripts/experiments/compression.ts` (Apple M4
+Pro, Node 24.20, one core).
 
 **Step 1 — Decide what to compress.** The catalog page shrinks 5.4× with gzip 6.
 The order-status reply gains 3 bytes from gzip and 35 from Brotli 5, and 35

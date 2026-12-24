@@ -282,7 +282,7 @@ real system:
 - An alert is useful only if the blocking service sees it within 20 seconds of
   its computation.
 
-The arithmetic is in `scripts/experiments/flink.mjs`.
+The arithmetic is in `scripts/experiments/flink.ts`.
 
 **Step 1 — Model the job.** Source → `keyBy(card)` → a one-minute tumbling
 event-time window that counts → a filter for counts above five → sink. It runs
@@ -310,7 +310,7 @@ labels: ["Every 10 s", "Every 30 s", "Every 60 s", "Every 300 s"]
 series:
   - name: Records replayed
     values: [300, 700, 1300, 6100]
-source: Arithmetic on the givens, `scripts/experiments/flink.mjs`.
+source: Arithmetic on the givens, `scripts/experiments/flink.ts`.
 ```
 
 _Figure: Replay grows in step with the interval, which makes the interval the

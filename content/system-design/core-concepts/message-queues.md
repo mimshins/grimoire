@@ -318,7 +318,7 @@ series:
     values: [0, 0, 75, 150, 120, 90, 60, 30, 0]
   - name: 12 workers
     values: [0, 0, 30, 60, 0, 0, 0, 0, 0]
-source: Simulation, `scripts/experiments/message-queues.mjs`.
+source: Simulation, `scripts/experiments/message-queues.ts`.
 ```
 
 _Figure: Both pools survive the sale. Twelve workers clear it in 4 minutes

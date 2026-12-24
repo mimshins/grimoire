@@ -326,7 +326,7 @@ labels: ["3 misses, 19 s", "5 misses, 23 s", "8 misses, 29 s", "9 misses, 31 s",
 series:
   - name: Stalls that can trigger a failover
     values: [5, 3, 1, 1, 0]
-source: Computed by `scripts/experiments/failover.mjs` (heartbeat every 2 s).
+source: Computed by `scripts/experiments/failover.ts` (heartbeat every 2 s).
 ```
 
 _Figure: Eight misses is the last setting inside the 30-second objective, and it

@@ -254,7 +254,7 @@ A server verifies a token locally, which suits many services and regions. But
 the claims stay frozen until someone renews the token, and it stays valid until
 it expires. It is also bigger, on every request. With six typical claims, a JWT
 is 290 bytes with HS256, 333 with ES256, and 589 with RS256, and a 256-bit
-session ID is 43 (`scripts/experiments/authentication-and-authorization.mjs`).
+session ID is 43 (`scripts/experiments/authentication-and-authorization.ts`).
 
 **Token lifetime** is the dial between them, because a shorter life means faster
 revocation and more refreshes. A token that you check against a server on every

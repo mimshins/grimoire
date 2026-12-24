@@ -48,3 +48,4 @@ ADR's "Options considered".
 | [010](./ADR-010-github-pages.md)                            | A public repository, published on GitHub Pages           | Accepted |
 | [011](./ADR-011-licenses.md)                                | CC BY 4.0 for the handbook, MIT for the code             | Accepted |
 | [012](./ADR-012-notes-and-bundling.md)                      | Notes in the browser, TanStack DB, and one bundling step | Accepted |
+| [013](./ADR-013-typescript.md)                              | TypeScript for the engine, the scripts, and the figures  | Accepted |

@@ -311,7 +311,7 @@ labels: ["W = 10 s", "W = 30 s", "W = 60 s", "W = 90 s"]
 series:
   - name: Last client connects
     values: [134, 138, 60, 90]
-source: Simulation, `scripts/experiments/thundering-herd.mjs` (seeded).
+source: Simulation, `scripts/experiments/thundering-herd.ts` (seeded).
 ```
 
 _Figure: The window that refuses nobody also finishes first. Too narrow a window

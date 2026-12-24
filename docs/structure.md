@@ -21,7 +21,7 @@ Two rules hold the layout together:
 - **The handbook stands alone.** Delete `.ai/` and every tool adapter, and the
   content, the site, the checks, and the decisions all still work.
 - **One source of truth.** Link to a rule; never copy it. `docs/` states the
-  contract, `scripts/lib/contract.mjs` enforces it, and `.ai/` points at both.
+  contract, `scripts/lib/contract.ts` enforces it, and `.ai/` points at both.
 
 ## Content tree
 
@@ -87,5 +87,5 @@ A new section or domain changes the map every reader uses, so it is a decision:
    parent's index.
 3. If it introduces a new **entry type** (a different set of sections — see
    [authoring](./authoring.md#entry-types)), add the type to
-   `scripts/lib/contract.mjs`, a template to `docs/templates/`, and record the
+   `scripts/lib/contract.ts`, a template to `docs/templates/`, and record the
    decision in an ADR.

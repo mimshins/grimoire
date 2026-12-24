@@ -157,7 +157,7 @@ The standard error is about 1.04/√_m_. Estimates fall within one, two, and thr
 standard errors of the true count in about 65%, 95%, and 99% of cases[^hll]. A
 register only needs a few bits, because it stores a run length and not a count:
 5 bits each with a 32-bit hash[^hll]. The error halves only when you quadruple
-the registers. In `scripts/experiments/probabilistic-data-structures.mjs`, 100
+the registers. In `scripts/experiments/probabilistic-data-structures.ts`, 100
 streams of 100,000 distinct items gave these errors:
 
 - 25.26% with 16 registers, against 26% from the formula.
@@ -305,7 +305,7 @@ series:
   - name: Formula
     values: [1, 15.75, 43.6, 83.19, 99.53]
 source:
-  Simulation, `scripts/experiments/probabilistic-data-structures.mjs`.
+  Simulation, `scripts/experiments/probabilistic-data-structures.ts`.
 ```
 
 _Figure: Twice the design count already gives sixteen times the error. Ten times

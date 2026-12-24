@@ -256,7 +256,7 @@ them (see [Replication](../core-concepts/replication.md)).
 a few are far more popular than the rest. One origin in US East serves it, and
 that origin can serve 60 requests per second. Users in six regions send 120
 requests per second in all. Rates and round-trip times are below. These are
-givens of the exercise, and the results come from `scripts/experiments/cdn.mjs`,
+givens of the exercise, and the results come from `scripts/experiments/cdn.ts`,
 which simulates them.
 
 | Region     | Requests/s | User to edge | Edge to origin |

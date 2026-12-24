@@ -75,7 +75,7 @@ series:
     values: [4, 3, 3, 2, 2, 1, 1]
 source:
   Counted from the handshake flows in RFC 9293, RFC 5246, RFC 8446, and RFC
-  9000 by `scripts/experiments/networking-essentials.mjs`.
+  9000 by `scripts/experiments/networking-essentials.ts`.
 ```
 
 _Figure: The same request waits for between one and four round trips, depending
@@ -508,7 +508,7 @@ series:
   - name: Later calls
     values: [640, 160, 160, 160, 170, 170]
 source:
-  Arithmetic on the exercise's givens, `scripts/experiments/networking-essentials.mjs`.
+  Arithmetic on the exercise's givens, `scripts/experiments/networking-essentials.ts`.
 ```
 
 _Figure: Reuse fixes the later calls. Only ending the handshake near the user

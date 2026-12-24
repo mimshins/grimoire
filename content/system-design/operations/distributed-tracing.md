@@ -323,7 +323,7 @@ series:
   - name: Stored per day
     values: [414.7, 82.9, 42.6]
 source:
-  Arithmetic on the givens, `scripts/experiments/distributed-tracing.mjs`.
+  Arithmetic on the givens, `scripts/experiments/distributed-tracing.ts`.
 ```
 
 _Figure: Tail sampling stores the least and still keeps every slow trace._

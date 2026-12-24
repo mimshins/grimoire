@@ -71,7 +71,7 @@ e<sup>−λH</sup>)/_λ_ seconds on average, which is 23.6 s here for _H_ = 30 s
 | Push (16,667 msg/s) |                 0 | about one network hop |
 
 The figures here and in the sizing below come from
-`scripts/experiments/realtime-delivery.mjs`.
+`scripts/experiments/realtime-delivery.ts`.
 
 Long polling is not free of delay. After one response, the next event waits
 until the client's next request arrives, so the worst case is over three network

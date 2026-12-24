@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["import", "oxc", "unicorn", "promise", "node"],
+  "plugins": ["typescript", "import", "oxc", "unicorn", "promise", "node"],
   "categories": {
     "correctness": "error",
     "suspicious": "error",
@@ -22,13 +22,13 @@
       }
     },
     {
-      "files": ["site/*.mjs", "site/lib/**", "scripts/**"],
+      "files": ["site/*.ts", "site/lib/**", "scripts/**"],
       "env": {
         "node": true
       }
     },
     {
-      "files": ["site/*.mjs", "scripts/**"],
+      "files": ["site/*.ts", "scripts/**"],
       "rules": {
         "eslint/no-console": "off"
       }
@@ -85,6 +85,25 @@
     "unicorn/no-array-fill-with-reference-type": "off",
     "unicorn/prefer-set-has": "off",
     "oxc/no-map-spread": "off",
-    "eslint/no-underscore-dangle": "off"
+    "eslint/no-underscore-dangle": "off",
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-expect-error": true,
+        "ts-ignore": true,
+        "ts-nocheck": true,
+        "ts-check": false
+      }
+    ],
+    "typescript/consistent-type-imports": [
+      "error",
+      {
+        "fixStyle": "inline-type-imports"
+      }
+    ],
+    "typescript/no-import-type-side-effects": "error",
+    "typescript/no-confusing-non-null-assertion": "off",
+    "typescript/consistent-type-definitions": ["error", "type"]
   }
 }

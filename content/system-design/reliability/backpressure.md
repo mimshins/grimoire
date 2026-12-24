@@ -313,7 +313,7 @@ series:
     values: [0, 24, 48, 72, 96, 120, 72, 24, 0, 0, 0]
   - name: Bounded at 2,000
     values: [0, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0]
-source: Fluid model, `scripts/experiments/backpressure.mjs`.
+source: Fluid model, `scripts/experiments/backpressure.ts`.
 ```
 
 _Figure: The unbounded queue's wait climbs for the whole peak and takes five

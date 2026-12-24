@@ -282,7 +282,7 @@ often stays beside the other store as the source of truth.
 rows of about 100 bytes of column data, updated 100 times per second all day.
 These are givens of the exercise, not a real system. Your job is to keep the
 table from growing and to see what a forgotten transaction does. The numbers
-come from `scripts/experiments/postgresql.mjs`. It counts every update as one
+come from `scripts/experiments/postgresql.ts`. It counts every update as one
 dead version and ignores the in-page shortcut, so the numbers are a worst case.
 
 **Step 1 — Size the packed table.** A version costs a 23-byte header, about 100
@@ -323,7 +323,7 @@ labels:
 series:
   - name: Table size
     values: [122, 147, 124, 386, 126]
-source: Model, `scripts/experiments/postgresql.mjs` (PostgreSQL 18 defaults).
+source: Model, `scripts/experiments/postgresql.ts` (PostgreSQL 18 defaults).
 ```
 
 _Figure: One forgotten transaction costs far more than any autovacuum setting

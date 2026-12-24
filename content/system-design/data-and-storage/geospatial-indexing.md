@@ -81,7 +81,7 @@ case[^es-grid].
 The converse of the prefix property is false. Take two points a few meters
 apart, on either side of the prime meridian near London. They encode as
 `gcpuzgrb` and `u10hb520`, with not one character in common (computed by
-`scripts/experiments/geospatial-indexing.mjs`). Every cell edge is a smaller
+`scripts/experiments/geospatial-indexing.ts`). Every cell edge is a smaller
 version of that seam. So "shares a long prefix" means near, but near does not
 mean "shares a long prefix".
 
@@ -294,7 +294,7 @@ they cost more lookups. These are averages over many random query points:
 | Length 7, 9×9 block             | 81    | 94         | 2.4           |
 | Length 7, only cells that touch | 47.7  | 56         | 1.4           |
 
-All from `scripts/experiments/geospatial-indexing.mjs`, at equator cell sizes.
+All from `scripts/experiments/geospatial-indexing.ts`, at equator cell sizes.
 Length 5 reads hundreds of times too much. Length 7 reads little extra but needs
 many lookups. **Take length 6 and the 3×3 block**, which means nine lookups and
 336 distance computations, and that is cheap in memory. Its cells are 610 m on
