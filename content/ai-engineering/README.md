@@ -22,3 +22,4 @@ entry teaches the mechanism first and gives a date for what may change.
 - [Retrieval](./retrieval/README.md)
 - [Agents](./agents/README.md)
 - [Agentic Coding](./agentic-coding/README.md)
+- [Evaluation and Safety](./evaluation-and-safety/README.md)

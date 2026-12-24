@@ -31,7 +31,7 @@ styles.replaceSync(`
   button[aria-pressed="true"] { border-color: var(--accent); text-decoration: underline; text-underline-offset: 0.25em; }
   button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   label { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-  select { max-width: 100%; }
+  select { flex: 1; max-width: 100%; }
   .policies { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .apply { min-width: 6.5rem; }
   h4 { margin: 0 0 0.4rem; font: 600 0.75rem var(--font-mono); color: var(--text); }
