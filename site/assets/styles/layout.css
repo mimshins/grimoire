@@ -323,7 +323,15 @@
 
 /* Built with the page so that nothing moves when the scripts arrive. */
 html:not(.js)
-  :is(.toc-bar, .views, .finish__ink, .mine, [data-surprise], [data-filters]) {
+  :is(
+    .toc-bar,
+    .views,
+    .finish__ink,
+    .mine,
+    [data-surprise],
+    [data-desk],
+    .filters
+  ) {
   display: none;
 }
 
@@ -479,9 +487,15 @@ html:not(.js)
 }
 
 /*
- * What follows a part that a script is still filling waits for it, so that it is
- * drawn once, in its place. It shows after three seconds if the script fails.
+ * A part that a script is still filling waits, with all that follows it, so that
+ * it is drawn once, in its place. It shows after three seconds if the script
+ * fails.
  */
+[aria-busy="true"] {
+  min-height: var(--was);
+}
+
+.js [aria-busy="true"],
 .js [aria-busy="true"] ~ *,
 .js .page:has(> [aria-busy="true"]) ~ .colophon {
   animation: wait 3s step-end;

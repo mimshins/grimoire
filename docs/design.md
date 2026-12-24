@@ -183,7 +183,8 @@ draws in `site/lib/share-card.ts`:
   the start, and hidden only without JavaScript. What only the browser knows
   gets reserved room, floats, or comes last on the page. On a page that a script
   fills, what follows the part being filled (`aria-busy`) appears together with
-  it.
+  it. That part keeps its last height until it is filled, so a reload or the way
+  back returns the reader to the same place.
 - **Your notes** closes an entry, and a link with their number is beside the
   views. It lists every note there, takes one on the whole entry, and is the way
   to each note without a mouse. A note whose passage has changed says so.

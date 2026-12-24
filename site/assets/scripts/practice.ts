@@ -246,7 +246,5 @@ document.addEventListener("keydown", event => {
   if (key === "1") press('[data-known="no"]');
   if (key === "2") press('[data-known="yes"]');
 });
-options.hidden = false;
-deck.hidden = false;
 deal();
 deck.removeAttribute("aria-busy");

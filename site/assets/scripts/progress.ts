@@ -145,4 +145,6 @@ document
   .replaceChildren(dataSection("Erase progress", erase));
 document.addEventListener("grimoire:progress", show);
 show();
-host.removeAttribute("aria-busy");
+for (const part of document.querySelectorAll("[aria-busy]")) {
+  part.removeAttribute("aria-busy");
+}

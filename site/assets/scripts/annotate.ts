@@ -125,6 +125,7 @@ async function refresh() {
   } catch {
     hint.textContent = "This browser does not keep notes for this site.";
     add.hidden = true;
+    list.removeAttribute("aria-busy");
     return false;
   }
   const book = read();
@@ -150,6 +151,7 @@ async function refresh() {
       item(note, { href: HASH + note.id, onclick: () => jump(note.id) }),
     ),
   );
+  list.removeAttribute("aria-busy");
   count.textContent = notes.length ? String(notes.length) : "";
   return true;
 }

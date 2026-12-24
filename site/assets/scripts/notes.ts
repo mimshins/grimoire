@@ -76,7 +76,7 @@ async function refresh() {
   } catch {
     host.textContent = "This browser does not keep notes for this site.";
   }
-  host.removeAttribute("aria-busy");
+  host.parentElement!.removeAttribute("aria-busy");
 }
 
 form.addEventListener("input", show);

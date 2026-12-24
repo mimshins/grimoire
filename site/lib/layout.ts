@@ -39,6 +39,13 @@ const BOOT =
 const LANDING =
   '(function(d){if(!location.hash&&performance.getEntriesByType("navigation")[0].type==="navigate")return;d.querySelectorAll("[data-figure-module]").forEach(function(f){var s=d.createElement("script");s.type="module";s.setAttribute("blocking","render");s.src=f.src;d.head.append(s)})})(document)';
 
+/**
+ * The parts that a script fills are empty when the browser returns a reader to
+ * their place. So each one keeps the height it had when the reader left.
+ */
+const PLACE =
+  '(function(d){d.querySelectorAll("[aria-busy]").forEach(function(b,i){var k="grimoire-height:"+i+location.pathname;try{b.style.setProperty("--was",sessionStorage.getItem(k))}catch(e){}addEventListener("pagehide",function(){if(!b.ariaBusy)try{sessionStorage.setItem(k,b.offsetHeight+"px")}catch(e){}})})})(document)';
+
 const TOP_LINKS = ["map", "library", "paths", "practice", "arcade", "notes"];
 const COLOPHON = `<footer class="colophon">© 2026 <a href="${AUTHOR.url}">${AUTHOR.name}</a>. Text and diagrams are under <a href="${LICENSE_URL}" rel="license">CC BY 4.0</a>, and code is under <a href="https://github.com/mimshins/grimoire/blob/main/LICENSE">MIT</a>.</footer>`;
 
@@ -204,7 +211,7 @@ function withInk(page: Page, html: string) {
 
 /** Last on the page, so that a list that loads late moves nothing above it. */
 function notes({ link }: Context) {
-  return `<section class="mine" id="your-notes" aria-labelledby="your-notes-title"><h2 class="label" id="your-notes-title">Your notes</h2><p class="quiet">Select any text to highlight it or to add a note. Notes stay in this browser.</p><ul class="annots"></ul><p class="actions"><button type="button" class="button">Add a note on this entry</button><a href="${link("notes/")}">All your notes</a></p></section>`;
+  return `<section class="mine" id="your-notes" aria-labelledby="your-notes-title"><h2 class="label" id="your-notes-title">Your notes</h2><p class="quiet">Select any text to highlight it or to add a note. Notes stay in this browser.</p><ul class="annots" aria-busy="true"></ul><p class="actions"><button type="button" class="button">Add a note on this entry</button><a href="${link("notes/")}">All your notes</a></p></section>`;
 }
 
 /** The end of an entry: somewhere to go. */
@@ -408,6 +415,7 @@ ${SETTINGS}
 <ul class="search__results" id="search-results" role="listbox" aria-label="Results"></ul>
 <p class="search__empty" hidden></p>
 </dialog>
+<script>${PLACE}</script>
 ${reload}
 </body>
 </html>

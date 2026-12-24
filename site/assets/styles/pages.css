@@ -114,10 +114,6 @@
   margin-top: 3rem;
 }
 
-.desk:empty {
-  display: none;
-}
-
 .panel {
   display: flex;
   flex-direction: column;

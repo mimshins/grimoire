@@ -119,8 +119,8 @@ function practice({ atlas, link }: Context) {
     (sum, entry) => sum + entry.cards.length,
     0,
   );
-  return `<div class="deck" data-deck aria-busy="true" hidden></div>
-<form class="filters" data-deck-options hidden><label><span>Draw from</span><select name="realm"><option value="">Everything</option><option value="read">What I have read</option>${atlas.realms.map(option).join("")}</select></label></form>
+  return `<div class="deck" data-deck aria-busy="true"></div>
+<form class="filters" data-deck-options><label><span>Draw from</span><select name="realm"><option value="">Everything</option><option value="read">What I have read</option>${atlas.realms.map(option).join("")}</select></label></form>
 <noscript><p>Practice needs JavaScript. All ${count} questions are also at the end of their entries: start in the <a href="${link("library/")}">library</a>.</p></noscript>`;
 }
 
@@ -145,12 +145,12 @@ function arcade({ atlas, link }: Context) {
 }
 
 const notes =
-  () => `<form class="filters" data-note-filter hidden><label class="filters__text"><span>Filter</span><input type="search" name="text" placeholder="a word, an entry" autocomplete="off"></label><button class="button" type="button" data-markdown>Save as Markdown</button><output></output></form>
-<div data-notes aria-busy="true"></div><noscript><p>Notes are kept in your browser, so they need JavaScript.</p></noscript><div data-yours></div>`;
+  () => `<div aria-busy="true"><form class="filters" data-note-filter hidden><label class="filters__text"><span>Filter</span><input type="search" name="text" placeholder="a word, an entry" autocomplete="off"></label><button class="button" type="button" data-markdown>Save as Markdown</button><output></output></form>
+<div data-notes></div><noscript><p>Notes are kept in your browser, so they need JavaScript.</p></noscript><div data-yours></div></div>`;
 
 const progress = ({ atlas }: Context) =>
   `<div data-progress aria-busy="true"></div><noscript><p>Progress is kept in your browser, so it needs JavaScript.</p></noscript>
-<h2>Collection</h2><div class="collection">${atlas.realms.map(realm => `<section ${hue(realm)}><h3>${escapeHtml(titleOf(realm.page))} <span data-count="${attr(realm.page.url)}">${realm.entries.length}</span></h3><ul class="sigils">${sigils(realm, atlas)}</ul></section>`).join("")}</div><div data-yours></div>`;
+<h2>Collection</h2><div class="collection">${atlas.realms.map(realm => `<section ${hue(realm)}><h3>${escapeHtml(titleOf(realm.page))} <span data-count="${attr(realm.page.url)}">${realm.entries.length}</span></h3><ul class="sigils">${sigils(realm, atlas)}</ul></section>`).join("")}</div><div data-yours aria-busy="true"></div>`;
 
 function sigils(realm: Realm, atlas: Atlas, link?: Link) {
   return realm.entries
