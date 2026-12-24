@@ -1,12 +1,12 @@
 ---
 title: Networking Essentials
 summary:
-  What a request pays to cross the network (TCP, TLS, HTTP, DNS, and load
+  What a request pays to cross the network (TCP, TLS, QUIC, HTTP, DNS, and load
   balancers), counted in round trips, and how a design pays less.
 type: concept
 status: reviewed
 tags: [networking, protocols, latency, load-balancing]
-last-verified: 2026-11-19
+last-verified: 2026-12-24
 terms:
   TCP: "#tcp-and-udp"
   Head-of-line blocking: "#tcp-and-udp"
@@ -14,7 +14,7 @@ terms:
   TLS: "#tls"
   HTTP/2: "#http11-http2-and-http3"
   HTTP/3: "#http11-http2-and-http3"
-  QUIC: "#http11-http2-and-http3"
+  QUIC: "#quic"
   DNS: "#dns"
   WebSocket: "#long-lived-connections"
   Server-sent events: "#long-lived-connections"
@@ -94,6 +94,7 @@ costs.
 | Internet    | IP       | Carries a packet from one host to another, with no guarantee: it may be lost, duplicated, or reordered[^hosts]. | Nothing to set up.                                           |
 | Transport   | TCP      | A reliable, in-order stream of bytes[^tcp].                                                                     | One round trip to open. One lost packet delays what follows. |
 | Transport   | UDP      | Ports and a checksum on top of IP, and nothing else[^udp].                                                      | Nothing to set up, and nothing guaranteed.                   |
+| Transport   | QUIC     | Many reliable streams, each in order on its own, with TLS 1.3 built in. It runs on UDP[^quic].                  | One round trip to open, encryption included.                 |
 | Security    | TLS      | Protection against eavesdropping, tampering, and forgery[^tls13].                                               | One or two round trips to open.                              |
 | Application | HTTP     | Requests and responses.                                                                                         | One round trip per request.                                  |
 
@@ -121,7 +122,7 @@ than the handshake it saves.
 
 **UDP does none of this.** It sends a single message with no setup, and promises
 neither delivery nor protection against duplicates[^udp]. Reach for it when the
-application brings its own reliability, as QUIC does[^quic].
+application brings its own reliability, as [QUIC](#quic) does[^quic].
 
 ### TLS
 
@@ -152,6 +153,55 @@ that they kept from the earlier session instead of starting from nothing.
 > server may refuse with `425 Too Early`[^early-data]. Never let a payment or
 > any other [non-idempotent](./api-design.md#retries-and-idempotency-keys)
 > action ride in early data.
+
+### QUIC
+
+TCP and TLS are separate layers, so each one asks for its own handshake. TCP
+also sees only one stream of bytes, so one lost packet holds back everything
+behind it. _QUIC_ is a transport that does the work of both layers, on top of
+UDP[^quic]. UDP lets it cross the network equipment that exists today. It also
+lets QUIC ship inside an application, without waiting for the operating
+system[^quic-apply].
+
+```mermaid
+flowchart TB
+    accTitle: The layers under HTTP/2 and under HTTP/3
+    accDescr: HTTP/2 runs on TLS, which runs on TCP, which runs on IP. HTTP/3 runs on QUIC, which contains TLS 1.3 and runs on UDP, which runs on IP.
+    subgraph one [Two handshakes]
+        H2[HTTP/2] --> S[TLS] --> T[TCP] --> I1[IP]
+    end
+    subgraph two [One handshake]
+        H3[HTTP/3] --> Q[QUIC with TLS 1.3 inside] --> U[UDP] --> I2[IP]
+    end
+```
+
+_Figure: QUIC takes the place of both TCP and TLS, so opening a connection and
+agreeing on keys happen together._
+
+- **One handshake.** QUIC carries the TLS 1.3 handshake inside its own, so a new
+  connection is ready after one round trip. A resumed one can carry a request in
+  its first flight. That request can be replayed, exactly as with early data
+  over TCP[^quic-tls].
+- **Independent streams.** One connection carries many streams, and QUIC keeps
+  bytes in order only within each stream. A lost packet holds back only the
+  streams whose data it carried[^quic].
+- **Its own reliability.** QUIC detects loss and controls congestion, which UDP
+  does not. It sends lost data again in a new packet with a new number. So an
+  acknowledgment always says which of the two packets arrived[^quic-recovery].
+- **Connections that can move.** An ID, rather than a pair of addresses,
+  identifies the connection. So a client can move to a new network path without
+  starting over, for example when a phone leaves Wi-Fi[^quic].
+
+The last point needs help from the server side. A load balancer that picks a
+server by address and port may send the moved client to a different server. That
+server does not know the connection[^quic]. One solution is to put routing
+information in the connection ID, so the balancer can find the right
+server[^quic-apply].
+
+QUIC also cannot be the only way in. Studies have found that between 3% and 5%
+of networks block all UDP traffic. An application on QUIC therefore needs
+another transport to fall back to, and for HTTP that is TLS over
+TCP[^quic-apply].
 
 ### Counting round trips
 
@@ -218,13 +268,10 @@ that every request repeats[^http2]. The catch is underneath. TCP sees one stream
 of bytes, so a single lost packet stalls every request on the connection until
 TCP retransmits it[^http3].
 
-**HTTP/3** replaces TCP with _QUIC_, a transport built on UDP that knows about
-streams. A lost packet holds back only the streams whose data it carried[^quic].
-QUIC also folds the TLS 1.3 handshake into its own. A new connection is
-therefore ready after one round trip, and a resumed one can carry a request in
-its first flight[^quic]. An ID, rather than a pair of addresses, identifies a
-QUIC connection. So it can move to a new network path without starting over, for
-example when a phone leaves Wi-Fi[^quic].
+**HTTP/3** replaces TCP and TLS with [QUIC](#quic), and gives each request its
+own stream[^http3]. So a lost packet holds back only the requests whose data it
+carried[^quic]. The client also gets the rest of what QUIC offers: one handshake
+instead of two, and a connection that survives a change of network.
 
 There are two cautions about HTTP/3. One way a client learns that a server
 speaks it is an `Alt-Svc` header on a response fetched over TCP. A client that
@@ -620,6 +667,18 @@ least one old TTL before you need the change.
 
 </details>
 
+<details>
+<summary>A phone moves from Wi-Fi to mobile data in the middle of a download. Why can a QUIC connection continue, and what must the server side get right?</summary>
+
+The phone's address changes. TCP identifies a connection by the addresses and
+ports of both ends, so the old connection is lost. The client has to open a new
+one. QUIC identifies the connection by an ID, so the client continues on the new
+path. The packets must still reach the server that holds the connection. A load
+balancer that chooses by address and port may send them elsewhere, so it has to
+route by the connection ID.
+
+</details>
+
 ## Related
 
 - [API Design](./api-design.md) — what to send over these connections: request
@@ -684,6 +743,18 @@ least one old TTL before you need the change.
 [^quic]:
     Iyengar, Thomson, eds. "QUIC: A UDP-Based Multiplexed and Secure Transport."
     RFC 9000, IETF, 2021. <https://www.rfc-editor.org/rfc/rfc9000>
+
+[^quic-tls]:
+    Thomson, Turner, eds. "Using TLS to Secure QUIC." RFC 9001, IETF, 2021.
+    <https://www.rfc-editor.org/rfc/rfc9001>
+
+[^quic-recovery]:
+    Iyengar, Swett, eds. "QUIC Loss Detection and Congestion Control." RFC 9002,
+    IETF, 2021. <https://www.rfc-editor.org/rfc/rfc9002>
+
+[^quic-apply]:
+    Kühlewind, Trammell. "Applicability of the QUIC Transport Protocol." RFC
+    9308, IETF, 2022. <https://www.rfc-editor.org/rfc/rfc9308>
 
 [^quic-deploy]:
     Langley et al. "The QUIC Transport Protocol: Design and Internet-Scale
