@@ -73,8 +73,9 @@ authority_ (CA) signs it[^rfc5280]. The fields that matter here:
 A verifier holds a few _trust anchors_ (root CA certificates). It follows the
 chain from the leaf through any intermediate CAs up to one of them. For every
 certificate on the path it checks the signature, that the validity period
-includes the current time, and that it is not revoked[^rfc5280]. For signatures
-themselves, see
+includes the current time, and that it is not revoked[^rfc5280]. It skips the
+last check when the certificate itself says that no revocation information
+exists, as a short-lived one may[^rfc9608]. For signatures themselves, see
 [Hashing, Encoding, and Encryption](./hashing-encoding-encryption.md#digital-signatures).
 
 ### The handshake with a client certificate
@@ -414,6 +415,11 @@ currently valid". Older certificates still work, so the failure looks random.
     Cooper, Santesson, Farrell, Boeyen, Housley, Polk. "Internet X.509 Public
     Key Infrastructure Certificate and Certificate Revocation List (CRL)
     Profile." RFC 5280, IETF, 2008. <https://www.rfc-editor.org/rfc/rfc5280>
+
+[^rfc9608]:
+    Housley, Okubo, Mandel. "No Revocation Available for X.509 Public Key
+    Certificates." RFC 9608, IETF, 2024.
+    <https://www.rfc-editor.org/rfc/rfc9608>
 
 [^rfc6960]:
     Santesson, Myers, Ankney, Malpani, Galperin, Adams. "X.509 Internet Public

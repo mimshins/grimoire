@@ -259,8 +259,9 @@ one needs none of this.
   that expires mid-recompute lets a second recompute start. A slow store makes
   that more likely, which feeds the overload.
 - **Stale for too long.** A refresh that keeps failing leaves the cache
-  answering with old data. RFC 5861 stops after its window[^rfc5861]. An
-  application cache needs its own hard TTL and an alert on value age.
+  answering with old data. RFC 5861 says a cache should stop once its window has
+  passed[^rfc5861]. An application cache needs its own hard TTL and an alert on
+  value age.
 - **β set too high.** Reads refresh long before expiry, and the key recomputes
   far more often than its TTL suggests. In the worked example, β = 4 refreshes a
   60 s value about 30 s early.

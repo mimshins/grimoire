@@ -251,7 +251,7 @@ that is a [bulkhead](./bulkhead.md#one-pool-per-dependency).
   bounds the damage of failing open.
 - **Shared addresses share a limit.** Behind a carrier or corporate NAT,
   thousands of people present one address. RFC 6269 spells it out: one user's
-  failed logins lock out others on their first attempt, and address-based
+  failed logins may lock out others on their first attempt, and address-based
   penalty boxes stop working[^rfc6269].
 - **Shedding after the work is done.** Dropping a request after parsing,
   authenticating, and querying for it saves nothing. Google notes a backend can

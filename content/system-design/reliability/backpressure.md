@@ -139,10 +139,10 @@ _Flow control_ is back-pressure built into a protocol. In TCP, every segment
 carries a window: the number of bytes, past the last one acknowledged, that the
 receiver is willing to accept. The window is meant to track the receiver's free
 buffer space[^tcp]. When the application stops reading, its buffer fills and the
-window falls to zero. The sender then sends no new data and only probes now and
-then. The receiver may keep the window closed indefinitely, and the RFC's
-example is a printer out of paper[^tcp]. As a result, a slow reader slows a
-remote writer with no application code at all. (For TCP itself, see
+window falls to zero. The sender then sends only a small probe now and then. The
+receiver may keep the window closed indefinitely, and the RFC's example is a
+printer out of paper[^tcp]. As a result, a slow reader slows a remote writer
+with no application code at all. (For TCP itself, see
 [Networking Essentials](../core-concepts/networking-essentials.md#tcp-and-udp).)
 For slow clients on long-lived connections, see
 [Real-Time Delivery](../networking-and-security/realtime-delivery.md#failure-modes).

@@ -108,12 +108,14 @@ Three cookie attributes matter[^cookies]:
   which blunts cross-site request forgery. The draft calls `Lax` defense in
   depth, not a complete defense[^cookies].
 
-A **JSON Web Token (JWT)** is the self-contained kind. It has a header, a set of
-_claims_, and a signature or MAC, each base64url-encoded and joined with
-dots[^jwt]. Standard claims name the issuer (`iss`), the subject (`sub`), the
-intended recipients (`aud`), and the expiry (`exp`)[^jwt]. Any server with the
-issuer's key can verify it without asking anyone. Anyone who holds it can also
-read it, since base64url is not [encryption](./hashing-encoding-encryption.md).
+A **JSON Web Token (JWT)** is the self-contained kind. A signed one, the usual
+form, has a header, a set of _claims_, and a signature or MAC. Each is
+base64url-encoded, and dots join them[^jwt]. Standard claims name the issuer
+(`iss`), the subject (`sub`), the intended recipients (`aud`), and the expiry
+(`exp`)[^jwt]. Any server with the issuer's key can verify it without asking
+anyone. Anyone who holds it can also read it, since base64url is not
+[encryption](./hashing-encoding-encryption.md). A JWT can be encrypted instead,
+which hides the claims[^jwt].
 
 ### Access and refresh tokens
 
@@ -125,10 +127,11 @@ limits the damage of a leak[^oauth-bcp].
 
 Revocation then happens at the authorization server, which sees the refresh
 tokens. Revoke one, and the user is out when the current access token expires.
-For apps that cannot keep a secret, the server must bind refresh tokens to the
-client or _rotate_ them. Rotation replaces the token on every use, so a stolen
-copy and the real one collide, and the server revokes the active
-token[^oauth-bcp].
+For apps that cannot keep a secret, the server has two choices. It can bind a
+refresh token to one installed copy of the app with a key that the copy must
+prove it holds. Or it can _rotate_ the tokens. Rotation replaces the token on
+every use, so a stolen copy and the real one collide, and the server revokes the
+active token[^oauth-bcp].
 
 ### OAuth 2.0 and OpenID Connect
 
@@ -176,10 +179,10 @@ ID token stays in the app, and only the access token reaches the API._
 With no user present, services authenticate as themselves. An **API key** is a
 static shared secret, which is simple, long-lived, and easy to leak. With the
 OAuth **client credentials** grant, a service uses its own credentials to get
-short-lived access tokens[^rfc6749]. Best practice prefers asymmetric client
-authentication, such as mutual TLS, so the server stores no shared
-secret[^oauth-bcp]. See [mTLS](./mtls.md#workload-identity-with-spiffe) for
-workload identity.
+access tokens[^rfc6749], which you can keep short-lived. Best practice prefers
+asymmetric client authentication, such as mutual TLS, so the server stores no
+shared secret[^oauth-bcp]. See [mTLS](./mtls.md#workload-identity-with-spiffe)
+for workload identity.
 
 ### Authorization models
 

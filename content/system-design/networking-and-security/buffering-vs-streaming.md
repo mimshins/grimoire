@@ -104,8 +104,8 @@ stops short._
 
 ### Content-Length or chunked
 
-An HTTP/1.1 message tells the receiver where its body ends in one of two
-ways[^rfc9112]:
+An HTTP/1.1 message normally tells the receiver where its body ends in one of
+two ways[^rfc9112]:
 
 - **`Content-Length`** gives the size in bytes in the header section, before the
   body. The sender must know it up front, so it must buffer a generated body.
@@ -133,6 +133,11 @@ optional trailer section after it carries fields that the sender computes during
 the send. The RFC's examples include a message integrity check[^rfc9112]. So a
 stream can still deliver a [checksum](./checksums.md#the-end-to-end-argument),
 at the end rather than the start.
+
+A response with neither one ends when the server closes the connection. The
+receiver then cannot tell a finished body from one cut off by a network failure.
+So the RFC keeps this form mainly for HTTP/1.0 and tells servers to avoid
+it[^rfc9112].
 
 HTTP/2 has no chunked coding. A message is a `HEADERS` frame, zero or more
 `DATA` frames, and optional trailers, and an `END_STREAM` flag on the last frame

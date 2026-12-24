@@ -359,12 +359,12 @@ It has:
 }
 ```
 
-Clients branch on `type`, never on the wording of `detail`. Anything a program
-needs, here `sku` and `available`, goes in extension members. And the status in
-the body must match the status on the wire, because generic HTTP software acts
-only on the latter[^rfc9457]. GraphQL is the exception to know. A server answers
-`2xx` whenever the response contains any data, even alongside errors. So a
-GraphQL client must read the body to learn whether a call
+Clients should branch on `type`, not on the wording of `detail`. Anything a
+program needs, here `sku` and `available`, goes in extension members. And the
+status in the body must match the status on the wire, because generic HTTP
+software acts only on the latter[^rfc9457]. GraphQL is the exception to know. A
+server answers `2xx` whenever the response contains any data, even alongside
+errors. So a GraphQL client must read the body to learn whether a call
 succeeded[^graphql-http].
 
 **A [rate limit](../reliability/rate-limiting.md#rate-limits-and-quotas)**

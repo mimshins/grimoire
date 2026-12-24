@@ -125,12 +125,12 @@ accidents, but you need a key to catch tampering.
 
 **HMAC** turns a hash into a _message authentication code_, a tag that only
 holders of a shared key can compute. The formula is
-`H(K ⊕ opad, H(K ⊕ ipad, message))`, with any iterated cryptographic
-hash[^rfc2104]. The output has the hash's length, which is 32 bytes for
-HMAC-SHA-256[^rfc2104]. The receiver recomputes the tag and compares. Someone
-without the key cannot make a matching tag for a changed message. The comparison
-must not stop at the first differing byte, or its timing leaks information, so
-use the library's constant-time compare[^pyhmac].
+`H(K ⊕ opad, H(K ⊕ ipad, message))`, with any iterated cryptographic hash. The
+output has the hash's length[^rfc2104], which is 32 bytes for HMAC-SHA-256. The
+receiver recomputes the tag and compares. Someone without the key cannot make a
+matching tag for a changed message. The comparison must not stop at the first
+differing byte, or its timing leaks information, so use the library's
+constant-time compare[^pyhmac].
 
 ### Password hashing
 

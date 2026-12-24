@@ -67,7 +67,8 @@ and the media type still describes what it decodes to.
   read, each with an optional _quality value_ `q` from 0 to 1. Without `q` the
   weight is 1, and `q=0` means "not acceptable"[^rfc9110].
 - **The server picks** the acceptable coding with the highest non-zero weight,
-  or sends the body uncoded if it has none of them[^rfc9110].
+  or sends the body uncoded if it has none of them. A client can refuse the
+  uncoded form too[^rfc9110].
 - **`Content-Encoding`** in the response names the codings that the server
   applied, in order. The client decodes them before it uses the body, and `ETag`
   describes the coded bytes[^rfc9110]. The registered names are
@@ -266,8 +267,9 @@ the transfer time saved. The [worked example](#worked-example) lets you run it.
   bottleneck at peak: Brotli 11 spends 85 ms per 100 KB response.
 - **Decompression bombs.** In the experiment, 100 MiB of zeros gzips to 101,941
   bytes, about 1,000 to 1. A server that inflates uploads without a cap on the
-  _decompressed_ size runs out of memory. Decoders must enforce their own
-  limits[^rfc8878]. Inflate as a
+  _decompressed_ size can run out of memory. The Zstandard RFC warns of a
+  related attack, a valid frame that needs far too much memory to decode. It
+  says a decoder must set its own limits[^rfc8878]. Inflate as a
   [stream](./buffering-vs-streaming.md#streaming-in-application-code) and stop
   at a ceiling.
 

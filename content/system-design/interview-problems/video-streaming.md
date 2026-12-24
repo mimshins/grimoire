@@ -236,8 +236,9 @@ Then cut each rung into **segments**, pieces of a few seconds that the player
 can fetch one at a time. Apple's guidance is 6 seconds, with every segment
 starting on a _key frame_[^apple]. A key frame is a complete picture, while most
 frames only record changes from others. A player can therefore start decoding
-there, or switch rung there. You cut all rungs at the same instants[^rfc8216].
-This design makes the first few segments shorter, so that
+there, or switch rung there. So cut all rungs at the same instants. The same
+content must also carry the same timestamps in every rung[^rfc8216]. This design
+makes the first few segments shorter, so that
 [playback starts sooner](#starting-within-two-seconds).
 
 A **manifest** is a small text file that lists what exists. In _HLS_ (HTTP Live

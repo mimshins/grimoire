@@ -402,10 +402,11 @@ If one update is lost, the next one corrects it.
 **[Presence](../networking-and-security/realtime-delivery.md#presence)** is
 whether a user is online. A user is online while any device has a connection.
 When the last one disconnects, record "last seen". Phones can vanish without
-saying goodbye, so the app and gateway exchange a small _ping_ every 30
-seconds[^ws], and two missed ones close the connection. Do not announce every
-change to every contact: phones blink in and out of signal all day. Send
-presence only for people on the user's screen, which is what Slack does[^slack].
+saying goodbye, so the app and gateway exchange a small _ping_[^ws]. This design
+sends one every 30 seconds, and two missed ones close the connection. Do not
+announce every change to every contact: phones blink in and out of signal all
+day. Send presence only for people on the user's screen, which is what Slack
+does[^slack].
 
 **Reconnecting.** When a gateway dies, 100,000 apps notice at once. If all
 return immediately, they can knock over the next one. So each app waits a random

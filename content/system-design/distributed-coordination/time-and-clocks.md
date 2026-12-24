@@ -111,8 +111,8 @@ microseconds on fast local networks[^rfc5905]. What it does not offer:
 - **A bound.** The clock API returns one number, with no notion of how wrong it
   may be[^spanner].
 - **A wall clock that only moves forward.** NTP corrects an offset under the 125
-  ms step threshold gradually. It _steps_ a larger one, which means that it sets
-  the clock outright, possibly backwards[^rfc5905].
+  ms step threshold gradually. It _steps_ a larger one that lasts, which means
+  that it sets the clock outright, possibly backwards[^rfc5905].
 
 ### Happens-before
 

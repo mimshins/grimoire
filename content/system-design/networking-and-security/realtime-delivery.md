@@ -78,9 +78,9 @@ until the client's next request arrives, so the worst case is over three network
 transits[^rfc6202]. Every exchange also carries full HTTP headers[^rfc6202]. As
 events get frequent, the request rate climbs toward one per event, unless events
 that queue up leave together in one response[^rfc6202]. Proxies also limit the
-hold, and RFC 6202 calls 30 seconds a safe timeout[^rfc6202]. Long polling and
-short polling need nothing beyond ordinary requests, which is why they survive
-as fallbacks.
+hold. RFC 6202 reports success with timeouts of up to 120 seconds, and calls 30
+seconds a safer value[^rfc6202]. Long polling and short polling need nothing
+beyond ordinary requests, which is why they survive as fallbacks.
 
 ### Connection gateways
 
