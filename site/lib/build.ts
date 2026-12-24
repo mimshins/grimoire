@@ -160,9 +160,12 @@ export async function build({ dev = false } = {}) {
     path.join(ROOT, "node_modules/@tanstack/db/LICENSE"),
     path.join(scripts, "tanstack-db.LICENSE"),
   );
+  const figures = path.join(DIST_DIR, "assets/figures");
+  const modules = await readAll(figures, (await readdir(figures)).toSorted());
   const version = createHash("sha1")
     .update(styles)
     .update(await readFile(path.join(scripts, "app.js")))
+    .update(modules.join("\n"))
     .digest("hex")
     .slice(0, 8);
 
