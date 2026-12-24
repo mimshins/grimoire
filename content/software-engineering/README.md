@@ -18,3 +18,4 @@ also covers how the system changes shape without stopping.
 - [Testing](./testing/README.md)
 - [Delivery](./delivery/README.md)
 - [Runtime and Performance](./runtime-and-performance/README.md)
+- [Working in a Team](./working-in-a-team/README.md)
