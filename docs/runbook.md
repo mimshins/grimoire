@@ -172,6 +172,35 @@ from any path, so moving to another host needs no change to the site.
 
 <!-- TODO: a custom domain and a 404 page, if the author wants them. -->
 
+## Search engines
+
+`site/lib/seo.mjs` writes what a search engine and a link preview read:
+
+- **A canonical address** for every page, so `practice/?realm=…` and other
+  variants count as one page.
+- **A title** with the topic, its domain, and the site's name. The description
+  is the entry's `summary`, so a good summary is also a good search result.
+- **Structured data:** the article and its author for an entry, and the
+  breadcrumb for every page below a domain.
+- **Sharing tags** with one picture, `site/assets/share.png` (1200 × 630).
+- **`sitemap.xml`** with every page except Progress. That page belongs to one
+  reader, so it is marked `noindex`.
+
+These need absolute URLs, so the site's address is written once, as `SITE_URL`
+in that file. Change it there when the site moves.
+
+Two things do not work while the site lives under a path on a shared host:
+
+- **`robots.txt`.** Crawlers read it only at the root of the host. Without one,
+  everything may be crawled, which is what we want.
+- **A site name in Google's results.** Google supports it for a domain or a
+  subdomain, and not for a folder.
+
+A crawler therefore cannot discover the sitemap alone. Submit it once in
+[Google Search Console](https://search.google.com/search-console) and in
+[Bing Webmaster Tools](https://www.bing.com/webmasters), under the author's
+account.
+
 ## Troubleshooting
 
 - **A diagram shows its source instead of a drawing.** Mermaid failed to parse

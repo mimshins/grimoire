@@ -1,0 +1,107 @@
+/**
+ * What search engines and link previews read: the canonical address, sharing
+ * tags, structured data, and the sitemap. These are the only absolute URLs in
+ * the build, because their standards require them; the site itself never loads
+ * or follows one. Contract: `docs/runbook.md#search-engines`.
+ */
+import { titleOf } from "./atlas.mjs";
+import { ancestors } from "./content.mjs";
+import { escapeHtml } from "./urls.mjs";
+
+export const SITE = "Grimoire";
+export const SITE_URL = "https://mimshins.github.io/grimoire/";
+
+const AUTHOR = {
+  "@type": "Person",
+  name: "Mostafa Shamsitabar",
+  url: "https://github.com/mimshins",
+};
+
+const absolute = url => SITE_URL + url;
+
+/** The sections above a page, from its domain down; the home page is left out. */
+const above = page => ancestors(page).filter(node => node.kind !== "home");
+
+/** Pages about one reader say nothing to a search engine. */
+const isPersonal = page => page.special === "progress";
+
+export function documentTitle(page) {
+  if (page.kind === "home") {
+    return `${SITE} — ${(page.data.summary ?? "").replace(/\.$/, "")}`;
+  }
+  const domain = above(page)[0];
+  return [titleOf(page), domain && titleOf(domain), SITE]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function structuredData(page) {
+  const trail = [...above(page), page];
+  const data = [];
+  if (page.kind === "entry") {
+    data.push({
+      "@type": "TechArticle",
+      headline: titleOf(page),
+      description: page.data.summary,
+      url: absolute(page.url),
+      image: absolute("assets/share.png"),
+      inLanguage: "en",
+      keywords: (page.data.tags ?? []).join(", "),
+      author: AUTHOR,
+    });
+  }
+  if (trail.length > 1) {
+    data.push({
+      "@type": "BreadcrumbList",
+      itemListElement: trail.map((node, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: titleOf(node),
+        item: absolute(node.url),
+      })),
+    });
+  }
+  if (data.length === 0) return "";
+  const json = JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": data,
+  }).replace(/</g, "\\u003c");
+  return `<script type="application/ld+json">${json}</script>`;
+}
+
+/** The `<head>` lines about the page itself. */
+export function headMeta(page) {
+  if (isPersonal(page)) return '<meta name="robots" content="noindex">';
+  const summary = page.data.summary ?? "";
+  const url = absolute(page.url);
+  const property = (name, value) =>
+    `<meta property="og:${name}" content="${escapeHtml(value)}">`;
+  return [
+    `<link rel="canonical" href="${escapeHtml(url)}">`,
+    property("site_name", SITE),
+    property("type", page.kind === "entry" ? "article" : "website"),
+    property("title", page.kind === "home" ? SITE : titleOf(page)),
+    property("description", summary),
+    property("url", url),
+    property("image", absolute("assets/share.png")),
+    property("image:width", "1200"),
+    property("image:height", "630"),
+    property("image:alt", `${SITE}, a handbook of system design`),
+    '<meta name="twitter:card" content="summary_large_image">',
+    structuredData(page),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** `sitemap.xml`: every page worth finding, in no particular order. */
+export function sitemap(pages) {
+  const urls = pages
+    .filter(page => !isPersonal(page))
+    .map(page => `<url><loc>${escapeHtml(absolute(page.url))}</loc></url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.join("\n")}
+</urlset>
+`;
+}

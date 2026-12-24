@@ -1,13 +1,14 @@
 /**
  * HTML templates for the handbook shell: top bar, navigation tree, page header,
  * table of contents, the end of an entry, and the phone dock. The bodies of the
- * generated pages are in `pages.mjs`. Every URL is relative to the current page.
+ * generated pages are in `pages.mjs`. Every URL is relative to the current page,
+ * except the metadata for search engines in `seo.mjs`.
  */
 import { iconSvg, sigilSvg, titleOf } from "./atlas.mjs";
 import { ancestors, extractLinks, resolveLink } from "./content.mjs";
+import { documentTitle, headMeta } from "./seo.mjs";
 import { escapeHtml, relativeUrl } from "./urls.mjs";
 
-const SITE = "Grimoire";
 const SIGIL = "M3 0h1v2h1v1h2v1h-2v1h-1v2h-1v-2h-1v-1h-2v-1h2v-1h1z";
 const MARK = `<svg class="mark" viewBox="0 0 7 7" width="21" height="21" shape-rendering="crispEdges" aria-hidden="true"><path d="${SIGIL}" fill="currentColor"/></svg>`;
 const FAVICON = `data:image/svg+xml,${encodeURIComponent(
@@ -205,7 +206,6 @@ export function renderPage({ page, rendered, site, version, dev }) {
   const isHome = page.kind === "home";
   const wide = isHome || Boolean(page.special);
   const contents = wide ? "" : toc(rendered);
-  const documentTitle = isHome ? `${SITE} — ${summary}` : `${title} · ${SITE}`;
   const figureModules = [...rendered.uses.figures]
     .map(
       name =>
@@ -279,8 +279,9 @@ ${page.kind === "section" ? sectionBody(page, rendered, context) : rendered.html
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${escapeHtml(documentTitle)}</title>
+<title>${escapeHtml(documentTitle(page))}</title>
 <meta name="description" content="${escapeHtml(summary)}">
+${headMeta(page)}
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="${FAVICON}">
 <script>${BOOT}</script>

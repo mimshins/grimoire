@@ -21,6 +21,7 @@ import { loadContent, termsPage } from "./content.mjs";
 import { renderPage } from "./layout.mjs";
 import { createMarkdown, fenceLanguages, THEMES } from "./markdown.mjs";
 import { generatedPages, pageBody } from "./pages.mjs";
+import { sitemap } from "./seo.mjs";
 
 export const ROOT = path.resolve(fileURLToPath(import.meta.url), "../../..");
 export const CONTENT_DIR = path.join(ROOT, "content");
@@ -141,6 +142,10 @@ export async function build({ dev = false } = {}) {
   await mkdir(path.join(DIST_DIR, "assets"), { recursive: true });
   await writeFile(path.join(DIST_DIR, "assets/grimoire.css"), styles);
   await cp(
+    path.join(ASSETS_DIR, "share.png"),
+    path.join(DIST_DIR, "assets/share.png"),
+  );
+  await cp(
     path.join(ASSETS_DIR, "scripts"),
     path.join(DIST_DIR, "assets/scripts"),
     { recursive: true },
@@ -199,6 +204,10 @@ export async function build({ dev = false } = {}) {
     await writeFile(target, html);
   }
 
+  await writeFile(
+    path.join(DIST_DIR, "sitemap.xml"),
+    sitemap([...rendered.keys()]),
+  );
   const data = clientData({ atlas, content, rendered, generated });
   for (const [file, value] of Object.entries(data)) {
     await writeFile(path.join(DIST_DIR, file), JSON.stringify(value));
