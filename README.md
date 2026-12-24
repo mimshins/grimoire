@@ -10,13 +10,16 @@ interactive figures. It is written by its author together with AI agents, and
 built to outlive any particular tool.
 
 > [!NOTE]
-> Private for now. The current focus is **System Design → Core Concepts**.
+> Private for now. Two domains are open: **System Design** and **Software
+> Engineering**. Every entry is a draft until its author accepts it.
 
 ## Start here
 
 - **Read the handbook:** [`content/`](./content/README.md), or run the site.
 - **Write an entry:** [`docs/authoring.md`](./docs/authoring.md) and the
-  [concept template](./docs/templates/concept.md).
+  [concept](./docs/templates/concept.md),
+  [technology](./docs/templates/technology.md), and
+  [problem](./docs/templates/problem.md) templates.
 - **Draw a figure:** [`docs/figures.md`](./docs/figures.md).
 - **Change the site:** [`docs/design.md`](./docs/design.md) and
   [`docs/runbook.md`](./docs/runbook.md).
@@ -63,6 +66,7 @@ reads `AGENTS.md` or the open `SKILL.md` format works without extra setup.
 | -------------------------- | ------------------------------------------------------------------- |
 | Start a new entry          | the `write-entry` skill (it begins with scope, with the researcher) |
 | Add or improve a figure    | the `make-a-figure` skill, or the illustrator                       |
+| Make wording plain         | the `asd-ste100` skill, then the `humanizer` skill                  |
 | Fact-check an entry        | the `review-entry` skill, or the reviewer                           |
 | Study                      | the `drill` skill, or the examiner                                  |
 | Change the site            | the engineer                                                        |

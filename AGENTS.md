@@ -61,6 +61,11 @@ silently rewrite it: check the source, then report.
   outline → draft → review → accept. Stop at every gate that names the author.
 - **A figure** follows [`docs/figures.md`](./docs/figures.md) through
   [make-a-figure](./.ai/skills/make-a-figure/SKILL.md).
+- **Wording** — new or edited prose passes
+  [asd-ste100](./.ai/skills/asd-ste100/SKILL.md) (STE-flavored mode), then
+  [humanizer](./.ai/skills/humanizer/SKILL.md), before review: facts, citations,
+  headings, and code stay exactly as they were. The rules that hold when the two
+  disagree are in [`docs/authoring.md`](./docs/authoring.md#plain-language).
 - **A review** runs [review-entry](./.ai/skills/review-entry/SKILL.md), on
   request.
 - **Study** — a drill or a mock interview — runs
@@ -145,7 +150,7 @@ silently rewrite it: check the source, then report.
 - No framework, no bundler, no third-party requests at run time; every URL
   relative; content readable without JavaScript.
 - Colors, fonts, and sizes come from `tokens.css`. The display face only at 20,
-  30, or 40px.
+  30, or 40px, and 60px for the home headline and the rank.
 - Monospace is the default face; the reading face is only for the article body
   and its summary.
 - No tinted cards, no accent side bars, no pills, no glows, no decoration.

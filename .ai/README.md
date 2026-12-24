@@ -60,6 +60,16 @@ Load only what the task needs.
   and the contracts; return a verdict.
 - [`drill`](./skills/drill/SKILL.md) — a recall drill or mock interview from the
   entries.
+- [`asd-ste100`](./skills/asd-ste100/SKILL.md) — Simplified Technical English:
+  short, active, single-meaning sentences, with a linter. Used in its
+  "STE-flavored" mode, before humanizer. Vendored from
+  [danyuchn/asd-ste100-skill](https://github.com/danyuchn/asd-ste100-skill)
+  under the MIT license.
+- [`humanizer`](./skills/humanizer/SKILL.md) — rewrite prose so it reads like a
+  person wrote it, with the facts unchanged. Vendored from
+  [blader/humanizer](https://github.com/blader/humanizer) under the MIT license;
+  [`docs/authoring.md`](../docs/authoring.md#writing-style) wins where they
+  differ.
 - [`sync-knowledge`](./skills/sync-knowledge/SKILL.md) — reconcile entries,
   indexes, contracts, and memories before handing off.
 
@@ -92,5 +102,7 @@ How to invoke them in each tool:
 [`spec.md`](./templates/spec.md), [`memory.md`](./templates/memory.md),
 [`working-memory.md`](./templates/working-memory.md),
 [`skill.md`](./templates/skill.md), [`agent.md`](./templates/agent.md). The
-entry template is project knowledge:
-[`docs/templates/concept.md`](../docs/templates/concept.md).
+entry templates are project knowledge:
+[`concept`](../docs/templates/concept.md),
+[`technology`](../docs/templates/technology.md),
+[`problem`](../docs/templates/problem.md).
