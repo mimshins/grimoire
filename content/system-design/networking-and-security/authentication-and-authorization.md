@@ -18,9 +18,6 @@ terms:
   JSON Web Token: "#sessions-and-self-contained-tokens"
   Access token: "#access-and-refresh-tokens"
   Refresh token: "#access-and-refresh-tokens"
-  OAuth 2.0: "#oauth-20-and-openid-connect"
-  OpenID Connect: "#oauth-20-and-openid-connect"
-  PKCE: "#oauth-20-and-openid-connect"
   RBAC: "#authorization-models"
   ABAC: "#authorization-models"
   ReBAC: "#authorization-models"
@@ -135,10 +132,10 @@ active token[^oauth-bcp].
 
 ### OAuth 2.0 and OpenID Connect
 
-**OAuth 2.0** is a framework for _delegation_. An application gets limited
-access to an HTTP service, on a user's behalf or its own[^rfc6749]. Its roles
-are the user (resource owner), the app (client), the authorization server, and
-the API (resource server)[^rfc6749].
+**[OAuth 2.0](../security/oauth-and-openid-connect.md)** is a framework for
+_delegation_. An application gets limited access to an HTTP service, on a user's
+behalf or its own[^rfc6749]. Its roles are the user (resource owner), the app
+(client), the authorization server, and the API (resource server)[^rfc6749].
 
 **OpenID Connect** is the identity layer on top. The authorization server signs
 the user in. The client learns who the user is from an **ID token**, a JWT whose

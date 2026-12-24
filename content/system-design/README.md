@@ -19,5 +19,6 @@ trade-offs between them, and the vocabulary to reason about both.
 - [Distributed Coordination](./distributed-coordination/README.md)
 - [Reliability](./reliability/README.md)
 - [Networking and Security](./networking-and-security/README.md)
+- [Security](./security/README.md)
 - [Operations](./operations/README.md)
 - [Interview Problems](./interview-problems/README.md)

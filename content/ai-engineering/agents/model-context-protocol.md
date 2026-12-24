@@ -223,9 +223,9 @@ cache may serve them to other users. A client can watch for changes with a
 ### Authorization
 
 For HTTP servers, MCP builds on
-[OAuth](../../system-design/networking-and-security/authentication-and-authorization.md#oauth-20-and-openid-connect).
-Authorization is optional in the specification, and a stdio server takes its
-credentials from the environment instead[^auth].
+[OAuth](../../system-design/security/oauth-and-openid-connect.md). Authorization
+is optional in the specification, and a stdio server takes its credentials from
+the environment instead[^auth].
 
 1. The client calls the server without a token and gets `401`. It then fetches a
    small metadata document that the server publishes[^auth].
