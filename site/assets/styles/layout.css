@@ -698,7 +698,7 @@
   display: none;
 }
 
-.note {
+.toast {
   position: fixed;
   inset: auto 1rem calc(1rem + env(safe-area-inset-bottom)) auto;
   z-index: 40;
@@ -712,7 +712,7 @@
   visibility: hidden;
 }
 
-.note[data-shown] {
+.toast[data-shown] {
   visibility: visible;
 }
 
@@ -872,7 +872,7 @@
     color: var(--accent);
   }
 
-  .note {
+  .toast {
     bottom: calc(5rem + env(safe-area-inset-bottom));
   }
 

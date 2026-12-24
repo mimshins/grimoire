@@ -60,17 +60,17 @@ export const href = url => base + url;
 
 /** A short message at the bottom of the page, announced politely. */
 export function say(text) {
-  let note = document.querySelector(".note");
-  if (!note) {
-    note = document.createElement("p");
-    note.className = "note";
-    note.setAttribute("role", "status");
-    document.body.append(note);
+  let toast = document.querySelector(".toast");
+  if (!toast) {
+    toast = document.createElement("p");
+    toast.className = "toast";
+    toast.setAttribute("role", "status");
+    document.body.append(toast);
   }
-  note.textContent = text;
-  note.dataset.shown = "";
-  clearTimeout(note.timer);
-  note.timer = setTimeout(() => delete note.dataset.shown, 5000);
+  toast.textContent = text;
+  toast.dataset.shown = "";
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => delete toast.dataset.shown, 5000);
 }
 
 /** Lights sigils of entries that are read, and fills in the counts. */

@@ -4,9 +4,10 @@
  * page in headless Chrome at desktop and phone width, operates every control of
  * every interactive figure, and fails when the figure contract
  * (`docs/figures.md`) is broken: a figure that changes size when operated, a
- * diagram that did not render, a script error, horizontal overflow, a missing
- * status readout, or decoration the design forbids. With `--shots` it also
- * saves a picture of every figure in both themes and at phone width.
+ * diagram that did not render or that the page's CSS hides, a script error,
+ * horizontal overflow, a missing status readout, or decoration the design
+ * forbids. With `--shots` it also saves a picture of every figure in both
+ * themes and at phone width.
  *
  * It reads `dist/`, so build first. Chrome is found at `CHROME_PATH` or the
  * usual install locations. An entry is named by its slug or content path.
@@ -53,6 +54,11 @@ async function sweepPage() {
     diagrams: [...document.querySelectorAll("pre[data-diagram]")].map(pre =>
       Boolean(pre.dataset.rendered),
     ),
+    hidden: [
+      ...document.querySelectorAll(
+        "pre[data-diagram] svg :is(rect, path, line, polygon, circle, text)",
+      ),
+    ].filter(shape => getComputedStyle(shape).visibility !== "visible").length,
     spills: [...document.querySelectorAll("pre[data-diagram] svg")].flatMap(
       (svg, index) => {
         const shapes = "rect, polygon, circle, ellipse";
@@ -406,6 +412,9 @@ async function main() {
         report.diagrams.forEach((rendered, index) => {
           if (!rendered) fail(`diagram ${index + 1} did not render ${at}`);
         });
+        if (report.hidden) {
+          fail(`the page's CSS hides ${report.hidden} diagram shape(s) ${at}`);
+        }
         for (const spill of report.spills)
           fail(`${spill} out of its box ${at}`);
         for (const figure of report.figures) {

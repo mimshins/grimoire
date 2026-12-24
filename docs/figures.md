@@ -71,6 +71,9 @@ in the source.
   is a defect; the sweep fails on it. Mermaid sizes boxes by measuring the
   site's mono face (set in `diagrams.js`), so most boxes grow to fit. A note
   over two participants does not grow: break its text with `<br/>`.
+- **Site CSS must not reach into a diagram.** Mermaid puts plain class names on
+  its shapes, such as `note`, `actor`, and `edge`. A page class with the same
+  name restyles or hides them, and the sweep fails on a hidden shape.
 - Aim for at most eight nodes or participants. Past that, split the diagram.
 - In a sequence diagram, name participants by role (`Client`, `Leader`), and
   show one scenario per diagram.

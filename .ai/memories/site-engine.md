@@ -27,6 +27,8 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
 - **Contracts live in three places at once:** the doc, the code, and the check
   (`scripts/lib/contract.mjs`, `scripts/lib/rules.mjs`). Change them together.
 - **`pnpm dev` loads the engine once.** Restart it after editing `site/lib/`.
+- **Mermaid's class names are generic** (`note`, `actor`, `edge`). Do not reuse
+  one for a page element: a `.note` rule once hid every note in the diagrams.
 - **Design decisions not to "fix"** ([design](../../docs/design.md#rules)):
   - no tinted cards, no accent side bars, no pills — the author rejected them;
     blocks are outlined, labels are typed mono text;
