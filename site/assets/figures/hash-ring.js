@@ -124,7 +124,7 @@ class HashRing extends HTMLElement {
           angle: angleOf(`${node}#${i}`),
         })),
       )
-      .sort((a, b) => a.angle - b.angle);
+      .toSorted((a, b) => a.angle - b.angle);
   }
 
   assign() {

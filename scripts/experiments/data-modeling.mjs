@@ -55,7 +55,7 @@ function skewed(count, skew, random) {
 const mean = values =>
   values.reduce((sum, value) => sum + value, 0) / values.length;
 const percentile = (values, p) => {
-  const sorted = [...values].sort((a, b) => a - b);
+  const sorted = [...values].toSorted((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
 };
 const fixed = (value, digits = 2) => value.toFixed(digits);

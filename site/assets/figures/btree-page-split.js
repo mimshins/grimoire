@@ -215,7 +215,7 @@ class BtreePageSplit extends HTMLElement {
       )
       .join("");
 
-    const { insert, undo, svg, readout, stats } = this.parts;
+    const { insert: button, undo, svg, readout, stats } = this.parts;
     const total = rows.flat().length;
     svg.setAttribute(
       "aria-label",
@@ -230,10 +230,10 @@ class BtreePageSplit extends HTMLElement {
       ? `last insert: ${last.path.length} read, ${1 + 2 * last.splits} written`
       : "last insert: none yet";
     const done = this.count >= KEYS.length;
-    insert.textContent = done
+    button.textContent = done
       ? "+ no keys left"
       : `+ insert key ${KEYS[this.count]}`;
-    insert.setAttribute("aria-disabled", String(done));
+    button.setAttribute("aria-disabled", String(done));
     undo.setAttribute("aria-disabled", String(this.count <= 0));
   }
 }

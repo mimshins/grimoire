@@ -30,7 +30,7 @@ const RTT_MS = {
   "Asia|US East": 220,
 };
 
-const rtt = (a, b) => (a === b ? 0 : RTT_MS[[a, b].sort().join("|")]);
+const rtt = (a, b) => (a === b ? 0 : RTT_MS[[a, b].toSorted().join("|")]);
 
 function linearizable(client, leader, cut = null) {
   if (client === cut) return null;

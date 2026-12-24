@@ -114,7 +114,7 @@ function criticalPath(spans) {
     for (;;) {
       const next = kids
         .filter(k => k.e <= end && !on.has(k.id))
-        .sort((a, b) => b.e - a.e)[0];
+        .toSorted((a, b) => b.e - a.e)[0];
       if (!next) break;
       if (end - next.e >= 20 && !gaps.has(span.id)) {
         gaps.set(span.id, [next.e, end]);

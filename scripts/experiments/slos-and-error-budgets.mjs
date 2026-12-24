@@ -44,7 +44,7 @@ const RULES = {
 
 function simulate(slo, rule) {
   const budget = 1 - slo / 100;
-  const events = [...BLIPS, ...INCIDENTS].sort((a, b) => a.start - b.start);
+  const events = [...BLIPS, ...INCIDENTS].toSorted((a, b) => a.start - b.start);
   const errors = new Float64Array(SPAN);
   for (const event of events) {
     for (let m = event.start; m < event.start + event.length; m++) {

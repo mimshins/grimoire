@@ -134,7 +134,7 @@ class ZnodeElection extends HTMLElement {
   order() {
     return this.seqs
       .flatMap((seq, i) => (seq === null ? [] : [i]))
-      .sort((a, b) => this.seqs[a] - this.seqs[b]);
+      .toSorted((a, b) => this.seqs[a] - this.seqs[b]);
   }
 
   target(client, order) {

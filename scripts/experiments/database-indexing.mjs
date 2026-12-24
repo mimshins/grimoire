@@ -88,7 +88,7 @@ for (let row = 0; row < ROWS; row++) orders[seller[row]].push(row);
 const active = orders
   .map((rows, id) => ({ id, rows }))
   .filter(entry => entry.rows.length > 0)
-  .sort((a, b) => a.rows.length - b.rows.length);
+  .toSorted((a, b) => a.rows.length - b.rows.length);
 const totalReturned = returned.reduce((sum, flag) => sum + flag, 0);
 const returnedPages = new Set();
 for (let row = 0; row < ROWS; row++) {

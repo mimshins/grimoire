@@ -42,11 +42,11 @@ const CHROME = [
   "/usr/bin/chromium-browser",
 ].filter(Boolean);
 
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const sleep = ms => new Promise(resolve => void setTimeout(resolve, ms));
 
 /** Runs in the page: operates every interactive figure and measures it. */
 async function sweepPage() {
-  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const wait = ms => new Promise(resolve => void setTimeout(resolve, ms));
   const fire = (control, type) =>
     control.dispatchEvent(new Event(type, { bubbles: true }));
   const page = {

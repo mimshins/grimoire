@@ -87,7 +87,8 @@ function spread({
 }
 
 const mean = values => values.reduce((sum, v) => sum + v, 0) / values.length;
-const median = values => [...values].sort((a, b) => a - b)[values.length >> 1];
+const median = values =>
+  [...values].toSorted((a, b) => a - b)[values.length >> 1];
 const fixed = value => value.toFixed(1);
 
 function trial(options, runs = RUNS) {

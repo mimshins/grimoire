@@ -161,21 +161,21 @@ class CompressionBudget extends HTMLElement {
   }
 
   draw(id, name, parts, scale, size) {
-    const lane = this.lanes[id];
+    const row = this.lanes[id];
     let x = 0;
-    lane.querySelectorAll(".seg").forEach((seg, i) => {
+    row.querySelectorAll(".seg").forEach((seg, i) => {
       const width = parts[i] * scale;
       seg.setAttribute("x", x.toFixed(2));
       seg.setAttribute("width", width.toFixed(2));
       x += width;
     });
     const total = parts.reduce((a, b) => a + b, 0);
-    lane.querySelector(".name").textContent = `${name} · ${size}`;
-    lane.querySelector(".total").textContent = `total ${time(total)}`;
-    lane.querySelector(".parts").textContent = PARTS.map(
+    row.querySelector(".name").textContent = `${name} · ${size}`;
+    row.querySelector(".total").textContent = `total ${time(total)}`;
+    row.querySelector(".parts").textContent = PARTS.map(
       ([part], i) => `${part} ${parts[i] ? time(parts[i]) : "—"}`,
     ).join(" · ");
-    lane
+    row
       .querySelector("svg")
       .setAttribute("aria-label", `${name}: ${time(total)} in all.`);
   }

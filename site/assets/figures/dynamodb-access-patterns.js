@@ -122,9 +122,9 @@ const cell = (store, item) =>
   `<span class="cell" data-store="${store.name}" data-item="${ITEMS.indexOf(item)}"><span>${item.date}</span><span class="top"><span>${item[store.shows]}</span><span class="mark"></span></span></span>`;
 
 const grid = store => {
-  const groups = [...new Set(ITEMS.map(item => item[store.group]))].sort();
+  const groups = [...new Set(ITEMS.map(item => item[store.group]))].toSorted();
   const rows = groups.map(value => {
-    const items = ITEMS.filter(item => item[store.group] === value).sort(
+    const items = ITEMS.filter(item => item[store.group] === value).toSorted(
       (a, b) => (a.date < b.date ? -1 : 1),
     );
     const cells = Array.from({ length: SLOTS }, (_, i) =>

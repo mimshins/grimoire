@@ -128,18 +128,18 @@ class PageDrift extends HTMLElement {
   }
 
   state(kind, id, index) {
-    const client = this[kind];
-    const times = client.got.filter(seen => seen === id).length;
-    const next = !client.done && this.page(kind).includes(id);
+    const reader = this[kind];
+    const times = reader.got.filter(seen => seen === id).length;
+    const next = !reader.done && this.page(kind).includes(id);
     if (times > 0 && next) return "again";
     if (times > 0) return times > 1 ? "twice" : "read";
     if (next) return "next";
     const passed =
-      client.base !== null &&
-      (client.done ||
-        (kind === "offset" ? index < client.at : id > client.after));
+      reader.base !== null &&
+      (reader.done ||
+        (kind === "offset" ? index < reader.at : id > reader.after));
     if (!passed) return "";
-    return client.base.has(id) ? "missed" : "new";
+    return reader.base.has(id) ? "missed" : "new";
   }
 
   tally(kind) {
@@ -154,24 +154,24 @@ class PageDrift extends HTMLElement {
   fetch() {
     const parts = [];
     for (const kind of CLIENTS) {
-      const client = this[kind];
-      if (client.done) continue;
-      client.base ??= new Set(this.list);
+      const reader = this[kind];
+      if (reader.done) continue;
+      reader.base ??= new Set(this.list);
       const page = this.page(kind);
-      const repeats = page.filter(id => client.got.includes(id));
-      client.got.push(...page);
+      const repeats = page.filter(id => reader.got.includes(id));
+      reader.got.push(...page);
       let asked;
       if (kind === "offset") {
-        asked = `offset ${client.at}`;
-        client.at += PAGE;
-        client.done = client.at >= this.list.length;
+        asked = `offset ${reader.at}`;
+        reader.at += PAGE;
+        reader.done = reader.at >= this.list.length;
       } else {
         asked =
-          client.after === null
+          reader.after === null
             ? "the first page"
-            : `rows after id ${client.after}`;
-        client.after = page.at(-1) ?? client.after;
-        client.done = !this.list.some(id => id < client.after);
+            : `rows after id ${reader.after}`;
+        reader.after = page.at(-1) ?? reader.after;
+        reader.done = !this.list.some(id => id < reader.after);
       }
       const again =
         repeats.length > 0 ? ` — ${ids(repeats)} for the second time` : "";

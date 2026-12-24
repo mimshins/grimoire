@@ -1,0 +1,90 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["import", "oxc", "unicorn", "promise", "node"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "options": {
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "env": {
+    "es2024": true
+  },
+  "ignorePatterns": ["dist/**", ".ai/skills/**"],
+  "overrides": [
+    {
+      "files": ["site/assets/**"],
+      "env": {
+        "browser": true
+      }
+    },
+    {
+      "files": ["site/*.mjs", "site/lib/**", "scripts/**"],
+      "env": {
+        "node": true
+      }
+    },
+    {
+      "files": ["site/*.mjs", "scripts/**"],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    }
+  ],
+  "rules": {
+    "eslint/eqeqeq": ["error", "always"],
+    "eslint/no-var": "error",
+    "eslint/prefer-const": "error",
+    "eslint/no-eval": "error",
+    "eslint/no-implied-eval": "error",
+    "eslint/no-new-func": "error",
+    "eslint/no-script-url": "error",
+    "eslint/no-debugger": "error",
+    "eslint/no-proto": "error",
+    "eslint/no-extend-native": "error",
+    "eslint/no-new-wrappers": "error",
+    "eslint/object-shorthand": "error",
+    "eslint/no-promise-executor-return": [
+      "error",
+      {
+        "allowVoid": true
+      }
+    ],
+    "eslint/no-unmodified-loop-condition": "error",
+    "eslint/no-duplicate-imports": "error",
+    "eslint/no-console": [
+      "error",
+      {
+        "allow": ["error"]
+      }
+    ],
+    "eslint/no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ],
+    "import/no-cycle": "error",
+    "import/no-self-import": "error",
+    "import/no-absolute-path": "error",
+    "import/no-commonjs": "error",
+    "import/extensions": [
+      "error",
+      "always",
+      {
+        "ignorePackages": true
+      }
+    ],
+    "unicorn/consistent-function-scoping": "off",
+    "eslint/no-await-in-loop": "off",
+    "unicorn/no-new-array": "off",
+    "unicorn/no-array-fill-with-reference-type": "off",
+    "unicorn/prefer-set-has": "off",
+    "oxc/no-map-spread": "off",
+    "eslint/no-underscore-dangle": "off"
+  }
+}

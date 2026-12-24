@@ -175,9 +175,7 @@ export function shareCard(page, atlas) {
 
   bitmap(MARK, MARGIN, 56, 5, ACCENT);
   text("grimoire", MARGIN + 54, 53, 4, TEXT);
-  const parent = ancestors(page)
-    .filter(node => node.kind !== "home")
-    .at(-1);
+  const parent = ancestors(page).findLast(node => node.kind !== "home");
   if (parent) {
     const name = titleOf(parent);
     text(name, right - name.length * ADVANCE * 3, 58, 3, color);

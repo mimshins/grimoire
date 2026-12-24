@@ -58,7 +58,7 @@ const latency = (r, w, slow = r.slow) => r.base + slow + r.queue * w;
 
 function run(requests, { hedgeAt, correlated, rho }) {
   const plain = requests.map(([a]) => latency(a, wait(rho)));
-  const sorted = [...plain].sort((x, y) => x - y);
+  const sorted = [...plain].toSorted((x, y) => x - y);
   const delay = hedgeAt === null ? Infinity : rank(sorted, hedgeAt);
   let share = 0;
   for (let i = 0; i < 50; i++) {
@@ -78,7 +78,7 @@ function run(requests, { hedgeAt, correlated, rho }) {
   const loaded = rho * (1 + share);
   return {
     plain: sorted,
-    final: final.sort((x, y) => x - y),
+    final: final.toSorted((x, y) => x - y),
     delay,
     share: sent / requests.length,
     loaded,

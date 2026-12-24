@@ -32,7 +32,7 @@ Requires Node.js 24+ and pnpm 10.
 ```sh
 pnpm install
 pnpm dev      # http://localhost:4321
-pnpm check    # contracts, formatting, tests
+pnpm check    # contracts, lint, formatting, tests
 pnpm build    # static site in dist/
 ```
 

@@ -180,8 +180,9 @@ silently rewrite it: check the source, then report.
 ```sh
 pnpm dev             # preview with live reload (restart after editing site/lib/)
 pnpm build           # build the site into dist/
-pnpm check           # content contracts + formatting + tests (pre-push runs it)
+pnpm check           # content contracts + lint + formatting + tests (pre-push runs it)
 pnpm check:content   # entries, figures, links, the agent layer
+pnpm check:lint      # oxlint
 pnpm test            # unit tests
 pnpm sweep:figures   # operate every interactive figure in headless Chrome
 pnpm format          # fix formatting

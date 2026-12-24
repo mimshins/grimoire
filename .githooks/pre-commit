@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# pre-commit: checks the format and the lint of the staged files, in a second.
+# Installed by `pnpm install` (prepare: git config core.hooksPath .githooks).
+# shortcut: it reads the file on disk, so a partly staged file is checked whole;
+# pre-push and CI check the commit.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+staged() {
+  git diff --cached --name-only --diff-filter=ACMR -z -- "$@"
+}
+run_on() {
+  local pattern=$1
+  shift
+  if [ -n "$(staged ":(glob)**/$pattern" | tr -d '\0')" ]; then
+    staged ":(glob)**/$pattern" | xargs -0 pnpm exec "$@"
+  fi
+}
+
+for pattern in '*.js' '*.mjs' '*.ts' '*.json' '*.css' '*.md' '*.yml' '*.yaml'; do
+  run_on "$pattern" oxfmt --check --no-error-on-unmatched-pattern
+done
+for pattern in '*.js' '*.mjs' '*.ts'; do
+  run_on "$pattern" oxlint --no-error-on-unmatched-pattern
+done

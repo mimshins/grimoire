@@ -164,7 +164,7 @@ class CompositeIndexScan extends HTMLElement {
 
   render() {
     const columns = ORDERS[this.order];
-    const sorted = [...ROWS].sort((a, b) => {
+    const sorted = [...ROWS].toSorted((a, b) => {
       for (const column of columns) {
         if (a[column] !== b[column]) return a[column] < b[column] ? -1 : 1;
       }

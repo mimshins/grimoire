@@ -25,7 +25,7 @@ const ORDERS = [
   { id: 107, user: 2, total: 30 },
   { id: 108, user: 1, total: 12 },
 ];
-const SHAPES = ["normalized", "copied"];
+
 const INTRO =
   "Read an order or rename a user, and compare the rows each shape has to touch.";
 

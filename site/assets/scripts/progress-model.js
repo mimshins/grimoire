@@ -45,7 +45,7 @@ export function grade(card, known, today) {
 export function draw(cards, schedule, today, size) {
   const due = cards
     .filter(card => schedule[card.id] && schedule[card.id].due <= today)
-    .sort((a, b) => schedule[a.id].due.localeCompare(schedule[b.id].due));
+    .toSorted((a, b) => schedule[a.id].due.localeCompare(schedule[b.id].due));
   const fresh = cards.filter(card => !schedule[card.id]);
   return [...due, ...fresh].slice(0, size);
 }

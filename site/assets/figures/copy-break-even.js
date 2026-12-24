@@ -27,7 +27,7 @@ function stops(limit, extras) {
       if (lead * power <= limit) values.add(lead * power);
     }
   }
-  return [...values].sort((a, b) => a - b);
+  return [...values].toSorted((a, b) => a - b);
 }
 
 const styles = new CSSStyleSheet();

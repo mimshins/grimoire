@@ -12,7 +12,7 @@ const TIMES = [
   ...Array.from({ length: 20 }, (_, k) => 250 + 500 * k),
   ...Array.from({ length: 16 }, (_, i) => 4520 + 60 * i),
   ...BURSTS,
-].sort((a, b) => a - b);
+].toSorted((a, b) => a - b);
 const ALGS = {
   token: "Token bucket",
   fixed: "Fixed window",

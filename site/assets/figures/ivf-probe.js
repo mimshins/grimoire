@@ -29,7 +29,7 @@ const distance = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
 const byDistance = (points, to) =>
   points
     .map((point, i) => [distance(point, to), i])
-    .sort((a, b) => a[0] - b[0])
+    .toSorted((a, b) => a[0] - b[0])
     .map(([, i]) => i);
 
 function build() {
@@ -193,7 +193,7 @@ class IvfProbe extends HTMLElement {
     // Probed cells are drawn last so their thick outline is not covered.
     const cells = this.cells
       .map((polygon, c) => [probed.includes(c), polygon])
-      .sort((a, b) => a[0] - b[0])
+      .toSorted((a, b) => a[0] - b[0])
       .map(
         ([on, polygon]) =>
           `<polygon class="cell${on ? " cell--probed" : ""}" points="${polygon}"/>`,

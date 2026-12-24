@@ -61,7 +61,7 @@ function simulate(policy, capacity, ramp) {
     });
     if (crash) {
       upAt = t + DOWN + 1;
-      for (const c of clients.filter(c => c.on)) {
+      for (const c of clients.filter(client => client.on)) {
         c.on = false;
         c.tries = 0;
         c.next = t + c.delay(0);

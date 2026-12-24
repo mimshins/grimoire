@@ -124,10 +124,10 @@ class PortSwap extends HTMLElement {
       if (next === before) return;
       this.choice[side] = next;
       const set = side === "driving" ? DRIVING : DRIVEN;
-      const root = this.wiringFile();
+      const wiring = this.wiringFile();
       this.render(
-        new Set([set[next].file, root]),
-        `${set[before].name} out, ${set[next].name} in: ${set[next].file} is plugged in and ${root} names it. core/redeem.ts is unchanged and receives the same calls.`,
+        new Set([set[next].file, wiring]),
+        `${set[before].name} out, ${set[next].name} in: ${set[next].file} is plugged in and ${wiring} names it. core/redeem.ts is unchanged and receives the same calls.`,
       );
     });
   }

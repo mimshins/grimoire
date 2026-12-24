@@ -145,7 +145,7 @@ class JobLease extends HTMLElement {
         aEnd,
         bEnd,
       ]
-        .sort((x, y) => x - y)
+        .toSorted((x, y) => x - y)
         .map(sec)
         .join(
           " and ",

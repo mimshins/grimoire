@@ -50,7 +50,7 @@ function simulate(slo, active, rule) {
   const events = [
     ...BLIPS,
     ...INCIDENTS.filter(incident => active.has(incident.id)),
-  ].sort((a, b) => a.start - b.start);
+  ].toSorted((a, b) => a.start - b.start);
   const sum = new Float64Array(SPAN + 1);
   const errors = new Float64Array(SPAN);
   for (const event of events) {

@@ -199,12 +199,12 @@ class ProducerQueue extends HTMLElement {
         block: "outlined: producer held back",
         none: "nothing is ever refused",
       }[policy] ?? "filled: items lost";
-    const axis = (top, height, max, unit) =>
-      `<line class="grid" x1="${X0}" x2="${W - 8}" y1="${top}" y2="${top}"/>` +
-      `<line class="axis" x1="${X0}" x2="${W - 8}" y1="${top + height}" y2="${top + height}"/>` +
-      `<text x="${X0 - 4}" y="${top + 3}" text-anchor="end">${max}</text>` +
-      `<text x="${X0 - 4}" y="${top + height + 3}" text-anchor="end">0</text>` +
-      `<text x="${X0}" y="${top - 6}" class="title">${unit}</text>`;
+    const axis = (y, height, max, unit) =>
+      `<line class="grid" x1="${X0}" x2="${W - 8}" y1="${y}" y2="${y}"/>` +
+      `<line class="axis" x1="${X0}" x2="${W - 8}" y1="${y + height}" y2="${y + height}"/>` +
+      `<text x="${X0 - 4}" y="${y + 3}" text-anchor="end">${max}</text>` +
+      `<text x="${X0 - 4}" y="${y + height + 3}" text-anchor="end">0</text>` +
+      `<text x="${X0}" y="${y - 6}" class="title">${unit}</text>`;
 
     this.svg.setAttribute(
       "aria-label",

@@ -44,7 +44,7 @@ export function sigilRows(seed) {
         return next() < 0.78 - 0.42 * Math.max(reach, edge) ? "#" : ".";
       });
       lit += cells.filter(cell => cell === "#").length;
-      return [...cells, ...cells.slice(0, -1).reverse()].join("");
+      return [...cells, ...cells.slice(0, -1).toReversed()].join("");
     });
   } while (lit < 17 || lit > 29 || !rows[0].includes("#"));
   return rows;

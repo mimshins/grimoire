@@ -178,7 +178,7 @@ class AnalyzerSearch extends HTMLElement {
     );
     const order = DOCS.map((_, i) => i)
       .filter(i => scores[i] > 0)
-      .sort((a, b) => scores[b] - scores[a] || a - b);
+      .toSorted((a, b) => scores[b] - scores[a] || a - b);
 
     this.parts.docs.forEach((row, i) => {
       const place = order.indexOf(i);

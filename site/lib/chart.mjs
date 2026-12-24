@@ -237,7 +237,7 @@ function renderLines(spec, format, axisFormat) {
     index,
     at: y(item.values[count - 1]),
   }));
-  const sorted = [...ends].sort((a, b) => a.at - b.at);
+  const sorted = [...ends].toSorted((a, b) => a.at - b.at);
   const collides = sorted.some(
     (end, i) =>
       i > 0 &&

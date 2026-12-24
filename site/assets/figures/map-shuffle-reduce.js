@@ -124,7 +124,7 @@ class MapShuffleReduce extends HTMLElement {
     const received = [0, 1, 2].map(r => parts.flatMap(part => part[r]));
     const counts = received.map(list =>
       [...new Set(list)]
-        .sort()
+        .toSorted()
         .map(city => `${city}=${list.filter(c => c === city).length}`),
     );
     const loads = received.map(list => list.length);

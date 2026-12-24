@@ -64,7 +64,7 @@ const wait = rho => (8 * Math.min(rho, CAP)) / (1 - Math.min(rho, CAP));
 const latency = (r, w, slow = r.slow) => r.base + slow + r.queue * w;
 const rank = (sorted, q) =>
   sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)];
-const sortUp = values => [...values].sort((x, y) => x - y);
+const sortUp = values => [...values].toSorted((x, y) => x - y);
 
 function run(requests, hedgeAt, correlated, rho) {
   const plain = requests.map(([a]) => latency(a, wait(rho)));

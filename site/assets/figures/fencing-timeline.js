@@ -176,7 +176,7 @@ class FencingTimeline extends HTMLElement {
       ["w1", late, told[result]],
       ["expire", LEASE, EXPIRE],
       ["w2", WRITE_2, second],
-    ].sort((a, b) => a[1] - b[1]);
+    ].toSorted((a, b) => a[1] - b[1]);
     const list = [["grant", 0, GRANT], ["stall", STALL_AT, stall], ...rest];
     return { late, result, list };
   }

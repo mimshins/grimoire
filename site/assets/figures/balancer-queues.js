@@ -98,7 +98,7 @@ function simulate(policy, failFast) {
   const ok = done
     .filter(r => !r.error)
     .map(r => r.end - r.at)
-    .sort((a, b) => a - b);
+    .toSorted((a, b) => a - b);
   const span = done.at(-1).at;
   const depth = SPEED.map(() => new Array(BUCKETS).fill(0));
   for (const r of done) {

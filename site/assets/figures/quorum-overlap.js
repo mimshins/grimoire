@@ -135,10 +135,10 @@ class QuorumOverlap extends HTMLElement {
     const canWrite = live.length >= w;
     const canRead = live.length >= r;
     const stalestFirst = [
-      ...live.filter(index => index >= w).reverse(),
-      ...live.filter(index => index < w).reverse(),
+      ...live.filter(index => index >= w).toReversed(),
+      ...live.filter(index => index < w).toReversed(),
     ];
-    const asked = canRead ? stalestFirst.slice(0, r).sort() : [];
+    const asked = canRead ? stalestFirst.slice(0, r).toSorted() : [];
     const hits = asked.filter(index => index < w);
     const sure = w + r > n;
 

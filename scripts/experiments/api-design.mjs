@@ -60,13 +60,15 @@ function exportList(kind, { insertEvery, removeEvery }) {
     let more;
     if (kind === "offset") {
       const end = list.length - offset;
-      page = list.slice(Math.max(0, end - LIMIT), Math.max(0, end)).reverse();
+      page = list
+        .slice(Math.max(0, end - LIMIT), Math.max(0, end))
+        .toReversed();
       perPage.push(Math.min(offset + LIMIT, list.length));
       offset += LIMIT;
       more = offset < list.length;
     } else {
       const end = firstAtOrAbove(list, cursor);
-      page = list.slice(Math.max(0, end - LIMIT), end).reverse();
+      page = list.slice(Math.max(0, end - LIMIT), end).toReversed();
       perPage.push(page.length);
       if (page.length > 0) cursor = page.at(-1);
       more = end - page.length > 0;

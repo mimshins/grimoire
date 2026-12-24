@@ -129,7 +129,7 @@ class ChangeCapture extends HTMLElement {
 
   act(kind) {
     const t = ++this.clock;
-    const live = [...this.rows.keys()].sort((a, b) => a - b);
+    const live = [...this.rows.keys()].toSorted((a, b) => a - b);
     const pick = { update: live[0], delete: live.at(-1) };
     const id = kind === "insert" ? this.nextId++ : pick[kind];
     const before = this.rows.get(id)?.v ?? null;
@@ -178,7 +178,7 @@ class ChangeCapture extends HTMLElement {
   poll() {
     const found = [...this.rows.keys()]
       .filter(id => this.rows.get(id).t > this.lastPoll)
-      .sort((a, b) => a - b);
+      .toSorted((a, b) => a - b);
     for (const id of found) {
       const version = this.rows.get(id).v;
       const text = `poll t=${this.clock}: row ${id} = v${version}`;

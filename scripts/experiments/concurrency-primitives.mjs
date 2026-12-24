@@ -126,7 +126,7 @@ function everySchedule(state, steps, rounds, visit) {
 function tally(values) {
   const counts = new Map();
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-  return [...counts].sort((a, b) => a[0] - b[0]);
+  return [...counts].toSorted((a, b) => a[0] - b[0]);
 }
 
 console.log("1. Lost increment: schedules by final counter value");

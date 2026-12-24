@@ -74,7 +74,7 @@ async function walk(dir, base = "") {
  *   reading order; `assets` are the non-Markdown files to copy as they are.
  */
 export async function loadContent(contentDir) {
-  const files = (await walk(contentDir)).sort();
+  const files = (await walk(contentDir)).toSorted();
   const pages = new Map();
   const assets = [];
 
@@ -124,7 +124,7 @@ export async function loadContent(contentDir) {
         page.children.push(pages.get(target));
       }
     }
-    page.unlisted = [...candidates].sort();
+    page.unlisted = [...candidates].toSorted();
     for (const file of page.unlisted) page.children.push(pages.get(file));
     for (const child of page.children) child.parent = page;
   }

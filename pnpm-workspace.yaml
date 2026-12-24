@@ -1,0 +1,13 @@
+# Supply-chain settings (docs/runbook.md#dependencies).
+
+# A version must have been published for at least 7 days (in minutes).
+minimumReleaseAge: 10080
+# Refuse a version whose trust evidence is weaker than an earlier one's.
+trustPolicy: no-downgrade
+# No dependency may run an install script. esbuild has one that only checks the
+# binary its platform package delivers, so it is refused by name.
+strictDepBuilds: true
+ignoredBuiltDependencies:
+  - esbuild
+# Dependencies are saved at an exact version.
+savePrefix: ""

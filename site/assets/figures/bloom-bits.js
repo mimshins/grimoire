@@ -37,7 +37,7 @@ const positions = (item, k) =>
     Math.floor((mix(hash(item) ^ Math.imul(i + 1, 0x9e3779b9)) / 2 ** 32) * M),
   );
 const pct = x => `${(x * 100).toFixed(1)}%`;
-const list = bits => [...bits].sort((a, b) => a - b).join(", ");
+const list = bits => [...bits].toSorted((a, b) => a - b).join(", ");
 
 const styles = new CSSStyleSheet();
 styles.replaceSync(`

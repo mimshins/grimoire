@@ -38,7 +38,7 @@ function analyse(ops) {
     }
   });
   const order = [];
-  let left = [...new Set(ops.map(op => op.tx))].sort();
+  let left = [...new Set(ops.map(op => op.tx))].toSorted();
   const blocked = tx => left.find(other => found.has(`${other}${tx}`));
   for (let free; (free = left.find(tx => !blocked(tx)));) {
     order.push(free);

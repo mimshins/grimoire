@@ -23,12 +23,12 @@ const LABEL_AT = {
   "Asia|US East": [112, 162],
 };
 
-const pairKey = (a, b) => [a, b].sort().join("|");
+const pairKey = (a, b) => [a, b].toSorted().join("|");
 const rtt = (a, b) => (a === b ? 0 : RTT[pairKey(a, b)]);
 const actingLeader = (leader, cut) =>
   leader === cut ? REGIONS.find(region => region !== cut) : leader;
 const followersOf = (leader, cut) =>
-  REGIONS.filter(region => region !== leader && region !== cut).sort(
+  REGIONS.filter(region => region !== leader && region !== cut).toSorted(
     (a, b) => rtt(leader, a) - rtt(leader, b),
   );
 

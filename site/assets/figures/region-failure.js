@@ -26,7 +26,7 @@ const MODES = [
   ["quorum", "Synchronous quorum"],
 ];
 
-const rtt = (a, b) => (a === b ? 0 : RTT[[a, b].sort().join("")]);
+const rtt = (a, b) => (a === b ? 0 : RTT[[a, b].toSorted().join("")]);
 
 const styles = new CSSStyleSheet();
 styles.replaceSync(`

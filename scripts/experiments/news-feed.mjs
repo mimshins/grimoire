@@ -95,7 +95,7 @@ for (const version of ["7.4", "8.0", "8.12"]) {
       } catch (error) {
         if (tries === 50) throw error;
       }
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => void setTimeout(resolve, 100));
     }
     cli("eval", fill, "1", "feed");
     const bytes = Number(cli("memory", "usage", "feed", "samples", "0"));

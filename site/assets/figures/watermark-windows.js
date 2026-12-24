@@ -36,7 +36,7 @@ function session(windows, fate, i, e, mark) {
   if (fate[i] === "dropped") return;
   const next = { start: e, end: e + GAP, got: [i], lost: [] };
   for (const w of windows.filter(
-    w => !w.fired && w.start < next.end && next.start < w.end,
+    old => !old.fired && old.start < next.end && next.start < old.end,
   )) {
     next.start = Math.min(next.start, w.start);
     next.end = Math.max(next.end, w.end);

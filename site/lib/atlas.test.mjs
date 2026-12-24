@@ -32,7 +32,7 @@ test("every entry has its own mirrored sigil, the same on every build", () => {
   for (const { url } of entries) {
     const rows = sigilRows(url);
     assert.equal(rows.length, 9);
-    for (const row of rows) assert.equal(row, [...row].reverse().join(""));
+    for (const row of rows) assert.equal(row, [...row].toReversed().join(""));
     const path = sigilPath(url);
     assert.equal(path, sigilPath(url));
     assert.ok(!seen.has(path), `${url} looks like ${seen.get(path)}`);

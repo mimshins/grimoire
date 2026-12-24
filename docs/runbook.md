@@ -19,6 +19,7 @@ pnpm dev             # preview at http://localhost:4321 with live reload
 pnpm build           # build the site into dist/
 pnpm check           # everything below; the pre-push hook and CI run this
 pnpm check:content   # the entry, figure, link, and agent-layer contracts
+pnpm check:lint      # code mistakes (oxlint)
 pnpm check:format    # formatting (oxfmt)
 pnpm test            # unit tests for the engine and the checks
 pnpm sweep:figures   # operate every interactive figure in headless Chrome
@@ -121,6 +122,24 @@ Both are contracts, so each changes in three places at once:
 
 A stale entry (`last-verified` over a year old) is a warning, not a failure.
 
+## Lint
+
+[`.oxlintrc.json`](../.oxlintrc.json) turns on oxlint's correctness, suspicious,
+and performance rules, and names the others that catch bugs. A rule that is off
+there is a matter of style in this code. Do not turn one off to get a change
+through.
+
+## Dependencies
+
+[`pnpm-workspace.yaml`](../pnpm-workspace.yaml) guards every install:
+
+- a version must be at least 7 days old;
+- no dependency runs an install script;
+- a new dependency is saved at an exact version.
+
+Dependabot proposes updates once a week, for packages and for the pinned GitHub
+Actions, with the same wait.
+
 ## Sweeping figures
 
 `pnpm check` reads text; it cannot see a figure. `pnpm sweep:figures` can: it
@@ -154,6 +173,7 @@ handing off an entry.
 | Hook         | Does                                                                  |
 | ------------ | --------------------------------------------------------------------- |
 | `commit-msg` | Refuses a commit message that credits an AI tool or an agent          |
+| `pre-commit` | Checks the format and the lint of the staged files                    |
 | `pre-push`   | Runs `pnpm check` and `pnpm build` before anything leaves the machine |
 
 - **No AI attribution in history.** A co-author trailer naming an AI model, a

@@ -68,7 +68,9 @@ function run(beta, coalesce, seed) {
   );
   const mean = key =>
     results.reduce((sum, result) => sum + result[key], 0) / CYCLES;
-  const counts = results.map(result => result.started).sort((a, b) => a - b);
+  const counts = results
+    .map(result => result.started)
+    .toSorted((a, b) => a - b);
   return {
     mean: mean("started"),
     p99: counts[Math.floor(CYCLES * 0.99)],

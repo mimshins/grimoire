@@ -140,7 +140,7 @@ class RaftCluster extends HTMLElement {
     if (!node.up || node.cut) return "";
     const leader = this.nodes
       .filter(other => other.up && !other.cut && other.role === "leader")
-      .sort((a, b) => b.term - a.term)[0];
+      .toSorted((a, b) => b.term - a.term)[0];
     if (!leader) return " No leader is reachable: time a node out.";
     const { text, committed } = this.sync(leader);
     if (text) return ` ${text}`;
@@ -227,7 +227,7 @@ class RaftCluster extends HTMLElement {
     });
     const leader = this.nodes
       .filter(node => node.up && node.role === "leader")
-      .sort((a, b) => b.term - a.term)[0];
+      .toSorted((a, b) => b.term - a.term)[0];
     const commit = Math.max(...this.nodes.map(node => node.commit));
     summary.textContent = `${leader ? `leader ${leader.name} (term ${leader.term})` : "no leader"} · commit index ${commit}`;
     readout.textContent = this.message;
