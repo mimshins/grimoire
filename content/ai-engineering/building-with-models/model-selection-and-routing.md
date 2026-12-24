@@ -52,7 +52,8 @@ date. So the choice needs a method that you can run again.
 
 Start by writing down real examples of the task with what a good answer looks
 like. This _test set_ is your evidence, and building it well is the subject of
-LLM Evaluation, a later entry. Then work in this order:
+[LLM Evaluation](../evaluation-and-safety/llm-evaluation.md). Then work in this
+order:
 
 1. **Remove models that fail a hard limit.** These are yes-or-no questions, so
    answering them first is cheap.
@@ -126,9 +127,11 @@ your test set decide.
 
 A _model cascade_ calls a small model first, runs a _check_ on the answer, and
 calls a large model only when the check rejects it. The check can be a schema
-validation, a unit test or a second model that judges the answer. It can also be
-the model's own [confidence](../model-foundations/hallucination.md#calibration),
-which is not reliable without testing.
+validation, a unit test or a
+[second model that judges](../evaluation-and-safety/llm-as-judge.md) the answer.
+It can also be the model's own
+[confidence](../model-foundations/hallucination.md#calibration), which is not
+reliable without testing.
 
 ```mermaid
 flowchart TD
@@ -254,13 +257,13 @@ flowchart TD
 _Figure: One place holds the provider keys and sees every call, so its outage or
 leak reaches every service._
 
-| Job           | What it gives you                                                                               |
-| ------------- | ----------------------------------------------------------------------------------------------- |
-| One interface | Services change models by configuration                                                         |
-| Keys          | Provider keys stay in one place, and each team gets its own gateway key                         |
-| Limits        | Budgets and [rate limits](../../system-design/reliability/rate-limiting.md) per team or key     |
-| Fallback      | A failed call goes to another model, as in LiteLLM[^litellm-fallback], or provider[^openrouter] |
-| Logging       | Tokens, cost and latency per request, the raw material of LLM observability                     |
+| Job           | What it gives you                                                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One interface | Services change models by configuration                                                                                                                  |
+| Keys          | Provider keys stay in one place, and each team gets its own gateway key                                                                                  |
+| Limits        | Budgets and [rate limits](../../system-design/reliability/rate-limiting.md) per team or key                                                              |
+| Fallback      | A failed call goes to another model, as in LiteLLM[^litellm-fallback], or provider[^openrouter]                                                          |
+| Logging       | Tokens, cost and latency per request, the raw material of [LLM observability](../evaluation-and-safety/llm-observability.md#what-to-record-for-one-call) |
 
 A gateway costs money or work, adds a network step, and becomes a single point
 of failure. As of December 2026, OpenRouter's standard plan passes through token
@@ -278,8 +281,9 @@ and its operator inside your privacy review.
 moves to newer releases. Google says its stable Gemini models usually do not
 change. Its `latest` alias moves to each new release after two weeks' notice by
 email. That alias can point to a preview or experimental release[^gemini]. Pin a
-fixed version in production, so that behavior changes when you decide. Even
-then, identical requests can
+[fixed version](../evaluation-and-safety/llm-observability.md#noticing-a-change-in-behavior)
+in production, so that behavior changes when you decide. Even then, identical
+requests can
 [vary](../model-foundations/sampling-and-decoding.md#why-temperature-zero-still-varies).
 
 **Watch the dates.** A retired model stops answering. These were the published
@@ -438,6 +442,8 @@ model's answer and then decides whether to escalate.
   cheapest check, though only for form.
 - [LLM Inference and Serving](./llm-inference.md) — what running open weights
   involves.
+- [Design an LLM Gateway](../../system-design/interview-problems/llm-gateway.md)
+  — the gateway worked through as an interview design.
 
 ## Sources
 

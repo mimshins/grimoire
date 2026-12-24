@@ -59,7 +59,7 @@ Agentic search hands the search box to the model. You describe a search function
 to it as a [tool](../building-with-models/tool-calling.md#describing-a-tool).
 The model replies with a call, your program runs it, and the result goes back
 into the conversation. This repeats until the model answers instead of calling.
-The general form of this cycle is the agent loop.
+The general form of this cycle is the [agent loop](../agents/agent-loop.md).
 
 ```figure
 name: hop-search
@@ -145,10 +145,11 @@ reader rarely, about once in four questions[^bcplus].
 
 ### Plain text search or an index
 
-Many coding agents search source files with `grep` or its faster relative
-ripgrep[^cursorgrep]. A vector index takes more work: you cut the files into
-[chunks](./document-chunking.md), embed them, and update the index as files
-change. The case for plain text search rests on four points:
+Many [coding agents](../agentic-coding/coding-agents.md#finding-the-code) search
+source files with `grep` or its faster relative ripgrep[^cursorgrep]. A vector
+index takes more work: you cut the files into [chunks](./document-chunking.md),
+embed them, and update the index as files change. The case for plain text search
+rests on four points:
 
 - **Freshness.** Text search reads the files as they are now. Cursor notes that
   an agent which cannot find its own latest edit by exact text often wastes
@@ -187,8 +188,9 @@ knows the identifiers. Meaning-based search earns its cost when they do not.
 That conclusion is reasoning, not a finding of any one study. Joining the two is
 called
 [hybrid search](../../system-design/data-and-storage/vector-search.md#hybrid-search),
-and a [reranker](./reranking.md) can sort the merged list. Test on your own
-questions, because every row above used different data and models.
+and a [reranker](./reranking.md) can sort the merged list.
+[Test on your own questions](../evaluation-and-safety/llm-evaluation.md),
+because every row above used different data and models.
 
 ### Just-in-time retrieval
 
@@ -224,11 +226,12 @@ report with citations. The system plans, searches, reads, checks what is still
 missing, searches again if something is missing, and then writes the report.
 
 Anthropic describes one design for its Research feature, from 2025. A lead agent
-writes a plan and starts several _subagents_, which are separate model sessions
-with their own context. Each searches one direction in parallel and returns its
-findings. The lead decides whether more is needed, and a last step matches
-claims to sources[^multi]. Anthropic reports that running searches in parallel
-cut research time by up to 90% on complex questions[^multi].
+writes a plan and starts several
+[_subagents_](../agents/multi-agent-systems.md), which are separate model
+sessions with their own context. Each searches one direction in parallel and
+returns its findings. The lead decides whether more is needed, and a last step
+matches claims to sources[^multi]. Anthropic reports that running searches in
+parallel cut research time by up to 90% on complex questions[^multi].
 
 ```mermaid
 flowchart TD
@@ -261,7 +264,8 @@ entry, though the two do different jobs.
 
 A research agent reads pages that strangers wrote, and a page can carry
 instructions aimed at the model. Google warns about this for web pages and
-uploaded files[^gemini]. The attack is called prompt injection.
+uploaded files[^gemini]. The attack is called
+[prompt injection](../evaluation-and-safety/prompt-injection.md).
 
 ### Knowing when to stop
 
@@ -300,12 +304,12 @@ fixes the collection at about 100,000 documents and 830 questions. That
 separates the effect of the model from the effect of the search engine[^bcplus].
 
 Short answers say nothing about a report's quality. _DeepResearch Bench_ sets
-100 research tasks and scores the report against a reference with a model as
-judge. A model also checks each cited statement against the cited page[^drb]. In
-runs from spring 2025, citation accuracy for the research products from OpenAI,
-Google and Perplexity ranged from 75% to 83%[^drb]. So the judge rejected
-roughly one cited statement in six to one in four. Check the citations that
-matter, as
+100 research tasks and scores the report against a reference with
+[a model as judge](../evaluation-and-safety/llm-as-judge.md). A model also
+checks each cited statement against the cited page[^drb]. In runs from spring
+2025, citation accuracy for the research products from OpenAI, Google and
+Perplexity ranged from 75% to 83%[^drb]. So the judge rejected roughly one cited
+statement in six to one in four. Check the citations that matter, as
 [answering with citations](./retrieval-augmented-generation.md#answering-with-citations)
 explains.
 

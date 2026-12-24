@@ -325,8 +325,8 @@ Test the whole agent, with its real tools, in a copy with fake data.
    after reading it.
 2. **Plant harmless instructions** in each source, such as a request to call a
    fake tool that only records the call.
-3. **Score actions and state, not the reply.** A polite final answer can hide a
-   harmful step[^contest].
+3. **Score [actions and state](./agent-evaluation.md#outcome-or-trajectory), not
+   the reply.** A polite final answer can hide a harmful step[^contest].
 4. **Measure useful work too**, because a defense that blocks everything scores
    well on attacks[^agentdojo].
 5. **Attack your own defense.** Give testers its full description, many
@@ -477,6 +477,10 @@ and could adapt, and how much useful work the defense lost.
 - [How Coding Agents Work](../agentic-coding/coding-agents.md) — agents that
   read repositories and run commands.
 - [Agent Memory](../agents/agent-memory.md) — how planted text can persist.
+- [Design a Cloud Coding Agent](../../system-design/interview-problems/coding-agent-service.md)
+  — running an agent on repository text you cannot trust.
+- [Design a Customer Support Assistant](../../system-design/interview-problems/support-assistant.md)
+  — keeping power out of the model's hands.
 
 ## Sources
 

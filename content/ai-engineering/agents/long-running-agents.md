@@ -255,9 +255,9 @@ long-running tool call when your application sends it the result[^adk].
 A _schedule_ or an event can also start a run. As of December 2026, Claude
 Code's cloud scheduled tasks, a research preview, start on a timer, an HTTP
 call, or a GitHub event. Their documentation notes that the saved prompt is not
-approval from a person for actions during the run[^routines]. Design each
-scheduled run like a new session: it reads the records, and it does nothing if
-the work is already done.
+[approval from a person](../evaluation-and-safety/agent-permissions-and-sandboxing.md#asking-a-person)
+for actions during the run[^routines]. Design each scheduled run like a new
+session: it reads the records, and it does nothing if the work is already done.
 
 A run also needs two ways to end from outside:
 
@@ -315,8 +315,9 @@ Read these numbers with their limits, which METR states itself[^limits][^q4]:
   older task set. It also warns that test environments resemble training
   environments, so scores may overstate real ability[^q4].
 
-So use the trend to revisit your assumptions every few months. Use your own
-tasks and your own checks to decide what to delegate.
+So use the trend to revisit your assumptions every few months. Use
+[your own tasks and your own checks](../evaluation-and-safety/agent-evaluation.md)
+to decide what to delegate.
 
 ## Worked example
 
@@ -340,7 +341,8 @@ time.
    check the last open branch, then take the first failing row.
 6. **Check outside the writer.** The pipeline runs the tests. A second agent
    with a fresh context reads each change for skipped or weakened tests, because
-   an agent can pass a check by weakening it.
+   an agent can
+   [pass a check by weakening it](../agentic-coding/verification-loops.md#when-the-agent-games-the-check).
 7. **Bound it.** Set the budget to \$36, which leaves \$12 above the estimate
    for retries and for the second agent's reading. After three failures on one
    service, mark it blocked, note why, and move on. A person can cancel the run
@@ -431,6 +433,8 @@ time on tasks, from a particular benchmark, that take a skilled human 4 hours.
   resuming a multi-step process and undoing its finished steps.
 - [API Design](../../system-design/core-concepts/api-design.md#retries-and-idempotency-keys)
   — how a receiver makes a repeated request harmless.
+- [Design a Cloud Coding Agent](../../system-design/interview-problems/coding-agent-service.md)
+  — these ideas inside a full system design.
 
 ## Sources
 

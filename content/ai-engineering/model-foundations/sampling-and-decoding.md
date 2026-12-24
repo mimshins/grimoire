@@ -312,9 +312,11 @@ rejects or ignores a setting, skip it.
 | Varied candidates | Higher temperature, or one call for many | Independent calls tend to repeat the favorite answers |
 
 For extraction, settings cannot promise a valid format. _Constrained decoding_,
-which blocks every token that would break a schema, does that job and belongs to
-the topic of structured outputs. _Speculative decoding_, a way to produce tokens
-faster, belongs to the topic of serving models.
+which blocks every token that would break a schema, does that job, and
+[Structured Outputs](../building-with-models/structured-outputs.md#constrained-decoding)
+explains it. _Speculative decoding_, a way to produce tokens faster, is covered
+in
+[LLM Inference and Serving](../building-with-models/llm-inference.md#speculative-decoding).
 
 ## Worked example
 

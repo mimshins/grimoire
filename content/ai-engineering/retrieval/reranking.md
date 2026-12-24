@@ -185,8 +185,9 @@ trained a small model to imitate a large one, to avoid the cost[^rankgpt].
 
 ### Measuring a ranking
 
-You need queries where a person marked which documents are relevant. Then
-compare the order before and after.
+You need
+[queries where a person marked](../evaluation-and-safety/llm-evaluation.md#the-dataset)
+which documents are relevant. Then compare the order before and after.
 
 _Mean reciprocal rank_ (MRR) looks only at the first relevant result. A first
 hit at position 3 scores 1/3, and MRR is the average over all queries[^elastic].

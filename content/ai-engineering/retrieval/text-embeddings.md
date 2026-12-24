@@ -158,8 +158,8 @@ for each side.
 E5's authors say the prefixes are how the model was trained, and leaving them
 out degrades results[^e5]. So copy the exact strings from the model's
 documentation. A wrong prefix still returns a vector, which means only an
-evaluation will notice. Changing the document prefix later changes every stored
-vector, so it is a
+[evaluation](../evaluation-and-safety/llm-evaluation.md) will notice. Changing
+the document prefix later changes every stored vector, so it is a
 [re-embedding migration](../../system-design/data-and-storage/vector-search.md#when-the-model-changes).
 
 ### Dimensions and input limits
@@ -331,10 +331,12 @@ text.
 
 ### Choosing a model
 
-Start with a public benchmark to make a shortlist. _MTEB_ and its multilingual
-successor _MMTEB_ score models on tasks such as retrieval, classification and
-clustering. MMTEB covers over 500 tasks in more than 250 languages[^mmteb]. Read
-the column for your task and language, since an average hides both.
+Start with a
+[public benchmark](../evaluation-and-safety/llm-evaluation.md#public-benchmarks)
+to make a shortlist. _MTEB_ and its multilingual successor _MMTEB_ score models
+on tasks such as retrieval, classification and clustering. MMTEB covers over 500
+tasks in more than 250 languages[^mmteb]. Read the column for your task and
+language, since an average hides both.
 
 A benchmark has a weakness. Public test sets can end up in a model's training
 data, which is called _contamination_, and the score then measures memory.

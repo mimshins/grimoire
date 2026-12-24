@@ -422,6 +422,8 @@ app.
 - [mTLS](./mtls.md) — proving a workload's identity at the connection.
 - [Rate Limiting](../reliability/rate-limiting.md) — counting per caller once
   the caller is known.
+- [Model Context Protocol](../../ai-engineering/agents/model-context-protocol.md)
+  — how an AI application gets permission to use a remote server.
 
 ## Sources
 

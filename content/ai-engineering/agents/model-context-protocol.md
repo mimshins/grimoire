@@ -296,11 +296,12 @@ tools[^anthropic].
 
 OpenAI offers `allowed_tools` and `defer_loading` for the first two[^openai].
 Anthropic offers a tool search tool with a similar `defer_loading`
-flag[^anthropic]. Changing the tool list in the middle of a conversation changes
-the start of the prompt, so it can lose the
+flag[^anthropic]. Changing the tool list yourself in the middle of a
+conversation changes the start of the prompt, so it can lose the
 [prompt cache](../building-with-models/prompt-caching.md#where-the-prefix-ends)
-discount. See [loading on demand](./context-engineering.md#loading-on-demand)
-and
+discount. The providers' own tool search avoids that, as
+[loading on demand](./context-engineering.md#loading-on-demand) explains. For
+the other option, see
 [calling tools from code](../building-with-models/tool-calling.md#calling-tools-from-code).
 
 ### MCP, a plain API call, or a command-line tool
@@ -340,12 +341,14 @@ Defenses come in layers[^local][^tools]:
 - Read the descriptions before you connect, and keep the number of servers
   small.
 - Pin the descriptions, and ask again when they change.
-- Require approval for actions that change or send data.
+- [Require approval](../evaluation-and-safety/agent-permissions-and-sandboxing.md#asking-a-person)
+  for actions that change or send data.
 - Do not trust annotations such as "read only" unless you trust the server. The
   specification requires this of clients.
 
-Tool results are also untrusted text. That wider problem is prompt injection,
-which needs its own defenses beyond MCP.
+Tool results are also untrusted text. That wider problem is
+[prompt injection](../evaluation-and-safety/prompt-injection.md), which needs
+its own defenses beyond MCP.
 
 ### Confused deputy
 
@@ -360,9 +363,11 @@ consent per client before it forwards anyone[^security].
 
 A local server is a program you downloaded and run. It can read what you can
 read and send it anywhere[^local]. Check who publishes it, pin an exact version,
-and run it in a container or sandbox with only the files, network, and secrets
-it needs[^local]. A registry listing is not an endorsement[^local]. A host that
-offers one-click setup must show the exact command and ask first[^security].
+and run it in a
+[container or sandbox](../evaluation-and-safety/agent-permissions-and-sandboxing.md#what-a-sandbox-must-limit)
+with only the files, network, and secrets it needs[^local]. A registry listing
+is not an endorsement[^local]. A host that offers one-click setup must show the
+exact command and ask first[^security].
 
 ## Worked example
 

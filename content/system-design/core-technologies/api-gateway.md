@@ -441,6 +441,8 @@ frontend.
   algorithms behind the `429`.
 - [Timeouts, Retries, and Jitter](../reliability/timeouts-and-retries.md) —
   choosing the numbers the upstream call runs under.
+- [Choosing and Routing Models](../../ai-engineering/building-with-models/model-selection-and-routing.md#the-gateway)
+  — a gateway for calls to language models.
 
 ## Sources
 

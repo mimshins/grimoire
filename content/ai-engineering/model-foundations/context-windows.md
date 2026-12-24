@@ -36,9 +36,10 @@ requires:
 ## Why it matters
 
 Picture a support assistant that works well in every demo. In production, some
-conversations run for forty turns, and each turn adds a few retrieved documents.
-The bill grows much faster than the traffic. Then one long conversation gets an
-error on every new message, and the user has to start again.
+conversations run for forty turns, and each turn adds a few
+[retrieved documents](../retrieval/retrieval-augmented-generation.md). The bill
+grows much faster than the traffic. Then one long conversation gets an error on
+every new message, and the user has to start again.
 
 All three come from one fact. The model works only from the request in front of
 it, and that request has a maximum size.
@@ -95,11 +96,12 @@ Three things limit how many tokens a model can take.
   range. Extending it took extra training, though a short round was
   enough[^extend].
 - **Memory.** To avoid recomputing, the server keeps data for every token it has
-  processed, called the _KV cache_. For one older 13-billion-parameter model
-  that was about 800 KB per token, or up to 1.6 GB for a 2,048-token
-  request[^vllm]. A _parameter_ is one of the numbers learned in training. At
-  that rate a million tokens would need about 800 GB. Newer models can store
-  much less per token, for example with
+  processed, called the
+  [_KV cache_](../building-with-models/llm-inference.md#the-kv-cache). For one
+  older 13-billion-parameter model that was about 800 KB per token, or up to 1.6
+  GB for a 2,048-token request[^vllm]. A _parameter_ is one of the numbers
+  learned in training. At that rate a million tokens would need about 800 GB.
+  Newer models can store much less per token, for example with
   [grouped-query attention](./transformers.md#cheaper-attention)[^gqa]. A longer
   request still holds more memory, so one machine serves fewer users.
 - **Computation.** In [self-attention](./transformers.md#self-attention), each
@@ -184,7 +186,8 @@ something similar, removing the oldest messages first[^anthropic].
 Dropping is the risky choice, because nothing fails. The model answers without
 the instruction you gave on turn one, and it may not say so. Summarizing old
 turns or clearing old tool results keeps more of what matters. Those techniques
-belong to Context Compaction and Context Engineering, later in this handbook.
+belong to [Context Compaction](../agents/context-compaction.md) and
+[Context Engineering](../agents/context-engineering.md).
 
 ### Lost in the middle
 
@@ -284,7 +287,8 @@ Google reports about 99% accuracy for a single lookup, with lower accuracy for
 several facts at once. You also pay for the whole input on every query[^gemini].
 So choosing what goes in still decides cost and often quality.
 [Caching](../../system-design/core-concepts/caching.md) a repeated prefix lowers
-its price, and Prompt Caching covers that later.
+its price, which [Prompt Caching](../building-with-models/prompt-caching.md)
+covers.
 
 ## Worked example
 

@@ -182,8 +182,8 @@ started in each session[^ccenv].
 
 None of these separates what lives outside the box. Two sandboxes that point at
 one staging database still collide there. What an agent is allowed to reach from
-inside is a safety question, covered by the handbook's entry on agent
-permissions and sandboxing.
+inside is a safety question, covered in
+[Agent Permissions and Sandboxing](../evaluation-and-safety/agent-permissions-and-sandboxing.md).
 
 ### Split the work
 
@@ -428,6 +428,8 @@ combined result before it lands, for example with a merge queue.
   scarce review time.
 - [Spec-Driven Development](./spec-driven-development.md) — how to settle
   interfaces before agents split up.
+- [LLM as a Judge](../evaluation-and-safety/llm-as-judge.md#scores-or-pairs) —
+  comparing attempts when tests cannot choose between them.
 
 ## Sources
 

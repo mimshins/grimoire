@@ -110,8 +110,9 @@ reference answer that passes all graders[^anthropic].
 Generic scores such as "helpfulness" rarely name what is wrong. _Error analysis_
 does, and Hamel Husain and Shreya Shankar describe it in steps[^faq]:
 
-1. Collect _traces_. A trace is the full record of one request: input, retrieved
-   text, tool calls and output.
+1. Collect [_traces_](./llm-observability.md#what-to-record-for-an-agent-run). A
+   trace is the full record of one request: input, retrieved text, tool calls
+   and output.
 2. Read each one and write a free note on what went wrong. Note the first
    failure, because later ones often follow from it.
 3. Group similar notes into named failure types, and count each type.

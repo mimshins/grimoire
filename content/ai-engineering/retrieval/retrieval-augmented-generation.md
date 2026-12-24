@@ -198,10 +198,11 @@ Question: Can I return an opened laptop?
 ```
 
 A retrieved document is text that somebody else wrote, and it can contain orders
-aimed at your model. This is prompt injection. The model has no enforced
-boundary between your instructions and retrieved text, so one sentence in the
-prompt cannot be relied on. OWASP's 2026 guidance is to design as if an
-injection will eventually succeed, and to limit what the answer can
+aimed at your model. This is
+[prompt injection](../evaluation-and-safety/prompt-injection.md). The model has
+no enforced boundary between your instructions and retrieved text, so one
+sentence in the prompt cannot be relied on. OWASP's 2026 guidance is to design
+as if an injection will eventually succeed, and to limit what the answer can
 trigger[^owasp].
 
 A _source citation_ is a pointer from a claim to the passage behind it. Some
@@ -291,9 +292,9 @@ which compares a fast search with an exact one. An index can find the exact
 nearest neighbors and still miss the passage a person would pick.
 
 **The answer** is measured against what was sent. The RAGAS paper defines
-measures that a model can grade without reference answers[^ragas]. These are the
-paper's definitions, and a library may compute a measure of the same name
-differently.
+measures that [a model can grade](../evaluation-and-safety/llm-as-judge.md)
+without reference answers[^ragas]. These are the paper's definitions, and a
+library may compute a measure of the same name differently.
 
 | Measure           | Question it asks                                 | How RAGAS computes it                                            |
 | ----------------- | ------------------------------------------------ | ---------------------------------------------------------------- |
@@ -448,6 +449,12 @@ removal has not reached search yet.
   decisions that limit what search can find.
 - [Reranking](./reranking.md) — a second pass that puts better passages into the
   top _k_.
+- [LLM Evaluation](../evaluation-and-safety/llm-evaluation.md) — how to build
+  the question set that tells you whether a change helped.
+- [Agent Permissions and Sandboxing](../evaluation-and-safety/agent-permissions-and-sandboxing.md)
+  — how to limit what an injected passage can trigger.
+- [Design a Customer Support Assistant](../../system-design/interview-problems/support-assistant.md)
+  — this pipeline inside a full system design.
 
 ## Sources
 

@@ -293,8 +293,8 @@ Measurements of outcomes are few, and they point in different directions:
 
 A search for this entry, in December 2026, found no controlled comparison of the
 whole process, with a person reviewing the spec, against plain prompting. Treat
-"specs improve quality" as plausible and unproven, and measure it on your own
-work.
+"specs improve quality" as plausible and unproven, and
+[measure it on your own work](../evaluation-and-safety/agent-evaluation.md).
 
 ## Worked example
 

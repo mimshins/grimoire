@@ -107,8 +107,9 @@ _Figure: A worker starts from its brief, and only its report comes back._
 **Team of peers** keeps workers alive across many tasks. Claude Code has such
 agent teams, experimental as of December 2026. Teammates claim tasks from a
 shared list and message each other. The documentation warns that two teammates
-who edit one file overwrite each other[^teams]. Running many coding agents on
-one repository has its own entry later in this handbook.
+who edit one file overwrite each other[^teams].
+[Parallel Coding Agents](../agentic-coding/parallel-coding-agents.md) covers
+running many coding agents on one repository.
 
 **Debate** asks several model instances to answer, read the others' answers and
 revise. A 2025 study tested five debate methods on nine benchmarks with four
@@ -208,8 +209,9 @@ one seat each[^gov]. MCP connects an agent to tools and data. A2A connects an
 agent to another agent that decides for itself how to do the work[^a2aspec].
 
 A signature proves who published a card. It does not make the remote agent's
-output safe, so check it as you would any outside input. The defenses belong to
-a later section of this handbook.
+output safe, so check it as you would any outside input.
+[Prompt Injection](../evaluation-and-safety/prompt-injection.md) covers the
+defenses.
 
 ## Trade-offs
 
@@ -229,7 +231,8 @@ Anthropic also reports that its team beat a single agent by 90.2% on an internal
 research test. The lead was Claude Opus 4 and the workers were Claude Sonnet 4.
 It reports too that token use alone explained 80% of the variation in scores on
 a browsing benchmark[^research]. So part of a team's gain can come from spending
-more tokens, and a fair test gives one agent the same amount.
+more tokens, and a [fair test](../evaluation-and-safety/agent-evaluation.md)
+gives one agent the same amount.
 
 ### When a team does worse than one agent
 
@@ -308,9 +311,10 @@ differed far less, at about 1.1 to 1.3 times that of one agent[^scale].
 [compare-and-set]:
   ../../system-design/concurrency-and-transactions/atomic-operations.md#compare-and-set
 
-To debug any of these you need to see which agent said what to whom, so record
-one [trace](../../system-design/operations/distributed-tracing.md) across the
-lead and its workers.
+To debug any of these you need to
+[see which agent said what to whom](../evaluation-and-safety/llm-observability.md#what-to-record-for-an-agent-run),
+so record one [trace](../../system-design/operations/distributed-tracing.md)
+across the lead and its workers.
 
 ## Worked example
 
@@ -370,9 +374,10 @@ reviewer with a clean context reads the combined change. A worker's "done" is a
 claim until then.
 
 **What this did not solve.** Workers that edit one repository at once still need
-separate copies of it, and the model cannot tell you whether step 3's format was
-complete. The naive team lost on time and tokens. Settling the shared choice
-first made it faster, at a known price.
+[separate copies](../agentic-coding/parallel-coding-agents.md#one-worktree-each)
+of it, and the model cannot tell you whether step 3's format was complete. The
+naive team lost on time and tokens. Settling the shared choice first made it
+faster, at a known price.
 
 ## In an interview
 

@@ -62,11 +62,12 @@ a form of [hallucination](../model-foundations/hallucination.md).
 The best direct evidence on "passes but is not wanted" comes from METR, a
 research group that tests AI systems. Four maintainers of three open-source
 Python projects reviewed 296 changes written by agents, most of which had passed
-a benchmark's tests. About half of the passing ones would not have been merged,
-even after allowing for reviewer disagreement. Some had wrong core behavior or
-broke other code. Others ignored project conventions or had other quality
-problems[^metr]. The agents, from mid-2024 to late 2025, got one attempt with no
-feedback. So METR does not call this a limit of what agents can do[^metr].
+[a benchmark's tests](../evaluation-and-safety/agent-evaluation.md#coding-benchmarks).
+About half of the passing ones would not have been merged, even after allowing
+for reviewer disagreement. Some had wrong core behavior or broke other code.
+Others ignored project conventions or had other quality problems[^metr]. The
+agents, from mid-2024 to late 2025, got one attempt with no feedback. So METR
+does not call this a limit of what agents can do[^metr].
 
 ### How much gets merged
 
@@ -224,9 +225,9 @@ On finding, a 2026 benchmark called SecPRBench replayed 265 real changes that
 had introduced a vulnerability into large C, C++ and Rust projects. Eight
 current models found between 32.5% and 78.1% of the introduced flaws. Together
 they found 91.3%. Their reports also shrank little on the repaired version of
-each change: by 31% at most, and one model reported more[^secpr]. A model did
-the grading, and the authors note that an extra report is not always a false
-one[^secpr].
+each change: by 31% at most, and one model reported more[^secpr].
+[A model did the grading](../evaluation-and-safety/llm-as-judge.md), and the
+authors note that an extra report is not always a false one[^secpr].
 
 On usefulness, Sun and colleagues studied 16 AI review actions on GitHub. They
 judged whether comments were valid and led to a code change. Only four of the
@@ -298,7 +299,8 @@ can lower the cost of a mistake. A dropped database column stays dropped.
 
 Let a machine assign the tier from the files touched, so that the agent's own
 description cannot lower it. What an agent may run or read on a developer's
-machine is a separate question, about permissions and sandboxing.
+machine is a separate question, about
+[permissions and sandboxing](../evaluation-and-safety/agent-permissions-and-sandboxing.md).
 
 ### Accountability and understanding
 
@@ -425,6 +427,8 @@ files from the same repositories. They measure different things.
   — limit the damage of what review misses.
 - [Authentication and Authorization](../../system-design/networking-and-security/authentication-and-authorization.md)
   — what to protect when permission code changes.
+- [Prompt Injection](../evaluation-and-safety/prompt-injection.md) — how a
+  stranger's text can steer the agent that wrote the change.
 
 ## Sources
 

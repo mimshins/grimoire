@@ -198,13 +198,13 @@ enters context[^scripts].
 
 These solve different problems, and a real system often uses several.
 
-| You need                                             | Use                                                                    | Cost                                                          |
-| ---------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------- |
-| A rule for every task in a repository                | An instruction file such as `AGENTS.md`                                | Paid on every call, whether it matters or not                 |
-| A procedure for some tasks                           | A skill                                                                | The model may fail to load it                                 |
-| One action with typed input, such as "create ticket" | A [tool](../building-with-models/tool-calling.md)                      | Code in your application, and a definition the model must see |
-| The same tools for many applications                 | An [MCP server](./model-context-protocol.md#hosts-clients-and-servers) | A program to run, secure and update                           |
-| A side task that would flood the context             | A [subagent](./multi-agent-systems.md)                                 | Extra model calls, and only what you brief it with            |
+| You need                                             | Use                                                                                     | Cost                                                          |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| A rule for every task in a repository                | [An instruction file](../agentic-coding/repository-instructions.md) such as `AGENTS.md` | Paid on every call, whether it matters or not                 |
+| A procedure for some tasks                           | A skill                                                                                 | The model may fail to load it                                 |
+| One action with typed input, such as "create ticket" | A [tool](../building-with-models/tool-calling.md)                                       | Code in your application, and a definition the model must see |
+| The same tools for many applications                 | An [MCP server](./model-context-protocol.md#hosts-clients-and-servers)                  | A program to run, secure and update                           |
+| A side task that would flood the context             | A [subagent](./multi-agent-systems.md)                                                  | Extra model calls, and only what you brief it with            |
 
 A tool is how the model acts. A skill teaches it your way of using tools, such
 as which MCP tools to call in which order. A subagent is a separate model
@@ -278,11 +278,13 @@ description against part of the requests and check it on the rest, so you do not
 fit it to your own phrasing[^describe].
 
 **Does it help?** Run each test task from a clean context with the skill and
-without it. Write checks that pass or fail, and use code for the mechanical
-ones. Record pass rate, tokens and time. A check that passes both ways says
-nothing about the skill. A check that passes only with the skill shows where it
-adds value[^evaluate]. Repeat the runs, because one lucky pair proves little.
-Run them again for a new model, which may no longer need the skill.
+without it.
+[Write checks that pass or fail](../evaluation-and-safety/llm-evaluation.md#graders),
+and use code for the mechanical ones. Record pass rate, tokens and time. A check
+that passes both ways says nothing about the skill. A check that passes only
+with the skill shows where it adds value[^evaluate]. Repeat the runs, because
+one lucky pair proves little. Run them again for a new model, which may no
+longer need the skill.
 
 ## Failure modes
 
@@ -311,8 +313,9 @@ authors call their count a lower bound, because a payload that waits or detects
 the sandbox would pass[^malicious].
 
 The attack does not need code. Some of the confirmed skills carried hostile
-instructions in their documentation[^malicious]. This is _prompt injection_,
-text that the model obeys as if you had written it. Before you install:
+instructions in their documentation[^malicious]. This is
+[_prompt injection_](../evaluation-and-safety/prompt-injection.md), text that
+the model obeys as if you had written it. Before you install:
 
 1. Read every file, including scripts, images and links the skill fetches from.
    External content can change after your review[^anthropic].
@@ -320,8 +323,9 @@ text that the model obeys as if you had written it. Before you install:
    tools, and Claude Code applies a project skill's grant even in a
    non-interactive run in a folder you never trusted[^claudecode].
 3. Pin a copy that you reviewed, and review updates like a dependency upgrade.
-4. Run the agent with narrow permissions and in a sandbox, so a bad skill can
-   reach little.
+4. Run the agent with
+   [narrow permissions and in a sandbox](../evaluation-and-safety/agent-permissions-and-sandboxing.md),
+   so a bad skill can reach little.
 
 ## In practice
 

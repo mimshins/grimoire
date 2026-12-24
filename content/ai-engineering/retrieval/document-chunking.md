@@ -277,8 +277,9 @@ large nodes and merges small neighbors[^cast].
 
 Its authors, in 2025, reported up to 4.3 points better recall in one code
 retrieval test. On another benchmark, up to 2.7 points more tasks were solved.
-The gains varied with the embedding model, and a few scores fell[^cast]. Coding
-agents often [search files instead](./agentic-search.md).
+The gains varied with the embedding model, and a few scores fell[^cast].
+[Coding agents](../agentic-coding/coding-agents.md#finding-the-code) often
+[search files instead](./agentic-search.md).
 
 ### What each chunk carries
 

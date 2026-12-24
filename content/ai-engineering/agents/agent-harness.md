@@ -49,17 +49,17 @@ follow: how much can it change the outcome, and how much of it do you need?
 
 People draw the line in different places, so ask which one is meant.
 
-| Who                    | What "harness" covers                                                                                                              |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| LangChain              | All code, configuration and execution logic that is not the model[^lc]                                                             |
-| Anthropic, one service | The loop that calls the model and routes its tool calls, apart from the session log and the _sandbox_, where commands run[^ma]     |
-| A 2026 research study  | The runtime of a coding agent: it builds each request, runs actions, keeps state and enforces limits[^tax]                         |
-| OpenAI                 | _Harness engineering_ is the engineers' work on environments, intent and feedback loops, including repository docs and lints[^oai] |
+| Who                    | What "harness" covers                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| LangChain              | All code, configuration and execution logic that is not the model[^lc]                                                                           |
+| Anthropic, one service | The loop that calls the model and routes its tool calls, apart from the session log and the _sandbox_, where commands run[^ma]                   |
+| A 2026 research study  | The runtime of a [coding agent](../agentic-coding/coding-agents.md): it builds each request, runs actions, keeps state and enforces limits[^tax] |
+| OpenAI                 | _Harness engineering_ is the engineers' work on environments, intent and feedback loops, including repository docs and lints[^oai]               |
 
 The first three describe a program. The last describes a job, and it reaches
 into your own repository. This entry uses the broad first meaning. An
-_evaluation harness_ is something else: the code that runs an agent on test
-tasks and scores it.
+[_evaluation harness_](../evaluation-and-safety/agent-evaluation.md) is
+something else: the code that runs an agent on test tasks and scores it.
 
 ### The parts
 
@@ -97,8 +97,9 @@ Several parts have their own entries. They are [the loop](./agent-loop.md), its
 [tool definitions](../building-with-models/tool-calling.md#describing-a-tool),
 [MCP servers](./model-context-protocol.md), [skills](./agent-skills.md),
 [memory](./agent-memory.md), [subagents](./multi-agent-systems.md) and
-[crash recovery](./long-running-agents.md#surviving-a-crash). Permissions and
-sandboxing are a topic of their own.
+[crash recovery](./long-running-agents.md#surviving-a-crash).
+[Agent Permissions and Sandboxing](../evaluation-and-safety/agent-permissions-and-sandboxing.md)
+covers the permission and sandbox parts.
 
 The figure below runs one invented task with a problem at each step, to show
 what each part is for.
@@ -169,9 +170,10 @@ belongs on the server. Hooks also have gaps of their own:
 
 Both behaviors are as of December 2026, so check your version.
 
-A hook at the stop point can refuse to let the agent finish until tests pass.
-Give it a way out. Claude Code overrides such a hook after eight blocks in a row
-with no tool call between them[^claude-hooks].
+A hook at the stop point can refuse to let the agent finish
+[until tests pass](../agentic-coding/verification-loops.md). Give it a way out.
+Claude Code overrides such a hook after eight blocks in a row with no tool call
+between them[^claude-hooks].
 
 ### How much the harness matters
 
@@ -302,7 +304,8 @@ Run the old harness twice before you compare it with the new one. The gap
 between those two runs is your noise. At the noise level Liu and Han measured, a
 13-point difference on 45 tasks is detected only about half the time[^rerun].
 Then read the transcripts of tasks that changed result, because a score does not
-say why. Scoring methods are a topic of their own.
+say why. [LLM Evaluation](../evaluation-and-safety/llm-evaluation.md) covers
+scoring methods.
 
 ## Worked example
 

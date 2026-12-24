@@ -35,8 +35,9 @@ requires:
 
 A model keeps no memory between calls. So a chat application or an agent
 [sends the whole conversation again on every turn](../model-foundations/context-windows.md#why-every-turn-resends-everything).
-An _agent_ here is a program that lets the model call tools in a loop, and each
-tool result is added to the next prompt.
+An _agent_ here is a program that lets the model call tools
+[in a loop](../agents/agent-loop.md), and each tool result is added to the next
+prompt.
 
 Take a conversation that starts with 10,000 tokens of instructions and grows by
 2,000 tokens per turn. These are invented round numbers. By turn 50 the calls
@@ -176,7 +177,7 @@ cold cache.
 | Unstable JSON         | Some languages do not keep key order, so equal objects become different text[^manus]                          | Serialize with a fixed order                     |
 | Changed tool list     | Tools come first, so adding, removing or reordering one can invalidate everything[^anthropic][^openai]        | Keep the list, and limit which tools may be used |
 | Switched model        | Each model has its own cache[^claudecode]                                                                     | Give another model its own conversation          |
-| Edited history        | Trimming or summarizing old turns changes an early position[^openai]                                          | Append, and summarize rarely and on purpose      |
+| Edited history        | Trimming or [summarizing](../agents/context-compaction.md) old turns changes an early position[^openai]       | Append, and summarize rarely and on purpose      |
 | Changed settings      | Thinking or effort settings are written into the prompt on some models[^anthropic][^gemini]                   | Choose them at the start of a session            |
 | Side call, new prompt | A summary request with another system prompt and no tools shares no prefix with the conversation[^claudecode] | Reuse the same start and append the instruction  |
 
@@ -309,9 +310,10 @@ whose key is the request.
 | Exact response | The whole request is identical     | The whole call       | Only a stale one                            |
 | Semantic cache | The new question is _similar_      | The whole call       | Yes, when similar questions differ in truth |
 
-A _semantic cache_ turns each question into an _embedding_, a list of numbers
-that places texts with related meanings close together. If a stored question is
-close enough, above a chosen threshold, its answer is returned. "Which city is
+A _semantic cache_ turns each question into an
+[_embedding_](../retrieval/text-embeddings.md), a list of numbers that places
+texts with related meanings close together. If a stored question is close
+enough, above a chosen threshold, its answer is returned. "Which city is
 Canada's capital?" and "What is the capital of Canada?" should match[^vcache].
 "How do I enable alerts?" and "How do I disable alerts?" might match too, which
 is this entry's own example of the danger.
@@ -426,6 +428,8 @@ instructions and the history, which are then written again.
   that a model switch has to beat.
 - [Caching](../../system-design/core-concepts/caching.md) — hit rate, expiry and
   eviction in general.
+- [Context Engineering](../agents/context-engineering.md#ordering-for-the-cache)
+  — choosing what goes in the prompt while keeping its start stable.
 
 ## Sources
 

@@ -59,9 +59,9 @@ below turns that into a choice:
 | **LLM judge** | Many correct forms exist, and a written rubric can decide | Varies between runs and must be checked by people |
 | **Person**    | The stakes are high, or nobody can write the rubric yet   | Slow and expensive, and people also disagree      |
 
-Try code first, because it gives the same verdict every time. For a coding
-agent, let tests decide whether the program works and a model grade readability,
-for example[^anthropic].
+Try code first, because it gives the same verdict every time. For a
+[coding agent](../agentic-coding/coding-agents.md), let tests decide whether the
+program works and a model grade readability, for example[^anthropic].
 
 ### Writing the judge
 

@@ -427,6 +427,8 @@ move the reservation after the step most likely to fail.
 - [How Would You Split a Monolith?](../interview-problems/split-a-monolith.md) —
   replacing one database transaction with a saga before a service takes its
   data.
+- [Long-Running Agents](../../ai-engineering/agents/long-running-agents.md#surviving-a-crash)
+  — saving and resuming a run whose steps a model chooses.
 
 ## Sources
 

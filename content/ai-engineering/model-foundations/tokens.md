@@ -35,8 +35,8 @@ terms:
 
 Say you build a support assistant. You size its requests with a rule such as
 "four characters per token", test it in English, and ship. Then users write in
-Arabic, a tool returns a large JSON document, and requests that fitted before
-are now too long or too expensive.
+Arabic, a [tool](../building-with-models/tool-calling.md) returns a large JSON
+document, and requests that fitted before are now too long or too expensive.
 
 Providers meter a language model in tokens. The size of its
 [context window](./context-windows.md), which is the most text it can read at
@@ -197,8 +197,9 @@ them.[^zhan] If you host a model, encode each marker's written form and check
 which IDs come out.
 
 Safe encoding narrows the attack and does not end it. Ordinary text that merely
-looks like a marker can still persuade a model.[^zhan] The wider problem, prompt
-injection, needs defenses outside the tokenizer.
+looks like a marker can still persuade a model.[^zhan] The wider problem,
+[prompt injection](../evaluation-and-safety/prompt-injection.md), needs defenses
+outside the tokenizer.
 
 ### What costs more tokens
 

@@ -411,6 +411,8 @@ image, scale the box back to the original. After that, treat it as approximate.
   audio use up.
 - [Hallucination](./hallucination.md) — why a model states a value it could not
   read.
+- [Document Chunking](../retrieval/document-chunking.md) — how to parse and
+  split a document before you search it.
 - [Networking Essentials](../../system-design/core-concepts/networking-essentials.md)
   — the long-lived connections a live voice session needs.
 

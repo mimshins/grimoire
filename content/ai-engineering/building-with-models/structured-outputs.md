@@ -312,7 +312,9 @@ the authors call that sample too small to generalize[^formattax].
 
 So the honest answer is "it depends on the model, the schema and the prompt".
 This is reasoning from those studies: compare free text against your schema on
-your own labeled examples, and fix field order before blaming the mask.
+your own
+[labeled examples](../evaluation-and-safety/llm-evaluation.md#the-dataset), and
+fix field order before blaming the mask.
 
 ## Worked example
 

@@ -112,7 +112,8 @@ edits with ordinary file tools. Two vendors show the pattern, as of December
 - OpenAI's Codex can turn earlier chats into local memory files. It writes them
   in the background and skips sessions that are active or very short[^codex].
   The feature is off by default. OpenAI advises keeping required team rules in a
-  checked-in instruction file instead[^codex].
+  [checked-in instruction file](../agentic-coding/repository-instructions.md)
+  instead[^codex].
 
 Files are attractive because a person can open one and see why the agent acted,
 and there may be no new service to run. Hand edits are not always the intended
@@ -245,8 +246,9 @@ questions with much shorter histories, ChatGPT with its memory feature scored
 58%, against 92% when the same model read the whole history[^longmemeval].
 
 The LoCoMo dispute shows how fragile comparisons are. A score here is the
-percent of answers judged correct, and Mem0 and Zep used a second model as the
-judge. These scores were published in 2025:
+percent of answers judged correct, and Mem0 and Zep used
+[a second model as the judge](../evaluation-and-safety/llm-as-judge.md). These
+scores were published in 2025:
 
 | Setup tested                     | Score | Who reported it |
 | -------------------------------- | ----- | --------------- |
@@ -300,7 +302,8 @@ directory[^anthropic].
 
 **Poisoned memory.** An agent reads web pages, emails, and tool results. An
 instruction planted there can reach the store and return in later sessions. This
-is a form of prompt injection, where data is read as instructions.
+is a form of [prompt injection](../evaluation-and-safety/prompt-injection.md),
+where data is read as instructions.
 
 Attempts happen outside the lab too. In 2026 Microsoft reported 50 prompts from
 31 companies, found over 60 days. Many sat behind "Summarize with AI" buttons
@@ -381,9 +384,11 @@ their own setup. Plan and billing data are never memories, so the assistant
 reads them from the billing system.
 
 **Step 5 — Delete and test.** Each fact names its source session, so deleting a
-session removes its facts and index entries. Write test cases for a changed
-fact, a temporary statement, an unanswerable question, two similar users, and a
-deleted fact. Run them with memory, with full history, and with none.
+session removes its facts and index entries. Write
+[test cases](../evaluation-and-safety/llm-evaluation.md#the-dataset) for a
+changed fact, a temporary statement, an unanswerable question, two similar
+users, and a deleted fact. Run them with memory, with full history, and with
+none.
 
 **What this did not solve.** The extractor can still misread people, so users
 need a screen to see and correct what is stored. The result is a small profile

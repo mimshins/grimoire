@@ -166,12 +166,14 @@ flowchart TD
 _Figure: The loop needs two exits, one for a passing draft and one for the round
 limit._
 
-A test run or a database lookup brings new evidence. A second model with only
-the same text brings another judgment. Huang and colleagues tested models that
-review their own reasoning with no outside feedback. On a set of grade-school
-math problems, GPT-4 fell from 95.5% to 89.0% after two rounds, in work
-published in 2024[^huang]. When the true answer told the model when to stop, the
-same method improved results, but a real system rarely has that answer[^huang].
+[A test run](../agentic-coding/verification-loops.md) or a database lookup
+brings new evidence. A second model with only the same text brings
+[another judgment](../evaluation-and-safety/llm-as-judge.md). Huang and
+colleagues tested models that review their own reasoning with no outside
+feedback. On a set of grade-school math problems, GPT-4 fell from 95.5% to 89.0%
+after two rounds, in work published in 2024[^huang]. When the true answer told
+the model when to stop, the same method improved results, but a real system
+rarely has that answer[^huang].
 
 ### The agent
 
@@ -242,10 +244,11 @@ failed o1 runs, in the study's 2026 revision[^metr].
 
 They can also do worse. A silent error, such as an order lookup in the wrong
 account, can send all later steps down the wrong path. And an unnecessary step
-can introduce errors even when the path so far was correct. Success also varies
-between runs of the same task. In 2024, GPT-4o solved about 61% of simulated
-retail tasks in τ-bench per attempt. It solved the same task on all eight
-attempts less than 25% of the time, averaged over tasks[^taubench].
+can introduce errors even when the path so far was correct. Success also
+[varies between runs](../evaluation-and-safety/agent-evaluation.md#several-trials)
+of the same task. In 2024, GPT-4o solved about 61% of simulated retail tasks in
+τ-bench per attempt. It solved the same task on all eight attempts less than 25%
+of the time, averaged over tasks[^taubench].
 
 A check also has limits. In a 2026 study of its own product, the company Leni
 tested spreadsheet tasks with Claude Opus 4.6. It reports that its verifier, a
@@ -272,7 +275,8 @@ in a single day[^rasheed].
 Dex Horthy, who builds agent tooling, argues that good production agents are
 mostly ordinary software, and that teams should own their prompts and control
 flow[^12factor]. Before adopting a framework, make sure you can inspect the
-exact model request, count calls and set a hard spending limit.
+[exact model request](../evaluation-and-safety/llm-observability.md), count
+calls and set a hard spending limit.
 
 ## Trade-offs
 
@@ -290,8 +294,8 @@ exact model request, count calls and set a hard spending limit.
 front, as when turning a supplied email into a summary. Anthropic recommends
 trying [retrieval](../retrieval/retrieval-augmented-generation.md) and
 [examples in the prompt](../building-with-models/prompt-engineering.md#examples-in-the-prompt)
-before adding calls[^anthropic]. Give the model one job and test the result
-against examples of good answers.
+before adding calls[^anthropic]. Give the model one job and
+[test the result against examples of good answers](../evaluation-and-safety/llm-evaluation.md).
 
 **A known path can save calls.** In 2026, Kumar and colleagues compared
 hand-written workflows, agent loops with the same tools, and single calls using
@@ -314,7 +318,8 @@ of free-form text[^openai]. Those signs alone do not justify an agent.
 
 Compare it with the simpler design on the same cases. Count correct outcomes,
 time and spend, including the slow runs and any human cleanup. Keep actions hard
-to undo behind a human approval gate.
+to undo behind a
+[human approval gate](../evaluation-and-safety/agent-permissions-and-sandboxing.md#asking-a-person).
 
 **More agents bring their own failures.** In a 2025 study of seven multi-agent
 frameworks, Cemri and colleagues grouped the failures into system design,

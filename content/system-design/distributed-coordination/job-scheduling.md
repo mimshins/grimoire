@@ -433,6 +433,8 @@ you still need a durable record of the jobs to rebuild it from.
 - [Design a Video Streaming Service](../interview-problems/video-streaming.md) —
   encoding tasks that workers claim, and that are handed out again when a worker
   dies.
+- [Design a Cloud Coding Agent](../interview-problems/coding-agent-service.md) —
+  tasks that run for minutes, with a fair share for each customer.
 
 ## Sources
 

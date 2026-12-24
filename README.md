@@ -1,8 +1,9 @@
 # Grimoire
 
-A handbook of system design and software engineering: the concepts, patterns,
-and working details worth knowing cold — written to be learned once and reviewed
-quickly before an interview, a design review, or a decision.
+A handbook of system design, software engineering, and AI engineering: the
+concepts, patterns, and working details worth knowing cold — written to be
+learned once and reviewed quickly before an interview, a design review, or a
+decision.
 
 The handbook is plain Markdown in [`content/`](./content/README.md). A small
 static site engine turns it into a website with diagrams, sequences, charts, and

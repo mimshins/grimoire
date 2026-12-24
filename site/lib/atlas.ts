@@ -26,7 +26,9 @@ import { escapeHtml, slugify } from "./urls.ts";
 
 export const PATHS_FILE = "paths.yaml";
 
-const HUES = [150, 80, 232, 350, 292, 28, 192, 120, 262, 325, 55, 172];
+const HUES = [
+  150, 80, 232, 350, 292, 28, 192, 120, 262, 325, 55, 172, 8, 212, 100, 308,
+];
 const WORDS_PER_MINUTE = 220;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 

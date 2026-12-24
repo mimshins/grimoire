@@ -242,12 +242,13 @@ functions at the start of a turn[^openai]. Gemini says to consider search past
 20 to 30[^gemini]. Anthropic suggests it from 10 tools, and says accuracy drops
 past 30 to 50[^search].
 
-_Tool search_ keeps most definitions out of the context. You mark tools as
-deferred, the model searches for what it needs, and only those definitions are
-loaded. Anthropic, OpenAI and Gemini each offer it through a `defer_loading`
-flag[^advanced][^openai][^gemini]. Anthropic reports higher accuracy with large
-libraries in its tests. Opus 4 rose from 49% to 74%, and Opus 4.5 from 79.5% to
-88.1%[^advanced].
+_Tool search_
+[keeps most definitions out of the context](../agents/context-engineering.md#loading-on-demand).
+You mark tools as deferred, the model searches for what it needs, and only those
+definitions are loaded. Anthropic, OpenAI and Gemini each offer it through a
+`defer_loading` flag[^advanced][^openai][^gemini]. Anthropic reports higher
+accuracy with large libraries in its tests. Opus 4 rose from 49% to 74%, and
+Opus 4.5 from 79.5% to 88.1%[^advanced].
 
 The price is a search step, and a new way to fail. The search matches the query
 against names and descriptions, so a vaguely described tool can be
@@ -260,10 +261,12 @@ expenses for 20 people puts thousands of lines in the context, although only the
 totals matter[^advanced].
 
 With _programmatic tool calling_, the model writes a short program that calls
-your tools as functions. The program runs in a _sandbox_, an isolated
-environment with no open access to your systems. Loops and filters happen there,
-and only the program's output reaches the model[^ptc][^openaiptc]. Anthropic
-runs Python, and OpenAI runs JavaScript, as of December 2026[^ptc][^openaiptc].
+your tools as functions. The program runs in a
+[_sandbox_](../evaluation-and-safety/agent-permissions-and-sandboxing.md), an
+isolated environment with no open access to your systems. Loops and filters
+happen there, and only the program's output reaches the model[^ptc][^openaiptc].
+Anthropic runs Python, and OpenAI runs JavaScript, as of December
+2026[^ptc][^openaiptc].
 
 The savings depend on the work. Anthropic reports 38% fewer billed input tokens
 on a benchmark with 75 tools and no change in accuracy. On one where each turn
@@ -307,8 +310,9 @@ a fixed shape, use [Structured Outputs](./structured-outputs.md).
   up in evaluation and logs, and the fix is usually a clearer name or
   description. Log every call, its result size and its outcome to find it.
 - **Instructions inside a result.** A web page or ticket can contain text that
-  tells the model to call another tool. This is _prompt injection_, which has
-  its own entry later. Your permission checks limit the damage.
+  tells the model to call another tool. This is
+  [_prompt injection_](../evaluation-and-safety/prompt-injection.md). Your
+  permission checks limit the damage.
 
 ## Worked example
 
@@ -412,6 +416,10 @@ says so.
   keys, which your write tools need.
 - [Authentication and Authorization](../../system-design/networking-and-security/authentication-and-authorization.md)
   — where to check the user's rights behind a tool.
+- [The Agent Loop](../agents/agent-loop.md) — what happens when the exchange
+  repeats, and how it stops.
+- [Model Context Protocol](../agents/model-context-protocol.md) — how to offer
+  one set of tools to many applications.
 
 ## Sources
 

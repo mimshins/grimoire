@@ -418,6 +418,8 @@ without a parent.
   where context rides on the message.
 - [The N+1 Problem](../data-and-storage/n-plus-one.md) — a staircase of spans.
 - [Sidecar Pattern](./sidecar.md) — a proxy that emits spans for its service.
+- [LLM Observability](../../ai-engineering/evaluation-and-safety/llm-observability.md)
+  — traces of model calls and agent runs, and the text inside them.
 
 ## Sources
 

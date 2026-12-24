@@ -257,7 +257,8 @@ The customer's text goes into the user message, never into the system prompt,
 because text placed there gets the developer's authority. Tags and the warning
 help the model tell data from orders. They do not secure anything, since the
 ticket can contain `</ticket>` and more instructions. That attack is called
-_prompt injection_, and it needs defenses outside the prompt.
+[_prompt injection_](../evaluation-and-safety/prompt-injection.md), and it needs
+defenses outside the prompt.
 
 Keep the fixed text first and the changing data after it, which also suits
 [prompt caching](./prompt-caching.md). For very long documents, test the
@@ -267,8 +268,9 @@ and the question at the end[^claude][^gemini].
 OpenAI's guide recommends keeping production prompts in the application code,
 with typed inputs, code review, tests and the normal deployment process. It also
 recommends pinning a model _snapshot_, which is one fixed version of a model,
-and running evaluations whenever the prompt or the model changes[^oaprompt]. A
-test is a saved input with a check on the reply. One run is not enough, because
+and running [evaluations](../evaluation-and-safety/llm-evaluation.md) whenever
+the prompt or the model changes[^oaprompt]. A test is a saved input with a check
+on the reply. One run is not enough, because
 [the same input can give different replies](../model-foundations/sampling-and-decoding.md#why-temperature-zero-still-varies).
 
 ## Trade-offs
@@ -280,14 +282,14 @@ leave edge cases open, so most prompts need some of each.
 
 ### When a prompt is the wrong fix
 
-| Symptom                                      | Why more words will not fix it            | Use instead                                                          |
-| -------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------- |
-| It does not know your data or recent events  | The facts are not in the input            | Retrieve the documents and add them                                  |
-| The reply must parse every time              | A request is not a guarantee              | [Structured outputs](./structured-outputs.md#constrained-decoding)   |
-| It must compute or look up exactly           | Generated text can be plausible and wrong | [Tool calling](./tool-calling.md)                                    |
-| A user must never be able to cross a line    | The hierarchy can fail                    | Permission checks in code                                            |
-| Style stays wrong on many cases              | The habit is stronger than the request    | [Fine-tuning](./fine-tuning-and-distillation.md)                     |
-| The model cannot do the task at any phrasing | A capability is missing                   | [A different model](./model-selection-and-routing.md) or split steps |
+| Symptom                                      | Why more words will not fix it            | Use instead                                                                               |
+| -------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| It does not know your data or recent events  | The facts are not in the input            | [Retrieve the documents](../retrieval/retrieval-augmented-generation.md) and add them     |
+| The reply must parse every time              | A request is not a guarantee              | [Structured outputs](./structured-outputs.md#constrained-decoding)                        |
+| It must compute or look up exactly           | Generated text can be plausible and wrong | [Tool calling](./tool-calling.md)                                                         |
+| A user must never be able to cross a line    | The hierarchy can fail                    | [Permission checks](../evaluation-and-safety/agent-permissions-and-sandboxing.md) in code |
+| Style stays wrong on many cases              | The habit is stronger than the request    | [Fine-tuning](./fine-tuning-and-distillation.md)                                          |
+| The model cannot do the task at any phrasing | A capability is missing                   | [A different model](./model-selection-and-routing.md) or split steps                      |
 
 ### Letting a program write the prompt
 

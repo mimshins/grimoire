@@ -41,7 +41,8 @@ call. A smaller model would be cheaper, but it follows the long prompt even less
 well.
 
 _Fine-tuning_ offers another route. Instead of describing the behavior on every
-request, you train it into the model once. The price is a dataset, a test, a
+request, you train it into the model once. The price is a
+[dataset](../evaluation-and-safety/llm-evaluation.md#the-dataset), a test, a
 training job, and a model that you now have to look after.
 
 ## How it works
@@ -69,13 +70,14 @@ examples much more slowly than the ones that matched its knowledge[^gekhman].
 The authors conclude that models get most facts from pretraining, and that
 fine-tuning teaches them to use those facts[^gekhman].
 
-Ovadia and colleagues compared tuning with _retrieval_, which means fetching
-relevant documents and putting them in the input. They used three models of 7
-billion _parameters_, which here means weights, and tuned them on plain
-documents[^ovadia]. On one anatomy test, Mistral 7B scored 0.556 untouched,
-0.570 tuned and 0.681 with retrieval. The authors report that retrieval
-consistently beat tuning alone[^ovadia]. Newer and larger models may behave
-differently.
+Ovadia and colleagues compared tuning with
+[_retrieval_](../retrieval/retrieval-augmented-generation.md), which means
+fetching relevant documents and putting them in the input. They used three
+models of 7 billion _parameters_, which here means weights, and tuned them on
+plain documents[^ovadia]. On one anatomy test, Mistral 7B scored 0.556
+untouched, 0.570 tuned and 0.681 with retrieval. The authors report that
+retrieval consistently beat tuning alone[^ovadia]. Newer and larger models may
+behave differently.
 
 ### When to tune
 
@@ -139,9 +141,10 @@ the test set from a later period than the training set, because production is
 also later. Once you adjust your work to the test score, it stops being a fair
 test.
 
-The test set must also be large enough. At about 90% correct, 300 cases give a
-95% range of roughly plus or minus 3.4 points, and 1,000 cases give 1.9. So a
-two-point gain on 300 cases may be luck.
+The test set must also be
+[large enough](../evaluation-and-safety/llm-evaluation.md#how-big-the-set-must-be).
+At about 90% correct, 300 cases give a 95% range of roughly plus or minus 3.4
+points, and 1,000 cases give 1.9. So a two-point gain on 300 cases may be luck.
 
 ### LoRA
 

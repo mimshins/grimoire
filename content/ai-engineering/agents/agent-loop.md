@@ -297,7 +297,9 @@ unread, so check the queue after the loop ends[^oarun].
 
 ### Saving state to resume
 
-A crash or a wait for approval can end the process mid-run. To continue, store:
+A crash or a
+[wait for approval](../evaluation-and-safety/agent-permissions-and-sandboxing.md#asking-a-person)
+can end the process mid-run. To continue, store:
 
 - the **messages**, including tool results, exactly as sent
 - the **counters** (turns, tokens, spend), or the limits reset
@@ -407,9 +409,10 @@ wants no run to cost more than a few tens of cents.
    twice.
 
 **What this did not solve.** Limits bound the damage and say nothing about
-whether the fix is right. That takes a check outside the model, such as the test
-itself. The result is a run that ends on its own, on a repeat or at about 25
-cents.
+whether the fix is right. That takes a
+[check outside the model](../agentic-coding/verification-loops.md), such as the
+test itself. The result is a run that ends on its own, on a repeat or at about
+25 cents.
 
 ## In an interview
 

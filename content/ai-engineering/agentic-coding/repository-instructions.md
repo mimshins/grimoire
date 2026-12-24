@@ -179,9 +179,10 @@ model's limited attention, so it takes
 ### Sentence, check, or skill
 
 Claude Code treats the file as context and not as enforced
-configuration[^claude]. Its permission rules are applied by the program, while
-`CLAUDE.md` text only shapes what the model tries to do[^permissions]. That
-gives each kind of rule a natural home.
+configuration[^claude]. Its
+[permission rules](../evaluation-and-safety/agent-permissions-and-sandboxing.md#two-different-controls)
+are applied by the program, while `CLAUDE.md` text only shapes what the model
+tries to do[^permissions]. That gives each kind of rule a natural home.
 
 ```mermaid
 flowchart TD
@@ -246,7 +247,8 @@ Then check that the line works.
 1. Confirm that the file loaded. Claude Code lists loaded files under
    `/context all`[^claude], and you can ask Codex to summarize its current
    instructions[^codex].
-2. Rerun a few tasks that failed, with and without the line, several times each,
+2. Rerun a few tasks that failed, with and without the line,
+   [several times each](../evaluation-and-safety/agent-evaluation.md#several-trials),
    because one run can differ from the next by chance.
 3. Look at what the agent did as well as whether it passed. A line can add
    minutes without changing the result.
@@ -271,8 +273,9 @@ tested.
 | Lulla and others, 2026[^lulla]       | Codex, 124 small pull requests, 10 repos                                         | Median run time down 29%, output tokens down 17%. Correctness not scored |
 | Shepard and Albrecht, 2026[^shepard] | An open-weight Qwen model, SWE-bench Verified, guidance refined on practice bugs | Solve rate 33.0%, against 25.5% with no guidance                         |
 
-_SWE-bench_ is a set of real issues from open-source Python projects, scored by
-tests that the agent does not see[^khatri].
+[_SWE-bench_](../evaluation-and-safety/agent-evaluation.md#coding-benchmarks) is
+a set of real issues from open-source Python projects, scored by tests that the
+agent does not see[^khatri].
 
 Gloaguen and colleagues give the most detail. Files that a model generated moved
 success down by 0.5% and 2% on their two task sets. Files that developers wrote
@@ -319,8 +322,9 @@ command. It costs when the file asks for work the task did not need.
 An instruction file speaks with more authority than an ordinary file, because
 the harness treats it as trusted context[^nvidia]. Clone a stranger's
 repository, start an agent in it, and their text is now among your instructions.
-This is a form of prompt injection, where text meant to be read as data steers
-the model.
+This is a form of
+[prompt injection](../evaluation-and-safety/prompt-injection.md), where text
+meant to be read as data steers the model.
 
 - Researchers at Pillar showed in 2025 that invisible Unicode characters can
   hide orders in a rules file, so that a human reviewer sees nothing
@@ -421,13 +425,12 @@ started.
 - [Context Engineering](../agents/context-engineering.md) — the budget these
   lines share with the task.
 - [Agent Skills](../agents/agent-skills.md) — the home for long procedures.
-- [Agent Harness](../agents/agent-harness.md#hooks) — hooks that enforce a rule.
+- [Spec-Driven Development](./spec-driven-development.md) — writing down what
+  one task needs, beside the rules that every task needs.
 - [Agent Memory](../agents/agent-memory.md#memory-files) — notes an agent writes
   for itself.
 - [Verification Loops](./verification-loops.md) — checks the agent can run on
   its own work.
-- [Prompt Caching](../building-with-models/prompt-caching.md) — why resending a
-  stable file is cheaper than it looks.
 
 ## Sources
 

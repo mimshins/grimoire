@@ -362,9 +362,10 @@ All numbers below are givens of the exercise, computed by
    the tasks. So B is not ready. If each refund could be checked by code before
    it took effect, B's high pass@3 would be worth more.
 8. **Check the noise.** With 20 tasks, a 70% score has a 95% interval of roughly
-   48% to 85.5%, using the Wilson formula on tasks. Repeated trials of a task
-   are not new tasks. So 20 tasks find large differences like a broken rule, and
-   cannot rank two versions 5 points apart.
+   48% to 85.5%, using the
+   [Wilson formula](./llm-evaluation.md#how-big-the-set-must-be) on tasks.
+   Repeated trials of a task are not new tasks. So 20 tasks find large
+   differences like a broken rule, and cannot rank two versions 5 points apart.
 
 Then keep the suite. Tasks that pass reliably become _regression_ tests, and
 hard ones measure progress[^anthropic]. Real users will differ, so add
@@ -375,8 +376,9 @@ average.
 ## In an interview
 
 Bring this up when a design includes an agent that acts, such as a support or
-coding agent. Say: "I would grade the end state, run several trials per task in
-an isolated environment, and report pass^k and cost per success."
+[coding agent](../agentic-coding/coding-agents.md). Say: "I would grade the end
+state, run several trials per task in an isolated environment, and report pass^k
+and cost per success."
 
 Likely follow-ups:
 

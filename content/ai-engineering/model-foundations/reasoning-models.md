@@ -172,8 +172,10 @@ Current APIs do not ask you to write "think step by step". You set how much the
 model should think. As of December 2026:
 
 - Anthropic has an `effort` parameter with levels from `low` to `max`. It
-  affects all output tokens, including tool calls, and it is a behavioral signal
-  rather than a strict token count. The default differs by model.[^effort]
+  affects all output tokens, including
+  [tool calls](../building-with-models/tool-calling.md), and it is a behavioral
+  signal rather than a strict token count. The default differs by
+  model.[^effort]
 - OpenAI has `reasoning.effort`, with values from `none` to `max` that depend on
   the model. Some models reject `none`.[^openai]
 - Google has `thinking_level` for Gemini, with levels from `minimal` to `xhigh`
@@ -234,7 +236,7 @@ respect them.
 A chain of thought is most useful when the task has steps. For a lookup, a short
 classification, or a format change, there is little to work out. The extra
 tokens then add cost and waiting time, so start low and raise effort only when
-your tests show a gain.
+your [tests](../evaluation-and-safety/llm-evaluation.md) show a gain.
 
 More thinking can also lower accuracy. A 2025 study built tasks on which longer
 reasoning made models worse, for example simple counting questions padded with
@@ -270,8 +272,8 @@ catch.[^faith]
 
 So read a trace as a clue. It can show a misread requirement, but its silence
 does not prove that something played no part. A summary is one step further from
-the computation. Verify the answer itself with a test, a source, or a second
-check.
+the computation. [Verify the answer](../agentic-coding/verification-loops.md)
+itself with a test, a source, or a second check.
 
 ## Trade-offs
 
@@ -350,8 +352,10 @@ consider parallel calls when a person waits.
 **What this did not solve.** Without an exact checker, a failed rota can slip
 through, and the success figures no longer hold.
 
-**The result.** Low effort, up to two retries, and one escalation reach 96.8% at
-about half the price of a single high-effort call, under the givens.
+**The result.** Low effort, up to two retries, and
+[one escalation](../building-with-models/model-selection-and-routing.md#cascades)
+reach 96.8% at about half the price of a single high-effort call, under the
+givens.
 
 ## In an interview
 
@@ -415,6 +419,8 @@ removing the hint and seeing whether the answer changes.
   share with everything else.
 - [Hallucination](./hallucination.md) — why a fluent chain of steps can still
   end in an invented fact.
+- [Prompt Caching](../building-with-models/prompt-caching.md) — why editing the
+  early part of a history costs more than appending to it.
 
 ## Sources
 

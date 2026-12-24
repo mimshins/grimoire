@@ -257,16 +257,19 @@ Anthropic's on-demand compaction replaces them[^demand].
 
 Similarity to the original text does not tell you whether work can continue.
 Factory asks the agent about the removed history. It asks for a fact, the files
-changed, the next step, and the reason for a decision[^factory]. Build a test
-from your own long sessions:
+changed, the next step, and the reason for a decision[^factory].
+[Build a test](../evaluation-and-safety/llm-evaluation.md) from your own long
+sessions:
 
 1. Take a saved session and compact it at a fixed point.
 2. Ask those four kinds of question, and compare with answers you wrote from the
    full history.
 3. Plant a limit early, such as "do not touch the public API". After compaction,
    give a task that tempts the agent to break it, and check the action[^wang].
-4. Continue the task several times from the compacted state and several times
-   from the full one. Compare success, total tokens and repeated file reads.
+4. Continue the task
+   [several times](../evaluation-and-safety/agent-evaluation.md#several-trials)
+   from the compacted state and several times from the full one. Compare
+   success, total tokens and repeated file reads.
 5. Compact two or three times in a row, because loss can add up[^salle].
 
 Run the set again when you change the model or the summary prompt. A method that
@@ -404,7 +407,8 @@ everything.
 <summary>The user said "never push to the main branch" in the first message. The session was summarized twice. What can you rely on?</summary>
 
 Not the summary. The rule needs to be in a file that is loaded on every request,
-and a permission or hook should block the push.
+and a [permission](../evaluation-and-safety/agent-permissions-and-sandboxing.md)
+or hook should block the push.
 
 </details>
 

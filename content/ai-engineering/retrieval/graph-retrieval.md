@@ -92,9 +92,10 @@ The original GraphRAG paper matched names by exact text. It argued that the
 method tolerates duplicates, because they usually end up in the same group and
 are summarized together[^edge]. A 2025 preprint cleaned graphs by merging
 duplicates and dropping bad links. With the cut set at 40% of the entities,
-answers usually improved[^deg]. A model judged those answers, so read this only
-as a sign that graph quality matters. A wrong merge is the harder error to
-notice, because nothing looks broken.
+answers usually improved[^deg].
+[A model judged](../evaluation-and-safety/llm-as-judge.md) those answers, so
+read this only as a sign that graph quality matters. A wrong merge is the harder
+error to notice, because nothing looks broken.
 
 ### Community summaries
 

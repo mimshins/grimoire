@@ -143,7 +143,8 @@ zero[^vaswani]. This is the _causal mask_.
 The mask also matches writing, because token 7 does not exist yet when the model
 writes token 6. The mask has a useful side effect. Adding a token never changes
 what was computed for the tokens before it. Serving systems use that to store
-past keys and values in the _KV cache_, a topic of its own.
+past keys and values in the _KV cache_, covered in
+[LLM Inference and Serving](../building-with-models/llm-inference.md#the-kv-cache).
 
 ### Many heads, many layers
 
@@ -358,7 +359,8 @@ questions whose answer sits far back in the contract, because that is what a
 compressed past may lose.
 
 **What this did not solve.** Sharing those stored values between requests,
-batching them, and measuring speed belong to serving. The result is that the
+batching them, and measuring speed belong to
+[serving](../building-with-models/llm-inference.md). The result is that the
 longer prompt costs more attention work and more stored keys and values. The
 model's own memory stays the same.
 

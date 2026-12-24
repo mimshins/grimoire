@@ -43,9 +43,11 @@ well-written and wrong answer. In OpenAI's own example, a chatbot gave three
 different birthdays for one of its researchers, all of them wrong[^openai-blog].
 
 Nothing in the text warns the reader. A wrong date looks like a right date, and
-an invented function call looks like a real one. So the error travels into a
-report, a support reply or a commit until somebody checks it. So you decide
-where answers come from, what gets checked and when the system says nothing.
+an
+[invented function call](../agentic-coding/reviewing-agent-code.md#invented-dependencies)
+looks like a real one. So the error travels into a report, a support reply or a
+commit until somebody checks it. So you decide where answers come from, what
+gets checked and when the system says nothing.
 
 ## How it works
 
@@ -154,7 +156,9 @@ _Grounding_ means giving the model the text to answer from, instead of relying
 on what its weights remember. The weights are the numbers that training set. A
 fact that is in the prompt does not have to be recalled. The text can be a file,
 a database row or search results. Finding the right text is called _retrieval_,
-and it gets its own section of this handbook.
+and
+[Retrieval-Augmented Generation](../retrieval/retrieval-augmented-generation.md)
+covers it.
 
 Three prompt habits go with it, and Anthropic's documentation recommends all of
 them[^anthropic]:
@@ -266,7 +270,7 @@ times the generation tokens.
 ### Measuring it for your product
 
 A public benchmark score tells you little about your documents and your users,
-so build your own measurement.
+so build your own [measurement](../evaluation-and-safety/llm-evaluation.md).
 
 1. Collect real questions, including ones your sources cannot answer, to test
    whether the system declines. Write the reference answer or passage for each.
@@ -275,10 +279,10 @@ so build your own measurement.
    supported by its citation[^magesh].
 3. Report three numbers: coverage (the share answered), accuracy among answered,
    and cost.
-4. If a model grades the answers, compare its grades with human grades first.
-   FaithBench kept cases on which detectors disagreed. On these hard cases, the
-   detectors tested scored near 50% balanced accuracy, about a coin
-   flip[^faithbench].
+4. If a [model grades](../evaluation-and-safety/llm-as-judge.md) the answers,
+   compare its grades with human grades first. FaithBench kept cases on which
+   detectors disagreed. On these hard cases, the detectors tested scored near
+   50% balanced accuracy, about a coin flip[^faithbench].
 5. Run it again when the model, the prompt or the sources change.
 
 Mind the sample size. With 200 questions and a measured error rate of 17%, the
@@ -434,6 +438,8 @@ When measured accuracy is above `(20 − 5) / (20 − 0) = 75%`.
   the different answers that sampling compares.
 - [Context Windows](./context-windows.md) — how much source text fits, and how
   well a model uses it.
+- [Structured Outputs](../building-with-models/structured-outputs.md) — why a
+  reply in the right shape can still hold false values.
 
 ## Sources
 

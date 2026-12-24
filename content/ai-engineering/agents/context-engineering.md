@@ -95,7 +95,7 @@ and nothing stops one part from crowding out the rest.
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------- |
 | System prompt and rules                                                       | When people add rules                                               | Delete rules that no longer help    |
 | [Tool definitions](../building-with-models/tool-calling.md#describing-a-tool) | With each tool or [MCP server](./model-context-protocol.md) you add | Fewer tools, or load them on demand |
-| Instruction files and notes                                                   | When people or the agent add to them                                | Keep an index, move detail to files |
+| [Instruction files](../agentic-coding/repository-instructions.md) and notes   | When people or the agent add to them                                | Keep an index, move detail to files |
 | Retrieved documents                                                           | With each search                                                    | Return passages, not whole files    |
 | Tool results                                                                  | With each step, sometimes by a lot                                  | Trim at the source, clear old ones  |
 | Conversation history                                                          | With each step                                                      | Compaction                          |
@@ -289,8 +289,9 @@ agent could fixate on goals that were impossible or irrelevant. This can often
 take a very long time to undo[^gemini].
 
 The false statement can start as the model's own guess. It can also come from an
-attacker's text in an outside document, which is called prompt injection. The
-harm grows when the claim is copied into summaries or memory.
+attacker's text in an outside document, which is called
+[prompt injection](../evaluation-and-safety/prompt-injection.md). The harm grows
+when the claim is copied into summaries or memory.
 
 Failed actions differ. Manus advises keeping them in the history, because the
 model can see the error and avoid repeating it[^manus]. A reasonable reading of
@@ -368,7 +369,8 @@ and never change. Loaded items are appended. Give the notes an owner and a date.
 
 **Step 6: Remove and test.** This method is often called _ablation_.
 
-1. Collect real tasks with a clear pass or fail check.
+1. Collect
+   [real tasks with a clear pass or fail check](../evaluation-and-safety/llm-evaluation.md).
 2. Run the current design on them several times, because output
    [varies between runs](../model-foundations/sampling-and-decoding.md#why-temperature-zero-still-varies).
 3. Remove or shrink one part, for example the project notes.

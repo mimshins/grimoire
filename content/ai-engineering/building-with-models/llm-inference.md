@@ -412,6 +412,8 @@ half that load it costs about $1.67.
 - [Prompt Caching](./prompt-caching.md) — reusing prefill work across requests.
 - [Choosing and Routing Models](./model-selection-and-routing.md) — whether to
   host, and which model.
+- [LLM Observability](../evaluation-and-safety/llm-observability.md) — how to
+  record time to first token and the rest on live traffic.
 
 ## Sources
 

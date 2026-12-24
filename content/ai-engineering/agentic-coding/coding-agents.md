@@ -40,10 +40,12 @@ and repeat. You are doing the searching, the editing and the testing by hand.
 
 A coding agent does those steps itself. That matters because a real change is
 more than writing code. Someone also has to find the right place and check that
-nothing else broke. SWE-bench is a test made of real bug reports from
-open-source projects. On it, one study compared the two styles with the same
-model, GPT-4 Turbo, in 2024. An agent solved 12.47% of the tasks. A setup that
-retrieved files once and asked for a patch, with no loop, solved 1.31%[^swea].
+nothing else broke.
+[SWE-bench](../evaluation-and-safety/agent-evaluation.md#coding-benchmarks) is a
+test made of real bug reports from open-source projects. On it, one study
+compared the two styles with the same model, GPT-4 Turbo, in 2024. An agent
+solved 12.47% of the tasks. A setup that retrieved files once and asked for a
+patch, with no loop, solved 1.31%[^swea].
 
 ## How it works
 
@@ -242,9 +244,10 @@ cursor, and you accept or ignore it. An interactive agent runs the loop in your
 terminal or editor, where you can stop it and redirect it.
 
 A background agent runs where you are not looking. GitHub's Copilot, for
-example, can research a repository, plan, edit, and run tests and linters in a
-cloud environment. You review the result afterwards[^copilot]. The machine needs
-your dependencies installed, or the agent cannot run your tests.
+example, can research a repository,
+[plan](./spec-driven-development.md#plan-before-code), edit, and run tests and
+linters in a cloud environment. You review the result afterwards[^copilot]. The
+machine needs your dependencies installed, or the agent cannot run your tests.
 [Long-running agents](../agents/long-running-agents.md) need saved progress, and
 [several at once](./parallel-coding-agents.md) need separate copies of the code.
 
@@ -303,11 +306,11 @@ shows association, not cause.
 
 **Benchmarks** such as SWE-bench run a fixed set of tasks and grade by tests. In
 a 2026 research note, METR had four maintainers of three projects review 296
-AI-written patches that had passed those tests. Their merge decisions came out
-about 24 percentage points below the automated score, after an adjustment for
-the human patches they also turned down. The models dated from 2024 and 2025 and
-got no chance to respond to review[^merge]. Read a benchmark score as "passed
-the tests".
+AI-written patches, most of which had passed those tests. Their merge decisions
+came out about 24 percentage points below the automated score, after an
+adjustment for the human patches they also turned down. The models dated from
+2024 and 2025 and got no chance to respond to review[^merge]. Read a benchmark
+score as "passed the tests".
 
 One guess fits several of these results: gains are larger where the developer
 knows less. Less experienced developers gained more in the completion trials,
@@ -450,6 +453,10 @@ project conventions or be hard to maintain.
   it cannot easily fool.
 - [Reviewing Agent-Written Code](./reviewing-agent-code.md) — what to look for
   in the diff.
+- [Agent Permissions and Sandboxing](../evaluation-and-safety/agent-permissions-and-sandboxing.md)
+  — what to limit before an agent runs commands.
+- [Design a Cloud Coding Agent](../../system-design/interview-problems/coding-agent-service.md)
+  — how to run such agents as a service.
 
 ## Sources
 

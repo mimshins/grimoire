@@ -2,7 +2,7 @@
 description:
   What agents most often get wrong when writing or editing entries, with links
   to the rules. Read before touching content/.
-last-verified: 2026-12-24
+last-verified: 2026-12-25
 ---
 
 # Authoring orientation
@@ -48,7 +48,11 @@ where agents slip.
 - **Own words only.** Other handbooks and courses are leads, never text to adapt
   ([originality](../../docs/authoring.md#originality)).
 - **The exemplar** for tone, depth, and figure use is
-  [`consistent-hashing.md`](../../content/system-design/core-concepts/consistent-hashing.md)
-  — still a `draft` until the author accepts it.
+  [`consistent-hashing.md`](../../content/system-design/core-concepts/consistent-hashing.md).
+- **A draft needs a second reader who opens every source.** In the AI
+  Engineering entries, a fresh agent found about ten factual slips per finished
+  draft: a missing condition, a wrong model name, a number from another row.
+- **Facts about AI products age in weeks.** Name the model, the version, and the
+  month next to each one.
 - Working material goes in `.ai/workspace/<slug>/` (gitignored), never in
   `content/`.

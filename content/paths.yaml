@@ -66,3 +66,36 @@
     - software-engineering/architecture/event-driven-architecture.md
     - software-engineering/architecture/strangler-fig.md
     - system-design/interview-problems/split-a-monolith.md
+- name: From tokens to agents
+  slug: from-tokens-to-agents
+  promise:
+    What a language model does, then what you build around it, one layer at a
+    time.
+  entries:
+    - ai-engineering/model-foundations/tokens.md
+    - ai-engineering/model-foundations/transformers.md
+    - ai-engineering/model-foundations/context-windows.md
+    - ai-engineering/building-with-models/prompt-engineering.md
+    - ai-engineering/building-with-models/tool-calling.md
+    - ai-engineering/retrieval/retrieval-augmented-generation.md
+    - ai-engineering/agents/agent-loop.md
+    - ai-engineering/agents/context-engineering.md
+    - ai-engineering/evaluation-and-safety/llm-evaluation.md
+    - ai-engineering/evaluation-and-safety/prompt-injection.md
+    - system-design/interview-problems/support-assistant.md
+- name: Working with coding agents
+  slug: working-with-coding-agents
+  promise:
+    Give an agent a task in your repository, and know whether to trust the
+    result.
+  entries:
+    - ai-engineering/agentic-coding/coding-agents.md
+    - ai-engineering/agents/agent-harness.md
+    - ai-engineering/agentic-coding/repository-instructions.md
+    - ai-engineering/agents/agent-skills.md
+    - ai-engineering/agentic-coding/spec-driven-development.md
+    - ai-engineering/agentic-coding/verification-loops.md
+    - ai-engineering/evaluation-and-safety/agent-permissions-and-sandboxing.md
+    - ai-engineering/agentic-coding/parallel-coding-agents.md
+    - ai-engineering/agentic-coding/reviewing-agent-code.md
+    - system-design/interview-problems/coding-agent-service.md

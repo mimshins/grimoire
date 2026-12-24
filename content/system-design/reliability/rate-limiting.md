@@ -413,6 +413,8 @@ Dropping by age removes exactly the work that no one is waiting for.
   one token bucket for a provider's limit, with room kept for urgent messages.
 - [Design a Web Crawler](../interview-problems/web-crawler.md) — a limit that
   the client applies to itself, per host and per IP address.
+- [Design an LLM Gateway](../interview-problems/llm-gateway.md) — limits in
+  tokens and money, when the cost of a call is unknown until it ends.
 
 ## Sources
 

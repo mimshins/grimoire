@@ -2,7 +2,7 @@
 description:
   What Grimoire is, its shape, and where every kind of knowledge lives. Read
   first on any task.
-last-verified: 2026-12-24
+last-verified: 2026-12-25
 ---
 
 # Overview

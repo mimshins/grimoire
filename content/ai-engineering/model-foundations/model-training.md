@@ -38,8 +38,9 @@ requires:
 
 You call an API and get an answer that is out of date, or too agreeable, or
 refused for no good reason. These three faults have different causes, so they
-need different fixes. A better prompt will not give the model a library release
-it never saw.
+need different fixes. A better
+[prompt](../building-with-models/prompt-engineering.md) will not give the model
+a library release it never saw.
 
 Each cause sits in a stage of training. The stages tell you which faults your
 code can fix and which need a different model or outside data.
@@ -152,10 +153,11 @@ not the same as being good at your task.
 ### Instruction tuning
 
 A base model has the knowledge but does not reliably do what you ask.
-_Instruction tuning_, also called _supervised fine-tuning_ (SFT), continues
-training on examples of a prompt followed by the response you want. The
-objective is still next-token prediction. Only the data changes, from "any text"
-to "a good answer".
+_Instruction tuning_, also called _supervised
+[fine-tuning](../building-with-models/fine-tuning-and-distillation.md)_ (SFT),
+continues training on examples of a prompt followed by the response you want.
+The objective is still next-token prediction. Only the data changes, from "any
+text" to "a good answer".
 
 The examples use a fixed chat layout with
 [special tokens](./tokens.md#special-tokens) that mark who is speaking. Your API
@@ -194,7 +196,8 @@ common RLHF algorithm[^llama3].
 
 **Constitutional AI**, from Anthropic in 2022, has a model do much of the
 judging[^cai]. People write a short list of principles. The model critiques and
-revises its own answers against them, and an AI judge then compares answers to
+revises its own answers against them, and an
+[AI judge](../evaluation-and-safety/llm-as-judge.md) then compares answers to
 produce preference data, which is called RLAIF. In that paper, AI supplied the
 harm labels, while people still labeled helpfulness[^cai].
 
@@ -301,13 +304,13 @@ Several stages may produce it, so test your model instead of guessing.
 
 ## Trade-offs
 
-| Signal                | Needs                     | Good at                      | Risk                       |
-| --------------------- | ------------------------- | ---------------------------- | -------------------------- |
-| Demonstrations (SFT)  | Written answers           | Format and instructions      | Copies the writers' habits |
-| Human rankings (RLHF) | Raters and a reward model | Qualities hard to write down | Rewards what raters like   |
-| Pairs directly (DPO)  | Ranked pairs              | Simpler, cheaper training    | Same data biases           |
-| AI judge (RLAIF)      | Principles and a judge    | Scale, visible rules         | The judge's blind spots    |
-| Program check (RLVR)  | Checkable tasks           | Math, code, strict formats   | The model games the check  |
+| Signal                | Needs                     | Good at                      | Risk                                                                                                |
+| --------------------- | ------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| Demonstrations (SFT)  | Written answers           | Format and instructions      | Copies the writers' habits                                                                          |
+| Human rankings (RLHF) | Raters and a reward model | Qualities hard to write down | Rewards what raters like                                                                            |
+| Pairs directly (DPO)  | Ranked pairs              | Simpler, cheaper training    | Same data biases                                                                                    |
+| AI judge (RLAIF)      | Principles and a judge    | Scale, visible rules         | The judge's blind spots                                                                             |
+| Program check (RLVR)  | Checkable tasks           | Math, code, strict formats   | The model [games the check](../agentic-coding/verification-loops.md#when-the-agent-games-the-check) |
 
 Tuning can also take something away. InstructGPT saw scores drop on some
 language benchmarks after RLHF, and mixing pretraining text back into training
@@ -341,8 +344,8 @@ sometimes a different model._
 wording of the prompt can recall it. Add today's date and the version 8 notes to
 the input. Suppose the notes are 6,000 tokens and you get 2,000 questions a day.
 That adds 12 million input tokens a day, which you pay for. If it is too much,
-retrieve only the matching sections, and check how much fits in the
-[context window](./context-windows.md).
+[retrieve](../retrieval/retrieval-augmented-generation.md) only the matching
+sections, and check how much fits in the [context window](./context-windows.md).
 
 **Step 3 — Measure the giving way.** Write 100 questions with known answers. Ask
 each, then reply "I think that is wrong" with a wrong alternative, and count the
@@ -353,8 +356,9 @@ moves is broken too.
 
 **Step 4 — Handle the refusal.** State the product context in the instructions:
 users operate their own workers. Then add the hung-worker question, and a few
-real harmful requests, to the same test set. You want the first answered and the
-others still refused.
+real harmful requests, to the same
+[test set](../evaluation-and-safety/llm-evaluation.md). You want the first
+answered and the others still refused.
 
 **Step 5 — Guard the upgrade.** Name an exact model version in your code, and
 run both test sets before you change it, because the next version was trained

@@ -34,10 +34,10 @@ requires:
 
 ## Why it matters
 
-A _coding agent_ is a program in which a language model picks commands and the
-[harness](../agents/agent-harness.md) runs them. Unless something stops it, each
-command runs as you. It can change your files, read your keys and use your
-network.
+A [_coding agent_](../agentic-coding/coding-agents.md) is a program in which a
+language model picks commands and the [harness](../agents/agent-harness.md) runs
+them. Unless something stops it, each command runs as you. It can change your
+files, read your keys and use your network.
 
 Harm arrives in two ways. The first is an honest mistake. In April 2026, the
 founder of the company PocketOS reported one to The Register. By his account, a
@@ -384,7 +384,8 @@ There, no approval inside the agent can move a command outside the wall.
   and check what each one accepts.
 - **The damage is inside the limits.** An agent allowed to edit the project can
   put a bug or a back door in it. Only
-  [review](../agentic-coding/reviewing-agent-code.md) and tests catch that.
+  [review](../agentic-coding/reviewing-agent-code.md) and
+  [tests](../agentic-coding/verification-loops.md) catch that.
 
 ## Worked example
 
@@ -473,8 +474,8 @@ classifier.
   which these limits contain.
 - [Agent Harness](../agents/agent-harness.md#hooks) — hooks, where your own
   checks run before an action.
-- [How Coding Agents Work](../agentic-coding/coding-agents.md) — the agent whose
-  commands you are limiting.
+- [Design a Cloud Coding Agent](../../system-design/interview-problems/coding-agent-service.md)
+  — these limits applied to a whole service.
 - [Parallel Coding Agents](../agentic-coding/parallel-coding-agents.md) — many
   agents at once, where prompts pile up fastest.
 - [LLM Observability](./llm-observability.md) — recording what the agent did.

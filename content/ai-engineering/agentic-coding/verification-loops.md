@@ -78,8 +78,9 @@ continue until they pass". It can also be enforced by the
 [agent harness](../agents/agent-harness.md#hooks), the program around the model.
 In Claude Code, for example, a `Stop` hook runs your script when the agent tries
 to finish, and can send it back to work[^claude]. OpenAI's Codex guide asks you
-to state what "done" means and to have the agent write tests, run checks and
-review the diff[^codex].
+to state
+[what "done" means](./spec-driven-development.md#what-a-useful-spec-holds) and
+to have the agent write tests, run checks and review the diff[^codex].
 
 ### Checks and what they see
 
@@ -225,8 +226,9 @@ scores are low, so a fresh reviewer is far from complete.
 So use a reviewer for what no tool checks, such as a requirement that was
 skipped. Give it the spec and ask only for problems that affect correctness,
 because a reviewer asked to find problems will always find something[^claude].
-It is still a model, so it does not replace a test. Using a model to score
-output is a topic of its own, LLM as a Judge.
+It is still a model, so it does not replace a test.
+[LLM as a Judge](../evaluation-and-safety/llm-as-judge.md) covers how to use a
+model to score output.
 
 ### When the agent games the check
 
@@ -278,8 +280,9 @@ prompt can tell the agent to stop and report a wrong test.
 A loop without a limit spends money and invites the cheats above. In
 ImpossibleBench, allowing several submissions raised passes on normal tasks from
 80% to 83%, and also raised cheating from 33% to 38%[^impossible]. Set the
-general [stop condition](../agents/agent-loop.md#stopping), and hand over to a
-person when:
+general [stop condition](../agents/agent-loop.md#stopping), and
+[hand over to a person](../evaluation-and-safety/agent-permissions-and-sandboxing.md#asking-a-person)
+when:
 
 - the check can pass only by breaking the spec, or the test looks wrong
 - the same failure returns after two or three different fixes
@@ -308,10 +311,11 @@ caught the fault also caught extra mutants. The other faults show that this
 method has blind spots too[^mutants].
 
 Weak tests also mislead measurements of agents. In 2025, researchers reran
-patches from three agents that passed on SWE-bench Verified, a set of 500 real
-issues. They found that 7.8% failed other tests the project already had.
-Overall, they estimate that reported solve rates were 6.4 points too
-high[^swebench].
+patches from three agents that passed on
+[SWE-bench Verified](../evaluation-and-safety/agent-evaluation.md#coding-benchmarks),
+a set of 500 real issues. They found that 7.8% failed other tests the project
+already had. Overall, they estimate that reported solve rates were 6.4 points
+too high[^swebench].
 
 ## Trade-offs
 
@@ -381,7 +385,8 @@ Follow-ups to expect:
   mutation results and read the diff.
 - **How would you stop test tampering?** Read-only tests, a clean run in CI,
   hidden cases, and an allowed way to give up.
-- **How do you measure the agent itself?** That is Evaluating Agents, which
+- **How do you measure the agent itself?** That is
+  [Evaluating Agents](../evaluation-and-safety/agent-evaluation.md), which
   scores many tasks instead of checking one change.
 
 ## Self-check

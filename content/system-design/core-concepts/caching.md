@@ -631,6 +631,8 @@ TTL long as a backstop.
   — closing the stale-set race with leases and the database's change log.
 - [Hot key](../interview-problems/hot-key.md) — what to do when reads of one key
   overload the node that holds it.
+- [Prompt Caching](../../ai-engineering/building-with-models/prompt-caching.md)
+  — reusing a language model's work on the start of a prompt.
 
 ## Sources
 
