@@ -183,6 +183,40 @@ test("scan ignores headings inside nested fences", () => {
   assert.deepEqual([...anchors(body)], ["real", "also-real"]);
 });
 
+test("a problem entry compares exactly three solutions", () => {
+  const problem = count => {
+    const page = entry({
+      sections: [
+        "TL;DR",
+        "The problem",
+        "Requirements",
+        "Three solutions",
+        "Comparison",
+        "Recommendation",
+        "In an interview",
+        "Self-check",
+        "Sources",
+      ],
+      data: { type: "problem" },
+    });
+    const solutions = Array.from(
+      { length: count },
+      (_, index) => `### Solution ${index + 1}\n`,
+    ).join("\n");
+    page.body = page.body.replace(
+      "## Comparison\n",
+      `${solutions}\n## Comparison\n\n### By cost\n`,
+    );
+    return messages(checkEntry(page, scan(page.body), { today }));
+  };
+  assert.deepEqual(problem(3), []);
+  for (const count of [0, 2, 4]) {
+    assert.deepEqual(problem(count), [
+      `"## Three solutions" needs exactly 3 "###" headings, found ${count}`,
+    ]);
+  }
+});
+
 test("a technology entry has its own sections and needs covers", () => {
   const sections = [
     "TL;DR",

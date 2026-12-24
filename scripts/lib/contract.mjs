@@ -4,7 +4,10 @@
  * file.
  */
 
-/** Section headings (`##`) per entry type, in their required order. */
+/**
+ * Section headings (`##`) per entry type, in their required order. A section
+ * with `subsections` holds exactly that many `###` headings.
+ */
 export const ENTRY_TYPES = {
   concept: [
     { title: "TL;DR", required: true },
@@ -33,6 +36,20 @@ export const ENTRY_TYPES = {
     { title: "Related", required: false },
     { title: "Sources", required: true },
   ],
+  problem: [
+    { title: "TL;DR", required: true },
+    { title: "The problem", required: true },
+    { title: "Requirements", required: true },
+    { title: "Estimates", required: false },
+    { title: "Three solutions", required: true, subsections: 3 },
+    { title: "Comparison", required: true },
+    { title: "Recommendation", required: true },
+    { title: "Failure modes", required: false },
+    { title: "In an interview", required: true },
+    { title: "Self-check", required: true },
+    { title: "Related", required: false },
+    { title: "Sources", required: true },
+  ],
 };
 
 /** Frontmatter fields an entry type requires beyond the shared ones. */
@@ -46,7 +63,15 @@ export const TYPE_FIELDS = {
 };
 
 /** A generated page owns this content path; no file may use it. */
-export const RESERVED_FILES = ["terms.md"];
+export const RESERVED_FILES = [
+  "terms.md",
+  "map.md",
+  "library.md",
+  "paths.md",
+  "practice.md",
+  "arcade.md",
+  "progress.md",
+];
 
 export const STATUSES = ["draft", "reviewed"];
 

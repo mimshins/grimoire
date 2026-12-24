@@ -191,6 +191,21 @@ export function checkEntry(page, scanned, { today = new Date() } = {}) {
       add(`missing required section "## ${section.title}"`);
     }
   }
+  for (const { title, subsections } of sections) {
+    const start = found.findIndex(item => item.text === title);
+    if (!subsections || start === -1) continue;
+    const from = found[start].line;
+    const to = found[start + 1]?.line ?? Infinity;
+    const count = scanned.headings.filter(
+      item => item.depth === 3 && item.line > from && item.line < to,
+    ).length;
+    if (count !== subsections) {
+      add(
+        `"## ${title}" needs exactly ${subsections} "###" headings, found ${count}`,
+        from,
+      );
+    }
+  }
 
   if (scanned.defs.size === 0)
     add("Sources needs at least one footnote source");

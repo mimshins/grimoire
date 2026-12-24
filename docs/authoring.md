@@ -108,6 +108,53 @@ installation steps, and commands only where they make a mechanism concrete.
 - **No comparisons by adjective.** "Faster" and "more scalable" need a number, a
   mechanism, or a source.
 
+### Problem
+
+Template: [`templates/problem.md`](./templates/problem.md). A problem entry is
+one interview question answered in full: a design case ("Design a chat system")
+or a focused question ("How do you keep a cache and a database consistent?"). It
+applies the concept entries; it never re-teaches them.
+
+| Section           | Required | Answers                                                           |
+| ----------------- | -------- | ----------------------------------------------------------------- |
+| `TL;DR`           | yes      | The recommended answer and why it wins, in three to five bullets. |
+| `The problem`     | yes      | The question as asked, and what makes it hard.                    |
+| `Requirements`    | yes      | What the system must do, how well, and what is out of scope.      |
+| `Estimates`       | no       | The numbers that decide the design. Skipped when none do.         |
+| `Three solutions` | yes      | Three real answers, one `###` each — see the rules below.         |
+| `Comparison`      | yes      | One table: the three against the requirements.                    |
+| `Recommendation`  | yes      | The one to pick, why, and what would change the answer.           |
+| `Failure modes`   | no       | How the recommended design breaks, and what limits each failure.  |
+| `In an interview` | yes      | How to drive the conversation, what to say, and the follow-ups.   |
+| `Self-check`      | yes      | Questions with hidden answers, for active recall.                 |
+| `Related`         | no       | The concept and technology entries the answer rests on.           |
+| `Sources`         | yes      | The footnotes — see [Sources](#sources).                          |
+
+- **Assume nothing, explain everything.** The reader may meet every part here
+  for the first time, so the page must make sense without following a link:
+  - **State each assumption, and why it is reasonable** — "we assume a reader
+    tolerates a five-second-old count, because nobody acts on it". An unstated
+    assumption is a defect.
+  - **Say what each component is and why it is there** the first time it
+    appears, in one or two plain sentences, then link its entry for the depth.
+    "Put Kafka in front" explains nothing.
+  - **Walk the main request through each solution** step by step: who calls
+    whom, what is stored, what the user sees.
+  - **Give the reason with every choice and every number**: why this store, this
+    key, this timeout, and what would go wrong with the obvious alternative.
+  - **Define a term or an acronym where it first appears.**
+- **Exactly three solutions, all defensible.** Each is one a competent engineer
+  would ship under some set of requirements. A strawman teaches nothing. Order
+  them from the simplest to the most involved.
+- **Each solution says the same things**: how it works, with a figure when it
+  has a shape; what it is good at; what it costs; and where it breaks.
+- **One recommendation, tied to the requirements.** Say which requirement
+  decided it, and which change to the requirements would pick another solution.
+- **The givens are givens.** Traffic, sizes, and targets are stated as the
+  exercise's own. A real company's design is described only with a citation, and
+  never as "how X does it" from recall.
+- **Estimates are derived in the text**, step by step, from the givens.
+
 #### The worked example
 
 "In practice" says where real systems use the concept. The **worked example**
@@ -155,11 +202,47 @@ Only the keys between the new node and its predecessor.
 - **Show it.** Reach for a figure when the idea has shape, sequence, or
   magnitude, and for an **interactive** one whenever the idea is a mechanism the
   reader can operate — see [figures](./figures.md).
+- **Use plain language that sounds like a person** — see
+  [plain language](#plain-language).
 - **Code is minimal.** The fewest lines that make the point, in a named
   language, correct as written.
 - **Callouts are rare.** Use a [callout](#markdown) for the one thing a reader
   must not miss, not for emphasis.
 - **Link generously** to other entries, with relative links to the `.md` file.
+
+### Plain language
+
+Many readers have English as a second language, and many read on a phone. Two
+standards apply to every page, in this order.
+
+**First, clear.** The structure follows Simplified Technical English
+(ASD-STE100), in its form for explanatory text:
+
+- A sentence has at most 25 words and one idea. A step in a procedure has at
+  most 20.
+- No semicolons. Write two sentences.
+- Say who does what: "the leader sends the log", unless the actor is unknown or
+  does not matter.
+- Use the simple verb ("remove", "start", "analyze"), in the present or the
+  simple past where that loses nothing.
+- One name for one thing, on the whole page. Define a technical term once.
+- Three or more steps or conditions are a list. A paragraph has one topic and at
+  most six sentences.
+
+**Then, human.** Write the way a good senior colleague explains at a whiteboard:
+
+- Show the reasoning in the connecting words: "because", "so", "which means".
+- Vary the length of sentences. A row of clipped ones is as tiring as a long
+  one.
+- Join clauses with words or a full stop, not with a dash in every other
+  sentence.
+- Skip the "not X but Y" contrast unless somebody really believes X.
+- Stop when the point is made: no closing line that repeats the paragraph, no
+  third item for rhythm, no announcement of what comes next.
+
+**When they disagree,** accuracy wins over both. A hedge, a condition, or a
+limit is never cut to shorten a sentence. Sentence length and the named actor
+follow the first list; rhythm and word choice follow the second.
 
 ### Markdown
 
