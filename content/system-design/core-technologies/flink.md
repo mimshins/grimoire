@@ -7,7 +7,7 @@ type: technology
 status: reviewed
 tags: [streams, stream-processing, fault-tolerance, distributed-systems]
 last-verified: 2026-11-19
-covers: Apache Flink 2.3
+covers: Apache Flink 2.4
 aliases: [Apache Flink]
 terms:
   JobManager: "#the-runtime"
@@ -241,7 +241,7 @@ log. See [Backpressure](../reliability/backpressure.md#credits-demand-and-pull).
 
 ## Operating it
 
-The 2.3 defaults, made for a first run[^flink-checkpointing][^flink-kafka]:
+The 2.4 defaults, made for a first run[^flink-checkpointing][^flink-kafka]:
 
 | Setting                       | Default         | What it decides                                   |
 | ----------------------------- | --------------- | ------------------------------------------------- |
@@ -417,36 +417,36 @@ thinner and leave the hot one where it was.
 ## Sources
 
 [^flink-stateful]:
-    Apache Flink. "Stateful Stream Processing." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/concepts/stateful-stream-processing/>
+    Apache Flink. "Stateful Stream Processing." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/concepts/stateful-stream-processing/>
 
 [^flink-arch]:
-    Apache Flink. "Flink Architecture." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/concepts/flink-architecture/>
+    Apache Flink. "Flink Architecture." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/concepts/flink-architecture/>
 
 [^flink-time]:
-    Apache Flink. "Timely Stream Processing." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/concepts/time/>
+    Apache Flink. "Timely Stream Processing." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/concepts/time/>
 
 [^flink-windows]:
-    Apache Flink. "Windows." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/operators/windows/>
+    Apache Flink. "Windows." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/dev/datastream/operators/windows/>
 
 [^flink-backends]:
-    Apache Flink. "State Backends." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/ops/state/state_backends/>
+    Apache Flink. "State Backends." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/ops/state/state_backends/>
 
 [^flink-checkpointing]:
-    Apache Flink. "Checkpointing." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/fault-tolerance/checkpointing/>
+    Apache Flink. "Checkpointing." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/dev/datastream/fault-tolerance/checkpointing/>
 
 [^flink-savepoints]:
-    Apache Flink. "Savepoints." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/ops/state/savepoints/>
+    Apache Flink. "Savepoints." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/ops/state/savepoints/>
 
 [^flink-kafka]:
-    Apache Flink. "Apache Kafka Connector." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/connectors/datastream/kafka/>
+    Apache Flink. "Apache Kafka Connector." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/connectors/datastream/kafka/>
 
 [^carbone-bulletin]:
     Carbone, Katsifodimos, Ewen, Markl, Haridi, Tzoumas. "Apache Flink: Stream

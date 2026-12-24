@@ -452,7 +452,7 @@ never has to be rewritten.
 
 [^young-versioning]:
     Young, Greg. "Versioning in an Event Sourced System." Leanpub, 2017.
-    <https://leanpub.com/esversioning/read>
+    <https://leanpub.com/read/esversioning>
 
 [^lmax]:
     Fowler, Martin. "The LMAX Architecture." martinfowler.com, 2011.

@@ -455,7 +455,7 @@ cache the filter, so the ranking reflects only the words the user typed.
 [^es-bulk]:
     Elastic. "Bulk index or delete documents." Elasticsearch API
     documentation, 2026.
-    <https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-bulk>
+    <https://www.elastic.co/docs/api/elasticsearch/operation/operation-bulk>
 
 [^es-query-filter]:
     Elastic. "Query and filter context." Elasticsearch Reference, 2026.

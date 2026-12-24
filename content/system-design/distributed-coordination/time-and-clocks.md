@@ -451,7 +451,7 @@ doubles too.
 
 [^clock-gettime]:
     Linux man-pages project. "clock_getres(2), clock_gettime(2)." Linux
-    man-pages 6.19, 2026.
+    man-pages 6.20, 2026.
     <https://man7.org/linux/man-pages/man2/clock_gettime.2.html>
 
 [^dynamo]:
@@ -461,7 +461,7 @@ doubles too.
 
 [^cockroach]:
     Cockroach Labs. "Transaction Layer." CockroachDB Architecture documentation.
-    <https://www.cockroachlabs.com/docs/stable/architecture/transaction-layer>
+    <https://docs.cockroachlabs.com/docs/stable/architecture/transaction-layer>
 
 [^cloudflare-leap]:
     Graham-Cumming. "How and why the leap second affected Cloudflare DNS."

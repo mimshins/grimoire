@@ -430,7 +430,7 @@ follower actually reads. This is the per-pair rule of the Feeding Frenzy paper.
 
 [^es-search]:
     Elastic. "Run a search." Elasticsearch API documentation.
-    <https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-search>
+    <https://www.elastic.co/docs/api/elasticsearch/operation/operation-search>
 
 [^es-paginate]:
     Elastic. "Paginate search results." Elasticsearch Reference.
@@ -447,12 +447,12 @@ follower actually reads. This is the per-pair rule of the Feeding Frenzy paper.
     <https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html>
 
 [^kafka-intro]:
-    Apache Kafka. "Introduction." Kafka 4.1 documentation.
-    <https://kafka.apache.org/41/getting-started/introduction/>
+    Apache Kafka. "Introduction." Kafka 4.4 documentation.
+    <https://kafka.apache.org/44/getting-started/introduction/>
 
 [^kafka-design]:
-    Apache Kafka. "Design." Kafka 4.1 documentation.
-    <https://kafka.apache.org/41/design/design/>
+    Apache Kafka. "Design." Kafka 4.4 documentation.
+    <https://kafka.apache.org/44/design/design/>
 
 [^feeding-frenzy]:
     Silberstein, Terrace, Cooper, Ramakrishnan. "Feeding Frenzy: Selectively

@@ -448,16 +448,16 @@ hardly needs the lock, and that bounded clock rates are a fair assumption.
 
 [^zk-guide]:
     Apache ZooKeeper. "ZooKeeper Programmer's Guide." ZooKeeper 3.9.
-    <https://zookeeper.apache.org/doc/current/zookeeperProgrammers.html>
+    <https://zookeeper.apache.org/doc/r3.9.7/zookeeperProgrammers.html>
 
 [^zk-recipes]:
     Apache ZooKeeper. "ZooKeeper Recipes and Solutions", section "Locks".
-    ZooKeeper 3.9. <https://zookeeper.apache.org/doc/current/recipes.html>
+    ZooKeeper 3.9. <https://zookeeper.apache.org/doc/r3.9.7/recipes.html>
 
 [^etcd-why]:
     etcd Authors. "etcd versus other key-value stores", section "Notes on the
-    usage of lock and lease". etcd 3.6 documentation.
-    <https://etcd.io/docs/v3.6/learning/why/>
+    usage of lock and lease". etcd 3.7 documentation.
+    <https://etcd.io/docs/v3.7/learning/why/>
 
 [^jepsen-etcd]:
     Kingsbury. "Jepsen: etcd 3.4.3." 2020.
@@ -469,5 +469,5 @@ hardly needs the lock, and that bounded clock rates are a fair assumption.
 
 [^hdfs-ha]:
     Apache Hadoop. "HDFS High Availability Using the Quorum Journal Manager."
-    Hadoop 3.3.5 documentation.
-    <https://hadoop.apache.org/docs/r3.3.5/hadoop-project-dist/hadoop-hdfs/HDFSHighAvailabilityWithQJM.html>
+    Hadoop 3.5.0 documentation.
+    <https://hadoop.apache.org/docs/r3.5.0/hadoop-project-dist/hadoop-hdfs/HDFSHighAvailabilityWithQJM.html>

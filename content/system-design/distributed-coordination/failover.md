@@ -477,8 +477,8 @@ old one.
 
 [^github-ha]:
     Noach. "MySQL High Availability at GitHub." The GitHub Blog, 2018.
-    <https://github.blog/engineering/infrastructure/mysql-high-availability-at-github/>
+    <https://blog.github.com/engineering/infrastructure/mysql-high-availability-at-github/>
 
 [^github-incident]:
     Warner. "October 21 post-incident analysis." The GitHub Blog, 2018.
-    <https://github.blog/news-insights/company-news/oct21-post-incident-analysis/>
+    <https://blog.github.com/news-insights/company-news/oct21-post-incident-analysis/>

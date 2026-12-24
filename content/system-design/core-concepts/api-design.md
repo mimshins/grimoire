@@ -766,7 +766,7 @@ do not know, which the contract should state.
 [^postgres-limit]:
     PostgreSQL Global Development Group. "LIMIT and OFFSET." PostgreSQL 18
     documentation, section 7.6.
-    <https://www.postgresql.org/docs/current/queries-limit.html>
+    <https://www.postgresql.org/docs/18/queries-limit.html>
 
 [^winand]:
     Winand. "Paging Through Results." Use The Index, Luke.
@@ -796,4 +796,4 @@ do not know, which the contract should state.
 [^aws-retries]:
     Brooker. "Timeouts, retries, and backoff with jitter." Amazon Builders'
     Library.
-    <https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/>
+    <https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter>

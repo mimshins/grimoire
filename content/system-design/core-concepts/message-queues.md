@@ -486,4 +486,4 @@ partition moves again.
 [^aws-backlog]:
     Yanacek. "Avoiding insurmountable queue backlogs." Amazon Builders'
     Library, 2019.
-    <https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/>
+    <https://builder.aws.com/content/3EuRcgkTP1MI0c7zM8W6HL3WIqA/avoiding-insurmountable-queue-backlogs>

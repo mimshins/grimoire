@@ -433,7 +433,7 @@ between the database commit and the publish is still there.
     <https://debezium.io/blog/2019/02/19/reliable-microservices-data-exchange-with-the-outbox-pattern/>
 
 [^dbz-router]:
-    Debezium. "Outbox Event Router." Debezium documentation, stable (3.7).
+    Debezium. "Outbox Event Router." Debezium documentation, stable (3.8).
     <https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html>
 
 [^dbz-faq]:

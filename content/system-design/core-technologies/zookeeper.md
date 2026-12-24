@@ -453,8 +453,8 @@ first.
     <https://zookeeper.apache.org/doc/r3.9.7/zookeeperInternals.html>
 
 [^etcd-why]:
-    etcd Authors. "etcd versus other key-value stores." etcd 3.6 documentation.
-    <https://etcd.io/docs/v3.6/learning/why/>
+    etcd Authors. "etcd versus other key-value stores." etcd 3.7 documentation.
+    <https://etcd.io/docs/v3.7/learning/why/>
 
 [^kip-500]:
     McCabe. "KIP-500: Replace ZooKeeper with a Self-Managed Metadata Quorum."

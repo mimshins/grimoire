@@ -457,7 +457,7 @@ that resource too, or give the report a separate replica.
 [^shuffle]:
     MacCárthaigh, Colm. "Workload isolation using shuffle-sharding." The Amazon
     Builders' Library, 2019.
-    <https://aws.amazon.com/builders-library/workload-isolation-using-shuffle-sharding/>;
+    <https://builder.aws.com/content/3F06NpJ8YeoIGP8VHTw4n81pFn8/workload-isolation-using-shuffle-sharding>;
     PDF:
     <https://d1.awsstatic.com/builderslibrary/pdfs/workload-isolation-using-shuffle-sharding.pdf>
 

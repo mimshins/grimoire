@@ -475,7 +475,7 @@ No. It is finished when the old code, data, and copies are deleted.
 
 [^marti]:
     Vicent Martí. "Move Fast and Fix Things." The GitHub Blog, 2015.
-    <https://github.blog/engineering/infrastructure/move-fast/>
+    <https://blog.github.com/engineering/engineering-principles/move-fast/>
 
 [^xu]:
     Jacqueline Xu. "Online migrations at scale." Stripe Blog, 2017.

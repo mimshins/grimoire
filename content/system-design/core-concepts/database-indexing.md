@@ -693,7 +693,7 @@ lookups.
 
 [^rocksdb-tuning]:
     RocksDB project. "RocksDB Tuning Guide." RocksDB Wiki.
-    <https://github.com/facebook/rocksdb/wiki/RocksDB-Tuning-Guide>
+    <https://github.com/meta/rocksdb/wiki/RocksDB-Tuning-Guide>
 
 [^dynamodb-gsi]:
     Amazon Web Services. "Using Global Secondary Indexes in DynamoDB." Amazon

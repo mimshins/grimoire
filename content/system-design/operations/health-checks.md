@@ -437,27 +437,27 @@ balancer sends the traffic, the targets that still work can serve it.
 
 [^k8s-probes]:
     The Kubernetes Authors. "Liveness, Readiness, and Startup Probes."
-    Kubernetes documentation, v1.37, 2026.
-    <https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/>
+    Kubernetes documentation, v1.38, 2026.
+    <https://kubernetes.io/docs/concepts/workloads/pods/probes/>
 
 [^k8s-configure]:
     The Kubernetes Authors. "Configure Liveness, Readiness and Startup Probes."
-    Kubernetes documentation, v1.37, 2026.
+    Kubernetes documentation, v1.38, 2026.
     <https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/>
 
 [^k8s-api-health]:
     The Kubernetes Authors. "Kubernetes API health endpoints." Kubernetes
-    documentation, v1.37, 2026.
+    documentation, v1.38, 2026.
     <https://kubernetes.io/docs/reference/using-api/health-checks/>
 
 [^k8s-lifecycle]:
     The Kubernetes Authors. "Pod Lifecycle." Kubernetes documentation,
-    v1.37, 2026.
+    v1.38, 2026.
     <https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/>
 
 [^k8s-termination]:
     The Kubernetes Authors. "Termination of Pods." Kubernetes documentation,
-    v1.37, 2026.
+    v1.38, 2026.
     <https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/>
 
 [^grpc-health]:
@@ -477,5 +477,6 @@ balancer sends the traffic, the targets that still work can serve it.
 
 [^yanacek]:
     David Yanacek. "Implementing health checks." Amazon Builders' Library, 2019.
-    <https://aws.amazon.com/builders-library/implementing-health-checks/>; PDF:
+    <https://builder.aws.com/content/3Ev53O39izHCtWLzp4XU6t8PC1O/implementing-health-checks>;
+    PDF:
     <https://d1.awsstatic.com/builderslibrary/pdfs/implementing-health-checks.pdf>

@@ -416,11 +416,11 @@ across them.
 ## Sources
 
 [^epoll-ctl]:
-    The Linux man-pages project. "epoll_ctl(2)." Linux man-pages 6.19, 2025.
+    The Linux man-pages project. "epoll_ctl(2)." Linux man-pages 6.20, 2025.
     <https://man7.org/linux/man-pages/man2/epoll_ctl.2.html>
 
 [^socket]:
-    The Linux man-pages project. "socket(7)." Linux man-pages 6.19, 2026.
+    The Linux man-pages project. "socket(7)." Linux man-pages 6.20, 2026.
     <https://man7.org/linux/man-pages/man7/socket.7.html>
 
 [^lwn-epoll]:
@@ -452,7 +452,7 @@ across them.
 [^abl-retries]:
     Brooker. "Timeouts, retries, and backoff with jitter." Amazon Builders'
     Library, 2019.
-    <https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/>
+    <https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter>
 
 [^grpc-backoff]:
     The gRPC authors. "gRPC Connection Backoff Protocol." gRPC repository
@@ -466,4 +466,4 @@ across them.
 [^zk-recipes]:
     The Apache Software Foundation. "ZooKeeper Recipes and Solutions." Apache
     ZooKeeper documentation.
-    <https://zookeeper.apache.org/doc/current/recipes.html>
+    <https://zookeeper.apache.org/doc/r3.9.7/recipes.html>

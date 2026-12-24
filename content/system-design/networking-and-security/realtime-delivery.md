@@ -473,12 +473,12 @@ notification per app. It says that something is new, and the log delivers it.
     Gupta, Snyder. "Instant Messaging at LinkedIn: Scaling to Hundreds of
     Thousands of Persistent Connections on One Machine." LinkedIn
     Engineering, 2016.
-    <https://engineering.linkedin.com/blog/2016/10/instant-messaging-at-linkedin--scaling-to-hundreds-of-thousands->
+    <https://www.linkedin.com/blog/engineering/archive/instant-messaging-at-linkedin-scaling-to-hundreds-of-thousands->
 
 [^linkedin-presence]:
     Gupta, Lay. "Now You See Me, Now You Don't: LinkedIn's Real-Time Presence
     Platform." LinkedIn Engineering, 2018.
-    <https://engineering.linkedin.com/blog/2018/01/now-you-see-me--now-you-dont--linkedins-real-time-presence-platf>
+    <https://www.linkedin.com/blog/engineering/product-design/now-you-see-me-now-you-dont-linkedins-real-time-presence-platf>
 
 [^discord-million]:
     Pisetsky. "Maxjourney: Pushing Discord's Limits with a Million+ Online Users

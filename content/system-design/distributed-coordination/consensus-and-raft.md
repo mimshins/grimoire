@@ -462,8 +462,8 @@ election. The cost is one needless election, which Pre-Vote avoids.
     <https://www.usenix.org/legacy/event/atc10/tech/full_papers/Hunt.pdf>
 
 [^etcd]:
-    etcd Authors. "Frequently Asked Questions." etcd v3.6 documentation.
-    <https://etcd.io/docs/v3.6/faq/>
+    etcd Authors. "Frequently Asked Questions." etcd v3.7 documentation.
+    <https://etcd.io/docs/v3.7/faq/>
 
 [^kip-500]:
     McCabe. "KIP-500: Replace ZooKeeper with a Self-Managed Metadata Quorum."
@@ -472,7 +472,7 @@ election. The cost is one needless election, which Pre-Vote avoids.
 
 [^cockroach]:
     Cockroach Labs. "Replication Layer." CockroachDB documentation.
-    <https://www.cockroachlabs.com/docs/stable/architecture/replication-layer>
+    <https://docs.cockroachlabs.com/docs/stable/architecture/replication-layer>
 
 [^consul]:
     HashiCorp. "Consensus." Consul documentation.

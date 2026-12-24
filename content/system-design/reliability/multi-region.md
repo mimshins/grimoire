@@ -442,7 +442,7 @@ that the staged binary rollout never ran. So they need staged rollouts too.
 [^static]:
     Furr, Mike. "Static stability using Availability Zones." Amazon Builders'
     Library, 2019.
-    <https://aws.amazon.com/builders-library/static-stability-using-availability-zones/>
+    <https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones>
 
 [^ddb]:
     Amazon Web Services. "How DynamoDB global tables work." Amazon DynamoDB
@@ -453,8 +453,8 @@ that the staged binary rollout never ran. So they need staged rollouts too.
 [^crdb]:
     Cockroach Labs. "Multi-region survival goals" and "Multi-region capabilities
     overview." CockroachDB documentation.
-    <https://www.cockroachlabs.com/docs/stable/multiregion-survival-goals>,
-    <https://www.cockroachlabs.com/docs/stable/multiregion-overview>
+    <https://docs.cockroachlabs.com/docs/stable/multiregion-survival-goals>,
+    <https://docs.cockroachlabs.com/docs/stable/multiregion-overview>
 
 [^tao]:
     Bronson et al. "TAO: Facebook's Distributed Data Store for the Social

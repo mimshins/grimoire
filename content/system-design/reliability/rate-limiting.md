@@ -433,7 +433,7 @@ Dropping by age removes exactly the work that no one is waiting for.
 [^aws-shed]:
     David Yanacek. "Using load shedding to avoid overload." Amazon Builders'
     Library, 2019.
-    <https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/>;
+    <https://builder.aws.com/content/3Eun1EEyX6p2e3VYNyRLSJzLuMV/using-load-shedding-to-avoid-overload>;
     PDF:
     <https://d1.awsstatic.com/builderslibrary/pdfs/using-load-shedding-to-avoid-overload.pdf>
 

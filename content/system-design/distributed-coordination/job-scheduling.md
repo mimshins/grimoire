@@ -470,9 +470,8 @@ you still need a durable record of the jobs to rebuild it from.
     <https://www.postgresql.org/docs/18/sql-select.html>
 
 [^quartz]:
-    Quartz. "Tutorial, Lesson 4: More About Triggers." Quartz 2.3.0
-    documentation.
-    <https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/tutorial-lesson-04.html>
+    Quartz. "Tutorial, Lesson 4: More About Triggers." Quartz 2.5 documentation.
+    <https://www.quartz-scheduler.org/documentation/quartz-2.5.x/tutorials/tutorial-lesson-04.html>
 
 [^temporal]:
     Temporal Technologies. "Schedules." Temporal documentation.

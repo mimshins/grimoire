@@ -650,7 +650,7 @@ TTL long as a backstop.
 [^aws-builders]:
     Chhabra. "Caching challenges and strategies." Amazon Builders'
     Library, 2019.
-    <https://aws.amazon.com/builders-library/caching-challenges-and-strategies/>
+    <https://builder.aws.com/content/3K9TeXp6strMiJ4vhakpRD7BQWO/caching-challenges-and-strategies>
 
 [^rfc9111]:
     Fielding, Nottingham, Reschke (eds.). "HTTP Caching." RFC 9111, IETF, 2022.
@@ -659,7 +659,7 @@ TTL long as a backstop.
 [^pg-glossary]:
     PostgreSQL Global Development Group. "Glossary" (Shared memory; Buffer
     Access Strategy). PostgreSQL 18 Documentation.
-    <https://www.postgresql.org/docs/current/glossary.html>
+    <https://www.postgresql.org/docs/18/glossary.html>
 
 [^cache-aside]:
     Microsoft. "Cache-Aside pattern." Azure Architecture Center.

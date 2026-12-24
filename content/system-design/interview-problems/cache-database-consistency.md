@@ -432,4 +432,4 @@ on the writer surviving.
 [^aws]:
     Chhabra. "Caching challenges and strategies." Amazon Builders'
     Library, 2019.
-    <https://aws.amazon.com/builders-library/caching-challenges-and-strategies/>
+    <https://builder.aws.com/content/3K9TeXp6strMiJ4vhakpRD7BQWO/caching-challenges-and-strategies>

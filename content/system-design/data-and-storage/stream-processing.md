@@ -452,20 +452,20 @@ time.
     <https://www.oreilly.com/radar/questioning-the-lambda-architecture/>
 
 [^flink-time]:
-    Apache Flink. "Timely Stream Processing." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/concepts/time/>
+    Apache Flink. "Timely Stream Processing." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/concepts/time/>
 
 [^flink-watermarks]:
-    Apache Flink. "Generating Watermarks." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/event-time/generating_watermarks/>
+    Apache Flink. "Generating Watermarks." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/dev/datastream/event-time/generating_watermarks/>
 
 [^flink-windows]:
-    Apache Flink. "Windows." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/operators/windows/>
+    Apache Flink. "Windows." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/dev/datastream/operators/windows/>
 
 [^flink-state]:
-    Apache Flink. "Working with State." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/fault-tolerance/state/>
+    Apache Flink. "Working with State." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/dev/datastream/fault-tolerance/state/>
 
 [^kafka-dsl]:
     Apache Kafka. "Streams DSL." Kafka Streams developer guide, Apache Kafka 4.4

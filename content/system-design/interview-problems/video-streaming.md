@@ -581,7 +581,7 @@ chunk.
 [^apple]:
     Apple. "HTTP Live Streaming (HLS) authoring specification for Apple
     devices."
-    <https://developer.apple.com/documentation/http-live-streaming/hls-authoring-specification-for-apple-devices>
+    <https://developer.apple.com/streaming/hls-authoring-specification-for-apple-devices.html>
 
 [^rfc8216]:
     Pantos, May. "HTTP Live Streaming." RFC 8216, IETF, 2017.

@@ -453,7 +453,7 @@ instead of a repair.
 [^crdb]:
     Cockroach Labs. "Transaction Layer." CockroachDB v26.4 documentation,
     Architecture.
-    <https://www.cockroachlabs.com/docs/stable/architecture/transaction-layer>
+    <https://docs.cockroachlabs.com/docs/stable/architecture/transaction-layer>
 
 [^sagas]:
     Garcia-Molina, Salem. "Sagas." SIGMOD 1987.

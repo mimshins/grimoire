@@ -441,11 +441,11 @@ use it.
 [^pg-fts]:
     PostgreSQL Global Development Group. "12.1. Introduction" (Full Text
     Search). PostgreSQL 18 documentation.
-    <https://www.postgresql.org/docs/current/textsearch-intro.html>
+    <https://www.postgresql.org/docs/18/textsearch-intro.html>
 
 [^pg-json]:
     PostgreSQL Global Development Group. "8.14. JSON Types." PostgreSQL 18
-    documentation. <https://www.postgresql.org/docs/current/datatype-json.html>
+    documentation. <https://www.postgresql.org/docs/18/datatype-json.html>
 
 [^timescale]:
     Timescale. "TimescaleDB" (README). GitHub.
@@ -461,4 +461,4 @@ use it.
 
 [^clickhouse]:
     ClickHouse. "What is ClickHouse?" ClickHouse documentation.
-    <https://clickhouse.com/docs/intro>
+    <https://clickhouse.com/docs/get-started/about/intro>

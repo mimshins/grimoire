@@ -458,7 +458,7 @@ path that is shared rather than dedicated to one pod.
     <https://istio.io/latest/docs/setup/upgrade/canary/>
 
 [^cilium]:
-    Cilium. "Service Mesh." Cilium 1.20.5 documentation, 2026.
+    Cilium. "Service Mesh." Cilium 1.20.6 documentation, 2026.
     <https://docs.cilium.io/en/stable/network/servicemesh/>
 
 [^grpc-proxyless]:

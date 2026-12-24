@@ -520,16 +520,16 @@ adding one again would count a click twice.
     <https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/replacingmergetree>
 
 [^flink-state]:
-    Apache Flink. "Working with State." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/fault-tolerance/state/>
+    Apache Flink. "Working with State." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/dev/datastream/fault-tolerance/state/>
 
 [^flink-watermarks]:
-    Apache Flink. "Generating Watermarks." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/event-time/generating_watermarks/>
+    Apache Flink. "Generating Watermarks." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/dev/datastream/event-time/generating_watermarks/>
 
 [^flink-windows]:
-    Apache Flink. "Windows." Apache Flink 2.3 documentation.
-    <https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/operators/windows/>
+    Apache Flink. "Windows." Apache Flink 2.4 documentation.
+    <https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/dev/datastream/operators/windows/>
 
 [^dataflow]:
     Akidau, Bradshaw, Chambers, Chernyak, Fernández-Moctezuma, Lax, McVeety,

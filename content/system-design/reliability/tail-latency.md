@@ -462,5 +462,5 @@ itself is expensive everywhere.
     <https://github.com/giltene/wrk2>
 
 [^kafka]:
-    Apache Kafka. "Producer configs: linger.ms." Kafka 4.1 documentation.
-    <https://kafka.apache.org/41/generated/producer_config.html>
+    Apache Kafka. "Producer configs: linger.ms." Kafka 4.4 documentation.
+    <https://kafka.apache.org/44/configuration/producer-configs/>

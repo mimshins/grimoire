@@ -456,7 +456,7 @@ session or a long-lived connection holds on green.
 
 [^gateway-split]:
     Kubernetes Gateway API. "HTTP traffic splitting." Gateway API docs, 2026.
-    <https://gateway-api.sigs.k8s.io/guides/traffic-splitting/>
+    <https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/>
 
 [^argo-canary]:
     Argo Project. "Canary Deployment Strategy." Argo Rollouts docs, 2026.

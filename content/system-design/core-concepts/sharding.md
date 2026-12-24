@@ -672,7 +672,7 @@ keyed by email.
     <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html>
 
 [^mongo-sharding]:
-    MongoDB. "Sharding." MongoDB Database Manual.
+    MongoDB. "Sharding Introduction and Architecture." MongoDB Database Manual.
     <https://www.mongodb.com/docs/manual/sharding/>
 
 [^mongo-key]:
@@ -684,7 +684,7 @@ keyed by email.
     <https://www.mongodb.com/docs/manual/core/sharded-cluster-query-router/>
 
 [^mongo-unique]:
-    MongoDB. "Unique Indexes." MongoDB Database Manual.
+    MongoDB. "Unique Indexes and Duplicate Values." MongoDB Database Manual.
     <https://www.mongodb.com/docs/manual/core/index-unique/>
 
 [^redis]:
@@ -711,7 +711,7 @@ keyed by email.
 [^pg-partitioning]:
     PostgreSQL Global Development Group. "Table Partitioning." PostgreSQL 18
     documentation, section 5.12.
-    <https://www.postgresql.org/docs/current/ddl-partitioning.html>
+    <https://www.postgresql.org/docs/18/ddl-partitioning.html>
 
 [^notion]:
     Garrett Fidalgo. "Herding elephants: Lessons learned from sharding Postgres

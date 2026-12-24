@@ -447,8 +447,8 @@ spends its time retrying.
     <https://doc.rust-lang.org/nomicon/races.html>
 
 [^posix-defs]:
-    IEEE and The Open Group. "Definitions." POSIX.1-2017 Base Specifications.
-    <https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap03.html>
+    IEEE and The Open Group. "Definitions." POSIX.1-2024 Base Specifications.
+    <https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html>
 
 [^java-rwlock]:
     Oracle. "Interface ReadWriteLock." Java SE 21 API Specification.
@@ -456,7 +456,7 @@ spends its time retrying.
 
 [^node]:
     Node.js. "Don't Block the Event Loop (or the Worker Pool)." Guide.
-    <https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop>
+    <https://nodejs.org/learn/asynchronous-work/dont-block-the-event-loop>
 
 [^herlihy]:
     Herlihy, Luchangco, Moir. "Obstruction-Free Synchronization: Double-Ended

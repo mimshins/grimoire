@@ -465,7 +465,7 @@ app.
 [^owasp-bola]:
     OWASP API Security Project. "API1:2023 Broken Object Level
     Authorization." 2023.
-    <https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/>
+    <https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/>
 
 [^owasp-html5]:
     OWASP Cheat Sheet Series. "HTML5 Security Cheat Sheet."

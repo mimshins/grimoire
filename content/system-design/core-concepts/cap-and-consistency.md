@@ -669,8 +669,8 @@ last wrote or saw, and read only from replicas that have reached it.
     <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html>
 
 [^etcd]:
-    etcd. "etcd API guarantees." etcd v3.5 documentation.
-    <https://etcd.io/docs/v3.5/learning/api_guarantees/>
+    etcd. "etcd API guarantees." etcd v3.7 documentation.
+    <https://etcd.io/docs/v3.7/learning/api_guarantees/>
 
 [^cosmos]:
     Microsoft. "Consistency level choices." Azure Cosmos DB documentation.
