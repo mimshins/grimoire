@@ -134,7 +134,7 @@ not carry table definitions or later changes to them[^pg-limits], so freeze
 schema changes. Keep only the primary key, and build the other indexes after the
 copy. Figma's copy of terabytes could have taken days or weeks if each row had
 to update the indexes. Without them it took hours[^figma]. The built-in copy
-also runs like one bulk load, so you cannot pace it in batches[^pg-arch].
+also runs like one bulk load[^pg-arch], so you cannot pace it in batches.
 Rehearse on a restored backup to measure how much load it adds.
 
 **Switching.** Servers reach the database through a _connection pooler_. This is
@@ -170,7 +170,7 @@ written to at any moment._
    there.
 3. Wait until the new database passes the old one's LSN[^figma].
 4. Fix the ID counter. A _sequence_ is the counter that numbers new rows.
-   Replication does not copy it, so it would start over and reuse
+   Replication does not keep it up to date, so new rows would reuse
    numbers[^pg-limits]. Set it to the old value plus a margin, say a million,
    and do the same before any return.
 5. Drop the forward subscription, start replicating new to old, and release the

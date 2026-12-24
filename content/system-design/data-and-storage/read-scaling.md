@@ -90,10 +90,11 @@ replicas behind one reader endpoint[^aurora].
 Something must send each query to the leader or a replica. There are three
 places for that decision:
 
-- **In the application**, which holds two connection pools. Rails sends `POST`,
-  `PUT`, `DELETE`, and `PATCH` requests to the writer and others to a
-  replica[^rails]. Only the application knows which reads must be fresh. The
-  cost is that every code path must choose correctly.
+- **In the application**, which holds two connection pools. Once you turn on its
+  automatic switching, Rails sends `POST`, `PUT`, `DELETE`, and `PATCH` requests
+  to the writer and others to a replica[^rails]. Only the application knows
+  which reads must be fresh. The cost is that every code path must choose
+  correctly.
 - **In a proxy**, which keeps the topology. ProxySQL sorts servers into writer
   and reader groups by polling each one's `read_only` flag[^proxysql], so a
   promoted replica changes group without a deploy. However, the proxy cannot
@@ -457,7 +458,7 @@ the answer, at the cost of being only as current as its last refresh.
     <https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html>
 
 [^proxysql]:
-    ProxySQL. "Backend Monitoring." ProxySQL Documentation.
+    ProxySQL. "MySQL Monitor Module." ProxySQL Documentation.
     <https://proxysql.com/documentation/backend-monitoring/>
 
 [^mongo-readpref]:

@@ -224,7 +224,9 @@ table[^pg-ha]. The trade-offs are in
   `LISTEN`[^pgbouncer].
 - **Table bloat.** _Bloat_ is space held by dead versions or freed and not yet
   reused. After a burst of updates, only a rewrite such as `VACUUM FULL`, under
-  an exclusive lock, gives the space back[^pg-vacuum].
+  an exclusive lock, gives the space back[^pg-vacuum]. PostgreSQL 19 adds
+  `REPACK` with a `CONCURRENTLY` option. It holds that lock only while it swaps
+  the files at the end[^pg19-vacuum].
 - **Long transactions hold back vacuum.** An open transaction stops vacuum from
   removing versions it might still see. So a session left idle inside one bloats
   tables for as long as it sits there[^pg-config]. Forgotten prepared
@@ -234,9 +236,10 @@ table[^pg-ha]. The trade-offs are in
   has two billion IDs behind it. A tuple left unfrozen for longer would appear
   to be in the future and vanish. Autovacuum forces a freezing vacuum on any
   table older than `autovacuum_freeze_max_age`, even when it is switched off. If
-  that keeps failing, the server warns at 40 million IDs from the limit. At 3
-  million it refuses to assign new ones, so reads continue and writes stop. The
-  remedy starts with the previous bullet: end old transactions[^pg-vacuum].
+  that keeps failing, the server warns at 40 million IDs from the limit, or at
+  100 million from PostgreSQL 19[^pg19-vacuum]. At 3 million it refuses to
+  assign new ones, so reads continue and writes stop. The remedy starts with the
+  previous bullet: end old transactions[^pg-vacuum].
 - **Replication lag.** An asynchronous standby returns
   [stale reads](../core-concepts/replication.md#replication-lag), and a
   [failover](../distributed-coordination/failover.md#rto-and-rpo) to it loses
@@ -443,6 +446,11 @@ database: after a crash the state is as if those transactions aborted.
     PostgreSQL Global Development Group. `heapam_visibility.c`, comment on
     `HeapTupleSatisfiesVacuum`. PostgreSQL source, branch `REL_18_STABLE`.
     <https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/access/heap/heapam_visibility.c>
+
+[^pg19-vacuum]:
+    PostgreSQL Global Development Group. "Routine Vacuuming." PostgreSQL 19
+    Documentation, section 24.1.
+    <https://www.postgresql.org/docs/19/routine-vacuuming.html>
 
 [^pg-wal]:
     PostgreSQL Global Development Group. "Reliability and the Write-Ahead Log."

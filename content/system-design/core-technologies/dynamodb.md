@@ -455,8 +455,10 @@ item collection stops at 10 GB.
     <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html>
 
 [^ddb-global]:
-    AWS. "How DynamoDB global tables work." Developer Guide, 2026.
-    <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html>
+    AWS. "How DynamoDB global tables work", with its page on multi-Region
+    eventual consistency. Developer Guide, 2026.
+    <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html>,
+    <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrec.html>
 
 [^ddb-design]:
     AWS. "NoSQL design for DynamoDB." Developer Guide, 2026.

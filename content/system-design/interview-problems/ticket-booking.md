@@ -368,10 +368,10 @@ each, is 70 transactions a second, 3.5% of its rate.
 **Adjusting the rate.** The numbers above are guesses until the sale starts, so
 watch how many seats are really held and correct the rate. AWS published a
 waiting room of this shape, with queue positions, a serving counter, and signed
-tokens, now deprecated. Its samples can cap how many are inside at once, or
-pause admissions while a health alarm is raised[^aws-room]. Admit a few buyers
-every second rather than a large batch once a minute, so that the database never
-gets a burst.
+tokens. It is now deprecated[^aws-room-status]. Its samples can cap how many are
+inside at once, or pause admissions while a health alarm is raised[^aws-room].
+Admit a few buyers every second rather than a large batch once a minute, so that
+the database never gets a burst.
 
 **Partition by event.** A _partition_ is a slice of the data on one machine.
 Keep everything for one event in one partition, so a multi-seat hold stays a
@@ -582,8 +582,13 @@ loses a seat is not charged.
     aws-solutions repository on GitHub.
     <https://github.com/aws-solutions/virtual-waiting-room-on-aws/blob/main/docs/developer-guide.md>
 
+[^aws-room-status]:
+    Amazon Web Services. "Virtual Waiting Room on AWS", README. aws-solutions
+    repository on GitHub, read 2026-12.
+    <https://github.com/aws-solutions/virtual-waiting-room-on-aws/blob/main/README.md>
+
 [^script]: A model of the sale in `scripts/experiments/ticket-booking.ts`.
 
 [^tm-queue]:
     Ticketmaster. "How the Ticketmaster Queue Works." Ticketmaster Blog.
-    <https://blog.ticketmaster.com/how-ticketmaster-queue-works>
+    <https://discover.ticketmaster.com/how-ticketmaster-queue-works/>

@@ -142,8 +142,9 @@ everything is wrong: some failures never pass, and repeating them costs quota.
 
 For FCM[^fcm-scale], "later" means all of this:
 
-- honor the `Retry-After` header on a 429
-- wait at least 10 seconds before any retry
+- on a 429, wait as long as the `Retry-After` header says, or at least 60
+  seconds if there is none
+- wait at least 10 seconds before any other retry
 - allow at least 10 seconds before calling a request timed out
 - grow the wait between attempts with random variation
 
@@ -517,8 +518,8 @@ campaign message `unknown` and leave it.
     <https://firebase.google.com/docs/cloud-messaging/scale-fcm>
 
 [^fcm-collapse]:
-    Google. "Non-collapsible and collapsible message types." Firebase Cloud
-    Messaging documentation.
+    Google. "Non-collapsible and collapsible messages." Firebase Cloud Messaging
+    documentation.
     <https://firebase.google.com/docs/cloud-messaging/customize-messages/collapsible-message-types>
 
 [^ses-limit]:

@@ -245,8 +245,8 @@ C-Store resolves the tension with three parts:
   extract takes only _new_ rows instead of _changed_ ones, you lose refunds and
   corrections. Show the load time on every report, and alert on it.
 - **A column store used for point lookups and small updates.** ClickHouse works
-  in granules of 8,192 rows by default, so a lookup by key reads at least a
-  granule of every column it returns[^ch-skip]. An update or delete is a
+  in granules of 8,192 rows by default[^ch-index], so a lookup by key reads at
+  least a granule of every column it returns[^ch-skip]. An update or delete is a
   _mutation_ that rewrites every affected data part in the background, with
   significant I/O[^ch-mutations].
 
@@ -433,15 +433,20 @@ the way a warehouse does.
 
 [^ch-intro]:
     ClickHouse. "What is ClickHouse?" Documentation.
-    <https://clickhouse.com/docs/intro>
+    <https://clickhouse.com/docs/get-started/about/intro>
+
+[^ch-index]:
+    ClickHouse. "A practical introduction to primary indexes in ClickHouse."
+    Documentation.
+    <https://clickhouse.com/docs/guides/clickhouse/data-modelling/sparse-primary-indexes>
 
 [^ch-skip]:
     ClickHouse. "Understanding ClickHouse data skipping indexes." Documentation.
-    <https://clickhouse.com/docs/optimize/skipping-indexes>
+    <https://clickhouse.com/docs/concepts/features/performance/skip-indexes/skipping-indexes>
 
 [^ch-mutations]:
     ClickHouse. "Avoid mutations." Best practices documentation.
-    <https://clickhouse.com/docs/best-practices/avoid-mutations>
+    <https://clickhouse.com/docs/concepts/best-practices/avoid-mutations>
 
 [^sqlserver-rtoa]:
     Microsoft. "Get started with Columnstore for real-time operational

@@ -251,10 +251,10 @@ on _N_, for exactly the data the code uses.
   with a `LEFT OUTER JOIN`[^rails]. And two queries are two snapshots, so rows
   can change between the main query and the prefetch[^django-qs].
 - **An `IN` list too long.** Databases cap the number of values or parameters a
-  statement may carry. Oracle allows at most 1,000 expressions in a
-  list[^oracle]. SQLite caps host parameters at 999 before version 3.32.0 and
-  32,766 after[^sqlite]. Short of the cap, a huge list can be slow to parse and
-  plan[^django-qs]. Chunk the ids, or, in
+  statement may carry. Oracle 19c allows at most 1,000 expressions in a list,
+  and 26ai allows 65,535[^oracle]. SQLite caps host parameters at 999 before
+  version 3.32.0 and 32,766 after[^sqlite]. Short of the cap, a huge list can be
+  slow to parse and plan[^django-qs]. Chunk the ids, or, in
   [PostgreSQL](../core-technologies/postgresql.md), pass one array parameter
   with `id = ANY($1)`[^pg-arrays].
 - **A batch query without an index.** `WHERE order_id IN (…)` is fast only if
@@ -445,8 +445,10 @@ batch endpoint that takes the 200 ids makes it one request.
     <https://docs.sentry.io/product/issues/issue-details/performance-issues/n-one-api-calls/>
 
 [^oracle]:
-    Oracle. "Expression Lists." Oracle Database SQL Language Reference, 19c.
-    <https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/Expression-Lists.html>
+    Oracle. "Expression Lists." Oracle Database SQL Language Reference, 19c and
+    26ai.
+    <https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/Expression-Lists.html>,
+    <https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Expression-Lists.html>
 
 [^sqlite]:
     SQLite. "Limits In SQLite" — "Maximum Number Of Host Parameters In A Single
@@ -456,9 +458,9 @@ batch endpoint that takes the 200 ids makes it one request.
 [^pg-arrays]:
     PostgreSQL Global Development Group. "Row and Array Comparisons" —
     `ANY (array)`. PostgreSQL 18 documentation, 2025.
-    <https://www.postgresql.org/docs/current/functions-comparisons.html>
+    <https://www.postgresql.org/docs/18/functions-comparisons.html>
 
 [^pg-fk]:
     PostgreSQL Global Development Group. "Constraints" — "Foreign Keys."
     PostgreSQL 18 documentation, 2025.
-    <https://www.postgresql.org/docs/current/ddl-constraints.html>
+    <https://www.postgresql.org/docs/18/ddl-constraints.html>

@@ -171,8 +171,10 @@ depends on the format: Avro, Protobuf, and JSON Schema differ[^confluent].
 
 A practical set of rules follows:
 
-- **Add, do not change.** A new optional field with a default is safe in both
-  directions[^confluent]. Consumers must ignore fields they do not know.
+- **Add, do not change.** In Avro and Protobuf, a new optional field with a
+  default is safe in both directions. JSON Schema is stricter by default and
+  allows it in only one[^confluent]. Consumers must ignore fields they do not
+  know.
 - **Break by publishing something new.** A rename, a type change, or a changed
   meaning gets a new event type or topic. The producer publishes both until the
   old one has no consumers. A schema check cannot see a change of meaning, such
@@ -245,9 +247,8 @@ If the caller cannot continue without the result, call it.
   producer is wrong and nothing reports it. Send a command, and own the
   outcome[^fowler].
 - **Callback storm.** One thin event makes every consumer query the source at
-  once. A consumer that drains a backlog does it again, as fast as it can
-  read[^aws-guide]. Carry the shared fields, or rate-limit and cache the
-  callback.
+  once[^aws-guide]. A consumer that drains a backlog does it again, as fast as
+  it can read. Carry the shared fields, or rate-limit and cache the callback.
 - **Duplicates and disorder.** Retries deliver events twice, and many brokers
   keep order only within a partition or group, or only on a best-effort
   basis[^aws-guide]. Make handlers

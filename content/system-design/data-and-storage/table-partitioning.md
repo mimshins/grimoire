@@ -262,9 +262,9 @@ planning takes longer and uses more memory, most visibly when many partitions
 survive pruning. Each session also keeps metadata for every partition it
 touches. The planner handles up to a few thousand partitions fairly well if
 typical queries prune to a few[^pg-part]. Locks add up too. PostgreSQL sizes its
-shared lock table from `max_locks_per_transaction` (default 64), and a query on
-a parent with many children is the documented reason to raise
-it[^pg-locks-config].
+shared lock table from `max_locks_per_transaction`. A query on a parent with
+many children is the documented reason to raise it from its default of
+64[^pg-locks-config]. PostgreSQL 19 doubles that default to 128[^pg19-locks].
 
 **Which interval.** For time ranges, the interval sets four things at once:
 
@@ -463,6 +463,11 @@ log, and disk. Move unrelated tables to another database, or shard the busy one.
     PostgreSQL Global Development Group. "Lock Management." PostgreSQL 18
     documentation, 2026.
     <https://www.postgresql.org/docs/18/runtime-config-locks.html>
+
+[^pg19-locks]:
+    PostgreSQL Global Development Group. "Lock Management." PostgreSQL 19
+    documentation, 2026.
+    <https://www.postgresql.org/docs/19/runtime-config-locks.html>
 
 [^pg-toast]:
     PostgreSQL Global Development Group. "TOAST." PostgreSQL 18

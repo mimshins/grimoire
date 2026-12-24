@@ -302,11 +302,15 @@ probability 1/999. So the chance that nobody probes it in a given second is (1 �
 probe, with its three indirect helpers, fails within the one-second period.
 
 **Step 3 — Decide how long to suspect.** The suspicion timeout is 4 × log₁₀(_n_)
-probe intervals: 4 × 3 × 1 s = 12 seconds[^memberlist]. That is 12 more seconds
-of requests to a dead node, and each caller's own timeout must absorb them. In
-return, a node that only paused can refute. Without that chance, the fleet would
-evict it and rehome its keys, and it would return with stale entries. Keep
-the 12.
+probe intervals: 4 × 3 × 1 s = 12 seconds[^memberlist]. That is the shortest it
+gets. Each timer starts at six times that, 72 seconds, and drops to 12 once two
+more nodes report the same suspicion[^memberlist]. About one probe a second
+lands on the dead node, so two more reports arrive well within the 12 seconds.
+
+That is 12 more seconds of requests to a dead node, and each caller's own
+timeout must absorb them. In return, a node that only paused can refute. Without
+that chance, the fleet would evict it and rehome its keys, and it would return
+with stale entries. Keep the 12.
 
 **Step 4 — Spread the news.** Gossip goes to 3 peers every 200 ms, and a node
 passes an update on at most 4 × ⌈log₁₀(_n_ + 1)⌉ = 16 times[^memberlist]. In
@@ -317,9 +321,11 @@ seconds, at 15 gossip packets a second per node however large the fleet.
 
 **Step 5 — Check a bad day.** Drop 30% of the packets and kill 100 nodes at
 once, and the median rises from 8 rounds to 11. But in 38 of those 1,000 runs
-the rumor died with one or two live nodes still uninformed. They catch up at
-their next full sync, which happens every 30 seconds[^memberlist]. This is rumor
-mongering backed by anti-entropy.
+the rumor died with one or two live nodes still uninformed. They catch up at a
+full sync. Each node starts one every 30 seconds in a small cluster, and
+memberlist stretches that to 180 seconds at 1,000 nodes[^memberlist]. So those
+few nodes can miss the 30-second budget. This is rumor mongering backed by
+anti-entropy.
 
 ```chart
 type: bar
@@ -460,8 +466,11 @@ decides.
     <https://arxiv.org/abs/1707.00788>
 
 [^memberlist]:
-    HashiCorp. memberlist, `config.go` (`DefaultLANConfig`) and `util.go`, read
-    2026-11. <https://github.com/hashicorp/memberlist/blob/master/config.go>
+    HashiCorp. memberlist, `config.go` (`DefaultLANConfig`), `util.go`, and
+    `state.go`, read 2026-12.
+    <https://github.com/hashicorp/memberlist/blob/master/config.go>,
+    <https://github.com/hashicorp/memberlist/blob/master/util.go>,
+    <https://github.com/hashicorp/memberlist/blob/master/state.go>
 
 [^redis]:
     Redis. "Redis cluster specification."

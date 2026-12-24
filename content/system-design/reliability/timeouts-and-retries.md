@@ -215,7 +215,7 @@ With an 8 s outage and 4 retries, the model
 Backoff spaces retries out without limiting them, so you need two caps. **Per
 request**, cap the attempts. Google allows up to three before the failure goes
 back to the caller[^sre-overload]. gRPC's `maxAttempts` counts the original
-call, and gRPC treats values above 5 as 5[^grpc-retry].
+call, and by default gRPC treats values above 5 as 5[^grpc-retry].
 
 **Per client**, keep a _retry budget_, so that retries can be only a small share
 of what the client sends. Google retries only while retries are under 10% of a
@@ -432,7 +432,7 @@ retries stop.
 [^builders-library]:
     Brooker, Marc. "Timeouts, retries, and backoff with jitter." Amazon
     Builders' Library, 2019.
-    <https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/>
+    <https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter>
 
 [^brooker-jitter]:
     Brooker, Marc. "Exponential Backoff and Jitter." AWS Architecture

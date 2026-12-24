@@ -158,8 +158,9 @@ every old column[^debezium-pg].
 PostgreSQL's mechanism is _logical decoding_. The write-ahead log describes
 changes at the storage level. Logical decoding turns it into rows that a client
 can read without knowing the server's internals[^pg-logical]. It requires
-`wal_level=logical`. Since PostgreSQL 10, a built-in output plugin, `pgoutput`,
-formats the changes[^debezium-pg].
+`wal_level=logical`. From PostgreSQL 19, `replica` is enough once a logical slot
+exists[^pg19-logical]. Since PostgreSQL 10, a built-in output plugin,
+`pgoutput`, formats the changes[^debezium-pg].
 
 A client reads through a _replication slot_, a named, crash-safe cursor into the
 change stream that outlives the connection. The server keeps every WAL file a
@@ -428,35 +429,40 @@ duplicate, which an idempotent consumer absorbs. A later position could skip it.
 [^pg-logical]:
     PostgreSQL Global Development Group. "Logical Decoding Concepts." PostgreSQL
     18 Documentation, 2025.
-    <https://www.postgresql.org/docs/current/logicaldecoding-explanation.html>
+    <https://www.postgresql.org/docs/18/logicaldecoding-explanation.html>
+
+[^pg19-logical]:
+    PostgreSQL Global Development Group. "Logical Decoding Concepts." PostgreSQL
+    19 Documentation, 2026.
+    <https://www.postgresql.org/docs/19/logicaldecoding-explanation.html>
 
 [^pg-config]:
     PostgreSQL Global Development Group. "Replication: Sending Servers
     (max_slot_wal_keep_size)." PostgreSQL 18 Documentation, 2025.
-    <https://www.postgresql.org/docs/current/runtime-config-replication.html>
+    <https://www.postgresql.org/docs/18/runtime-config-replication.html>
 
 [^pg-slots]:
     PostgreSQL Global Development Group. "pg_replication_slots." PostgreSQL 18
     Documentation, 2025.
-    <https://www.postgresql.org/docs/current/view-pg-replication-slots.html>
+    <https://www.postgresql.org/docs/18/view-pg-replication-slots.html>
 
 [^pg-trigger]:
     PostgreSQL Global Development Group. "Overview of Trigger Behavior."
     PostgreSQL 18 Documentation, 2025.
-    <https://www.postgresql.org/docs/current/trigger-definition.html>
+    <https://www.postgresql.org/docs/18/trigger-definition.html>
 
 [^pg-datetime]:
     PostgreSQL Global Development Group. "Date/Time Functions and Operators:
     Current Date/Time." PostgreSQL 18 Documentation, 2025.
-    <https://www.postgresql.org/docs/current/functions-datetime.html>
+    <https://www.postgresql.org/docs/18/functions-datetime.html>
 
 [^debezium-pg]:
-    The Debezium Authors. "Debezium connector for PostgreSQL." Debezium 3.7
+    The Debezium Authors. "Debezium connector for PostgreSQL." Debezium 3.8
     Documentation, 2026.
     <https://debezium.io/documentation/reference/stable/connectors/postgresql.html>
 
 [^debezium-mysql]:
-    The Debezium Authors. "Debezium connector for MySQL." Debezium 3.7
+    The Debezium Authors. "Debezium connector for MySQL." Debezium 3.8
     Documentation, 2026.
     <https://debezium.io/documentation/reference/stable/connectors/mysql.html>
 

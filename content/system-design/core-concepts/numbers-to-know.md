@@ -237,7 +237,7 @@ conditions under which the vendor measured or defined it.
 | SSD volume, AWS gp3[^ebs]               | Up to 80,000 IOPS, 2,000 MiB/s, 64 TiB                                                           | Documented maximums, 2026                                                                                  |
 | SSD volume, AWS io2 Block Express[^ebs] | Up to 256,000 IOPS and 4,000 MiB/s, with average latency under 500 µs                            | Documented maximums, 2026. Latency is for 16 KiB operations                                                |
 | Magnetic volume, AWS[^ebs]              | 40–200 IOPS, 40–90 MiB/s                                                                         | Previous-generation volume type                                                                            |
-| Memory in one machine[^ec2]             | 3,072 GiB on a general memory-optimized instance, 32,768 GiB on the largest high-memory one      | `r8i.96xlarge` and `u7inh-32tb.480xlarge`, AWS EC2, 2026                                                   |
+| Memory in one machine[^ec2]             | 3,072 GiB on a general memory-optimized instance, 49,152 GiB on the largest high-memory one      | `r8i.96xlarge` and `u8inh-48tb.516xlarge`, AWS EC2, 2026                                                   |
 | PostgreSQL table[^pg]                   | 32 TB per table, 1 GB per field                                                                  | Hard limits, PostgreSQL 18, default 8 kB block size                                                        |
 | DynamoDB partition[^dynamo-partitions]  | 3,000 read units and 1,000 write units per second                                                | A read unit is one strongly consistent read of an item up to 4 KB. A write unit is one write of up to 1 KB |
 | S3 prefix[^s3]                          | At least 3,500 writes or 11,000 reads per second. Small objects take roughly 100–200 ms          | Per partitioned prefix, and it scales gradually. Medians are often tens of ms under 512 KB[^s3-patterns]   |
@@ -564,7 +564,7 @@ adds nothing to the decision.
 
 [^ec2]:
     Amazon Web Services. "Specifications for Amazon EC2 memory optimized
-    instances." Amazon EC2 Instance Types, read 2026-11.
+    instances." Amazon EC2 Instance Types, read 2026-12.
     <https://docs.aws.amazon.com/ec2/latest/instancetypes/mo.html>
 
 [^redis]:
@@ -579,7 +579,7 @@ adds nothing to the decision.
 [^pg]:
     The PostgreSQL Global Development Group. "Appendix K. PostgreSQL Limits."
     PostgreSQL 18 Documentation, read 2026-11.
-    <https://www.postgresql.org/docs/current/limits.html>
+    <https://www.postgresql.org/docs/18/limits.html>
 
 [^dynamo-partitions]:
     Amazon Web Services. "Best practices for designing and using partition keys

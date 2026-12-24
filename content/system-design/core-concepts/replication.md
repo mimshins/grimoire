@@ -113,9 +113,9 @@ selected tables, cross major versions and operating systems, and merge several
 databases into one[^pg-logical]. The same stream feeds
 [change data capture](../data-and-storage/change-data-capture.md#logical-decoding-and-replication-slots).
 It is not automatically complete. PostgreSQL's logical replication does not
-carry schema changes or sequence state[^pg-restrictions]. In addition, a
-statement that changes many rows can make a row-based log far larger than the
-statement[^mysql-sbr].
+carry schema changes, and it does not keep sequences up to
+date[^pg-restrictions]. In addition, a statement that changes many rows can make
+a row-based log far larger than the statement[^mysql-sbr].
 
 ### Synchronous and asynchronous followers
 
@@ -445,7 +445,8 @@ write.
   acknowledged under the `majority` write concern[^mongo-rollback].
 - **[Kafka](../core-technologies/kafka.md#replication-and-the-in-sync-set)**
   gives every partition one leader and a set of in-sync replicas. Kafka commits
-  a message after all of them have it, and only they may become leader[^kafka].
+  a message after all of them have it[^kafka]. By default, only a replica known
+  to hold every committed message may become leader[^kafka-elr].
 - **Dynamo and Cassandra** are leaderless. Dynamo commonly ran with (_N_, _R_,
   _W_) = (3, 2, 2)[^dynamo]. Cassandra lets each operation pick its consistency
   level[^cassandra].
@@ -749,8 +750,12 @@ itself.
     <https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html>
 
 [^kafka]:
-    Apache Kafka. "Design", section "Replication". Kafka 4.1 Documentation.
-    <https://kafka.apache.org/41/design/design/>
+    Apache Kafka. "Design", section "Replication". Kafka 4.4 Documentation.
+    <https://kafka.apache.org/44/design/design/>
+
+[^kafka-elr]:
+    Apache Kafka. "Eligible Leader Replicas." Kafka 4.4 Documentation.
+    <https://kafka.apache.org/44/operations/eligible-leader-replicas/>
 
 [^raft]:
     Ongaro, Ousterhout. "In Search of an Understandable Consensus Algorithm
@@ -762,7 +767,7 @@ itself.
 
 [^github]:
     Warner. "October 21 post-incident analysis." The GitHub Blog, 2018.
-    <https://github.blog/news-insights/company-news/oct21-post-incident-analysis/>
+    <https://blog.github.com/news-insights/company-news/oct21-post-incident-analysis/>
 
 [^mongo-rollback]:
     MongoDB. "Rollbacks During Replica Set Failover." MongoDB Manual.
@@ -778,9 +783,10 @@ itself.
     <https://aws.amazon.com/blogs/database/amazon-aurora-under-the-hood-quorum-and-correlated-failure/>
 
 [^ddb-global]:
-    Amazon Web Services. "How DynamoDB global tables work." Amazon DynamoDB
-    Developer Guide.
-    <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html>
+    Amazon Web Services. "How DynamoDB global tables work", with its page on
+    multi-Region eventual consistency. Amazon DynamoDB Developer Guide.
+    <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html>,
+    <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrec.html>
 
 [^crdt]:
     Preguiça, Baquero, Shapiro. "Conflict-free Replicated Data Types

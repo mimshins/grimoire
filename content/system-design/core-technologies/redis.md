@@ -229,7 +229,7 @@ but promises nothing about atomicity.
   O(log N)[^sortedsets].
 - **Sessions.** A hash per
   [session](../networking-and-security/authentication-and-authorization.md#sessions-and-self-contained-tokens)
-  with a TTL gives every server the same view[^types].
+  with a TTL gives every server the same view[^sessions].
 - **Short-lived coordination.** `SET key value NX PX 30000` creates a key, with
   an expiry, only if it is absent. That gives you a lock that is
   [good enough to avoid duplicate work](../distributed-coordination/leases-and-fencing.md#two-reasons-to-lock)[^locks].
@@ -319,12 +319,12 @@ with `UNLINK`.
 **Step 3 — Decide what a crash may cost.** At 4,000 updates per second, each
 second of loss is 4,000 updates:
 
-| Configuration                                     | Window             | Updates lost, up to |
-| ------------------------------------------------- | ------------------ | ------------------- |
-| Default: snapshots only, and the 60 s rule fires  | 60 s               | 240,000             |
-| AOF, `everysec`, restart from disk                | 1 s[^persistence]  | 4,000               |
-| Failover, replica required within the default lag | 10 s[^replication] | 40,000              |
-| AOF, `always`, restart from disk                  | none               | 0                   |
+| Configuration                                     | Window            | Updates lost, up to |
+| ------------------------------------------------- | ----------------- | ------------------- |
+| Default: snapshots only, and the 60 s rule fires  | 60 s              | 240,000             |
+| AOF, `everysec`, restart from disk                | 1 s[^persistence] | 4,000               |
+| Failover, replica required within the default lag | 10 s[^conf]       | 40,000              |
+| AOF, `always`, restart from disk                  | none              | 0                   |
 
 At this write rate, Redis reaches the 10,000-change save point in 2.5 s, so the
 60-second rule governs. The failover bound is best effort[^replication] and
@@ -443,6 +443,10 @@ copies. Either persist on the primary or stop it from restarting on its own.
 [^types]:
     Redis. "Redis data types." Redis documentation, 2026.
     <https://redis.io/docs/latest/develop/data-types/>
+
+[^sessions]:
+    Redis. "Redis session store." Redis documentation, 2026.
+    <https://redis.io/docs/latest/develop/use-cases/session-store/>
 
 [^latency]:
     Redis. "Diagnosing latency issues." Redis Open Source documentation, 2026.

@@ -153,10 +153,10 @@ CA[^x509-svid].
 
 Workloads fetch SVIDs from the _Workload API_, typically a local Unix socket. It
 asks the workload for no token, because the server can identify the caller from
-what the operating system reports about the process[^spiffe-api]. The API is a
-stream that pushes a new SVID on rotation and new CA bundles as they appear. A
-client that stops listening "may fall out-of-date, potentially impacting its
-availability"[^spiffe-api].
+what the operating system reports about the process[^spiffe-endpoint]. The API
+is a stream that pushes a new SVID on rotation and new CA bundles as they
+appear. A client that stops listening "may fall out-of-date, potentially
+impacting its availability"[^spiffe-api].
 
 ### Short-lived certificates and rotation
 
@@ -446,6 +446,10 @@ currently valid". Older certificates still work, so the failure looks random.
 [^spiffe-api]:
     SPIFFE Project. "The SPIFFE Workload API." SPIFFE standards.
     <https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Workload_API.md>
+
+[^spiffe-endpoint]:
+    SPIFFE Project. "The SPIFFE Workload Endpoint." SPIFFE standards.
+    <https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Workload_Endpoint.md>
 
 [^linkerd]:
     Linkerd Authors. "Automatic mTLS." Linkerd documentation (edge).

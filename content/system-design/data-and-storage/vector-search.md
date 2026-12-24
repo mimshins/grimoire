@@ -294,11 +294,11 @@ what is left.
 
 The other choice is where the index lives, and mechanism decides it:
 
-| Option                                                             | What you get                                                                                                                                                                               | What you take on                                                                                                            |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| [PostgreSQL](../core-technologies/postgresql.md) with pgvector 1.0 | Vectors in the same rows and transactions as the data, SQL filters and joins, replication through the write-ahead log. HNSW and IVFFlat, `vector` indexable to 2,000 dimensions[^pgvector] | Index work competes with the primary's memory and CPU. Sharding is your job[^pgvector]                                      |
-| [Elasticsearch](../core-technologies/elasticsearch.md) 9           | Keyword, filter, and kNN in one query, RRF built in, quantization by default[^es-dense][^es-rrf]                                                                                           | A second copy to keep in sync. One HNSW graph per segment, so a query searches every segment, and merging matters[^es-tune] |
-| A dedicated vector store, such as Qdrant 1.21                      | Filter-aware graph links and query planning by filter selectivity[^qdrant]                                                                                                                 | Another system to run, and the same sync problem                                                                            |
+| Option                                                             | What you get                                                                                                                                                                               | What you take on                                                                                                                                                                                      |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [PostgreSQL](../core-technologies/postgresql.md) with pgvector 1.0 | Vectors in the same rows and transactions as the data, SQL filters and joins, replication through the write-ahead log. HNSW and IVFFlat, `vector` indexable to 2,000 dimensions[^pgvector] | Index work competes with the primary's memory and CPU. Sharding is your job[^pgvector]                                                                                                                |
+| [Elasticsearch](../core-technologies/elasticsearch.md) 9           | Keyword, filter, and kNN in one query, RRF built in, quantization by default[^es-dense][^es-rrf]                                                                                           | A second copy to keep in sync. With HNSW, one graph per segment, so a query searches every segment, and merging matters[^es-tune]. Enterprise licenses default to a disk-based index instead[^es-bbq] |
+| A dedicated vector store, such as Qdrant 1.21                      | Filter-aware graph links and query planning by filter selectivity[^qdrant]                                                                                                                 | Another system to run, and the same sync problem                                                                                                                                                      |
 
 A second store gets its data from the system of record, usually by
 [change data capture](./change-data-capture.md), and it lags behind. A deleted
@@ -485,6 +485,10 @@ item and switch the query model and index together.
 [^es-tune]:
     Elastic. "Tune approximate kNN search."
     <https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/approximate-knn-search>
+
+[^es-bbq]:
+    Elastic. "Better Binary Quantization (BBQ)." Elasticsearch Reference, 2026.
+    <https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/bbq>
 
 [^es-rrf]:
     Elastic. "Reciprocal rank fusion."

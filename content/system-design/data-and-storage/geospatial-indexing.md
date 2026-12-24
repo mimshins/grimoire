@@ -59,7 +59,8 @@ splits the plane itself.
 Cut the world in half by longitude and record one bit: west is 0, east is 1. Cut
 that half by latitude and record another bit. Keep alternating. Each bit halves
 the area, and the _interleaved_ bits name one rectangle. A **geohash** writes
-those bits in base32, five bits per character[^es-grid].
+those bits as text. Its alphabet has 32 characters[^mysql-geohash], so each one
+holds five bits.
 
 The useful property is the **prefix**. If you drop characters from the end, you
 get the larger cell that contains the point. So all points in a cell sit in one
@@ -415,6 +416,10 @@ exact geometry afterwards.
 [^es-grid]:
     Elastic. "Geohash grid aggregation." Elasticsearch Reference.
     <https://www.elastic.co/docs/reference/aggregations/search-aggregations-bucket-geohashgrid-aggregation>
+
+[^mysql-geohash]:
+    Oracle. "Spatial Geohash Functions." MySQL 8.4 Reference Manual.
+    <https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/spatial-geohash-functions.html>
 
 [^samet]:
     Hanan Samet. "The Quadtree and Related Hierarchical Data Structures." ACM

@@ -252,9 +252,9 @@ stream.
   Bloom filters. That raised the byte
   [hit rate](../core-concepts/caching.md#hit-miss-and-hit-rate) from about 74%
   to 83% and cut disk writes from 10,209 to 5,738 per second[^akamai].
-- **Safe Browsing** uses the same pattern with a different structure. Clients
-  hold SHA-256 prefixes of known-bad URLs, mostly 4 bytes long, and check
-  locally. They ask the server for full hashes only on a prefix
+- **Safe Browsing**, in its local list mode, uses the same pattern with a
+  different structure. Clients hold SHA-256 prefixes of known-bad URLs, mostly 4
+  bytes long, and check locally. They ask the server only on a prefix
   match[^safebrowsing].
 - **[Redis](../core-technologies/redis.md)** implements HyperLogLog in at most
   12 KB per key with a 0.81% standard error[^redis-hll]: 16,384 registers of 6
@@ -460,7 +460,7 @@ twice.
 
 [^rocksdb]:
     RocksDB wiki. "RocksDB Bloom Filter."
-    <https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter>
+    <https://github.com/meta/rocksdb/wiki/RocksDB-Bloom-Filter>
 
 [^akamai]:
     Maggs, Sitaraman. "Algorithmic Nuggets in Content Delivery." ACM SIGCOMM
@@ -468,5 +468,7 @@ twice.
     <https://doi.org/10.1145/2805789.2805800>
 
 [^safebrowsing]:
-    Google. "Safe Browsing Update API (v4)." Google for Developers.
-    <https://developers.google.com/safe-browsing/v4/update-api>
+    Google. "Local List Mode" and "Local Database." Safe Browsing v5, Google for
+    Developers.
+    <https://developers.google.com/safe-browsing/reference/Local.List.Mode>,
+    <https://developers.google.com/safe-browsing/reference/Local.Database>

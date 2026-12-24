@@ -9,7 +9,7 @@ tags: [api, http, networking, load-balancing, availability]
 last-verified: 2026-11-19
 covers:
   The API gateway as a component; examples from Amazon API Gateway REST APIs (as
-  documented in November 2026), Kong Gateway 3.16, and Envoy 1.40
+  documented in December 2026), Kong Gateway 3.17, and Envoy 1.40
 aliases: [gateway]
 terms:
   Reverse proxy: "#gateway-balancer-proxy-mesh"
@@ -36,9 +36,9 @@ requires:
 - Every request crosses the gateway, so you run it as several instances. One bad
   route or policy is an outage for every service at once.
 - Its defaults and documented limits decide more than its features. Kong Gateway
-  3.16 waits 60 s on a service and retries 5 times unless you tell it otherwise.
-  An Amazon API Gateway REST API waits 29 s by default and accepts 10 MB at
-  most.
+  3.17 waits 60 s on a service and retries 5 times unless you tell it otherwise.
+  An Amazon API Gateway REST API waits 29 s and returns at most 10 MB, unless
+  the route streams its response.
 - Reach for it when several services share one public API. One service needs
   only a load balancer, and calls between services belong to a mesh.
 
@@ -104,7 +104,7 @@ on the spot with a status code.
    [mTLS](../networking-and-security/mtls.md).
 2. **Match the route.** Host, path, and method select a route, which carries the
    policies that follow[^envoy-route]. With no match, Kong answers
-   `404`[^kong-service].
+   `404`[^kong-404].
 3. **Authenticate, then authorize.** A key, a token, or a client certificate
    says who is calling. No credential or an invalid one is a `401`, and a valid
    caller who may not use this route is a `403`[^rfc9110]. See
@@ -158,7 +158,7 @@ plugin, and by client IP address when you configure none[^kong-ratelimit].
 
 Products make the order explicit. Envoy selects the route first, passes the
 request through its chain of HTTP filters, and ends with the router filter that
-makes the upstream call[^envoy-life]. Kong Gateway 3.16 gives every bundled
+makes the upstream call[^envoy-life]. Kong Gateway 3.17 gives every bundled
 plugin a priority and runs the highest first[^kong-order]:
 
 - key authentication (1250)
@@ -243,7 +243,8 @@ gateway that aggregates for every client becomes every team's bottleneck[^bff].
 - **Fixed limits surprise long requests.** An Amazon API Gateway REST API waits
   29 s for its backend by default. It also caps payloads at 10 MB, and you
   cannot raise that cap[^aws-quotas]. A one-minute report fails however healthy
-  the service is.
+  the service is. Response streaming, a setting on each integration, lifts both
+  limits for responses[^aws-stream].
 - **Retries multiply.** Kong retries a failed proxy attempt up to 5 times by
   default. After a read or write timeout, it does so only for idempotent
   methods[^kong-service]. Each retrying layer multiplies the ones above it (see
@@ -268,8 +269,9 @@ retries on purpose, because somebody else chose the defaults.
 | ----------------------------- | --------------------------- | ---------------------------------------------------------------------- |
 | Integration timeout           | Amazon API Gateway REST API | 50 ms to 29 s. Regional and private APIs can ask for more[^aws-quotas] |
 | Payload size                  | Amazon API Gateway REST API | 10 MB, not adjustable[^aws-quotas]                                     |
-| Connect, read, write timeouts | Kong Gateway 3.16           | 60,000 ms each by default[^kong-service]                               |
-| Retries per service           | Kong Gateway 3.16           | 5 by default[^kong-service]                                            |
+| Streamed response             | Amazon API Gateway REST API | Up to 15 minutes, and more than 10 MB[^aws-stream]                     |
+| Connect, read, write timeouts | Kong Gateway 3.17           | 60,000 ms each by default[^kong-service]                               |
+| Retries per service           | Kong Gateway 3.17           | 5 by default[^kong-service]                                            |
 | Route timeout                 | Envoy 1.40                  | 15 s by default, covering all retries[^envoy-route]                    |
 | Connections per cluster       | Envoy 1.40                  | 1,024 by default[^envoy-cb]                                            |
 
@@ -312,13 +314,19 @@ second. In the figure's model, the flood's cost falls from 35,000 to 25,000
 units per second. Keep the per-caller limiter, because only it can enforce a
 quota.
 
-**Step 2 — Check the documented limits.** On an Amazon API Gateway REST API the
-export route cannot work as designed. An export of 45 s is past the 29 s default
-timeout, and 25 MB is past the 10 MB payload limit[^aws-quotas]. So change the
-contract instead of the gateway. `POST /exports` answers `202`[^rfc9110] with a
-job to poll, and the client fetches the file from
-[object storage](./amazon-s3.md). A self-hosted gateway would hold a connection
-for 45 s each time, so the same redesign applies.
+**Step 2 — Check the documented limits.** An Amazon API Gateway REST API buffers
+responses by default, and then the export route cannot work. An export of 45 s
+is past the 29 s default timeout, and 25 MB is past the 10 MB payload
+limit[^aws-quotas].
+
+Streaming the response lifts both limits. But a stream may stay silent for only
+30 s on an edge-optimized endpoint, or 5 minutes on a Regional one[^aws-stream].
+It also holds a connection for the whole export, as a self-hosted gateway would.
+A phone that loses its connection starts again.
+
+So change the contract instead of the gateway. `POST /exports` answers
+`202`[^rfc9110] with a job to poll, and the client fetches the file from
+[object storage](./amazon-s3.md).
 
 **Step 3 — Bound a slow upstream.** The orders service degrades to 20 s per
 call. Requests in flight equal the rate times how long the gateway holds each
@@ -340,7 +348,7 @@ series:
     values: [1, 4, 8, 24]
 source:
   Arithmetic, `scripts/experiments/api-gateway.ts`. Five retries is the Kong
-  Gateway 3.16 default.
+  Gateway 3.17 default.
 ```
 
 _Figure: Left at its default, the gateway turns one tap into 24 calls on a
@@ -457,7 +465,7 @@ frontend.
     <https://www.envoyproxy.io/docs/envoy/v1.40.2/intro/arch_overview/upstream/circuit_breaking>
 
 [^kong-order]:
-    Kong Inc. "handler.lua" (plugin execution order). Kong Gateway 3.16, 2026.
+    Kong Inc. "handler.lua" (plugin execution order). Kong Gateway 3.17, 2026.
     <https://developer.konghq.com/custom-plugins/handler.lua/>
 
 [^kong-ratelimit]:
@@ -468,6 +476,11 @@ frontend.
     Kong Inc. "Gateway Services." Kong Gateway documentation, 2026.
     <https://developer.konghq.com/gateway/entities/service/>
 
+[^kong-404]:
+    Kong Inc. "How to restart Kong Gateway on Kubernetes." Kong Gateway
+    documentation, 2026.
+    <https://developer.konghq.com/how-to/restart-kong-gateway-kubernetes/>
+
 [^kong-hybrid]:
     Kong Inc. "Hybrid mode." Kong Gateway documentation, 2026.
     <https://developer.konghq.com/gateway/hybrid-mode/>
@@ -476,6 +489,11 @@ frontend.
     Amazon Web Services. "Quotas for configuring and running a REST API in API
     Gateway." Amazon API Gateway Developer Guide, 2026.
     <https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html>
+
+[^aws-stream]:
+    Amazon Web Services. "Stream the integration response for your proxy
+    integrations in API Gateway." Amazon API Gateway Developer Guide, 2026.
+    <https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html>
 
 [^aws-throttling]:
     Amazon Web Services. "Throttle requests to your REST APIs for better

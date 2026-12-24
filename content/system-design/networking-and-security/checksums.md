@@ -214,7 +214,7 @@ valid block in the wrong place[^bair]. There are two answers:
   then rewrite the bad copy. ZFS, for one, falls back to a redundant copy whose
   checksum matches[^zhang].
 - **At rest, with no good copy:** fail loudly, as PostgreSQL does by aborting
-  the transaction[^postgres]. Never serve the damaged bytes as good.
+  the transaction[^pg-failure]. Never serve the damaged bytes as good.
 - **Always:** count and alarm. Mismatches cluster on the same disks and nearby
   blocks, and a disk with one tends to produce more[^bair].
 
@@ -453,7 +453,12 @@ Deliberate change needs a MAC keyed with a secret the attacker lacks.
 [^rocksdb]:
     RocksDB. "include/rocksdb/table.h" — `ChecksumType` and
     `format_version`. 2026.
-    <https://github.com/facebook/rocksdb/blob/main/include/rocksdb/table.h>
+    <https://github.com/meta/rocksdb/blob/main/include/rocksdb/table.h>
+
+[^pg-failure]:
+    PostgreSQL Global Development Group. "Developer Options"
+    (`ignore_checksum_failure`). PostgreSQL 18 Documentation.
+    <https://www.postgresql.org/docs/18/runtime-config-developer.html>
 
 [^kafka]:
     Apache Kafka 4.4 Documentation. "Message Format" and "Consumer Configs"

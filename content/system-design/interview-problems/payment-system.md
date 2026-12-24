@@ -196,11 +196,11 @@ solutions follow them:
    running, Stripe answers 409 (conflict). Then wait, and do not make a new
    key[^stripe-errors].
 3. **A 500 (provider error) is also unknown.** The operation may have happened.
-   Stripe's current API saves that answer too, so repeating returns the
+   Version 1 of Stripe's API saves that answer too, so repeating returns the
    same 500. Instead, find the payment at the provider by the shop's own id,
    which the shop attached to the request for this purpose. You can also wait
    for the provider's notification[^stripe-errors].
-4. **Stop resending after 24 hours.** Stripe may then forget a key, and a
+4. **Stop resending after 24 hours.** That API may then forget a key, and a
    forgotten key is treated as a new charge. Look the payment up, and if that
    settles nothing, hand it to a person[^stripe-errors].
 

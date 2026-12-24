@@ -269,10 +269,11 @@ launching backup copies near the end of a stage. This is
 
 - **gRPC** configures hedging per method in the service config with
   `maxAttempts`, `hedgingDelay`, and `nonFatalStatusCodes`. Copies go out one
-  `hedgingDelay` apart up to `maxAttempts`, and gRPC treats values above 5 as 5.
-  A delay of `0s` sends all the copies at once. A non-fatal status sends the
-  next copy at once, and any other error cancels the rest. Java, .NET, and Node
-  implement the design, and Go and C-core implement it without hedging[^grpc].
+  `hedgingDelay` apart up to `maxAttempts`. By default, gRPC treats values above
+  5 as 5. A delay of `0s` sends all the copies at once. A non-fatal status sends
+  the next copy at once, and any other error cancels the rest. Java, .NET, and
+  Node implement the design, and Go and C-core implement it without
+  hedging[^grpc].
 - **Envoy** hedges with `hedge_on_per_try_timeout` in a route's hedge policy.
   When an attempt's per-try timeout fires, it sends a retry without resetting
   the first request and returns the first good response. It hedges only on that

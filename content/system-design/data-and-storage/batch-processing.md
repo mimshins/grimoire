@@ -256,10 +256,14 @@ with an upsert[^airflow-bp]. The general idea is
 for a batch job its simplest form is **overwrite, never append**.
 
 Each run must also know which data it owns. Airflow gives a scheduled run a data
-interval. A daily run's logical date marks the start of the day it covers, and
-the run starts once that day is over[^airflow-dags]. A _backfill_ runs the job
-once per past interval, for example every day of last month[^airflow-dags]. With
-partitioned, overwriting runs, a backfill is the same job, run for old dates.
+interval. With a data-interval timetable, a daily run's logical date marks the
+start of the day it covers, and the run starts once that day is over. You have
+to ask for this since Airflow 3. By default a `@daily` run now has an empty
+interval, and its logical date is the moment it fires[^airflow-runs].
+
+A _backfill_ runs the job once per past interval, for example every day of last
+month[^airflow-dags]. With partitioned, overwriting runs, a backfill is the same
+job, run for old dates.
 
 ### Scheduling: a DAG of jobs
 
@@ -475,6 +479,10 @@ the shuffles.
 [^airflow-dags]:
     Apache Airflow. "Dags." Airflow documentation.
     <https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html>
+
+[^airflow-runs]:
+    Apache Airflow. "Dag Runs." Airflow documentation, 2026.
+    <https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dag-run.html>
 
 [^airflow-bp]:
     Apache Airflow. "Best Practices." Airflow documentation.

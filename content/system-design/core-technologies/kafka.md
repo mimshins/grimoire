@@ -130,9 +130,10 @@ replica" can be one broker. Three settings decide what happens then:
   the leader refuses an `acks=all` write with `NotEnoughReplicas`. The high
   watermark also stops moving, whatever `acks` says[^topic-configs].
 - **`unclean.leader.election.enable`**, on the topic. The controller elects a
-  new leader from the ISR, and with no in-sync replica left the partition stays
-  offline. With this on, an out-of-sync replica may lead instead, and whatever
-  it lacks is gone[^design][^topic-configs].
+  new leader from the ISR, or from the eligible leader replicas described below.
+  With neither, the partition stays offline. With the setting on, an out-of-sync
+  replica may lead instead, and whatever it lacks is
+  gone[^design][^topic-configs].
 
 New clusters since 4.1 also track _eligible leader replicas_. These are the
 replicas that left the ISR while it was below the minimum. The high watermark
