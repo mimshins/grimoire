@@ -20,6 +20,7 @@ of each exercise, not measurements of a real company's system.
 Whole systems, roughly from the smallest to the most involved.
 
 - [Design a URL Shortener](./url-shortener.md)
+- [Design a Rate Limiter](./rate-limiter.md)
 - [Design a News Feed](./news-feed.md)
 - [Design a Chat System](./chat-system.md)
 - [Design a Notification System](./notification-system.md)
@@ -31,6 +32,12 @@ Whole systems, roughly from the smallest to the most involved.
 - [Design a Web Crawler](./web-crawler.md)
 - [Design an Ad Click Aggregator](./ad-click-aggregator.md)
 - [Design Search Autocomplete](./search-autocomplete.md)
+- [Design a Top-K Leaderboard](./top-k.md)
+- [Design a Key-Value Store](./key-value-store.md)
+- [Design a Metrics and Alerting System](./metrics-system.md)
+- [Design a Collaborative Editor](./collaborative-editor.md)
+- [Design a Stock Exchange](./stock-exchange.md)
+- [Design a Recommendation Feed](./recommendation-feed.md)
 - [Design a Customer Support Assistant](./support-assistant.md)
 - [Design an LLM Gateway](./llm-gateway.md)
 - [Design a Cloud Coding Agent](./coding-agent-service.md)
