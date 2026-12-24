@@ -12,6 +12,9 @@ import { escapeHtml } from "./urls.mjs";
 export const SITE = "Grimoire";
 export const SITE_URL = "https://mimshins.github.io/grimoire/";
 
+/** Proves to Google Search Console who owns the site. It must stay. */
+const GOOGLE_VERIFICATION = "lImzY8vitKCjgpG_XofiYAEJdiMQXTFxIs1B3xvUFSk";
+
 /** Every page's sharing picture sits beside it, under this name. */
 export const SHARE_CARD = "share.png";
 
@@ -81,6 +84,9 @@ export function headMeta(page) {
   const property = (name, value) =>
     `<meta property="og:${name}" content="${escapeHtml(value)}">`;
   return [
+    page.kind === "home"
+      ? `<meta name="google-site-verification" content="${GOOGLE_VERIFICATION}">`
+      : "",
     `<link rel="canonical" href="${escapeHtml(url)}">`,
     property("site_name", SITE),
     property("type", page.kind === "entry" ? "article" : "website"),

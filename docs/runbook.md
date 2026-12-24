@@ -188,6 +188,8 @@ from any path, so moving to another host needs no change to the site.
   `index.html` ([design](./design.md#the-sharing-picture)).
 - **`sitemap.xml`** with every page except Progress. That page belongs to one
   reader, so it is marked `noindex`.
+- **Google's ownership tag,** on the home page only. Search Console checks it
+  again from time to time, so removing it ends the author's access.
 
 These need absolute URLs, so the site's address is written once, as `SITE_URL`
 in that file. Change it there when the site moves.
