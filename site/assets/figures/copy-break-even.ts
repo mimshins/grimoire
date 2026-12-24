@@ -91,10 +91,12 @@ class CopyBreakEven extends HTMLElement {
     root.adoptedStyleSheets = [styles];
     root.innerHTML = TEMPLATE;
 
-    const attribute = (name: string, fallback: number) =>
-      Number(this.getAttribute(name) ?? fallback) || fallback;
+    const attribute = (name: string, fallback: number) => {
+      const value = Number(this.getAttribute(name));
+      return value > 0 ? value : fallback;
+    };
     this.saved = attribute("saved", 100) * DAY;
-    this.overhead = Number(this.getAttribute("overhead") ?? 0) * DAY;
+    this.overhead = attribute("overhead", 0) * DAY;
     const writes = attribute("writes", 20);
     const copies = attribute("copies", 100);
     this.scales = {

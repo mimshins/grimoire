@@ -163,7 +163,8 @@ class FencingTimeline extends HTMLElement {
       seen: part("seen"),
       verdict: part("verdict"),
     };
-    const initial = Number(this.getAttribute("stall") ?? 12);
+    const asked = Number(this.getAttribute("stall") ?? 12);
+    const initial = Number.isNaN(asked) ? 12 : asked;
     this.stall = Math.max(0, Math.min(16, Math.round(initial / 2) * 2));
     this.fencing = this.hasAttribute("fencing");
     this.step = 5;

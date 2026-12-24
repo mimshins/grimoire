@@ -129,7 +129,7 @@ class BulkheadPools extends HTMLElement {
     const slow = this.getAttribute("slow") ?? "none";
     const mode = this.getAttribute("mode") ?? "shared";
     this.slow = DEPS.includes(slow as Dep) ? (slow as Dep) : "none";
-    this.mode = mode in MODES ? (mode as Mode) : "shared";
+    this.mode = Object.hasOwn(MODES, mode) ? (mode as Mode) : "shared";
     this.parts.slow.value = this.slow;
     this.parts.mode.value = this.mode;
     this.reset(

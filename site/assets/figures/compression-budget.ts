@@ -135,10 +135,15 @@ class CompressionBudget extends HTMLElement {
     this.readout = root.querySelector<HTMLElement>(".readout")!;
 
     const { payload, codec, level, link } = this.inputs;
-    payload.value = this.getAttribute("payload") ?? "list";
-    codec.value = this.getAttribute("codec") ?? "gzip";
+    const pick = (field: HTMLSelectElement, name: string, fallback: string) => {
+      const wanted = this.getAttribute(name) ?? fallback;
+      const valid = [...field.options].some(option => option.value === wanted);
+      field.value = valid ? wanted : fallback;
+    };
+    pick(payload, "payload", "list");
+    pick(codec, "codec", "gzip");
     level.value = "1";
-    link.value = this.getAttribute("link") ?? "1";
+    pick(link, "link", "1");
     this.render();
     root.addEventListener("change", () => this.render());
   }

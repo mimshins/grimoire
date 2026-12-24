@@ -116,7 +116,7 @@ class LogicalShardMap extends HTMLElement {
       loads: [...root.querySelectorAll<HTMLLIElement>(".loads li")],
     };
 
-    const initial = Number(this.getAttribute("nodes") ?? 3);
+    const initial = Math.round(Number(this.getAttribute("nodes"))) || 3;
     this.nodes = LABELS.slice(0, Math.max(2, Math.min(LABELS.length, initial)));
     this.owners = Array.from(
       { length: LOGICAL },

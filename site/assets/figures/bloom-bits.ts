@@ -129,7 +129,8 @@ class BloomBits extends HTMLElement {
       values: [...root.querySelectorAll<HTMLElement>(".value")],
       readout: $(".readout"),
     };
-    this.k = Math.max(1, Math.min(5, Number(this.getAttribute("k") ?? 3)));
+    const initial = Math.round(Number(this.getAttribute("k"))) || 3;
+    this.k = Math.max(1, Math.min(5, initial));
     this.parts.k.value = String(this.k);
     this.count = 0;
     this.last = null;

@@ -175,8 +175,8 @@ class RateLimitTimeline extends HTMLElement {
       readout: $(".readout"),
       outs: [...root.querySelectorAll("output")],
     };
-    this.alg = (this.getAttribute("algorithm") ?? "token") as Alg;
-    if (!ALGS[this.alg]) this.alg = "token";
+    const initial = this.getAttribute("algorithm");
+    this.alg = Object.hasOwn(ALGS, initial!) ? (initial as Alg) : "token";
     this.parts.select.value = this.alg;
     this.limit = 4;
     this.burst = 4;

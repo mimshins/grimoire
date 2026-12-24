@@ -181,7 +181,8 @@ class CdnEdgeMap extends HTMLElement {
     this.controls = Object.fromEntries(
       ["cdn", "ttl", "shield", "purge"].map(k => [k, q(`[data-k="${k}"]`)]),
     ) as CdnEdgeMap["controls"];
-    this.capacity = Number(this.getAttribute("capacity") ?? 60);
+    const capacity = Number(this.getAttribute("capacity"));
+    this.capacity = capacity > 0 && Number.isFinite(capacity) ? capacity : 60;
     const ttl = this.getAttribute("ttl") ?? "60";
     this.controls.ttl.value = ["10", "60", "600"].includes(ttl) ? ttl : "60";
     const start = Number(this.controls.ttl.value);

@@ -178,7 +178,7 @@ class BtreePageSplit extends HTMLElement {
       readout: root.querySelector<HTMLElement>(".readout")!,
       stats: [...root.querySelectorAll("li")],
     };
-    const initial = Number(this.getAttribute("keys") ?? 3);
+    const initial = Math.round(Number(this.getAttribute("keys") ?? 3));
     this.count = Math.max(0, Math.min(KEYS.length, initial || 0));
     this.render();
 

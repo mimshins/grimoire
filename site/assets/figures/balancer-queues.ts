@@ -200,7 +200,7 @@ class BalancerQueues extends HTMLElement {
     )!;
     this.cache = new Map();
     const initial = this.getAttribute("policy");
-    if ((initial as string) in POLICIES) this.select.value = initial!;
+    if (Object.hasOwn(POLICIES, initial!)) this.select.value = initial!;
     this.render(null);
     this.select.addEventListener("change", () => this.render("policy"));
     this.toggle.addEventListener("change", () => this.render("fail"));

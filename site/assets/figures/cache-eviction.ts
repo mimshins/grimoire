@@ -219,7 +219,9 @@ class CacheEviction extends HTMLElement {
     this.parts.cells.forEach((cell, i) => (cell.textContent = SEQUENCE[i]));
 
     const initial = this.getAttribute("policy");
-    this.policy = (initial as Policy) in POLICIES ? (initial as Policy) : "lru";
+    this.policy = Object.hasOwn(POLICIES, initial!)
+      ? (initial as Policy)
+      : "lru";
     this.steps = 0;
     root.querySelector<HTMLInputElement>(
       `input[value="${this.policy}"]`,

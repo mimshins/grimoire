@@ -220,9 +220,9 @@ class CacheRace extends HTMLElement {
     };
     const { strategy, scenario } = this.parts;
     const wanted = this.getAttribute("strategy");
-    strategy.value = (wanted as string) in STRATEGIES ? wanted! : "delete";
+    strategy.value = Object.hasOwn(STRATEGIES, wanted!) ? wanted! : "delete";
     const fault = this.getAttribute("scenario");
-    scenario.value = (fault as string) in SCENARIOS ? fault! : "slow";
+    scenario.value = Object.hasOwn(SCENARIOS, fault!) ? fault! : "slow";
     this.restart(Number(this.getAttribute("step") ?? 0));
 
     root.addEventListener("click", event => {

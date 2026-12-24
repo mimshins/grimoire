@@ -126,7 +126,7 @@ class ZnodeElection extends HTMLElement {
       rows: [...root.querySelectorAll<HTMLTableRowElement>("[data-recipe]")],
     };
 
-    const initial = Number(this.getAttribute("clients") ?? 4);
+    const initial = Math.round(Number(this.getAttribute("clients"))) || 4;
     const count = Math.max(1, Math.min(NAMES.length, initial));
     this.seqs = NAMES.map((_, i) => (i < count ? i : null));
     this.next = count;

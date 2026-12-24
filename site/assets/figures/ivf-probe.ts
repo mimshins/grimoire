@@ -179,7 +179,7 @@ class IvfProbe extends HTMLElement {
     this.cells = this.index.centroids.map((_, c) =>
       voronoi(this.index.centroids, c),
     );
-    const initial = Number(this.getAttribute("nprobe") ?? 1);
+    const initial = Math.round(Number(this.getAttribute("nprobe"))) || 1;
     this.nprobe = Math.max(1, Math.min(LISTS, initial));
     this.query = 0;
     this.render();

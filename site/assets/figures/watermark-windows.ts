@@ -191,7 +191,7 @@ class WatermarkWindows extends HTMLElement {
     const delay = Number(this.getAttribute("delay") ?? 10);
     this.delay = DELAYS.includes(delay) ? delay : 10;
     const kind = this.getAttribute("windows");
-    this.kind = (kind as string) in KINDS ? (kind as Kind) : "tumbling";
+    this.kind = Object.hasOwn(KINDS, kind!) ? (kind as Kind) : "tumbling";
     this.parts.delay.value = String(this.delay);
     this.parts.kind.value = this.kind;
     this.steps = EVENTS.length;

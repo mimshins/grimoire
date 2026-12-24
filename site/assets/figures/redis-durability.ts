@@ -33,7 +33,9 @@ type Mode = "none" | "rdb" | "everysec" | "always";
 
 const writes = (count: number) => `${count} write${count === 1 ? "" : "s"}`;
 const clamp = (value: number, min: number, max: number, fallback: number) =>
-  Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
+  Number.isFinite(value)
+    ? Math.max(min, Math.min(max, Math.round(value)))
+    : fallback;
 
 const styles = new CSSStyleSheet();
 styles.replaceSync(`

@@ -226,8 +226,9 @@ class ShardKeyLoad extends HTMLElement {
     };
 
     const initial = this.getAttribute("scheme");
-    this.scheme =
-      (initial as string) in SCHEMES ? (initial as SchemeId) : "range";
+    this.scheme = Object.hasOwn(SCHEMES, initial!)
+      ? (initial as SchemeId)
+      : "range";
     this.tenant = QUERIES[0];
     root.querySelector<HTMLInputElement>(
       `[name="scheme"][value="${this.scheme}"]`,

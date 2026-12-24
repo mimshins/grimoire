@@ -206,7 +206,9 @@ class StockRace extends HTMLElement {
       tally: [...root.querySelectorAll<HTMLSpanElement>("ul span")],
     };
     const method = this.getAttribute("method");
-    const opening = (method as string) in METHODS ? (method as Method) : "rtw";
+    const opening = Object.hasOwn(METHODS, method!)
+      ? (method as Method)
+      : "rtw";
     root.querySelector<HTMLInputElement>(`input[value="${opening}"]`)!.checked =
       true;
     this.restart(opening, Number(this.getAttribute("step") ?? 0));

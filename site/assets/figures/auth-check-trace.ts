@@ -205,7 +205,8 @@ class AuthCheckTrace extends HTMLElement {
       status: part("status"),
       sent: part("sent"),
     };
-    this.request = Number(this.getAttribute("request") ?? 0);
+    const asked = Number(this.getAttribute("request"));
+    this.request = REQUESTS[asked] ? asked : 0;
     this.service = this.getAttribute("checks") !== "gateway";
     this.render();
 

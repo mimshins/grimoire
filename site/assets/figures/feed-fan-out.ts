@@ -172,8 +172,9 @@ class FeedFanOut extends HTMLElement {
       strategies: [...root.querySelectorAll<HTMLElement>(".strategy")],
     };
     const initial = this.getAttribute("strategy");
-    this.strategy =
-      (initial as string) in STRATEGIES ? (initial as Strategy) : "write";
+    this.strategy = Object.hasOwn(STRATEGIES, initial!)
+      ? (initial as Strategy)
+      : "write";
     this.parts.strategy.value = this.strategy;
     this.parts.account.value = "A";
     this.reset(

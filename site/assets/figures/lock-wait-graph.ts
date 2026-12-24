@@ -211,7 +211,7 @@ class LockWaitGraph extends HTMLElement {
     this.scenario = Object.hasOwn(SCENARIOS, wanted)
       ? (wanted as Scenario)
       : "two-way";
-    this.step = Math.max(0, Number(this.getAttribute("step")) || 0);
+    this.step = Math.max(0, Math.trunc(Number(this.getAttribute("step"))) || 0);
     this.render();
     root.addEventListener("click", event => {
       const button = (event.target as Element).closest("button");

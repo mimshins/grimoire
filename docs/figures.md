@@ -201,6 +201,8 @@ A figure module:
   chevron, the height of a button, instead of the operating system's menu
   button. A module may set a select's width or grid placement, nothing else;
 - is deterministic: the same inputs draw the same picture;
+- falls back to its default when an attribute is missing or wrong. Look a name
+  up with `Object.hasOwn`, not `in`, and round and limit a number;
 - prints a useful static state and hides its controls in print.
 
 `pnpm sweep:figures <entry>` checks most of this in a real browser: it operates

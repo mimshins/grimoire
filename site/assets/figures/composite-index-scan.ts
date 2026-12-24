@@ -165,7 +165,7 @@ class CompositeIndexScan extends HTMLElement {
         const kind = (kinds[i] ?? "").trim();
         return [
           column,
-          TESTS[column][kind as TestKind] ? kind : "any",
+          Object.hasOwn(TESTS[column], kind) ? kind : "any",
         ] as const;
       }),
     ) as Record<Column, Filter>;

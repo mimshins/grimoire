@@ -161,12 +161,14 @@ class ClockTimelines extends HTMLElement {
     const find = <E extends Element = HTMLElement>(selector: string) =>
       root.querySelector<E>(selector)!;
     const clock = this.getAttribute("clock");
-    const [script, skew, picks] =
-      SCENARIOS[this.getAttribute("scenario") as string] ?? SCENARIOS.events;
+    const scenario = this.getAttribute("scenario")!;
+    const [script, skew, picks] = Object.hasOwn(SCENARIOS, scenario)
+      ? SCENARIOS[scenario]
+      : SCENARIOS.events;
     this.skew = skew;
     this.events = build(script, skew);
     this.step = this.events.length;
-    this.clock = (clock as string) in CLOCKS ? (clock as Clock) : "lamport";
+    this.clock = Object.hasOwn(CLOCKS, clock!) ? (clock as Clock) : "lamport";
     this.picks = picks.split(" ");
     this.hint = `All ${this.step} events have run. Press start over, then step, to watch each timestamp being made.`;
     this.parts = {

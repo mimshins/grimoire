@@ -200,10 +200,8 @@ class ErrorBudgetBurn extends HTMLElement {
     };
     const { slo, rule, boxes } = this.parts;
     slo.value = SLOS.find(v => v === this.getAttribute("slo")) ?? "99.9";
-    rule.value =
-      (this.getAttribute("rule") as string) in RULES
-        ? this.getAttribute("rule")!
-        : "static";
+    const wanted = this.getAttribute("rule")!;
+    rule.value = Object.hasOwn(RULES, wanted) ? wanted : "static";
     for (const box of boxes) box.checked = true;
     this.render("All three incidents are in. Change the rule or the SLO.");
 

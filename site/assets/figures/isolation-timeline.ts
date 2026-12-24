@@ -422,7 +422,7 @@ class IsolationTimeline extends HTMLElement {
     root.adoptedStyleSheets = [styles];
     root.innerHTML = TEMPLATE;
     const pick = <K extends string>(name: string, valid: Record<K, unknown>) =>
-      (this.getAttribute(name) as K) in valid
+      Object.hasOwn(valid, this.getAttribute(name)!)
         ? (this.getAttribute(name) as K)
         : (Object.keys(valid)[0] as K);
     this.scenario = pick("scenario", SCENARIOS);
@@ -431,7 +431,7 @@ class IsolationTimeline extends HTMLElement {
       0,
       Math.min(
         SCENARIOS[this.scenario].steps.length,
-        Number(this.getAttribute("step") ?? 0) || 0,
+        Math.trunc(Number(this.getAttribute("step"))) || 0,
       ),
     );
     const find = <T extends Element = HTMLElement>(selector: string) =>

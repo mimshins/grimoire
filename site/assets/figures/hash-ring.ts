@@ -10,6 +10,7 @@
  * size, so the figure never shifts.
  */
 const LABELS = ["A", "B", "C", "D", "E"];
+const MAX_KEYS = 200;
 const RING = 88;
 const KEY_RING = 70;
 
@@ -107,8 +108,9 @@ class HashRing extends HTMLElement {
       loads: root.querySelector("ul")!,
     };
 
-    const initial = Number(this.getAttribute("nodes") ?? 3);
-    const count = Number(this.getAttribute("keys") ?? 24);
+    const initial = Math.round(Number(this.getAttribute("nodes"))) || 3;
+    const asked = Number(this.getAttribute("keys") ?? 24);
+    const count = Number.isNaN(asked) ? 24 : Math.min(MAX_KEYS, asked);
     this.nodes = LABELS.slice(0, Math.max(2, Math.min(LABELS.length, initial)));
     this.keys = Array.from({ length: count }, (_, i) => angleOf(`key-${i}`));
     this.virtual = false;

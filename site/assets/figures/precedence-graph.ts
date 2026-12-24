@@ -171,7 +171,7 @@ class PrecedenceGraph extends HTMLElement {
       root.querySelector<T>(selector)!;
     const wanted = this.getAttribute("schedule");
     this.load(
-      (wanted as Preset) in PRESETS ? (wanted as Preset) : "interleaved",
+      Object.hasOwn(PRESETS, wanted!) ? (wanted as Preset) : "interleaved",
     );
     this.message = "Swap two neighboring steps and watch the edges.";
     this.render();
