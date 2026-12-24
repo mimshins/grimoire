@@ -146,10 +146,10 @@ function arcade({ atlas, link }: Context) {
 
 const notes =
   () => `<form class="filters" data-note-filter hidden><label class="filters__text"><span>Filter</span><input type="search" name="text" placeholder="a word, an entry" autocomplete="off"></label><button class="button" type="button" data-markdown>Save as Markdown</button><output></output></form>
-<div data-notes></div><noscript><p>Notes are kept in your browser, so they need JavaScript.</p></noscript><div data-yours></div>`;
+<div data-notes aria-busy="true"></div><noscript><p>Notes are kept in your browser, so they need JavaScript.</p></noscript><div data-yours></div>`;
 
 const progress = ({ atlas }: Context) =>
-  `<div data-progress></div><noscript><p>Progress is kept in your browser, so it needs JavaScript.</p></noscript>
+  `<div data-progress aria-busy="true"></div><noscript><p>Progress is kept in your browser, so it needs JavaScript.</p></noscript>
 <h2>Collection</h2><div class="collection">${atlas.realms.map(realm => `<section ${hue(realm)}><h3>${escapeHtml(titleOf(realm.page))} <span data-count="${attr(realm.page.url)}">${realm.entries.length}</span></h3><ul class="sigils">${sigils(realm, atlas)}</ul></section>`).join("")}</div><div data-yours></div>`;
 
 function sigils(realm: Realm, atlas: Atlas, link?: Link) {

@@ -477,6 +477,21 @@ html:not(.js) :is(.toc-bar, .views, .finish__ink, .mine) {
   font-size: var(--text-xs);
 }
 
+/*
+ * What follows a part that a script is still filling waits for it, so that it is
+ * drawn once, in its place. It shows after three seconds if the script fails.
+ */
+.js [aria-busy="true"] ~ *,
+.js .page:has(> [aria-busy="true"]) ~ .colophon {
+  animation: wait 3s step-end;
+}
+
+@keyframes wait {
+  from {
+    visibility: hidden;
+  }
+}
+
 .colophon a {
   color: inherit;
 }
