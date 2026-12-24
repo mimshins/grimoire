@@ -232,7 +232,7 @@ records[^notion].
    difference. This is a
    [parallel run](../../software-engineering/architecture/strangler-fig.md#parallel-run).
 3. Move reads a percentage at a time behind a
-   [feature flag](../operations/deployment-strategies.md#feature-flags), a
+   [feature flag](../../software-engineering/delivery/feature-flags.md), a
    configuration switch that you can turn off without a new release. A customer
    who just ordered still reads the old database, because it is ahead.
 4. Hold writes, drain the outbox, and flip. The new database becomes the truth

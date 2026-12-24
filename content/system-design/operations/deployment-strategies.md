@@ -14,7 +14,6 @@ terms:
   Blue-green deployment: "#blue-green"
   Canary release: "#canary-releases"
   Progressive delivery: "#canary-releases"
-  Feature flag: "#feature-flags"
   Bake time: "#what-makes-a-canary-meaningful"
   maxSurge: "#on-kubernetes"
   maxUnavailable: "#on-kubernetes"
@@ -99,11 +98,11 @@ SRE book's progressive rollout, detection, and rollback, automated[^sre-book].
 
 ### Feature flags
 
-A _feature flag_ separates the launch of a feature from the release of a binary.
-The code ships dark, and configuration turns features on one at a time. If one
-misbehaves, you switch it off without a new release[^sre-canary]. Flags do not
-replace a strategy, because they guard only the code behind them. They work
-alongside it (see also
+A [feature flag](../../software-engineering/delivery/feature-flags.md) separates
+the launch of a feature from the release of a binary. The code ships dark, and
+configuration turns features on one at a time. If one misbehaves, you switch it
+off without a new release[^sre-canary]. Flags do not replace a strategy, because
+they guard only the code behind them. They work alongside it (see also
 [branch by abstraction](../../software-engineering/architecture/strangler-fig.md#branch-by-abstraction)).
 
 ### What makes a canary meaningful

@@ -88,9 +88,8 @@ becoming a single point of failure or a bottleneck[^azure-sf]. Give it routing
 rules only: business logic in the facade is a third system to migrate. You can
 release a migrated capability gradually by sending it a small share first, as a
 [canary release](../../system-design/operations/deployment-strategies.md#canary-releases)
-does. Keep the share in a
-[feature flag](../../system-design/operations/deployment-strategies.md#feature-flags)
-or the facade's own weights.
+does. Keep the share in a [feature flag](../delivery/feature-flags.md) or the
+facade's own weights.
 
 The pattern needs a place to intercept. Azure advises against it when requests
 to the back end cannot be intercepted, or when the system is small enough to

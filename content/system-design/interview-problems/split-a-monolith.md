@@ -115,7 +115,7 @@ rules:
   its internals and SQL that names its schema.
 - An automated pipeline deploys each merged change instead of waiting for the
   weekly release. Unfinished work stays hidden behind a
-  [feature flag](../operations/deployment-strategies.md#feature-flags), a switch
+  [feature flag](../../software-engineering/delivery/feature-flags.md), a switch
   that the code reads at run time. A new version first takes a small share of
   traffic (a
   [canary release](../operations/deployment-strategies.md#canary-releases)).

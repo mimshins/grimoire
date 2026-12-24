@@ -294,8 +294,8 @@ to adapt, and they rest on reasoning rather than a study.
 | Stop   | Code that nobody on the team can explain                        | Do not merge until someone can                       |
 
 "Easy to undo" matters more than size. A
-[feature flag](../../system-design/operations/deployment-strategies.md#feature-flags)
-can lower the cost of a mistake. A dropped database column stays dropped.
+[feature flag](../../software-engineering/delivery/feature-flags.md) can lower
+the cost of a mistake. A dropped database column stays dropped.
 
 Let a machine assign the tier from the files touched, so that the agent's own
 description cannot lower it. What an agent may run or read on a developer's
