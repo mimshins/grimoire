@@ -6,10 +6,14 @@
  */
 import { titleOf } from "./atlas.mjs";
 import { ancestors } from "./content.mjs";
+import { CARD } from "./share-card.mjs";
 import { escapeHtml } from "./urls.mjs";
 
 export const SITE = "Grimoire";
 export const SITE_URL = "https://mimshins.github.io/grimoire/";
+
+/** Every page's sharing picture sits beside it, under this name. */
+export const SHARE_CARD = "share.png";
 
 const AUTHOR = {
   "@type": "Person",
@@ -23,7 +27,7 @@ const absolute = url => SITE_URL + url;
 const above = page => ancestors(page).filter(node => node.kind !== "home");
 
 /** Pages about one reader say nothing to a search engine. */
-const isPersonal = page => page.special === "progress";
+export const isPersonal = page => page.special === "progress";
 
 export function documentTitle(page) {
   if (page.kind === "home") {
@@ -44,7 +48,7 @@ function structuredData(page) {
       headline: titleOf(page),
       description: page.data.summary,
       url: absolute(page.url),
-      image: absolute("assets/share.png"),
+      image: absolute(page.url + SHARE_CARD),
       inLanguage: "en",
       keywords: (page.data.tags ?? []).join(", "),
       author: AUTHOR,
@@ -83,10 +87,10 @@ export function headMeta(page) {
     property("title", page.kind === "home" ? SITE : titleOf(page)),
     property("description", summary),
     property("url", url),
-    property("image", absolute("assets/share.png")),
-    property("image:width", "1200"),
-    property("image:height", "630"),
-    property("image:alt", `${SITE}, a handbook of system design`),
+    property("image", absolute(page.url + SHARE_CARD)),
+    property("image:width", CARD.width),
+    property("image:height", CARD.height),
+    property("image:alt", `${documentTitle(page)}. ${summary}`),
     '<meta name="twitter:card" content="summary_large_image">',
     structuredData(page),
   ]

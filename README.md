@@ -84,4 +84,6 @@ Agents never stage, commit, or push on their own, and never mark an entry
 
 The handbook's text and code have no license yet, so all rights are reserved.
 The typefaces — undefined medium, Geist, and Geist Mono — are under the SIL Open
-Font License 1.1 and ship unmodified with their license files.
+Font License 1.1 and ship unmodified with their license files. The sharing
+pictures use bitmaps sampled from undefined medium
+(`site/lib/share-glyphs.json`), which are under the same license.

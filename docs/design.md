@@ -149,6 +149,18 @@ The home page and six more are generated from the entries by
 - **Arcade.** Every interactive figure, one at a time.
 - **Progress.** Rank, run of days, marks, the collection, and the reader's data.
 
+## The sharing picture
+
+A link to any page shows a picture of its own (1200 × 630), which the build
+draws in `site/lib/share-card.mjs`:
+
+- **What it says:** the mark and the wordmark, the section, the title, and the
+  summary. Nothing is written for it by hand, so a new entry has one at once.
+- **An entry** shows its sigil in its section's hue. **Any other page** shows
+  the sigils of the entries it leads to.
+- **Everything is a square pixel** on the dark surface, in the display face at a
+  whole multiple of its grid. The title takes the largest size that fits.
+
 ## Reading tools
 
 - **Views.** _Read_ is the whole entry. _Review_ keeps the TL;DR, figures,

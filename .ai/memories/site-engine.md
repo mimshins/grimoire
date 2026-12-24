@@ -15,7 +15,8 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
   sections) → `atlas.mjs` (realms, cards, figures, paths, map) → `pages.mjs`
   (home and generated pages) → `layout.mjs` (shell) → `build.mjs` (assets,
   fonts, Mermaid, JSON for the browser). `seo.mjs` writes the metadata for
-  search engines and holds the site's one absolute address.
+  search engines and holds the site's one absolute address. `share-card.mjs`
+  draws each page's sharing picture; `pnpm dev` skips that step.
 - **Browser modules:** `app.js` loads the module of the page. `store.js` is the
   only owner of progress; `progress-model.js` holds its rules and is pure.
   Imports carry the version query, so import siblings the way they do, or a page

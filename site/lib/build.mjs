@@ -21,7 +21,8 @@ import { loadContent, termsPage } from "./content.mjs";
 import { renderPage } from "./layout.mjs";
 import { createMarkdown, fenceLanguages, THEMES } from "./markdown.mjs";
 import { generatedPages, pageBody } from "./pages.mjs";
-import { sitemap } from "./seo.mjs";
+import { isPersonal, SHARE_CARD, sitemap } from "./seo.mjs";
+import { missingGlyphs, shareCard } from "./share-card.mjs";
 
 export const ROOT = path.resolve(fileURLToPath(import.meta.url), "../../..");
 export const CONTENT_DIR = path.join(ROOT, "content");
@@ -102,6 +103,12 @@ export async function build({ dev = false } = {}) {
     for (const error of output.errors) {
       errors.push(`content/${page.file}: ${error}`);
     }
+    const missing = missingGlyphs(page);
+    if (missing.length) {
+      errors.push(
+        `content/${page.file}: the display face cannot draw ${missing.join(" ")} in the title or summary`,
+      );
+    }
   }
   const { paths, errors: pathErrors } = await loadPaths(content);
   errors.push(...pathErrors.map(error => `content/${PATHS_FILE}: ${error}`));
@@ -141,10 +148,6 @@ export async function build({ dev = false } = {}) {
   await rm(DIST_DIR, { recursive: true, force: true });
   await mkdir(path.join(DIST_DIR, "assets"), { recursive: true });
   await writeFile(path.join(DIST_DIR, "assets/grimoire.css"), styles);
-  await cp(
-    path.join(ASSETS_DIR, "share.png"),
-    path.join(DIST_DIR, "assets/share.png"),
-  );
   await cp(
     path.join(ASSETS_DIR, "scripts"),
     path.join(DIST_DIR, "assets/scripts"),
@@ -202,6 +205,12 @@ export async function build({ dev = false } = {}) {
     const target = path.join(DIST_DIR, page.url, "index.html");
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, html);
+    if (!dev && !isPersonal(page)) {
+      await writeFile(
+        path.join(path.dirname(target), SHARE_CARD),
+        shareCard(page, atlas),
+      );
+    }
   }
 
   await writeFile(

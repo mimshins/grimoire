@@ -33,19 +33,21 @@ pnpm format          # fix formatting
 `site/` turns `content/` into a static site in `dist/`. It has no framework: a
 small Node build, plain CSS, and plain browser modules.
 
-| Path                    | Does                                                               |
-| ----------------------- | ------------------------------------------------------------------ |
-| `site/lib/content.mjs`  | Loads `content/` into a page tree; reading order from the indexes  |
-| `site/lib/markdown.mjs` | The unified pipeline: Markdown → HTML, figures, callouts, links    |
-| `site/lib/chart.mjs`    | Validates a `chart` spec and renders it to HTML and SVG            |
-| `site/lib/layout.mjs`   | The page shell: top bar, navigation, header, contents, end, dock   |
-| `site/lib/atlas.mjs`    | Realms, cards, figures, paths, the map, and the browser's data     |
-| `site/lib/pages.mjs`    | The home page and the six generated pages                          |
-| `site/lib/build.mjs`    | Orchestrates a build and copies assets, fonts, and Mermaid         |
-| `site/assets/styles/`   | Stylesheets, concatenated in a fixed order into one file           |
-| `site/assets/scripts/`  | Browser modules: `app.js` loads the one a page needs               |
-| `site/assets/figures/`  | Interactive figures, one custom element per file                   |
-| `site/assets/fonts/`    | The display face and its license (Geist comes from `node_modules`) |
+| Path                      | Does                                                               |
+| ------------------------- | ------------------------------------------------------------------ |
+| `site/lib/content.mjs`    | Loads `content/` into a page tree; reading order from the indexes  |
+| `site/lib/markdown.mjs`   | The unified pipeline: Markdown → HTML, figures, callouts, links    |
+| `site/lib/chart.mjs`      | Validates a `chart` spec and renders it to HTML and SVG            |
+| `site/lib/layout.mjs`     | The page shell: top bar, navigation, header, contents, end, dock   |
+| `site/lib/atlas.mjs`      | Realms, cards, figures, paths, the map, and the browser's data     |
+| `site/lib/pages.mjs`      | The home page and the six generated pages                          |
+| `site/lib/seo.mjs`        | Metadata for search engines and link previews, and the sitemap     |
+| `site/lib/share-card.mjs` | The picture a shared link shows, drawn for every page              |
+| `site/lib/build.mjs`      | Orchestrates a build and copies assets, fonts, and Mermaid         |
+| `site/assets/styles/`     | Stylesheets, concatenated in a fixed order into one file           |
+| `site/assets/scripts/`    | Browser modules: `app.js` loads the one a page needs               |
+| `site/assets/figures/`    | Interactive figures, one custom element per file                   |
+| `site/assets/fonts/`      | The display face and its license (Geist comes from `node_modules`) |
 
 Properties worth keeping:
 
@@ -182,7 +184,8 @@ from any path, so moving to another host needs no change to the site.
   is the entry's `summary`, so a good summary is also a good search result.
 - **Structured data:** the article and its author for an entry, and the
   breadcrumb for every page below a domain.
-- **Sharing tags** with one picture, `site/assets/share.png` (1200 × 630).
+- **Sharing tags** with a picture for each page, `share.png` beside its
+  `index.html` ([design](./design.md#the-sharing-picture)).
 - **`sitemap.xml`** with every page except Progress. That page belongs to one
   reader, so it is marked `noindex`.
 
@@ -202,6 +205,10 @@ A crawler therefore cannot discover the sitemap alone. Submit it once in
 account.
 
 ## Troubleshooting
+
+- **The build says the display face cannot draw a character.** A title or a
+  summary uses a character that is not in `site/lib/share-glyphs.json`. Reword
+  it, or add the character's bitmap there.
 
 - **A diagram shows its source instead of a drawing.** Mermaid failed to parse
   it; the browser console has the error.
