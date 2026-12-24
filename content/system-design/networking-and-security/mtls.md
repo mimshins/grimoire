@@ -80,22 +80,22 @@ themselves, see
 ### The handshake with a client certificate
 
 TLS 1.3 authenticates the client with three more messages, and none of them
-costs an extra round trip[^rfc8446]:
+costs an extra round trip[^rfc9846]:
 
 1. **CertificateRequest.** The server sends it right after EncryptedExtensions,
    listing the signature algorithms it accepts and, optionally, the CAs it
-   trusts[^rfc8446].
+   trusts[^rfc9846].
 2. **Certificate.** The client sends its own chain in its second flight. TLS
    encrypts everything after ServerHello, so the chain does not cross the wire
-   in clear[^rfc8446].
+   in clear[^rfc9846].
 3. **CertificateVerify.** The client signs a hash of the handshake so far with
    its private key. This proves that it holds the key and not merely a copy of
-   the certificate[^rfc8446].
+   the certificate[^rfc9846].
 
 The server then validates the chain. The client may send no certificate, or one
 that does not chain to a trusted CA. The server may then continue with an
-unauthenticated client or abort[^rfc8446]. For services, aborting is the point.
-Each failure has its alert[^rfc8446]:
+unauthenticated client or abort[^rfc9846]. For services, aborting is the point.
+Each failure has its alert[^rfc9846]:
 
 - `certificate_required` for no certificate.
 - `unknown_ca` for an untrusted chain.
@@ -135,7 +135,7 @@ access privileges"[^beyondcorp]. So the identity from the SAN feeds an
 step, where `payments` admits `orders` and `refunds`, nobody else. Zero trust
 asks the same: access per resource, by policy, with least privilege[^nist-zt].
 The check can run inside the handshake, which is what the `access_denied` alert
-exists for[^rfc8446]. It can also run on each request afterwards, where the
+exists for[^rfc9846]. It can also run on each request afterwards, where the
 policy can also see the method and path.
 
 ### Workload identity with SPIFFE
@@ -406,9 +406,9 @@ currently valid". Older certificates still work, so the failure looks random.
 
 ## Sources
 
-[^rfc8446]:
+[^rfc9846]:
     Rescorla. "The Transport Layer Security (TLS) Protocol Version 1.3." RFC
-    8446, IETF, 2018. <https://www.rfc-editor.org/rfc/rfc8446>
+    9846, IETF, 2026. <https://www.rfc-editor.org/rfc/rfc9846>
 
 [^rfc5280]:
     Cooper, Santesson, Farrell, Boeyen, Housley, Polk. "Internet X.509 Public
