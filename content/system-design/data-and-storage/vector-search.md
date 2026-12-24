@@ -9,7 +9,6 @@ tags: [databases, indexing, search, performance]
 last-verified: 2026-12-24
 aliases: [approximate nearest neighbor search, ANN search]
 terms:
-  Embedding: "#embeddings-and-distance"
   HNSW: "#hnsw"
   IVF: "#inverted-file-indexes"
   Product quantization: "#quantization"
@@ -53,10 +52,12 @@ The structures that answer ordinary queries fast do not help with it.
 
 ### Embeddings and distance
 
-An _embedding_ is a vector, usually one that a neural network produces. It is
-placed so that the distance between vectors reflects how similar their source
-things are[^faiss]. It has a fixed number of _dimensions_ _d_, often in the
-hundreds or thousands. The index never sees the text or image, only the numbers.
+An
+[_embedding_](../../ai-engineering/retrieval/text-embeddings.md#from-text-to-a-vector)
+is a vector, usually one that a neural network produces. It is placed so that
+the distance between vectors reflects how similar their source things
+are[^faiss]. It has a fixed number of _dimensions_ _d_, often in the hundreds or
+thousands. The index never sees the text or image, only the numbers.
 
 "Close" needs a definition. Three are common[^faiss]:
 
@@ -264,8 +265,9 @@ document gets `Σ 1 / (k + rank)` over the lists it appears in, with `k = 60` in
 the original paper[^rrf] and by default in Elasticsearch[^es-rrf]. A document
 ranked 5th in both lists scores `2/65 = 0.0308`. It beats one ranked 1st in one
 and 20th in the other, which scores `1/61 + 1/80 = 0.0289`, so agreement counts
-for more than one high placing. A _reranker_, a second model that scores each
-query and candidate pair, is the heavier alternative[^pgvector].
+for more than one high placing. A
+[_reranker_](../../ai-engineering/retrieval/reranking.md), a second model that
+scores each query and candidate pair, is the heavier alternative[^pgvector].
 
 ### When the model changes
 
@@ -435,6 +437,8 @@ item and switch the query model and index together.
 - [Elasticsearch](../core-technologies/elasticsearch.md) — the keyword half of
   hybrid search.
 - [PostgreSQL](../core-technologies/postgresql.md) — the host of pgvector.
+- [Retrieval-Augmented Generation](../../ai-engineering/retrieval/retrieval-augmented-generation.md)
+  — giving the passages that a search finds to a language model.
 - [Change Data Capture](./change-data-capture.md) — keeping a separate vector
   store in step with the source.
 - [Zero-downtime Migration](../interview-problems/zero-downtime-migration.md) —
