@@ -5,7 +5,7 @@ summary:
   on a codec, which level to pick, and when compression costs more than it
   saves.
 type: concept
-status: draft
+status: reviewed
 tags: [networking, http, performance, compression, security]
 last-verified: 2026-11-19
 aliases: [HTTP compression, content compression]

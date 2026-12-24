@@ -5,7 +5,7 @@ summary:
   and database share no transaction, so how long may they disagree, and what
   guarantees that limit?
 type: problem
-status: draft
+status: reviewed
 tags: [caching, databases, distributed-systems]
 last-verified: 2026-12-24
 requires:

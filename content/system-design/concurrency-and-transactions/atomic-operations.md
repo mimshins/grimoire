@@ -5,7 +5,7 @@ summary:
   write. Let the store do it in one step, make the write conditional, or make
   order irrelevant.
 type: concept
-status: draft
+status: reviewed
 tags: [concurrency, consistency, databases, distributed-systems]
 last-verified: 2026-11-19
 aliases: [atomic operations, commutative operations]

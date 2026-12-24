@@ -4,7 +4,7 @@ summary:
   The locks a database takes to make transactions wait for one another, and what
   each one blocks. When the waiting forms a cycle, you have a deadlock.
 type: concept
-status: draft
+status: reviewed
 tags: [transactions, concurrency, databases, locking, deadlocks]
 last-verified: 2026-11-19
 aliases: [database locks, deadlock]

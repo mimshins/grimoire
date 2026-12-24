@@ -4,7 +4,7 @@ summary:
   How a caller bounds its wait on a remote call and tries again. The goal is to
   keep a dependency's brief failure from becoming a flood that keeps it down.
 type: concept
-status: draft
+status: reviewed
 tags: [fault-tolerance, availability, latency, idempotency, distributed-systems]
 last-verified: 2026-11-19
 aliases: [retries, backoff, exponential backoff with jitter]

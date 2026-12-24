@@ -4,7 +4,7 @@ summary:
   A way to assign keys to nodes so that adding or removing a node moves only a
   small share of the keys.
 type: concept
-status: draft
+status: reviewed
 tags: [partitioning, hashing, distributed-systems]
 last-verified: 2026-11-19
 aliases: [hash ring]

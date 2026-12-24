@@ -4,7 +4,7 @@ summary:
   Machines share no "now", so a timestamp cannot say what happened first.
   Logical clocks order events by cause instead.
 type: concept
-status: draft
+status: reviewed
 tags: [clocks, ordering, causality, distributed-systems]
 last-verified: 2026-11-19
 aliases: [logical clocks, clock synchronization, event ordering]

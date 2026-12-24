@@ -5,7 +5,7 @@ summary:
   becomes a bounded wait or a clear refusal instead of a queue that grows until
   the process dies.
 type: concept
-status: draft
+status: reviewed
 tags: [queues, latency, fault-tolerance, flow-control]
 last-verified: 2026-11-19
 aliases: [backpressure, back pressure]

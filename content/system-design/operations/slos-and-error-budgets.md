@@ -5,7 +5,7 @@ summary:
   room for are spent on change, tracked by burn rate, and defended by a written
   policy.
 type: concept
-status: draft
+status: reviewed
 tags: [availability, alerting, operations]
 last-verified: 2026-11-19
 aliases: [service level objectives, service level objective]

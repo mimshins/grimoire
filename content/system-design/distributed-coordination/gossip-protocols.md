@@ -4,7 +4,7 @@ summary:
   How a large cluster keeps every node informed of who is a member and who is
   alive. Each node tells a few random peers instead of asking a coordinator.
 type: concept
-status: draft
+status: reviewed
 tags: [distributed-systems, membership, failure-detection]
 last-verified: 2026-11-19
 aliases: [gossip, epidemic protocols]

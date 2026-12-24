@@ -5,7 +5,7 @@ summary:
   The hard parts are never sending twice and never queueing a login code behind
   a campaign.
 type: problem
-status: draft
+status: reviewed
 tags: [distributed-systems, message-queues, rate-limiting, idempotency]
 last-verified: 2026-12-24
 requires:

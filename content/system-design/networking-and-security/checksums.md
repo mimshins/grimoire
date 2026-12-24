@@ -5,7 +5,7 @@ summary:
   changed by accident. Check it end to end, because no single layer sees every
   hop.
 type: concept
-status: draft
+status: reviewed
 tags: [fault-tolerance, storage, networking, hashing, data-integrity]
 last-verified: 2026-11-19
 aliases: [checksum, error-detecting code]

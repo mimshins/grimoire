@@ -5,7 +5,7 @@ summary:
   terms in an inverted index, then ranks and aggregates matches in near real
   time.
 type: technology
-status: draft
+status: reviewed
 tags: [search, indexing, databases, distributed-systems]
 last-verified: 2026-11-19
 covers: Elasticsearch 9.5

@@ -4,7 +4,7 @@ summary:
   A leaderless wide-column database built to keep taking writes across many
   nodes and data centers, in exchange for tables designed around known queries.
 type: technology
-status: draft
+status: reviewed
 tags: [databases, distributed-systems, replication, storage-engines]
 last-verified: 2026-11-19
 covers: Apache Cassandra 5.0

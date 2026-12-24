@@ -4,7 +4,7 @@ summary:
   Splitting a shared resource into partitions, so one slow dependency or noisy
   consumer can exhaust only its own share instead of what everyone needs.
 type: concept
-status: draft
+status: reviewed
 tags: [fault-tolerance, availability, concurrency, capacity-planning]
 last-verified: 2026-11-19
 aliases: [bulkhead pattern, bulkhead isolation]

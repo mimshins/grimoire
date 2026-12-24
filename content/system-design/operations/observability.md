@@ -4,7 +4,7 @@ summary:
   Being able to explain what a running system is doing from the metrics, logs,
   and traces it emits. That includes failures nobody predicted.
 type: concept
-status: draft
+status: reviewed
 tags: [observability, monitoring, distributed-systems]
 last-verified: 2026-11-19
 aliases: [o11y]

@@ -5,7 +5,7 @@ summary:
   promote, and redirect. You trade fast recovery against failing over by
   mistake.
 type: concept
-status: draft
+status: reviewed
 tags: [availability, failover, distributed-systems]
 last-verified: 2026-11-19
 terms:

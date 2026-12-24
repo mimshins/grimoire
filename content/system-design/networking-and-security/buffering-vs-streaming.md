@@ -5,7 +5,7 @@ summary:
   The choice sets memory, time to first byte, and whether an error can still be
   reported cleanly.
 type: concept
-status: draft
+status: reviewed
 tags: [http, networking, latency, performance, flow-control]
 last-verified: 2026-11-19
 aliases: [request buffering, response streaming, body streaming]

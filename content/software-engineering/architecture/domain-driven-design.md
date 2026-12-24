@@ -5,7 +5,7 @@ summary:
   language. Then decide which parts deserve your best design and how they depend
   on each other.
 type: concept
-status: draft
+status: reviewed
 tags: [architecture, data-modeling]
 last-verified: 2026-12-24
 aliases: [DDD, strategic design]

@@ -4,7 +4,7 @@ summary:
   How many machines name new records without colliding, and what the shape of an
   ID costs in coordination, index locality, and secrecy.
 type: concept
-status: draft
+status: reviewed
 tags: [distributed-systems, databases, partitioning]
 last-verified: 2026-12-24
 aliases: [distributed ID generation, ID generator]

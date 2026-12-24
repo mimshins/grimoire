@@ -4,7 +4,7 @@ summary:
   The few latencies, sizes, and conversions behind back-of-the-envelope
   estimates, and the method that turns them into a design decision.
 type: concept
-status: draft
+status: reviewed
 tags: [estimation, latency, capacity-planning]
 last-verified: 2026-11-19
 aliases: [back-of-the-envelope estimation, capacity estimation]

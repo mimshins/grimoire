@@ -5,7 +5,7 @@ summary:
   event, or orchestrate? Decide per step, by whether the answer to the shopper
   depends on it.
 type: problem
-status: draft
+status: reviewed
 tags: [distributed-systems, messaging, availability, latency]
 last-verified: 2026-12-24
 requires:

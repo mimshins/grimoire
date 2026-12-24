@@ -4,7 +4,7 @@ summary:
   Running a system in several regions puts it nearer to users, lets it outlive a
   regional outage, or obeys the law. You pay in latency, money, or conflicts.
 type: concept
-status: draft
+status: reviewed
 tags: [distributed-systems, availability, latency, replication]
 last-verified: 2026-12-24
 aliases: [multi-region, geo-distribution]

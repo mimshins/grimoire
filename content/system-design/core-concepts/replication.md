@@ -4,7 +4,7 @@ summary:
   Keeping copies of the same data on several machines to survive failures and
   spread reads, and paying for it with copies that briefly disagree.
 type: concept
-status: draft
+status: reviewed
 tags: [replication, availability, distributed-systems]
 last-verified: 2026-11-19
 terms:

@@ -5,7 +5,7 @@ summary:
   that change a little and often, uploads that break, and two devices that edit
   while offline.
 type: problem
-status: draft
+status: reviewed
 tags: [distributed-systems, hashing, consistency, capacity-planning]
 last-verified: 2026-12-24
 requires:

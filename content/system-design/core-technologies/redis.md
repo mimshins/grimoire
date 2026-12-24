@@ -4,7 +4,7 @@ summary:
   An in-memory data-structure server that runs every command on one thread, used
   for caches, counters, leaderboards, and short-lived shared state.
 type: technology
-status: draft
+status: reviewed
 tags: [databases, caching, key-value, in-memory]
 last-verified: 2026-11-19
 covers: Redis Open Source 8.10

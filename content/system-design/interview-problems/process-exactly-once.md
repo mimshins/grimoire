@@ -4,7 +4,7 @@ summary:
   No broker can promise exactly one delivery across crashes. What you can build
   is exactly one effect, by making the second delivery change nothing.
 type: problem
-status: draft
+status: reviewed
 tags: [messaging, idempotency, transactions, distributed-systems]
 last-verified: 2026-12-24
 requires:

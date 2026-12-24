@@ -4,7 +4,7 @@ summary:
   How a group of machines agrees on one ordered log despite crashes and lost
   messages. Raft does it with terms, majority votes, and a single leader.
 type: concept
-status: draft
+status: reviewed
 tags: [consensus, replication, availability, distributed-systems]
 last-verified: 2026-11-19
 aliases: [Raft, distributed consensus]

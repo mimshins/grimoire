@@ -4,7 +4,7 @@ summary:
   Fetch a billion pages a month for a search index. The hard part is going fast
   overall while going slowly on every single site, without looping or repeating.
 type: problem
-status: draft
+status: reviewed
 tags: [partitioning, queues, streams, http, capacity-planning]
 last-verified: 2026-12-24
 requires:

@@ -5,7 +5,7 @@ summary:
   key and still follow what people search now. That tension decides what to
   compute ahead.
 type: problem
-status: draft
+status: reviewed
 tags: [caching, search, partitioning, stream-processing, capacity-planning]
 last-verified: 2026-12-24
 requires:

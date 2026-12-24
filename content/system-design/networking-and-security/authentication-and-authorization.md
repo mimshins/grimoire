@@ -4,7 +4,7 @@ summary:
   Authentication proves who is calling, and authorization decides what that
   caller may do to which object. Most API breaches skip the second check.
 type: concept
-status: draft
+status: reviewed
 tags: [security, api, http]
 last-verified: 2026-11-19
 aliases: [AuthN and AuthZ, authn, authz]

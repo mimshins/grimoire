@@ -4,7 +4,7 @@ summary:
   A lock held across a network has to expire, so it can end up with two holders.
   A fencing token lets the protected resource reject the stale one.
 type: concept
-status: draft
+status: reviewed
 tags: [distributed-systems, coordination, locking, concurrency]
 last-verified: 2026-11-19
 aliases: [distributed lock, distributed locking]

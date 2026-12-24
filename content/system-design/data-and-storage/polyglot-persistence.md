@@ -5,7 +5,7 @@ summary:
   it fits. Each piece of data has one source of truth and a defined way to keep
   the copies in step.
 type: concept
-status: draft
+status: reviewed
 tags: [databases, data-modeling, consistency]
 last-verified: 2026-11-19
 terms:

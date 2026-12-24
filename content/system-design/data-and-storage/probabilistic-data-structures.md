@@ -4,7 +4,7 @@ summary:
   Small, fixed-size structures that answer "have I seen this?" and "how many
   distinct?" over billions of items, by accepting a small, known error.
 type: concept
-status: draft
+status: reviewed
 tags: [hashing, storage-engines, streams, data-structures]
 last-verified: 2026-11-19
 aliases: [probabilistic data structures, sketches]

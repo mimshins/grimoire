@@ -4,7 +4,7 @@ summary:
   The code patterns of Domain-Driven Design, built around the aggregate. That is
   the cluster of objects whose rules one transaction keeps true.
 type: concept
-status: draft
+status: reviewed
 tags: [architecture, data-modeling, transactions, concurrency, consistency]
 last-verified: 2026-12-24
 aliases: [tactical DDD, tactical design]

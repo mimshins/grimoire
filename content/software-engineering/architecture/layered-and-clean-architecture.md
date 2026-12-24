@@ -4,7 +4,7 @@ summary:
   How to keep business rules independent of the database and web framework, from
   plain layers to the dependency rule of onion and clean architecture.
 type: concept
-status: draft
+status: reviewed
 tags: [architecture, dependencies]
 last-verified: 2026-12-24
 aliases: [layered architecture, clean architecture, onion architecture]

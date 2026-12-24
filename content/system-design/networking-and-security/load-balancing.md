@@ -4,7 +4,7 @@ summary:
   Spreading requests over a pool of interchangeable servers behind one address.
   Covers where the choice is made, which algorithm makes it, and how it fails.
 type: concept
-status: draft
+status: reviewed
 tags: [load-balancing, networking, availability, distributed-systems]
 last-verified: 2026-11-19
 aliases: [load balancer]

@@ -5,7 +5,7 @@ summary:
   answers first. It cheaply cuts tail latency when replicas are slow for
   unrelated reasons.
 type: concept
-status: draft
+status: reviewed
 tags: [latency, performance, fault-tolerance, distributed-systems]
 last-verified: 2026-11-19
 aliases: [hedged requests, hedging, backup requests]

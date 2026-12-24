@@ -4,7 +4,7 @@ summary:
   A system split into services that each team can deploy alone. You pay for that
   freedom with network calls, separate databases and more to operate.
 type: concept
-status: draft
+status: reviewed
 tags: [architecture, distributed-systems, availability]
 last-verified: 2026-12-24
 aliases: [microservice, microservice architecture]

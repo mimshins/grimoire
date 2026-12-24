@@ -4,7 +4,7 @@ summary:
   One entry point in front of many services. It handles what every request
   needs, such as identity, limits, and routing, so no service has to rebuild it.
 type: technology
-status: draft
+status: reviewed
 tags: [api, http, networking, load-balancing, availability]
 last-verified: 2026-11-19
 covers:

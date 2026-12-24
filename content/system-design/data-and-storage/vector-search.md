@@ -4,7 +4,7 @@ summary:
   Finding the stored items whose embeddings lie closest to a query's, usually
   with an approximate index that trades a little recall for far less work.
 type: concept
-status: draft
+status: reviewed
 tags: [databases, indexing, search, performance]
 last-verified: 2026-12-24
 aliases: [approximate nearest neighbor search, ANN search]

@@ -4,7 +4,7 @@ summary:
   One deployable split into modules with enforced boundaries, so calls stay
   local and transactions stay simple while each part can change on its own.
 type: concept
-status: draft
+status: reviewed
 tags: [architecture, distributed-systems]
 last-verified: 2026-12-24
 aliases: [monolith, monolithic architecture]

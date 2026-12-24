@@ -4,7 +4,7 @@ summary:
   One business operation run across services as a chain of local transactions.
   Each has a compensating action that undoes it if a later step fails.
 type: concept
-status: draft
+status: reviewed
 tags: [transactions, distributed-systems, messaging, consistency]
 last-verified: 2026-11-19
 aliases: [saga, sagas]

@@ -4,7 +4,7 @@ summary:
   Sell concert seats to a crowd far larger than the hall. The hard part is never
   selling a seat twice while each buyer needs minutes to pay.
 type: problem
-status: draft
+status: reviewed
 tags: [distributed-systems, databases, transactions, concurrency, rate-limiting]
 last-verified: 2026-12-24
 requires:

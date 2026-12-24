@@ -4,7 +4,7 @@ summary:
   Show each user the newest posts from the accounts they follow. The hard part
   is that most accounts have a few hundred followers and a few have millions.
 type: problem
-status: draft
+status: reviewed
 tags: [distributed-systems, caching, latency, capacity-planning]
 last-verified: 2026-12-24
 requires:

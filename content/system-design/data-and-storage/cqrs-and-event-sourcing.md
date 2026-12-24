@@ -4,7 +4,7 @@ summary:
   Two patterns that pair well. One separates the models for writes and reads,
   and one stores events, instead of current state, as the source of truth.
 type: concept
-status: draft
+status: reviewed
 tags: [databases, data-modeling, consistency, streams]
 last-verified: 2026-11-19
 aliases: [CQRS, event sourcing, command query responsibility segregation]

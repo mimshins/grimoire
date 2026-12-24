@@ -4,7 +4,7 @@ summary:
   A managed object store for any number of immutable blobs, each under a key. It
   offers very high durability, a plain HTTP API, and a bill that follows use.
 type: technology
-status: draft
+status: reviewed
 tags: [object-storage, storage, distributed-systems]
 last-verified: 2026-11-19
 covers: Amazon S3 general purpose buckets, as documented in November 2026

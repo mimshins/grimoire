@@ -4,7 +4,7 @@ summary:
   Splitting one large table inside one database server into smaller physical
   tables. Queries then skip most of the data, and old data leaves in one step.
 type: concept
-status: draft
+status: reviewed
 tags: [databases, partitioning, performance]
 last-verified: 2026-12-24
 aliases: [partitioned table]

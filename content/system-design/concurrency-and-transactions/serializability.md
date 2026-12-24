@@ -5,7 +5,7 @@ summary:
   them one at a time in some order. You can test for it, and engines pay to
   provide it.
 type: concept
-status: draft
+status: reviewed
 tags: [transactions, isolation, concurrency, databases]
 last-verified: 2026-11-19
 aliases: [serializable isolation]

@@ -4,7 +4,7 @@ summary:
   A small replicated store with strict ordering that other systems use to agree
   on who leads, who is alive, and what the configuration is.
 type: technology
-status: draft
+status: reviewed
 tags: [coordination, consensus, membership, distributed-systems]
 last-verified: 2026-11-19
 covers: Apache ZooKeeper 3.9

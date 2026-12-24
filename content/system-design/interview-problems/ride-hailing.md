@@ -4,7 +4,7 @@ summary:
   Match a rider with a nearby driver and show the car moving. Positions arrive
   in a flood and expire in seconds, while each assignment must be exact.
 type: problem
-status: draft
+status: reviewed
 tags:
   [distributed-systems, databases, concurrency, partitioning, capacity-planning]
 last-verified: 2026-12-24

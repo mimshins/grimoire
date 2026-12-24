@@ -4,7 +4,7 @@ summary:
   First name the pain. Then choose between boundaries inside one deployable,
   extracting services one at a time, and a rewrite with a single switch.
 type: problem
-status: draft
+status: reviewed
 tags: [distributed-systems, deployment, databases]
 last-verified: 2026-12-24
 requires:

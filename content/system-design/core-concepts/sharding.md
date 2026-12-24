@@ -4,7 +4,7 @@ summary:
   Splitting one dataset across machines by a key, so writes and storage grow
   past one node. The cost is everything that used to span the whole dataset.
 type: concept
-status: draft
+status: reviewed
 tags: [partitioning, sharding, databases, distributed-systems]
 last-verified: 2026-11-19
 aliases: [partitioning, horizontal partitioning]

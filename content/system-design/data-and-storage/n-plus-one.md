@@ -4,7 +4,7 @@ summary:
   One query for a list, then one more for each item in it. It hides in the code,
   stays cheap in development, and costs a round trip per row in production.
 type: concept
-status: draft
+status: reviewed
 tags: [databases, performance, sql, latency]
 last-verified: 2026-11-19
 aliases: [N+1 query problem, N+1 selects, N+1 queries]

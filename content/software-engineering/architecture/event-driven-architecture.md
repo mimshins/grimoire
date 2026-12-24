@@ -4,7 +4,7 @@ summary:
   Services announce what happened and others react, which removes the sender's
   knowledge of its receivers and hides the flow that connects them.
 type: concept
-status: draft
+status: reviewed
 tags: [architecture, distributed-systems, messaging]
 last-verified: 2026-12-24
 aliases: [EDA, event-driven]

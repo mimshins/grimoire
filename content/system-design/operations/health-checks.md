@@ -4,7 +4,7 @@ summary:
   How a platform decides on its own whether to send an instance traffic, restart
   it, or wait, and why that takes three probes.
 type: concept
-status: draft
+status: reviewed
 tags: [availability, fault-tolerance, load-balancing, distributed-systems]
 last-verified: 2026-11-19
 aliases: [health check, probes, health probe, health endpoint]

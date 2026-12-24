@@ -5,7 +5,7 @@ summary:
   others idle. More nodes do not help. Make copies of the key, and split a hot
   counter into parts.
 type: problem
-status: draft
+status: reviewed
 tags: [caching, partitioning, distributed-systems]
 last-verified: 2026-12-24
 requires:

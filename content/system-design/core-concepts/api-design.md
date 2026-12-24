@@ -5,7 +5,7 @@ summary:
   what a retry does, how lists are paged, and how to change it without breaking
   callers.
 type: concept
-status: draft
+status: reviewed
 tags: [api, http, pagination, idempotency, distributed-systems]
 last-verified: 2026-11-19
 terms:

@@ -5,7 +5,7 @@ summary:
   its quota, and load shedding protects the server's own capacity under
   overload.
 type: concept
-status: draft
+status: reviewed
 tags: [availability, fault-tolerance, api, distributed-systems]
 last-verified: 2026-11-19
 aliases: [throttling, rate limiter]

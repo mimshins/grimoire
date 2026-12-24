@@ -4,7 +4,7 @@ summary:
   Rolling, blue-green, and canary are ways to replace an old version in service.
   Each decides who sees a bad release and how fast you can undo it.
 type: concept
-status: draft
+status: reviewed
 tags: [deployment, availability, fault-tolerance, kubernetes, aws]
 last-verified: 2026-11-19
 aliases:

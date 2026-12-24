@@ -4,7 +4,7 @@ summary:
   Running work later or on a schedule on one of many machines. The work must not
   be lost when a machine dies, or do harm when it runs twice.
 type: concept
-status: draft
+status: reviewed
 tags: [distributed-systems, coordination, queues, idempotency]
 last-verified: 2026-12-24
 aliases: [job scheduler, background jobs, cron]

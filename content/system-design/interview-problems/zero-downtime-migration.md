@@ -5,7 +5,7 @@ summary:
   hard parts are copying data that is still changing, proving the copy right,
   and being able to go back.
 type: problem
-status: draft
+status: reviewed
 tags: [databases, distributed-systems, deployment, reliability]
 last-verified: 2026-12-24
 requires:

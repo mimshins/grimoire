@@ -4,7 +4,7 @@ summary:
   Turn a long link into a short code and send every visitor on. The hard parts
   are making codes without collisions and answering a hundred reads per write.
 type: problem
-status: draft
+status: reviewed
 tags: [caching, databases, partitioning, http, capacity-planning]
 last-verified: 2026-12-24
 requires:

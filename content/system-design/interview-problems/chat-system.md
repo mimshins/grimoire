@@ -5,7 +5,7 @@ summary:
   a phone connected to one particular server, keeping one message order for
   everyone, and losing nothing.
 type: problem
-status: draft
+status: reviewed
 tags: [distributed-systems, messaging, queues, partitioning, capacity-planning]
 last-verified: 2026-12-24
 requires:

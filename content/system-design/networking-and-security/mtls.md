@@ -4,7 +4,7 @@ summary:
   With mutual TLS, both ends of a connection present certificates, so a service
   knows which service is calling before it reads a single request.
 type: concept
-status: draft
+status: reviewed
 tags: [security, networking, zero-trust]
 last-verified: 2026-11-19
 aliases: [mutual TLS]

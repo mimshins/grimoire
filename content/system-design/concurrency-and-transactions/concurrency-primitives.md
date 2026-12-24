@@ -5,7 +5,7 @@ summary:
   process, such as locks, atomic variables, and channels. Each one has its own
   cost.
 type: concept
-status: draft
+status: reviewed
 tags: [concurrency, threads, synchronization]
 last-verified: 2026-11-19
 aliases: [synchronization primitives, thread synchronization]

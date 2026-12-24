@@ -5,7 +5,7 @@ summary:
   aggregates history. Each wants a different data layout, so most systems run
   two stores.
 type: concept
-status: draft
+status: reviewed
 tags: [databases, storage-engines, analytics]
 last-verified: 2026-11-19
 aliases: [transactional vs analytical workloads, OLTP, OLAP]

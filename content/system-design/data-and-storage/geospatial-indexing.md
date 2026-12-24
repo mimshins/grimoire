@@ -4,7 +4,7 @@ summary:
   How to find what is near a point. Geohash, quadtrees, S2, H3, and R-trees turn
   two dimensions into something an index can search.
 type: concept
-status: draft
+status: reviewed
 tags: [databases, indexing, distributed-systems]
 last-verified: 2026-12-24
 aliases: [spatial index, proximity search]

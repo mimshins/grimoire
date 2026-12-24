@@ -4,7 +4,7 @@ summary:
   Computing continuously over input that never ends and emitting results as data
   arrives. Event time decides when a window is complete enough to report.
 type: concept
-status: draft
+status: reviewed
 tags: [stream-processing, streams, distributed-systems, fault-tolerance]
 last-verified: 2026-11-19
 aliases: [streaming, stream processor, unbounded data processing]

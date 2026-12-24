@@ -4,7 +4,7 @@ summary:
   What a replicated store can promise when the network fails or is slow, and how
   to choose a consistency model for each operation.
 type: concept
-status: draft
+status: reviewed
 tags: [consistency, availability, replication, distributed-systems]
 last-verified: 2026-11-19
 aliases: [CAP theorem]

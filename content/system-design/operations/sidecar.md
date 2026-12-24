@@ -5,7 +5,7 @@ summary:
   lifecycle and network, that adds a capability without changing the
   application's code.
 type: concept
-status: draft
+status: reviewed
 tags: [distributed-systems, networking, kubernetes, service-mesh]
 last-verified: 2026-11-19
 aliases: [sidecar, sidecar container, sidecar proxy]

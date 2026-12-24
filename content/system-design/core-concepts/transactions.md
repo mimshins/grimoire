@@ -4,7 +4,7 @@ summary:
   Grouping reads and writes into one all-or-nothing unit, so that crashes and
   concurrent requests cannot leave data half-changed or silently wrong.
 type: concept
-status: draft
+status: reviewed
 tags: [transactions, isolation, concurrency, databases, distributed-systems]
 last-verified: 2026-11-19
 terms:

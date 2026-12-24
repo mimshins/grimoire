@@ -4,7 +4,7 @@ summary:
   A managed key-value and document store. It serves reads and writes by key in
   single-digit milliseconds at any size, if you know the access patterns first.
 type: technology
-status: draft
+status: reviewed
 tags: [databases, key-value, partitioning, distributed-systems]
 last-verified: 2026-11-19
 covers: Amazon DynamoDB, as documented in November 2026

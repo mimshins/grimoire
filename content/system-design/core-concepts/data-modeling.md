@@ -4,7 +4,7 @@ summary:
   Choosing the shape of stored data (normalized tables, documents, wide rows, or
   a graph) to make the most frequent reads and writes cheap.
 type: concept
-status: draft
+status: reviewed
 tags: [data-modeling, databases, schema-design]
 last-verified: 2026-11-19
 terms:

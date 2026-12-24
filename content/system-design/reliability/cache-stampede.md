@@ -5,7 +5,7 @@ summary:
   once. Coalescing, locks, stale answers, and early refresh cut that herd to one
   rebuild.
 type: concept
-status: draft
+status: reviewed
 tags: [caching, performance, concurrency, fault-tolerance]
 last-verified: 2026-11-19
 aliases: [cache stampede, dogpile effect, dog-piling, cache miss storm]

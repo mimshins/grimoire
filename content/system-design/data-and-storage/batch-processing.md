@@ -4,7 +4,7 @@ summary:
   Running a job over a bounded input to produce one complete output. You judge
   it by throughput and finish time rather than by the latency of one record.
 type: concept
-status: draft
+status: reviewed
 tags: [batch-processing, distributed-systems, fault-tolerance, partitioning]
 last-verified: 2026-11-19
 aliases: [batch job, batch jobs]

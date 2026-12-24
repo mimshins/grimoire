@@ -4,7 +4,7 @@ summary:
   What a request pays to cross the network (TCP, TLS, HTTP, DNS, and load
   balancers), counted in round trips, and how a design pays less.
 type: concept
-status: draft
+status: reviewed
 tags: [networking, protocols, latency, load-balancing]
 last-verified: 2026-11-19
 terms:

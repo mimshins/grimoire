@@ -4,7 +4,7 @@ summary:
   How a server tells millions of clients something the moment it happens,
   without losing what was sent while they were away.
 type: concept
-status: draft
+status: reviewed
 tags: [networking, distributed-systems, latency, messaging]
 last-verified: 2026-12-24
 aliases: [real-time updates, server push]

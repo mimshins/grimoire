@@ -4,7 +4,7 @@ summary:
   A relational database with full transactions on one writable node. It is the
   default home for a system's records until writes outgrow a single machine.
 type: technology
-status: draft
+status: reviewed
 tags: [databases, transactions, storage-engines, sql]
 last-verified: 2026-11-19
 covers: PostgreSQL 18

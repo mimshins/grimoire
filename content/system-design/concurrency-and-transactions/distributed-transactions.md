@@ -5,7 +5,7 @@ summary:
   nowhere. Two-phase commit does this, at a price when a participant or the
   coordinator fails.
 type: concept
-status: draft
+status: reviewed
 tags: [transactions, distributed-systems, databases, consensus]
 last-verified: 2026-11-19
 aliases: [atomic commitment, global transaction]

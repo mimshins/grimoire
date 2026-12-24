@@ -5,7 +5,7 @@ summary:
   proxying an origin. With the right cache key and TTLs, round trips get shorter
   and the origin gets lighter.
 type: concept
-status: draft
+status: reviewed
 tags: [caching, networking, latency, http, performance]
 last-verified: 2026-11-19
 aliases: [CDN, content delivery network]

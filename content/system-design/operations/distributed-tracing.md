@@ -4,7 +4,7 @@ summary:
   Recording one request's path through every service it touches as a tree of
   timed spans. It shows you where the time went and where the request failed.
 type: concept
-status: draft
+status: reviewed
 tags: [observability, latency, distributed-systems]
 last-verified: 2026-11-19
 aliases: [tracing, request tracing]

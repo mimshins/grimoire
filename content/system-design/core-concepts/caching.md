@@ -4,7 +4,7 @@ summary:
   Keeping a copy of an answer close to where it is needed, so most reads never
   reach the slow source. The price is stale data and new ways to fail.
 type: concept
-status: draft
+status: reviewed
 tags: [caching, performance, distributed-systems]
 last-verified: 2026-11-19
 aliases: [cache]

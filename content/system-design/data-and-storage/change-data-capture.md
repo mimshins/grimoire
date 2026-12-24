@@ -4,7 +4,7 @@ summary:
   Turning a database's committed changes into an ordered stream of events, so
   caches, search indexes, and other services stay in sync without dual writes.
 type: concept
-status: draft
+status: reviewed
 tags: [databases, streams, replication, messaging]
 last-verified: 2026-11-19
 aliases: [CDC]

@@ -4,7 +4,7 @@ summary:
   The slowest few percent of requests, at the p99 and beyond. Fanning a request
   out to many servers turns a rare slow call into a common slow page.
 type: concept
-status: draft
+status: reviewed
 tags: [latency, performance, distributed-systems]
 last-verified: 2026-11-19
 aliases: [latency tail, long-tail latency]

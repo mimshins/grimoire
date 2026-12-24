@@ -4,7 +4,7 @@ summary:
   Replace a running system one capability at a time behind a router, so every
   step is small, useful on its own, and can be undone.
 type: concept
-status: draft
+status: reviewed
 tags: [architecture, deployment, distributed-systems]
 last-verified: 2026-12-24
 aliases: [strangler fig pattern, strangler pattern]

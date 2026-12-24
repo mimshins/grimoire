@@ -4,7 +4,7 @@ summary:
   A replicated, partitioned log that many producers append to and many
   independent consumer groups read at their own pace, and can read again.
 type: technology
-status: draft
+status: reviewed
 tags: [messaging, streams, replication, distributed-systems]
 last-verified: 2026-11-19
 covers: Apache Kafka 4.4

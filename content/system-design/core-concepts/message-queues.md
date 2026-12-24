@@ -5,7 +5,7 @@ summary:
   survives crashes and bursts, at the price of delay, duplicates, and one more
   system to run.
 type: concept
-status: draft
+status: reviewed
 tags: [messaging, queues, streams, distributed-systems]
 last-verified: 2026-11-19
 aliases: [message queue, message broker, event stream]

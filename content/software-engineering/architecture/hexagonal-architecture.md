@@ -5,7 +5,7 @@ summary:
   users, scripts, tests, databases, and remote services can be swapped outside
   it.
 type: concept
-status: draft
+status: reviewed
 tags: [architecture, api, testing]
 last-verified: 2026-12-24
 aliases: [ports and adapters, hexagonal]

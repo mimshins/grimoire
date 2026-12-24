@@ -5,7 +5,7 @@ summary:
   relay publish it. A crash can then repeat an event but never lose or invent
   one.
 type: concept
-status: draft
+status: reviewed
 tags: [transactions, messaging, distributed-systems, idempotency]
 last-verified: 2026-11-19
 aliases: [outbox pattern]

@@ -4,7 +4,7 @@ summary:
   Many waiters released by one event act at the same instant, and their burst
   overwhelms a system sized for their average rate.
 type: concept
-status: draft
+status: reviewed
 tags: [availability, fault-tolerance, overload, distributed-systems]
 last-verified: 2026-11-19
 aliases: [herd effect, thundering herd problem]

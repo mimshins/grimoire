@@ -5,7 +5,7 @@ summary:
   Callers then fail fast instead of waiting on timeouts while the dependency is
   down.
 type: concept
-status: draft
+status: reviewed
 tags: [availability, fault-tolerance, distributed-systems]
 last-verified: 2026-11-19
 aliases: [circuit breaker pattern, circuit breaking]

@@ -5,7 +5,7 @@ summary:
   results can converge on one consumer. Each shape has its own cost in load,
   latency, and failure.
 type: concept
-status: draft
+status: reviewed
 tags: [distributed-systems, latency, messaging, fault-tolerance]
 last-verified: 2026-11-19
 aliases: [fanout, fan in]

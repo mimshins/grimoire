@@ -5,7 +5,7 @@ summary:
   hard parts are turning one file into many versions quickly, and paying to send
   them.
 type: problem
-status: draft
+status: reviewed
 tags: [caching, distributed-systems, http, batch-processing, capacity-planning]
 last-verified: 2026-12-24
 requires:

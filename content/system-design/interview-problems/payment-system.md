@@ -4,7 +4,7 @@ summary:
   Charge cards through an outside provider and always know who owes what. The
   hard part is a call that times out and may or may not have taken the money.
 type: problem
-status: draft
+status: reviewed
 tags: [transactions, idempotency, distributed-systems, databases, security]
 last-verified: 2026-12-24
 requires:

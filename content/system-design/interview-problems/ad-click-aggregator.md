@@ -5,7 +5,7 @@ summary:
   that must be exact. The hard parts are clicks that arrive twice or late, and
   one ad that gets a huge share of them.
 type: problem
-status: draft
+status: reviewed
 tags: [distributed-systems, streams, stream-processing, messaging, idempotency]
 last-verified: 2026-12-24
 requires:

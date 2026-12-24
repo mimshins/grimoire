@@ -4,7 +4,7 @@ summary:
   A distributed engine that runs stateful computations over unbounded streams
   and keeps their state correct across failures by checkpointing it.
 type: technology
-status: draft
+status: reviewed
 tags: [streams, stream-processing, fault-tolerance, distributed-systems]
 last-verified: 2026-11-19
 covers: Apache Flink 2.3

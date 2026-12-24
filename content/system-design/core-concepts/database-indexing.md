@@ -4,7 +4,7 @@ summary:
   How a database finds rows without reading the whole table, and what every
   index costs in writes and storage.
 type: concept
-status: draft
+status: reviewed
 tags: [databases, indexing, storage-engines]
 last-verified: 2026-11-19
 aliases: [indexes, database index]

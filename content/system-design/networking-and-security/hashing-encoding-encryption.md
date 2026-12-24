@@ -4,7 +4,7 @@ summary:
   Three transformations that are easy to confuse. Two questions tell them apart.
   Can the output be turned back, and does turning it back need a secret?
 type: concept
-status: draft
+status: reviewed
 tags: [security, cryptography, hashing]
 last-verified: 2026-11-19
 aliases: [encoding vs encryption, hashing vs encryption]

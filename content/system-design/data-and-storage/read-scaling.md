@@ -4,7 +4,7 @@ summary:
   How to grow read capacity apart from write capacity. You fix queries, cache,
   add read replicas, and precompute, and each step has a cost in staleness.
 type: concept
-status: draft
+status: reviewed
 tags: [databases, replication, caching, performance]
 last-verified: 2026-11-19
 aliases: [read scaling, scaling reads]
