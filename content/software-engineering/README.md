@@ -14,3 +14,4 @@ also covers how the system changes shape without stopping.
 ## Sections
 
 - [Architecture](./architecture/README.md)
+- [Testing](./testing/README.md)
