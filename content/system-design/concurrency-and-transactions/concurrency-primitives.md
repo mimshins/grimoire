@@ -10,7 +10,6 @@ tags: [concurrency, threads, synchronization]
 last-verified: 2026-11-19
 aliases: [synchronization primitives, thread synchronization]
 terms:
-  Event loop: "#units-of-execution"
   Race condition: "#races-and-the-critical-section"
   Data race: "#races-and-the-critical-section"
   Critical section: "#races-and-the-critical-section"
@@ -81,12 +80,12 @@ only when its work divides into pieces that can run independently[^go-faq].
 
 ### Units of execution
 
-| Unit              | What it is                                                                                                        | What it costs                                                                                                                                                     |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Process           | An address space with one or more threads running in it[^posix-defs]                                              | Processes share nothing by accident, so they share nothing for free: data crosses between them only where the program arranges it                                 |
-| OS thread         | A flow of control inside a process. Whatever one thread can address, every thread in the process can[^posix-defs] | Sharing is free and so are races. Each thread takes system resources, and a process runs out of those at a far smaller count than it would of goroutines[^go-faq] |
-| User-level thread | A function the language runtime multiplexes onto a set of OS threads: a coroutine, a goroutine[^go-faq]           | A few kilobytes of stack to start, so hundreds of thousands fit in one address space[^go-faq]. They still share memory, and still race                            |
-| Event loop        | One thread that runs callbacks one after another, with a small worker pool for expensive tasks[^node]             | A callback runs without interruption, so it needs no lock for the loop's own data. A slow callback stalls every other client[^node]                               |
+| Unit                                                                                                            | What it is                                                                                                        | What it costs                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Process                                                                                                         | An address space with one or more threads running in it[^posix-defs]                                              | Processes share nothing by accident, so they share nothing for free: data crosses between them only where the program arranges it                                 |
+| OS thread                                                                                                       | A flow of control inside a process. Whatever one thread can address, every thread in the process can[^posix-defs] | Sharing is free and so are races. Each thread takes system resources, and a process runs out of those at a far smaller count than it would of goroutines[^go-faq] |
+| User-level thread                                                                                               | A function the language runtime multiplexes onto a set of OS threads: a coroutine, a goroutine[^go-faq]           | A few kilobytes of stack to start, so hundreds of thousands fit in one address space[^go-faq]. They still share memory, and still race                            |
+| [Event loop](../../software-engineering/runtime-and-performance/event-loops-and-thread-pools.md#the-event-loop) | One thread that runs callbacks one after another, with a small worker pool for expensive tasks[^node]             | A callback runs without interruption, so it needs no lock for the loop's own data. A slow callback stalls every other client[^node]                               |
 
 ### Races and the critical section
 

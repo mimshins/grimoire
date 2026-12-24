@@ -17,3 +17,4 @@ also covers how the system changes shape without stopping.
 - [Code Design](./code-design/README.md)
 - [Testing](./testing/README.md)
 - [Delivery](./delivery/README.md)
+- [Runtime and Performance](./runtime-and-performance/README.md)

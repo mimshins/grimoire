@@ -59,7 +59,7 @@ a natural [cache](../core-concepts/caching.md).
 ### One thread, one command at a time
 
 Redis serves all clients from one thread running an
-[event loop](../concurrency-and-transactions/concurrency-primitives.md#units-of-execution).
+[event loop](../../software-engineering/runtime-and-performance/event-loops-and-thread-pools.md#the-event-loop).
 The thread takes a command from a socket, runs it to completion against memory,
 and moves to the next[^latency]. Three things follow.
 

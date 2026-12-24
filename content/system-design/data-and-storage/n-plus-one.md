@@ -153,7 +153,7 @@ problem and points to batching with a tool such as DataLoader[^graphql-perf].
 _DataLoader_ is a small library from the GraphQL project[^dataloader]. Each
 resolver calls `loader.load(id)` and gets a promise. The loader collects every
 `load` made in one tick of the
-[event loop](../concurrency-and-transactions/concurrency-primitives.md#units-of-execution).
+[event loop](../../software-engineering/runtime-and-performance/event-loops-and-thread-pools.md#the-event-loop).
 Then it calls a batch function that you write, once, with all the keys. That
 function must return values in the same order and number as the keys. A
 memoizing cache means that a key asked for twice in one request loads only
