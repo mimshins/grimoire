@@ -39,8 +39,8 @@ terms:
 - DNS is a chain of caches. The TTL on a record is how long clients may keep
   using an address after you have changed it.
 - A layer 4 load balancer spreads _connections_, while a layer 7 one spreads
-  _requests_. The difference shows on long-lived connections such as WebSocket,
-  SSE, and HTTP/2.
+  _requests_. The difference shows when one long-lived connection carries many
+  requests, as with HTTP/2 and gRPC.
 
 ## Why it matters
 
@@ -74,7 +74,7 @@ series:
   - name: Round trips
     values: [4, 3, 3, 2, 2, 1, 1]
 source:
-  Counted from the handshake flows in RFC 9293, RFC 5246, RFC 8446, and RFC
+  Counted from the handshake flows in RFC 9293, RFC 5246, RFC 9846, and RFC
   9000 by `scripts/experiments/networking-essentials.ts`.
 ```
 
@@ -105,7 +105,10 @@ these layers can start.
 
 **TCP opens with a handshake.** The client sends a `SYN`, the server answers
 `SYN-ACK`, and the client acknowledges. The client may send data along with that
-acknowledgment, so the handshake costs it one round trip[^tcp].
+acknowledgment, so the handshake costs it one round trip[^tcp]. An extension,
+_TCP Fast Open_, lets a returning client send data in its first packet and save
+that round trip. The server may receive that data twice, so the application must
+tolerate repeats[^tfo]. The counts in this entry leave it out.
 
 **TCP delivers bytes in order.** It numbers them, detects loss, and retransmits
 what went missing[^tcp]. The price of "in order" is that when the network loses
@@ -159,8 +162,8 @@ that they kept from the earlier session instead of starting from nothing.
 TCP and TLS are separate layers, so each one asks for its own handshake. TCP
 also sees only one stream of bytes, so one lost packet holds back everything
 behind it. _QUIC_ is a transport that does the work of both layers, on top of
-UDP[^quic]. UDP lets it cross the network equipment that exists today. It also
-lets QUIC ship inside an application, without waiting for the operating
+UDP[^quic]. UDP lets it cross most of the network equipment that exists today.
+It also lets QUIC ship inside an application, without waiting for the operating
 system[^quic-apply].
 
 ```mermaid
@@ -366,9 +369,10 @@ does exactly this.
 Request and response is the wrong shape when the server has news the client did
 not ask for. Two standard ways keep a connection open instead.
 
-- **WebSocket** starts as an HTTP request that asks to upgrade the connection.
-  After the server agrees, the connection is a two-way channel on which either
-  side sends whenever it wants[^websocket].
+- **WebSocket** starts as an HTTP/1.1 request that asks to upgrade the
+  connection. After the server agrees, it is a two-way channel on which either
+  side sends whenever it wants[^websocket]. Over HTTP/2, a WebSocket takes one
+  stream, and the connection can carry other requests beside it[^websocket-h2].
 - **Server-sent events (SSE)** is an ordinary HTTP response that does not end.
   The server keeps writing events to it. It is one-way, and the browser
   reconnects by itself, telling the server the last event it saw[^sse].
@@ -385,15 +389,15 @@ Every lever in this entry trades latency against something else. Check the first
 row before any other, because a reused connection costs one round trip on any
 stack. Nothing else in the table saves as much.
 
-| Choice                                | You gain                                                               | You pay                                                                                                                              |
-| ------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Reuse connections (keep-alive, pools) | The handshake is paid once, and the connection is past its slow start. | Idle connections hold server resources[^http11], and stay attached to one backend.                                                   |
-| TLS 1.3 early data                    | One round trip less on a resumed connection[^tls13].                   | The request can be replayed, so only safe requests qualify[^early-data].                                                             |
-| HTTP/2 instead of HTTP/1.1            | Many requests on one connection, compressed headers[^http2].           | All requests share one TCP connection's fate: a loss stalls them together[^http3].                                                   |
-| HTTP/3 instead of HTTP/2              | A one-round-trip handshake and streams that fail independently[^quic]. | Some networks block UDP, so the TCP path must stay[^http3]. HTTP/3 has cost more CPU[^quic-deploy].                                  |
-| Layer 7 balancer instead of layer 4   | Per-request balancing and routing on request contents[^grpc-lb].       | More processing and latency per request[^grpc-lb], and a place where traffic is decrypted.                                           |
-| Short DNS TTL                         | Address changes reach clients quickly.                                 | More lookups, each one a delay before a new connection[^dns].                                                                        |
-| WebSocket instead of SSE              | Both sides can send[^websocket].                                       | The protocol is a handshake and message framing[^websocket]. You write the reconnecting and catching up that SSE has built in[^sse]. |
+| Choice                                | You gain                                                               | You pay                                                                                                                               |
+| ------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Reuse connections (keep-alive, pools) | The handshake is paid once, and the connection is past its slow start. | Idle connections hold server resources[^http11], and stay attached to one backend.                                                    |
+| TLS 1.3 early data                    | One round trip less on a resumed connection[^tls13].                   | The request can be replayed, so only safe requests qualify[^early-data].                                                              |
+| HTTP/2 instead of HTTP/1.1            | Many requests on one connection, compressed headers[^http2].           | All requests share one TCP connection's fate: a loss stalls them together[^http3].                                                    |
+| HTTP/3 instead of HTTP/2              | A one-round-trip handshake and streams that fail independently[^quic]. | Some networks block UDP, so the TCP path must stay[^http3]. Google's pre-standard QUIC cost more CPU than TLS over TCP[^quic-deploy]. |
+| Layer 7 balancer instead of layer 4   | Per-request balancing and routing on request contents[^grpc-lb].       | More processing and latency per request[^grpc-lb], and a place where traffic is decrypted.                                            |
+| Short DNS TTL                         | Address changes reach clients quickly.                                 | More lookups, each one a delay before a new connection[^dns].                                                                         |
+| WebSocket instead of SSE              | Both sides can send[^websocket].                                       | The protocol is a handshake and message framing[^websocket]. You write the reconnecting and catching up that SSE has built in[^sse].  |
 
 Two neighbors are out of scope here. [Caching](./caching.md) covers caching
 responses, and using a [CDN](../networking-and-security/cdn.md) to do it near
@@ -421,11 +425,18 @@ the user. The latency and throughput figures to plug into these counts are in
 - **Stale DNS.** After a
   [failover](../distributed-coordination/failover.md#redirect), clients keep
   connecting to the old address until their cached record expires[^dns].
-- **Uneven load behind a layer 4 balancer.** HTTP/2,
-  [gRPC](./api-design.md#three-styles-of-contract), and WebSocket use long-lived
-  connections that each carry many requests. The balancer chooses a backend once
-  per connection, so
+- **Uneven load behind a layer 4 balancer.** HTTP/2, and so
+  [gRPC](./api-design.md#three-styles-of-contract), uses long-lived connections
+  that each carry many requests. The balancer chooses a backend once per
+  connection, so
   [load follows connections, not requests](../networking-and-security/load-balancing.md#connections-versus-requests).
+  A layer 7 balancer spreads the requests instead[^grpc-lb].
+- **WebSocket and SSE stay where they started.** A layer 7 balancer does not
+  help here. After a connection becomes a WebSocket, AWS's layer 7 balancer, for
+  example, stops applying its routing rules to it[^elb]. An SSE stream is a
+  single response, so one backend sends all of it. To spread them again, close
+  some connections and
+  [let the clients reconnect](../networking-and-security/realtime-delivery.md#connection-gateways).
 - **Silent connections get dropped.** Some proxies on the path close an HTTP
   connection that stays quiet for a short while. That is why the SSE standard
   suggests sending a comment line every 15 seconds or so[^sse]. WebSocket has
@@ -536,7 +547,8 @@ or not. With HTTP/3 to the edge it is 20 + 170 = 190 ms.
 
 The edge is not free. A later call on an open connection now takes 170 ms
 instead of 160 ms, because the path through the edge is 10 ms longer. The design
-adds 10 ms to every warm call to take 270 ms off every cold one.
+adds 10 ms to every warm call. In return, a cold call takes 270 ms less than
+with TLS 1.3 straight to the origin, and 430 ms less than today.
 
 ```chart
 type: bar
@@ -708,6 +720,10 @@ route by the connection ID.
     Eddy, ed. "Transmission Control Protocol (TCP)." RFC 9293, IETF, 2022.
     <https://www.rfc-editor.org/rfc/rfc9293>
 
+[^tfo]:
+    Cheng, Chu, Radhakrishnan, Jain. "TCP Fast Open." RFC 7413, IETF, 2014.
+    <https://www.rfc-editor.org/rfc/rfc7413>
+
 [^udp]:
     Postel. "User Datagram Protocol." RFC 768, 1980.
     <https://www.rfc-editor.org/rfc/rfc768>
@@ -722,7 +738,7 @@ route by the connection ID.
 
 [^tls13]:
     Rescorla. "The Transport Layer Security (TLS) Protocol Version 1.3." RFC
-    8446, IETF, 2018. <https://www.rfc-editor.org/rfc/rfc8446>
+    9846, IETF, 2026. <https://www.rfc-editor.org/rfc/rfc9846>
 
 [^early-data]:
     Thomson, Nottingham, Tarreau. "Using Early Data in HTTP." RFC 8470,
@@ -767,6 +783,10 @@ route by the connection ID.
 [^websocket]:
     Fette, Melnikov. "The WebSocket Protocol." RFC 6455, IETF, 2011.
     <https://www.rfc-editor.org/rfc/rfc6455>
+
+[^websocket-h2]:
+    McManus. "Bootstrapping WebSockets with HTTP/2." RFC 8441, IETF, 2018.
+    <https://www.rfc-editor.org/rfc/rfc8441>
 
 [^sse]:
     WHATWG. "HTML Living Standard", section 9.2, "Server-sent events."

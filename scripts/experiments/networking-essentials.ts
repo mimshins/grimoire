@@ -11,7 +11,7 @@
  * - TLS 1.2 takes two round trips in full and one when it resumes a session
  *   (RFC 5246, Figures 1 and 2).
  * - TLS 1.3 takes one round trip, new or resumed, and none when the request
- *   rides in early data on a resumed connection (RFC 8446, Figures 1, 3, 4).
+ *   rides in early data on a resumed connection (RFC 9846, Figures 1, 3, 4).
  * - QUIC carries the TLS 1.3 handshake inside its own, so transport and
  *   encryption share that one round trip, or none with early data (RFC 9000,
  *   Figures 5 and 6).
