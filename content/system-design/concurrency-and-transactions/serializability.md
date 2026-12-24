@@ -2,7 +2,7 @@
 title: Serializability
 summary:
   The guarantee that concurrent transactions leave the same result as running
-  them one at a time in some order, how to test for it, and what engines pay to
+  them one at a time in some order. You can test for it, and engines pay to
   provide it.
 type: concept
 status: draft
@@ -25,22 +25,22 @@ requires:
 
 - An execution is _serializable_ when its result equals that of running the same
   transactions one at a time, in some order. Which order is not promised.
-- It is the level at which code that is correct alone is correct under
-  concurrency: no list of anomalies to check, no interleavings to reason about.
-- The test: draw an edge between two transactions for every pair of conflicting
-  operations, in the order they ran. No cycle means serializable.
+- At this level, code that is correct alone is also correct under concurrency.
+  There is no list of anomalies to check and no interleavings to reason about.
+- The test: for every pair of conflicting operations, draw an edge between the
+  two transactions in the order they ran. No cycle means serializable.
 - Engines get there by running one transaction at a time, by locking (waits,
   deadlocks), or by snapshots plus aborts (retries). Most default to less.
-- It promises nothing about real time — a serializable read can be stale — and
-  nothing across two databases.
+- It promises nothing about real time, so a serializable read can be stale. It
+  also promises nothing across two databases.
 
 ## Why it matters
 
 Below serializable, isolation is a list of
 [anomalies](../core-concepts/transactions.md#anomalies) that each
-[level](../core-concepts/transactions.md#isolation-levels) lets through, and the
+[level](../core-concepts/transactions.md#isolation-levels) lets through. The
 application has to prove that none of them breaks a rule. That proof is about
-pairs: every transaction must be checked against every transaction it might
+pairs: you must check every transaction against every transaction it might
 overlap with[^ports]. A codebase with 40 kinds of transaction has 40 × 41 / 2 =
 820 pairs to examine, counting a kind overlapping with itself. A missed pair
 does not fail loudly: the anomaly shows up as wrong data, found much later and
@@ -60,42 +60,41 @@ transaction T1 reading item x, `w2(y)` is T2 writing y. A _schedule_ (the
 literature also says _history_) is one interleaving of several transactions'
 operations that keeps each transaction's own operations in their
 order[^bhg-theory]. A schedule is _serial_ when the transactions do not
-interleave at all, and _serializable_ when it is equivalent to some serial
+interleave at all. It is _serializable_ when it is equivalent to some serial
 schedule of the same transactions[^bhg-theory].
 
 Two details hide in that sentence. "Some" means any of the _n_! serial orders of
-_n_ transactions will do; if the application needs a particular one, it has to
+_n_ transactions will do. If the application needs a particular one, it has to
 enforce it itself. And only committed transactions count: an aborted transaction
-is not part of the schedule being judged[^bhg-theory].
+is not part of the schedule you judge[^bhg-theory].
 
 ### Conflicts and the precedence graph
 
 "Equivalent" needs a test. Two operations _conflict_ when they come from
 different transactions, touch the same item, and at least one is a write.
-Swapping two neighboring operations that do not conflict changes nothing — no
-read returns a different value — while swapping two that conflict
-can[^bhg-theory]. So two schedules are equivalent when they order every
-conflicting pair the same way, and a schedule that can be rearranged into a
-serial one by such harmless swaps is
-_conflict-serializable_[^papadimitriou][^bhg-theory].
+Swapping two neighboring operations that do not conflict changes nothing,
+because no read returns a different value. Swapping two that conflict can change
+the result[^bhg-theory]. So two schedules are equivalent when they order every
+conflicting pair the same way. A schedule is _conflict-serializable_ if such
+harmless swaps can rearrange it into a serial one[^papadimitriou][^bhg-theory].
 
 The _precedence graph_ (or _serialization graph_) makes that checkable. Each
 transaction is a node. There is an edge Ti → Tj when an operation of Ti comes
-before a conflicting operation of Tj: Ti must precede Tj in any equivalent
-serial order. The schedule is conflict-serializable exactly when the graph has
-no cycle, and any order that follows the arrows is an equivalent serial
-order[^bhg-theory].
+before a conflicting operation of Tj. That means Ti must precede Tj in any
+equivalent serial order. The schedule is conflict-serializable exactly when the
+graph has no cycle, and any order that follows the arrows is an equivalent
+serial order[^bhg-theory].
 
 ```figure
 name: precedence-graph
 alt:
   A schedule of six reads and writes by two or three transactions, as a table
   with time running downward, beside its precedence graph. Each edge is listed
-  with the operations that cause it; a verdict names the serial order or cycle.
+  with the operations that cause it. A verdict names the serial order or cycle.
 schedule: interleaved
 guide:
   - "**The table is the schedule.** Time runs downward, and each operation
-    sits in its transaction's column. `r(x)` reads item x; `w(y)` writes y."
+    sits in its transaction's column. `r(x)` reads item x, and `w(y)` writes y."
   - "**The rows marked ▸** are the pair the slider selects. The swap button is
     disabled when both belong to one transaction, whose own order is fixed."
   - "**An arrow from T1 to T2** means an operation of T1 ran before a
@@ -110,38 +109,36 @@ _Figure: A schedule is serializable when its conflicts never point both ways.
 One swap of two conflicting neighbors is enough to close a cycle._
 
 The test is deliberately stricter than the definition. Some schedules are
-equivalent to a serial one without being conflict-serializable, but recognizing
-all of them is NP-complete[^papadimitriou], so engines enforce the conflict
-version[^bhg-theory]. Real data adds one complication: a query reads every row
-that matches a condition, and so conflicts with the insert of a row that does
-not exist yet — the [phantom](../core-concepts/transactions.md#anomalies) — so
-an engine has to lock or track conditions, not only rows[^bhg-locking].
+equivalent to a serial one without being conflict-serializable. However,
+recognizing all of them is NP-complete[^papadimitriou], so engines enforce the
+conflict version[^bhg-theory]. Real data adds one complication. A query reads
+every row that matches a condition, so it conflicts with the insert of a row
+that does not exist yet. This is the
+[phantom](../core-concepts/transactions.md#anomalies). So an engine has to lock
+or track conditions, not only rows[^bhg-locking].
 
 ### Serial execution
 
 The first way to get a serializable schedule is to produce only serial ones: run
 each transaction to completion on one thread. It is practical when a transaction
-is short and never waits — data in memory, no disk read and no pause for a user
-inside it, the whole transaction sent as one stored procedure. Stonebraker and
-his co-authors argued that this describes most transaction processing: the
-heaviest TPC-C transaction does under a millisecond of useful work in
-memory[^stonebraker]. At 1 ms each, one thread finishes at most 1,000
-transactions a second, and one 100 ms transaction holds up a hundred others.
-Their H-Store uses more cores by giving each partition of the data its own
-thread; a transaction that spans partitions needs coordination
-again[^stonebraker].
+is short and never waits. That means the data is in memory, with no disk read or
+user pause inside the transaction. The client also sends the whole transaction
+as one stored procedure. Stonebraker and his co-authors argued that this
+describes most transaction processing. The heaviest TPC-C transaction does under
+a millisecond of useful work in memory[^stonebraker].
+
+At 1 ms each, one thread finishes at most 1,000 transactions a second, and one
+100 ms transaction holds up a hundred others. Their H-Store uses more cores by
+giving each partition of the data its own thread. A transaction that spans
+partitions needs coordination again[^stonebraker].
 
 ### Two-phase locking
 
-The second way is to make conflicting operations wait. Under two-phase locking a
-transaction locks an item before using it and takes no new lock after releasing
-one, and every schedule that discipline allows is serializable; nearly all
-implementations hold every lock until the transaction ends[^bhg-locking]. The
-later of two conflicting operations waits, so an edge can only point from the
-transaction that got there first. Two transactions that each need to wait for
-the other — a cycle in the making — are a deadlock, and one is
-aborted[^bhg-locking]. Lock modes and deadlock handling are in
-[Locks and Deadlocks](./locks-and-deadlocks.md).
+The second way is to make conflicting operations wait, with
+[two-phase locking](./locks-and-deadlocks.md#two-phase-locking). The later of
+two conflicting operations waits, so an edge can only point from the transaction
+that got there first. A cycle in the making becomes a deadlock, and the engine
+aborts one transaction[^bhg-locking].
 
 ### Serializable snapshot isolation
 
@@ -150,18 +147,18 @@ serializable level runs each transaction on a snapshot, exactly as its
 repeatable read level does, and adds monitoring that introduces no
 blocking[^pg-iso]. The technique is _serializable snapshot isolation_ (SSI).
 
-It watches one kind of edge. When T1 reads a row and a concurrent T2 writes a
-newer version of it, T1 saw the world before T2 and must precede it in any
-serial order, whichever commits first: a _read-write dependency_ T1 → T2. Every
-cycle that snapshot isolation allows contains two of these in a row, T1 → T2 →
-T3, where T3 may be T1 again. So SSI does not search for cycles. It aborts a
-transaction when it finds that _dangerous structure_, which is cheaper and
-sometimes aborts a transaction that would have been harmless[^ports].
+It watches one kind of edge. Suppose T1 reads a row and a concurrent T2 writes a
+newer version of it. T1 saw the world before T2 and must precede it in any
+serial order, whichever commits first. This is a _read-write dependency_ T1 →
+T2. Every cycle that snapshot isolation allows contains two of these in a row,
+T1 → T2 → T3, where T3 may be T1 again. So SSI does not search for cycles. It
+aborts a transaction when it finds that _dangerous structure_. That is cheaper,
+and it sometimes aborts a transaction that would have been harmless[^ports].
 
-PostgreSQL remembers what was read with
-[predicate locks](./locks-and-deadlocks.md#predicate-locks-and-phantoms) that
-block nothing and are kept until every overlapping transaction has
-finished[^pg-iso]. A read-only transaction declared `DEFERRABLE` waits for a
+PostgreSQL remembers what each transaction read with
+[predicate locks](./locks-and-deadlocks.md#predicate-locks-and-phantoms). They
+block nothing, and PostgreSQL keeps them until every overlapping transaction
+finishes[^pg-iso]. A read-only transaction declared `DEFERRABLE` waits for a
 snapshot that cannot be part of an anomaly, then runs with no tracking and no
 risk of abort[^pg-iso][^ports].
 
@@ -194,7 +191,7 @@ puts T2 before a transaction that had already finished._
 
 Papadimitriou noted in 1979 that such schedules exist and defined the strict
 class to exclude them[^papadimitriou]. Two-phase locking gives the strict
-guarantee; multiversion timestamp schemes do not[^herlihy-wing].
+guarantee, but multiversion timestamp schemes do not[^herlihy-wing].
 
 One more limit: neither serializability nor its strict form is a _local_
 property[^herlihy-wing]. Two databases that are each serializable do not add up
@@ -204,12 +201,14 @@ transaction that spans both needs a
 
 ## Trade-offs
 
-The three mechanisms charge for a conflict in different currencies: serial
-execution in queueing, locking in waits and deadlocks, SSI in aborts.
+The three mechanisms charge for a conflict in different currencies. Serial
+execution charges in queueing, locking in waits and deadlocks, and SSI in
+aborts.
 
 Ports and Grittner measured the last two against plain snapshot isolation in
-PostgreSQL 9.1 on the RUBiS auction benchmark: 85% read-only transactions, a 6
-GB database, one quad-core server with a single hard disk[^ports].
+PostgreSQL 9.1 on the RUBiS auction benchmark. The setup was 85% read-only
+transactions, a 6 GB database, and one quad-core server with a single hard
+disk[^ports].
 
 | Concurrency control      | Throughput (requests/s) | Serialization failures |
 | ------------------------ | ----------------------- | ---------------------- |
@@ -218,11 +217,11 @@ GB database, one quad-core server with a single hard disk[^ports].
 | Strict two-phase locking | 208                     | 0.76%                  |
 
 Locking cut throughput by more than half, because that workload's reads and
-writes keep meeting; SSI cost 3%. The numbers belong to that workload and that
-2012 hardware; what carries over is the shape.
+writes keep meeting. SSI cost 3%. The numbers belong to that workload and that
+2012 hardware, so what carries over is the shape.
 
 **Why it is rarely the default.** In a 2013 survey of 18 databases, three were
-serializable by default and eight did not offer it at all; the authors put this
+serializable by default and eight did not offer it at all. The authors put this
 down to its cost in concurrency and in aborts[^hat]. PostgreSQL defaults to read
 committed[^pg-iso]. The alternative is a weaker level plus
 [hand-placed locks](../core-concepts/transactions.md#trade-offs).
@@ -237,7 +236,7 @@ because the logic that chose the statements has to run again too[^pg-retry].
   need many attempts[^pg-retry]. Keep transactions short, declare read-only ones
   as such[^pg-iso], and cap the attempts.
 - **Acting on what an aborted attempt read.** Until a serializable transaction
-  commits, what it read may belong to no serial order; PostgreSQL says not to
+  commits, what it read may belong to no serial order, so PostgreSQL says not to
   rely on it[^pg-iso]. Side effects wait for the commit.
 - **One transaction at a weaker level.** The guarantee covers the transactions
   that run at serializable. PostgreSQL's tracking ignores a writer at a weaker
@@ -251,22 +250,24 @@ because the logic that chose the statements has to run again too[^pg-retry].
 - **PostgreSQL** has implemented serializable as SSI since 9.1, the first
   production release of the technique. Before that, a request for `SERIALIZABLE`
   got snapshot isolation, as it still did in Oracle in 2012[^ports].
-- **Spanner** uses two-phase locking for read-write transactions and delays each
+- **Spanner** uses two-phase locking for read-write transactions. It delays each
   commit until its timestamp has certainly passed, so that its serial order
   matches real time across datacenters[^spanner].
-- **CockroachDB** provides serializable transactions and no stale reads, but can
-  order two transactions against the clock when their data does not overlap — a
-  _causal reverse_ — so it does not claim strict serializability[^crdb].
+- **CockroachDB** provides serializable transactions and no stale reads. It can
+  still order two transactions against the clock when their data does not
+  overlap, which is a _causal reverse_. So it does not claim strict
+  serializability[^crdb].
 
 ## Worked example
 
 **The situation.** A deploy tool keeps the state of two API gateways, X and Y,
-in one table of a PostgreSQL-style database at read committed. The rule: at
-least one gateway is serving. `drain(g)` is one transaction — read both rows,
-and if the other gateway is serving, mark `g` drained. A status page reads both
-rows 300 times a second, a nightly audit query runs for 2 seconds, and every
-other transaction takes about 1 ms. These are givens of the exercise, not a real
-system. Two jobs once drained X and Y at the same instant; make that impossible.
+in one table of a PostgreSQL-style database at read committed. The rule is that
+at least one gateway is serving. `drain(g)` is one transaction. It reads both
+rows. If the other gateway is serving, it marks `g` drained. A status page reads
+both rows 300 times a second. A nightly audit query runs for 2 seconds, and
+every other transaction takes about 1 ms. These are givens of the exercise, not
+a real system. Two jobs once drained X and Y at the same instant, and your task
+is to make that impossible.
 
 **Step 1 — Write the schedule.** Call the rows x and y. `drain(X)` is T1 =
 `r1(x) r1(y) w1(x)` and `drain(Y)` is T2 = `r2(x) r2(y) w2(y)`. The outage was
@@ -280,7 +281,7 @@ second drain would have read one drained gateway and refused.
 name: precedence-graph
 alt:
   The outage schedule as six steps beside its precedence graph, which has an
-  edge from T1 to T2 and one from T2 to T1; the verdict is not serializable.
+  edge from T1 to T2 and one from T2 to T1. The verdict is not serializable.
 schedule: write-skew
 guide:
   - "**T1 is drain(X) and T2 is drain(Y).** The thick arrows are the cycle:
@@ -296,7 +297,7 @@ it, because the two drains write different rows._
 other 5 are equivalent to a serial order: 1 to T1 then T2, 4 to T2 then T1.
 
 **Step 4 — Choose the mechanism.** The enumeration also runs every order through
-a model of each engine, and adds a status read beside one drain (10 orders):
+a model of each engine, and it adds a status read beside one drain (10 orders):
 
 | Mechanism                | Two drains, 20 orders           | Drain and status read, 10 orders   |
 | ------------------------ | ------------------------------- | ---------------------------------- |
@@ -306,40 +307,41 @@ a model of each engine, and adds a status read beside one drain (10 orders):
 Serial execution is correct, and the load fits one thread: 300 reads × 1 ms is
 0.3 seconds of work per second. But the 2-second audit would queue 2 × 300 = 600
 status reads, and every drain, behind it. Locking turns every unsafe order into
-a deadlock, and its readers block writers: the audit's read locks would hold up
-a drain for up to 2 seconds. SSI never makes a reader wait. It aborts in 18
-orders rather than 15 because drains read from snapshots: one that starts before
-the other commits still sees two serving gateways. Drains are rare and reads
-dominate, so the choice is SSI, for every transaction that touches the table.
+a deadlock. Its readers also block writers, so the audit's read locks would hold
+up a drain for up to 2 seconds. SSI never makes a reader wait. It aborts in 18
+orders rather than 15 because drains read from snapshots. A drain that starts
+before the other commits still sees two serving gateways. Drains are rare and
+reads dominate, so the choice is SSI, for every transaction that touches the
+table.
 
 **Step 5 — Check the failure.** The losing drain receives SQLSTATE
 `40001`[^pg-retry] and the tool runs it again from the top. It now starts after
 the winner committed, reads one serving gateway, and refuses. PostgreSQL picks
 its victim so that an immediate retry does not fail the same way[^ports].
 
-**Step 6 — Name what it did not solve.** The load balancer is another system:
-telling it happens after the commit, in a step that must be safe to repeat. And
-serializability lets the status page be answered from an older snapshot — a
-replica, say — so nothing should decide from what it shows.
+**Step 6 — Name what it did not solve.** The load balancer is another system.
+You tell it after the commit, in a step that must be safe to repeat. Also,
+serializability lets an older snapshot, such as a replica, answer the status
+page. So nothing should decide from what the page shows.
 
-**The result.** One isolation level and one retry loop: no order leaves both
-gateways drained, status reads never wait, and an overlap costs one retry.
+**The result.** With one isolation level and one retry loop, no order leaves
+both gateways drained. Status reads never wait, and an overlap costs one retry.
 
 ## In an interview
 
-**Bring it up when** a rule spans several rows or tables — a limit, a balance
-across accounts, "at least one of" — and concurrent requests could each pass the
-check.
+**Bring it up when** a rule spans several rows or tables and concurrent requests
+could each pass its check. Such rules include a limit, a balance across
+accounts, and "at least one of".
 
 **Say it in one breath:** "I'd run these transactions at serializable, so the
-database guarantees the outcome matches some one-at-a-time order, and wrap them
+database guarantees the outcome matches some one-at-a-time order. I'd wrap them
 in a retry loop for serialization failures. The cost is aborts under contention,
 and it promises nothing about real-time order or other databases."
 
 **Expect these follow-ups:**
 
-- How does the engine do it — locks, or snapshots with aborts — and which would
-  you want for a read-heavy workload?
+- How does the engine do it, with locks or with snapshots and aborts? Which
+  would you want for a read-heavy workload?
 - What does your code do when the commit fails with a serialization error?
 - A user saves and the next page load misses the save. Is that allowed?
 - The rule spans two services with their own databases. Now what?
@@ -360,8 +362,8 @@ T3 before T1.
 
 Under locking, readers and writers of the same row wait for each other, so long
 reads and frequent writes stall. SSI readers work from a snapshot and block
-nobody; an abort needs two read-write dependencies in a row, which a lone reader
-beside a lone writer never forms.
+nobody. An abort needs two read-write dependencies in a row, and a lone reader
+beside a lone writer never forms them.
 
 </details>
 
@@ -378,8 +380,8 @@ began must come first.
 <details>
 <summary>Two services each use a serializable database. A transfer debits one and credits the other. Is the transfer serializable?</summary>
 
-Not by that fact alone. Serializability is not a local property: each database
-picks its own serial order, and the two orders can disagree, or one half can
+Not by that fact alone. Serializability is not a local property. Each database
+picks its own serial order, and the two orders can disagree. Also, one half can
 commit while the other aborts. The transfer needs a protocol that spans both.
 
 </details>

@@ -1,8 +1,8 @@
 ---
 title: System Design
 summary:
-  How large systems are put together — the building blocks, the trade-offs
-  between them, and how to reason about both.
+  "How large systems are put together: the building blocks, the trade-offs
+  between them, and how to reason about both."
 ---
 
 # System Design
@@ -20,3 +20,4 @@ trade-offs between them, and the vocabulary to reason about both.
 - [Reliability](./reliability/README.md)
 - [Networking and Security](./networking-and-security/README.md)
 - [Operations](./operations/README.md)
+- [Interview Problems](./interview-problems/README.md)

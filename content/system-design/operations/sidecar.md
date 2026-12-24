@@ -25,69 +25,81 @@ requires:
 ## TL;DR
 
 - A _sidecar_ is a helper container scheduled with every instance of an
-  application, sharing its network, disk, and lifecycle. It adds a capability —
-  a proxy, a log shipper, a certificate agent — without changing the app.
-- It is written once, runs beside services in any language, and is upgraded on
+  application. It shares its network, disk, and lifecycle. It adds a capability,
+  such as a proxy, a log shipper, or a certificate agent, without changing the
+  app.
+- You write it once, run it beside services in any language, and upgrade it on
   its own schedule.
-- It costs CPU and memory in every pod, an extra hop on every call, and a second
-  process whose start and stop must be ordered around the first.
-- In Kubernetes, declare it as a **native sidecar** — an init container with
-  `restartPolicy: Always` — so it starts first, stops last, and lets Jobs end.
-- Use it when one capability must reach many services in many languages; use a
+- It costs CPU and memory in every pod and an extra hop on every call. It is
+  also a second process, and you must order its start and stop around the first.
+- In Kubernetes, declare it as a **native sidecar**, which is an init container
+  with `restartPolicy: Always`. Then it starts first, stops last, and lets Jobs
+  end.
+- Use it when one capability must reach many services in many languages. Use a
   library when the capability needs to know what the code means.
 
 ## Why it matters
 
-A platform team has forty services in Go, Java, and Python, and every one should
+A platform team has forty services in Go, Java, and Python. Every one should
 encrypt its traffic, retry safely, export the same metrics, and ship its logs.
-As libraries, each capability is written three times, and a fix ships only when
-forty teams rebuild and redeploy.
+If these are libraries, someone writes each capability three times, and a fix
+ships only when forty teams rebuild and redeploy.
 
 The sidecar moves the capability out of the application's process but keeps it
 on the application's machine. Burns and Oppenheimer named it the first and most
-common pattern for containers co-scheduled as one unit, such as a Kubernetes
-Pod: a helper that "extends and enhances" the main container[^burns].
+common pattern for containers that are co-scheduled as one unit, such as a
+Kubernetes Pod. It is a helper that "extends and enhances" the main
+container[^burns].
 
 ## How it works
 
 ### One pod, two containers
 
-Containers in one Pod are placed on the same machine together. They share a
-network namespace — the same `localhost` — and can mount the same
-volumes[^k8s-sidecar]. That is all a sidecar needs: the application writes a log
+Kubernetes places the containers of one Pod together on the same machine. They
+share a network namespace (the same `localhost`) and can mount the same
+volumes[^k8s-sidecar]. That is all a sidecar needs. The application writes a log
 file to a shared volume, or connects to `localhost`, and the helper does the
 rest.
 
-Keeping the helper in its own container gives five properties[^burns]. Its
-resources are accounted separately, so the application can be tuned for latency
-while the helper takes spare CPU. Two teams can build and test the two images.
-One helper image is reused beside many applications. A dead helper need not take
-the application down. And each can be upgraded or rolled back alone — at the
-price of a larger test matrix, since the two are rarely upgraded together.
+A helper in its own container has five properties[^burns]:
 
-Typical sidecars are a **network proxy** that handles every inbound and outbound
-connection (mTLS, retries, load balancing, metrics, traces), which in Istio is
-Envoy[^istio-arch]; a **log shipper** that tails files on a shared
-volume[^burns][^k8s-sidecar]; a **content syncer** that keeps a shared directory
-current from a repository[^burns]; and a **certificate agent** that fetches and
-rotates the workload's certificates[^grpc-proxyless].
+- Its resources are accounted separately, so you can tune the application for
+  latency while the helper takes spare CPU.
+- Two teams can build and test the two images.
+- You reuse one helper image beside many applications.
+- A dead helper need not take the application down.
+- You can upgrade or roll back each one alone. The price is a larger test
+  matrix, since the two are rarely upgraded together.
+
+These are typical sidecars:
+
+- A **network proxy** handles every inbound and outbound connection (mTLS,
+  retries, load balancing, metrics, traces). In Istio it is Envoy[^istio-arch].
+- A **log shipper** tails files on a shared volume[^burns][^k8s-sidecar].
+- A **content syncer** keeps a shared directory current from a
+  repository[^burns].
+- A **certificate agent** fetches and rotates the workload's
+  certificates[^grpc-proxyless].
 
 ### Ambassador and adapter
 
 Burns and Oppenheimer name two more shapes of the same co-located
 arrangement[^burns]. An _ambassador_ proxies the application's connections to
-the outside: the application talks to one memcache server on `localhost`, and
-the ambassador shards its requests across a cluster. An _adapter_ works the
-other way, presenting the outside world with a uniform view of the application —
-for example, one monitoring interface in front of applications that export
-metrics in different formats, without modifying them.
+the outside. For example, the application talks to one memcache server on
+`localhost`, and the ambassador shards its requests across a cluster. An
+_adapter_ works the other way: it presents the outside world with a uniform view
+of the application. For example, it puts one monitoring interface in front of
+applications that export metrics in different formats, without modifying them.
+(An
+[adapter in code](../../software-engineering/architecture/hexagonal-architecture.md#driving-and-driven-adapters)
+is something else.)
 
 ### Native sidecar containers
 
-Kubernetes long had no notion of a sidecar: it was just a second entry in the
-Pod's containers, with a lifecycle "entirely decoupled" from the app's. Nothing
-made it start first or stop last, and one that never exits kept a finished Job's
-pod running forever[^istio-native].
+For a long time Kubernetes had no notion of a sidecar. A sidecar was just a
+second entry in the Pod's containers, with a lifecycle "entirely decoupled" from
+the app's. Nothing made it start first or stop last, and a sidecar that never
+exits kept a finished Job's pod running forever[^istio-native].
 
 A _native sidecar container_ is an init container with `restartPolicy: Always`.
 It first appeared in Kubernetes 1.28, was on by default from 1.29, and has been
@@ -108,15 +120,15 @@ spec:
 
 It changes three things[^k8s-sidecar]:
 
-- **Start order.** Init containers start in order. Once a sidecar has started —
-  its process is running, or its
-  [startup probe](./health-checks.md#liveness-readiness-and-startup) has passed
-  if it has one — the kubelet moves on to the next init container, and finally
-  to the application. Unlike an ordinary init container, the sidecar keeps
-  running for the Pod's whole life.
+- **Start order.** Init containers start in order. A sidecar counts as started
+  when its process is running, or, if it has a
+  [startup probe](./health-checks.md#liveness-readiness-and-startup), when the
+  probe passes. The kubelet then moves on to the next init container, and
+  finally to the application. Unlike an ordinary init container, the sidecar
+  keeps running for the Pod's whole life.
 - **Stop order.** When the Pod terminates, the kubelet waits until the
-  application containers have fully stopped, then stops the sidecars in the
-  reverse of their declared order. If the application uses the whole
+  application containers stop fully. It then stops the sidecars in the reverse
+  of their declared order. If the application uses the whole
   [grace period](./health-checks.md#graceful-shutdown), the sidecars get SIGTERM
   and then SIGKILL with no time to finish.
 - **Completion.** A sidecar does not keep a Job's pod alive after the main
@@ -126,10 +138,11 @@ It changes three things[^k8s-sidecar]:
 name: sidecar-lifecycle
 alt:
   One Pod's proxy, app, outbound calls, and state, step by step. As a regular
-  container the proxy starts and stops with the app, so calls fail at start and
-  while draining, and a Job never ends; as a native sidecar none of that happens.
+  container, the proxy starts and stops with the app. So calls fail at start and
+  while draining, and a Job never ends. As a native sidecar, none of that
+  happens.
 guide:
-  - "**Each row** is one moment; the outlined row is the step chosen with the
+  - "**Each row** is one moment, and the outlined row is the step chosen with the
     slider. Times are a model: the proxy needs 2 s to be ready, the app drains
     for 5 s, and a Job's work takes 10 s."
   - "**A filled square** is a container that is up, an outlined one is starting
@@ -139,33 +152,35 @@ guide:
     **Job completion**, and read the last row."
 ```
 
-_Figure: As two regular containers, nothing orders the proxy around the app. A
-native sidecar starts before it, stops after it, and does not hold a Job open._
+_Figure: When the proxy and app are two regular containers, nothing orders the
+proxy around the app. A native sidecar starts before it, stops after it, and
+does not hold a Job open._
 
 ### Traffic interception
 
 A proxy sidecar is useful only if traffic goes through it without the
 application knowing. Istio does this with _traffic interception_: iptables rules
 in the Pod's network namespace redirect its inbound and outbound traffic to the
-proxy[^istio-cni]. An injected init container, `istio-init`, writes them with
-the `NET_ADMIN` and `NET_RAW` capabilities, or the `istio-cni` node agent does,
-so workloads need no privileged container. Traffic from the proxy's own user ID,
-1337, is not captured, so the proxy's own connections are not sent back to it.
+proxy[^istio-cni]. Either an injected init container, `istio-init`, writes these
+rules with the `NET_ADMIN` and `NET_RAW` capabilities, or the `istio-cni` node
+agent writes them, so workloads need no privileged container. The rules do not
+capture traffic from the proxy's own user ID, 1337, so the proxy's own
+connections do not loop back to it.
 
 ### The service mesh
 
 A _service mesh_ is a proxy sidecar on every instance plus a control plane that
-configures them. In Istio, the Envoy sidecars are the data plane; istiod, the
+configures them. In Istio, the Envoy sidecars are the data plane. istiod, the
 control plane, turns routing rules into proxy configuration, pushes it to the
-running sidecars, and provides service discovery and certificates[^istio-arch] —
-the
+running sidecars, and provides service discovery and certificates[^istio-arch].
+This is the
 [split an API gateway makes](../core-technologies/api-gateway.md#control-plane-and-data-plane),
 applied to traffic between services.
 
 ```mermaid
 flowchart TD
     accTitle: A service mesh in sidecar mode
-    accDescr: A control plane configures the proxy in every pod. Inside the orders pod, the app's call is redirected to its proxy, which opens an encrypted connection to the proxy in the payments pod, which hands the request to the payments app.
+    accDescr: A control plane configures the proxy in every pod. Inside the orders pod, the app's call goes to its own proxy. That proxy opens an encrypted connection to the proxy in the payments pod, which hands the request to the payments app.
     CP[control plane] -.->|config and certificates| P1
     CP -.->|config and certificates| P2
     A1[orders app] -->|redirected| P1[orders proxy]
@@ -173,26 +188,27 @@ flowchart TD
     P2 -->|localhost| A2[payments app]
 ```
 
-_Figure: The apps talk only to their own proxies. Everything between the proxies
-— encryption, retries, routing — is configured centrally, and no app was changed
-to get it._
+_Figure: The apps talk only to their own proxies. Everything between the
+proxies, such as encryption, retries, and routing, is configured centrally, and
+no app was changed to get it._
 
-What the proxies do is owned by other entries:
-[mutual TLS between the proxies](../networking-and-security/mtls.md#where-mtls-terminates),
-[timeouts and retries](../reliability/timeouts-and-retries.md),
-[a circuit breaker in a proxy rather than a library](../reliability/circuit-breaker.md#in-the-client-or-in-a-proxy),
-[load balancing](../networking-and-security/load-balancing.md#where-balancing-happens),
-and the metrics and spans behind [observability](./observability.md) and
-[distributed tracing](./distributed-tracing.md).
+Other entries explain what the proxies do:
+
+- [mutual TLS between the proxies](../networking-and-security/mtls.md#where-mtls-terminates),
+- [timeouts and retries](../reliability/timeouts-and-retries.md),
+- [a circuit breaker in a proxy rather than a library](../reliability/circuit-breaker.md#in-the-client-or-in-a-proxy),
+- [load balancing](../networking-and-security/load-balancing.md#where-balancing-happens),
+- the metrics and spans behind [observability](./observability.md) and
+  [distributed tracing](./distributed-tracing.md).
 
 ### Sidecar-less meshes
 
-- **Istio's ambient mode** — informally the "sidecar-less mesh" — runs one
-  _ztunnel_ per node instead. It handles only layer 3 and 4 work: mTLS,
-  authentication, layer 4 authorization, and telemetry, without parsing HTTP.
-  Where layer 7 features are needed, _waypoint proxies_, also Envoy, run outside
-  the application pods and scale on their own[^istio-ambient].
-- **Cilium** handles IP, TCP, and UDP in eBPF programs in the kernel, and hands
+- **Istio's ambient mode**, informally the "sidecar-less mesh", runs one
+  _ztunnel_ per node instead. The ztunnel handles only layer 3 and 4 work: mTLS,
+  authentication, layer 4 authorization, and telemetry, without parsing HTTP. If
+  you need layer 7 features, _waypoint proxies_, also Envoy, run outside the
+  application pods and scale on their own[^istio-ambient].
+- **Cilium** handles IP, TCP, and UDP in eBPF programs in the kernel. It hands
   application protocols such as HTTP and gRPC to a proxy such as Envoy[^cilium].
 - **Proxyless gRPC** puts the proxy's logic back in the library: gRPC speaks the
   same discovery API that configures Envoy. Istio added experimental support in
@@ -211,38 +227,39 @@ requests per second with 1 KB payloads and two worker threads[^istio-perf]:
 | ztunnel (ambient, L4) | One per node     | 0.06 of vCPU | 12 MB  |
 
 A sidecar's memory grows with the routes and services it knows about. In sidecar
-mode every request crosses two proxies, the caller's and the callee's, and the
-telemetry a proxy records after a response delays the next request it handles,
-which shows in [tail latency](../reliability/tail-latency.md)[^istio-perf].
+mode every request crosses two proxies, the caller's and the callee's. A proxy
+also records telemetry after a response, which delays the next request it
+handles. That delay shows in
+[tail latency](../reliability/tail-latency.md)[^istio-perf].
 
-**The other costs.** Start and stop must be ordered around the application (see
-[Failure modes](#failure-modes)). Upgrading an injected sidecar means restarting
-its pod so it is re-injected[^istio-canary]. And a failed call may have failed
-in the app, its proxy, or the peer's proxy, each with its own logs.
+**The other costs.** You must order start and stop around the application (see
+[Failure modes](#failure-modes)). To upgrade an injected sidecar, you restart
+its pod so that it is re-injected[^istio-canary]. A failed call may also have
+failed in the app, its proxy, or the peer's proxy, and each has its own logs.
 
 **Library or sidecar.**
 
-| Choose                | When                                                                                                                                                |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A sidecar             | Many languages; the platform team upgrades on its own schedule; the application cannot be changed                                                   |
-| A library             | The capability needs the code's meaning — which call is idempotent, which function to break; one language; per-pod overhead or an extra hop matters |
-| Per-node or proxyless | Sidecar overhead is too high across thousands of pods, and the features the per-node proxy or the library supports are enough                       |
+| Choose                | When                                                                                                                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A sidecar             | Many languages, the platform team upgrades on its own schedule, or the application cannot be changed                                                      |
+| A library             | The capability needs code meaning (which call is idempotent, which function to break), you have one language, or per-pod overhead or an extra hop matters |
+| Per-node or proxyless | Sidecar overhead is too high across thousands of pods, and the features the per-node proxy or the library supports are enough                             |
 
-A sidecar is language-agnostic because it speaks the network: the same
+A sidecar is language-agnostic because it speaks the network. The same
 ambassador works beside applications "coded in different languages"[^burns]. But
-a proxy sees requests, not intent, so the
+a proxy sees requests, not intent. So
 [breaker](../reliability/circuit-breaker.md#in-the-client-or-in-a-proxy) and
 [retry](../reliability/timeouts-and-retries.md#which-failures-to-retry)
 decisions that depend on the operation often stay in the code.
 
 ## Failure modes
 
-- **The app starts before its proxy.** As regular containers, the application
-  can come up first; its first calls are redirected to a proxy that is not
-  listening, and fail. It was the most up-voted issue on Istio's GitHub by a
-  wide margin[^istio-native]. Istio's `holdApplicationUntilProxyStarts` delays
-  the application until the proxy is ready[^istio-mesh]; a native sidecar makes
-  the order part of the Pod.
+- **The app starts before its proxy.** When both are regular containers, the
+  application can come up first. Its first calls are redirected to a proxy that
+  is not listening, so they fail. This was the most up-voted issue on Istio's
+  GitHub by a wide margin[^istio-native]. Istio's
+  `holdApplicationUntilProxyStarts` delays the application until the proxy is
+  ready[^istio-mesh], and a native sidecar makes the order part of the Pod.
 - **The proxy dies before the app finishes draining.** On shutdown, a regular
   sidecar can exit while the application is still completing requests, and every
   outbound call in that window fails[^istio-native]. A native sidecar stops only
@@ -250,11 +267,11 @@ decisions that depend on the operation often stay in the code.
 - **A Job that never completes.** The batch work exits, the proxy does not, and
   the pod stays Running indefinitely[^istio-native]. Native sidecars do not
   block completion[^k8s-sidecar].
-- **A throttled sidecar.** A CPU limit is enforced by
-  throttling[^k8s-resources]. A proxy limited below what its traffic needs makes
-  every request in the pod wait.
-- **A mesh-wide restart.** Upgrading the sidecar means restarting every pod in
-  the mesh[^istio-canary]; done in one sweep, it restarts the whole fleet.
+- **A throttled sidecar.** Kubernetes enforces a CPU limit by
+  throttling[^k8s-resources]. If you limit a proxy below what its traffic needs,
+  every request in the pod waits.
+- **A mesh-wide restart.** To upgrade the sidecar, you restart every pod in the
+  mesh[^istio-canary]. If you do this in one sweep, you restart the whole fleet.
 - **Retries at two layers.** If the library and the proxy both retry, attempts
   multiply:
   [retry amplification](../reliability/timeouts-and-retries.md#retry-amplification).
@@ -262,33 +279,34 @@ decisions that depend on the operation often stay in the code.
 ## Worked example
 
 **The situation.** A platform team runs 300 service pods in Go, Java, and
-Python, plus 50 nightly batch Jobs, and must add mTLS and uniform metrics
-without changing code. Each pod serves about 1,000 requests per second; the
-termination grace period is 30 s; an app needs up to 20 s to drain. These are
-givens of the exercise, not measurements of a real system.
+Python, plus 50 nightly batch Jobs. It must add mTLS and uniform metrics without
+changing code. Each pod serves about 1,000 requests per second, the termination
+grace period is 30 s, and an app needs up to 20 s to drain. These are givens of
+the exercise, not measurements of a real system.
 
-**Step 1 — Choose a sidecar.** Three languages mean three libraries, each rolled
-out by every team; one proxy sidecar is added at deployment instead.
+**Step 1 — Choose a sidecar.** Three languages mean three libraries, and every
+team would have to roll them out. A proxy sidecar is one component, added at
+deployment instead.
 
-**Step 2 — Count the bill.** At Istio's measured 0.20 vCPU and 60 MB per sidecar
-at 1,000 requests per second[^istio-perf], 300 sidecars cost 300 × 0.20 = **60
+**Step 2 — Count the bill.** Istio measured 0.20 vCPU and 60 MB per sidecar at
+1,000 requests per second[^istio-perf]. So 300 sidecars cost 300 × 0.20 = **60
 vCPU** and 300 × 60 MB = 18,000 MB, about **18 GB**. The benchmark used 1 KB
-payloads and two worker threads; the team's own load test decides the real
+payloads and two worker threads. The team's own load test decides the real
 figure.
 
 **Step 3 — Size the sidecar, not just the app.** Set the proxy's CPU request at
 or above its measured need. A limit of 0.1 vCPU would give it half of the 0.20
-it uses at this load; the kernel would throttle it[^k8s-resources], and every
-request in the pod would queue behind it.
+it uses at this load. The kernel would then throttle it[^k8s-resources], and
+every request in the pod would queue behind it.
 
 **Step 4 — Order start and stop.** Declare the proxy as a native sidecar with a
-startup probe, so the application starts only after the proxy has. On shutdown
-the application drains first, with its proxy still up:
+startup probe, so the application starts only after the proxy. On shutdown the
+application drains first, while its proxy is still up:
 
 ```mermaid
 sequenceDiagram
     accTitle: Shutdown with a native sidecar
-    accDescr: The kubelet sends SIGTERM to the app, which drains for up to 20 seconds through its running proxy; only when the app has exited does the proxy get SIGTERM, inside the 30 second grace period.
+    accDescr: The kubelet sends SIGTERM to the app, which drains for up to 20 seconds through its running proxy. Only when the app has exited does the proxy get SIGTERM, inside the 30 second grace period.
     participant K as kubelet
     participant A as app
     participant P as proxy
@@ -300,35 +318,36 @@ sequenceDiagram
 ```
 
 _Figure: The 30 s grace period is shared. The app's 20 s drain leaves the proxy
-10 s; an app that used all 30 would leave its proxy none._
+10 s, and an app that used all 30 would leave its proxy none._
 
-**Step 5 — Check the Jobs and the upgrade.** As regular containers, all 50
+**Step 5 — Check the Jobs and the upgrade.** With regular containers, all 50
 nightly Jobs would finish their work and stay Running, each held open by its
-proxy; as native sidecars they succeed — the last row of **Job completion** in
-the figure above. A new proxy version reaches a pod only on restart, so
-[roll it out](./deployment-strategies.md) one namespace at a time, not to all
-300 pods at once[^istio-canary].
+proxy. With native sidecars they succeed, as in the last row of **Job
+completion** in the figure above. A new proxy version reaches a pod only on
+restart. So [roll it out](./deployment-strategies.md) one namespace at a time,
+not to all 300 pods at once[^istio-canary].
 
 **The result.** Native proxy sidecars give 300 pods mTLS and metrics with no
-code change, for about 60 vCPU and 18 GB, with ordered start and stop and Jobs
-that complete. They do not decide which calls are safe to retry, nor make the
-app trust the right caller identity from its proxy — see
-[mutual TLS](../networking-and-security/mtls.md#where-mtls-terminates) — nor
-shrink the per-pod bill, which is the case for a per-node data plane.
+code change, for about 60 vCPU and 18 GB. Start and stop are ordered, and Jobs
+complete. They do not decide which calls are safe to retry. They also do not
+make the app trust the right caller identity from its proxy (see
+[mutual TLS](../networking-and-security/mtls.md#where-mtls-terminates)). And
+they do not shrink the per-pod bill, which is the case for a per-node data
+plane.
 
 ## In an interview
 
-**Bring it up when** a design needs the same cross-cutting capability — mTLS,
-retries, telemetry, log shipping — in many services owned by different teams or
-written in different languages.
+**Bring it up when** many services need the same cross-cutting capability, such
+as mTLS, retries, telemetry, or log shipping. The sign is services with
+different owners or languages.
 
-**Say it in one breath:** "I'd put a proxy sidecar beside every instance, so
-encryption, retries, and metrics live in one component the platform team
-upgrades, configured from a control plane, without touching service code."
+**Say it in one breath:** "I'd put a proxy sidecar beside every instance.
+Encryption, retries, and metrics then live in one component that the platform
+team upgrades. A control plane configures it, and no service code changes."
 
-**Then name the cost you are accepting:** CPU and memory in every pod, two extra
-proxies on every call, start and stop ordering, and a restart of every pod to
-upgrade the proxy.
+**Then name the cost you are accepting:** CPU and memory in every pod, and two
+extra proxies on every call. You also have to order start and stop, and restart
+every pod to upgrade the proxy.
 
 **Expect these follow-ups:**
 
@@ -341,37 +360,37 @@ upgrade the proxy.
 <details>
 <summary>An application's first database call fails right after every deploy, then everything works. A proxy sidecar runs beside it. What is likely happening?</summary>
 
-The application starts before the proxy is ready. Interception sends its first
-call to a proxy port where nothing listens yet. Declaring the proxy as a native
-sidecar with a startup probe, or delaying the application until the proxy is
-ready, fixes the order.
+The application starts before the proxy is ready, so interception sends its
+first call to a proxy port where nothing listens yet. To fix the order, declare
+the proxy as a native sidecar with a startup probe, or delay the application
+until the proxy is ready.
 
 </details>
 
 <details>
 <summary>What does <code>restartPolicy: Always</code> on an init container change at shutdown?</summary>
 
-The container becomes a sidecar: the kubelet stops it only after the application
-containers have fully stopped, in reverse declaration order, so the application
-can drain through it. It also no longer keeps a finished Job's pod alive.
+The container becomes a sidecar. The kubelet stops it only after the application
+containers stop fully, in reverse declaration order, so the application can
+drain through it. It also no longer keeps a finished Job's pod alive.
 
 </details>
 
 <details>
 <summary>Why can't a proxy sidecar always decide whether to retry a failed call?</summary>
 
-It sees an HTTP or gRPC request, not what the operation does. Retrying a
-non-idempotent call can apply it twice, and only the application knows which
-calls are safe — unless it tells the proxy per route.
+It sees an HTTP or gRPC request, not what the operation does. A retry of a
+non-idempotent call can apply it twice. Only the application knows which calls
+are safe, unless it tells the proxy per route.
 
 </details>
 
 <details>
 <summary>What does ambient mode trade away to remove the per-pod proxy?</summary>
 
-The per-pod Envoy is replaced by a per-node ztunnel that does only layer 4 work.
-Layer 7 features need a waypoint proxy, an extra component in the path that is
-shared rather than dedicated to one pod.
+Ambient mode replaces the per-pod Envoy with a per-node ztunnel that does only
+layer 4 work. Layer 7 features need a waypoint proxy, an extra component in the
+path that is shared rather than dedicated to one pod.
 
 </details>
 

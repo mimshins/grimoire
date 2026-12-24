@@ -1,8 +1,8 @@
 ---
 title: Saga Pattern
 summary:
-  One business operation run across services as a chain of local transactions,
-  each paired with a compensating action that undoes it if a later step fails.
+  One business operation run across services as a chain of local transactions.
+  Each has a compensating action that undoes it if a later step fails.
 type: concept
 status: draft
 tags: [transactions, distributed-systems, messaging, consistency]
@@ -25,36 +25,36 @@ requires:
 ## TL;DR
 
 - A saga runs one operation as a sequence of local transactions, one per
-  service. Each step has a _compensating transaction_; when a step fails, the
+  service. Each step has a _compensating transaction_. When a step fails, the
   compensations for the steps already done run in reverse order.
 - Compensation is a new action, not a rollback: a refund, a release, a second
   email. Other requests may already have seen what it undoes.
-- A **pivot** step splits the saga. Before it, a failure is undone; after it,
-  steps are retried until they succeed.
-- Sagas are not isolated: others see half-finished state, so the design adds
+- A **pivot** step splits the saga. A failure before it is undone. After it, the
+  saga retries each step until the step succeeds.
+- Sagas are not isolated. Others see half-finished state, so the design adds
   countermeasures such as a `PENDING` status and commutative updates.
-- Every step must be idempotent and progress must be durable, because messages
-  are redelivered and coordinators crash. Reach for a saga when one operation
+- Every step must be idempotent and progress must be durable, because brokers
+  redeliver messages and coordinators crash. Reach for a saga when one operation
   spans services that own their data and a distributed transaction is not an
   option.
 
 ## Why it matters
 
-A checkout touches four services — Orders, Inventory, Payment, Delivery — and
-each owns its database, while a [transaction](../core-concepts/transactions.md)
-covers one database. Run the four writes in a row with no plan for failure, and
-a crash between them leaves stock reserved for a declined card, or a card
-charged for an order that will never ship.
+A checkout touches four services: Orders, Inventory, Payment, and Delivery. Each
+owns its database, but a [transaction](../core-concepts/transactions.md) covers
+only one database. Suppose you run the four writes in a row with no plan for
+failure. A crash between them then leaves stock reserved for a declined card, or
+a card charged for an order that will never ship.
 
 [Two-phase commit](./distributed-transactions.md#two-phase-commit) could make
-the writes atomic, but every participant must speak the protocol and hold its
-locks until a coordinator decides, and a payment provider's public API will not.
-Garcia-Molina and Salem met a version of this problem in one database in 1987:
-_long-lived transactions_ that held resources for hours and delayed every short
-transaction. They cut such a transaction into ordinary transactions that may
-interleave with others, guaranteeing that either all complete or compensating
-transactions amend the partial run[^sagas]. The same idea now coordinates
-services[^richardson].
+the writes atomic. However, every participant must speak the protocol and hold
+its locks until a coordinator decides, and a payment provider's public API will
+not. Garcia-Molina and Salem met a version of this problem in one database
+in 1987. Their _long-lived transactions_ held resources for hours and delayed
+every short transaction. So they cut such a transaction into ordinary
+transactions that may interleave with others. They guaranteed that either all of
+them complete or compensating transactions amend the partial run[^sagas]. The
+same idea now coordinates services[^richardson].
 
 ## How it works
 
@@ -62,64 +62,67 @@ services[^richardson].
 
 A saga is a sequence of transactions _T₁ … Tₙ_ with compensating transactions
 _C₁ … Cₙ₋₁_. Either _T₁ … Tₙ_ runs, or _T₁ … Tⱼ_ runs followed by _Cⱼ … C₁_
-[^sagas]. The step that fails needs no compensation — its local transaction
-aborts and rolls back the ordinary way — and the committed steps before it are
-compensated, newest first[^sagas].
+[^sagas]. The step that fails needs no compensation, because its local
+transaction aborts and rolls back the ordinary way. The saga then compensates
+the committed steps before it, newest first[^sagas].
 
 ```figure
 name: order-saga
 alt:
   A five-step order saga with a row of compensations beneath. Stepping through
-  it shows which steps ran, the compensations run in reverse after a failure
-  before the pivot, the retry after it, and each mode's messages.
+  it shows which steps ran and each mode's messages. A failure before the pivot
+  runs the compensations in reverse, and a failure after it is retried.
 guide:
-  - "**Forward steps** run left to right along the top (top down on a phone);
-    the label beside each says whether it can be undone, is the pivot, or is
+  - "**Forward steps** run left to right along the top (top down on a phone).
+    The label beside each says whether it can be undone, is the pivot, or is
     retried."
-  - "**Compensations** sit under or beside their step and run in reverse; from
+  - "**Compensations** sit under or beside their step and run in reverse. From
     the pivot on, the cells say why none is needed."
   - "**A filled square** marks a committed step (phosphor) or a compensation
-    that ran (amber); **a thick red border**, a step that failed or timed out.
-    The outlined cell is the one the last action touched."
+    that ran (amber). **A thick red border** marks a step that failed or timed
+    out. The outlined cell is the one the last action touched."
   - "**The log** lists each action's messages: a command and a reply in
     orchestration, one event in choreography."
-  - "Fail at **card**, then at **delivery**: the first undoes two steps right
-    to left, the second resends the step and never refunds. Switch the mode to
-    compare message counts."
+  - "Fail at **card**, then at **delivery**. The first undoes two steps right
+    to left, and the second resends the step and never refunds. Switch the mode
+    to compare message counts."
 ```
 
-_Figure: A failure before the pivot unwinds the saga, newest step first; a
-failure after it is retried until the saga completes._
+_Figure: A failure before the pivot unwinds the saga, newest step first. After a
+failure past the pivot, the saga retries until it completes._
 
 ### Compensation is not rollback
 
-A compensating transaction undoes a step _from a semantic point of view_; it
+A compensating transaction undoes a step _from a semantic point of view_. It
 does not return the database to its earlier state[^sagas]. The paper's example
-is an airline seat: the compensation cancels the reservation by subtracting one,
-instead of writing back the old seat count, because other transactions may have
-changed the count in between. Nobody who read the reservation is told it was
-undone[^sagas].
+is an airline seat. To cancel the reservation, the compensation subtracts one.
+It does not write back the old seat count, because other transactions may have
+changed the count in between. Nobody tells those who read the reservation that
+it was undone[^sagas].
 
-So compensation is business logic, and often visible: a refund on the customer's
-statement, a cancellation under business rules that may not refund in
-full[^azure-comp], a second email that apologizes for the first. A system that
-acts on partial knowledge is guessing, and must sometimes apologize[^quicksand].
+So compensation is business logic, and the customer can often see it. It may be
+a refund on their statement, or a cancellation under business rules that may not
+refund in full[^azure-comp]. It may also be a second email that apologizes for
+the first. A system that acts on partial knowledge is guessing, and must
+sometimes apologize[^quicksand].
 
 ### The pivot step
 
-Steps come in three kinds[^azure-saga]. **Compensable** steps can be undone by a
-later transaction. The **pivot** is the point of no return: once it commits,
-nothing is compensated and every later step must complete. **Retryable** steps
-follow it; they are idempotent, so they can be repeated through temporary
-failures until the saga reaches its final state.
+Steps come in three kinds[^azure-saga]:
 
-In the order saga, charging the card is the pivot: once the customer has paid,
-the business would rather keep retrying the delivery booking than refund. That
-choice orders the steps. The checks most likely to fail — stock, credit, fraud —
-go before the pivot, where failing is cheap; updates that others will read go
+- **Compensable** steps can be undone by a later transaction.
+- The **pivot** is the point of no return. Once it commits, the saga compensates
+  nothing, and every later step must complete.
+- **Retryable** steps follow the pivot. They are idempotent, so the saga can
+  repeat them through temporary failures until it reaches its final state.
+
+In the order saga, charging the card is the pivot. Once the customer pays, the
+business would rather keep retrying the delivery booking than refund. That
+choice orders the steps. The checks most likely to fail (stock, credit, fraud)
+go before the pivot, where failing is cheap. Updates that others will read go
 after it, so nobody reads a change that may still be undone[^azure-saga]. The
-paper calls this path _forward recovery_: run the missing transactions instead
-of compensating the finished ones[^sagas].
+paper calls this path _forward recovery_: you run the missing transactions
+instead of compensating the finished ones[^sagas].
 
 ### Orchestration and choreography
 
@@ -132,66 +135,73 @@ runs the compensations when a step fails[^azure-saga].
 | ----------------- | ------------------------------------------------------ | --------------------------------------------------------- |
 | The flow lives in | One orchestrator                                       | Every service's event handlers                            |
 | Adding a step     | Change the orchestrator                                | Hard to track which service reacts to what[^azure-saga]   |
-| Cycles            | Avoided; the orchestrator drives the flow[^azure-saga] | A risk; services consume each other's events[^azure-saga] |
+| Cycles            | Avoided: the orchestrator drives the flow[^azure-saga] | A risk: services consume each other's events[^azure-saga] |
 | Point of failure  | The orchestrator[^azure-saga]                          | None central[^azure-saga]                                 |
 | Messages, above   | 10 with no failure: a command and a reply per step     | 5 with no failure: one event per step                     |
 
-Choreography suits a simple saga across a few services; orchestration suits a
+Choreography suits a simple saga across a few services. Orchestration suits a
 complex one, or one that keeps gaining steps[^azure-saga]. Either way, each
-service must update its database and publish its message as one act — the job of
-the [transactional outbox](./transactional-outbox.md)[^richardson].
+service must update its database and publish its message as one act. That is the
+job of the [transactional outbox](./transactional-outbox.md)[^richardson].
+Beyond sagas, see
+[when to make the workflow explicit](../../software-engineering/architecture/event-driven-architecture.md#when-to-make-the-workflow-explicit).
 
 ### Idempotent steps
 
 Brokers deliver
 [at least once](../core-concepts/message-queues.md#delivery-guarantees), and a
-restarted orchestrator resends its current command, so every step and every
+restarted orchestrator resends its current command. So every step and every
 compensation will sometimes run twice. The receiver remembers which messages it
-has processed and answers a repeat from that memory[^helland]; each step,
+processed and answers a repeat from that memory[^helland]. Each step,
 compensation included, is an idempotent command[^azure-comp]. A key built from
 the saga's id and the step's name works like an
 [idempotency key](../core-concepts/api-design.md#retries-and-idempotency-keys).
 
 A compensation must also be safe when its forward step never happened, because a
-step that timed out may have failed before doing anything: "release reservation
-r-17" succeeds quietly when there is no r-17.
+step that timed out may have failed before doing anything. For example, "release
+reservation r-17" succeeds quietly when there is no r-17.
 
 ### Isolation
 
 A saga gives up the "I" of
-[ACID](../core-concepts/transactions.md#acid-letter-by-letter): other
+[ACID](../core-concepts/transactions.md#acid-letter-by-letter), so other
 transactions see the effects of a partial saga[^sagas]. That reopens the
-[anomalies](../core-concepts/transactions.md#anomalies) isolation prevents — a
-_dirty read_ of a change that will be compensated, a _lost update_ when one saga
-overwrites another's change, a _fuzzy read_ when two steps of one saga read
-different values[^azure-saga]. A shopper may see an item sold out because of a
-reservation that is about to be released.
+[anomalies](../core-concepts/transactions.md#anomalies) that isolation
+prevents[^azure-saga]:
+
+- a _dirty read_ of a change that will be compensated,
+- a _lost update_ when one saga overwrites another's change,
+- a _fuzzy read_ when two steps of one saga read different values.
+
+For example, a shopper may see an item sold out because of a reservation that
+the saga is about to release.
 
 ### Countermeasures
 
-Isolation is rebuilt in the application, one hazard at a time[^azure-saga]:
+The application rebuilds isolation itself, one hazard at a time[^azure-saga]:
 
-- **Semantic lock.** The first step flags the record as in progress — an order
-  created as `PENDING`, later approved or rejected[^richardson]. Other requests
-  see the flag and refuse, wait, or show it.
-- **Commutative updates.** "Subtract 1" and "add 1" instead of "set to 7", so
-  steps and compensations of different sagas apply in any order — see
+- **Semantic lock.** The first step flags the record as in progress. For
+  example, it creates an order as `PENDING`, and the saga later approves or
+  rejects it[^richardson]. Other requests see the flag and refuse, wait, or show
+  it.
+- **Commutative updates.** Use "Subtract 1" and "add 1" instead of "set to 7".
+  Then the steps and compensations of different sagas apply in any order. See
   [commutative operations](./atomic-operations.md#atomic-idempotent-commutative).
-- **Re-read values.** Check that the data has not changed before updating it,
-  and restart the saga if it has —
+- **Re-read values.** Check that the data did not change before you update it,
+  and restart the saga if it did. This is
   [compare-and-set](./atomic-operations.md#compare-and-set) at saga scale.
 - **Reorder the steps**, as under [the pivot step](#the-pivot-step).
 
 ### Saving and resuming a saga
 
 The process driving a saga will crash at some point. Garcia-Molina and Salem's
-_saga execution component_ logged each saga command before acting on it, read
-that log on an abort to find the compensations to run, and after a crash could
-compensate or restart from a save point[^sagas]. A service orchestrator keeps a
-row per saga — current step and status — updated in the same local transaction
-that queues the next command through the outbox. On restart it resends the
-current command of every unfinished saga, which is safe only because the steps
-are idempotent.
+_saga execution component_ logged each saga command before acting on it. On an
+abort, it read that log to find the compensations to run. After a crash, it
+could compensate or restart from a save point[^sagas]. A service orchestrator
+keeps a row per saga with its current step and status. It updates that row in
+the same local transaction that queues the next command through the outbox. On
+restart it resends the current command of every unfinished saga, which is safe
+only because the steps are idempotent.
 
 ```mermaid
 stateDiagram-v2
@@ -208,67 +218,69 @@ stateDiagram-v2
     Aborted --> [*]
 ```
 
-_Figure: Past the pivot there is no path back to compensating; the only way out
+_Figure: Past the pivot there is no path back to compensating. The only way out
 is forward._
 
 _Durable execution_ engines keep this record for you. Temporal stores an Event
 History for each workflow execution and, after a failure, resumes it from the
 last recorded event[^temporal]. AWS Step Functions Standard workflows run for up
-to a year, keep their history for 90 days after they finish, and run each state
-once unless a retry is configured[^stepfunctions]. Both are orchestration with
-the bookkeeping built in.
+to a year and keep their history for 90 days after they finish. They run each
+state once unless you configure a retry[^stepfunctions]. Both are orchestration
+with the bookkeeping built in.
 
 ## Trade-offs
 
 - **Against two-phase commit.** No participant holds locks while waiting for the
-  others, so a slow or dead service stalls nobody[^sagas]. The price is
-  compensations written by hand and anomalies handled by countermeasures that
-  need careful analysis[^richardson].
+  others, so a slow or dead service stalls nobody[^sagas]. The price is that you
+  write compensations by hand. You also handle anomalies with countermeasures
+  that need careful analysis[^richardson].
 - **Against one database.** If the steps can share a database, a local
   transaction is simpler and isolated. A saga is the cost of a service boundary,
   so draw boundaries that few operations cross.
-- **Hidden costs.** Sagas get harder to debug as services are added and need
+- **Hidden costs.** Sagas get harder to debug as you add services, and they need
   [monitoring](../operations/observability.md#observability-and-monitoring) of
-  every instance[^azure-saga]. The client waits too: the response is held until
-  the saga ends, or the client gets an id and polls[^richardson].
+  every instance[^azure-saga]. The client waits too. Either the service holds
+  the response until the saga ends, or the client gets an id and
+  polls[^richardson].
 
 ## Failure modes
 
 - **A compensation fails.** The saga can neither abort nor complete. The paper
   offers an alternative compensation, or a person who fixes the cause and reruns
-  it; meanwhile the saga holds no locks[^sagas]. Record progress so the
+  it. Meanwhile the saga holds no locks[^sagas]. Record progress so the
   compensation resumes where it stopped, and alert with the
   details[^azure-comp].
 - **A step times out with an unknown outcome.** A step may block instead of
-  failing, so it needs a timeout[^azure-comp] — after which nobody knows whether
-  it ran. Before the pivot, compensate with a compensation that tolerates a step
-  that never happened; after it, retry with the same key. Setting the timeout is
+  failing, so it needs a timeout[^azure-comp]. After the timeout, nobody knows
+  whether the step ran. Before the pivot, use a compensation that tolerates a
+  step that never happened. After the pivot, retry with the same key. To set the
+  timeout, see
   [Timeouts and Retries](../reliability/timeouts-and-retries.md#timeouts).
-- **Dirty reads.** A request acts on a reservation a compensation is about to
-  undo[^azure-saga]; a semantic lock shows it as in flight.
+- **Dirty reads.** A request acts on a reservation that a compensation is about
+  to undo[^azure-saga]. A semantic lock shows the reservation as in flight.
 - **Lost updates between sagas.** A compensation that writes back an old value
-  erases what another saga did in between — why the paper's seat example
+  erases what another saga did in between. That is why the paper's seat example
   subtracts[^sagas]. Use relative or conditional updates.
 - **Cyclic event chains.** In choreography, services consume each other's
   events, so a chain can loop back on itself[^azure-saga].
 
 ## In practice
 
-- **The original setting** was one database: batch work such as computing
-  interest on every account, cut into short transactions so it does not hold
-  resources for its whole run[^sagas].
+- **The original setting** was one database. The paper's example is batch work,
+  such as computing interest on every account. It cuts that work into short
+  transactions so that it does not hold resources for its whole run[^sagas].
 - **Microservice checkouts** create the order as `PENDING` and approve or reject
-  it when the saga ends, driven by events or by an orchestrator in the order
-  service[^richardson].
+  it when the saga ends. Either events or an orchestrator in the order service
+  drive this[^richardson].
 
 ## Worked example
 
-**The situation.** A car-sharing app starts 40,000 rentals a day, touching four
-services: Rentals, Fleet, Payments, and Telematics, which reaches the car over a
-mobile network. Payments declines 3% of deposit holds; 1% of unlock commands get
-no answer within 10 seconds. These are givens of the exercise, not measurements
-of a real system. The goal: nobody pays for a car they cannot open, and nobody
-drives one without a rental.
+**The situation.** A car-sharing app starts 40,000 rentals a day. Each touches
+four services: Rentals, Fleet, Payments, and Telematics, which reaches the car
+over a mobile network. Payments declines 3% of deposit holds, and 1% of unlock
+commands get no answer within 10 seconds. These are givens of the exercise, not
+measurements of a real system. The goal is that nobody pays for a car they
+cannot open, and nobody drives one without a rental.
 
 **Step 1 — Write the steps and their compensations.**
 
@@ -284,20 +296,20 @@ Unlocking is the pivot because it cannot be taken back: once the doors open, a
 customer may be inside.
 
 **Step 2 — Put the likely failure before the pivot.** The deposit hold fails
-most, so it runs before the unlock. 3% of 40,000 is 1,200 declines a day, each
-unwound by two compensations — release the car, cancel the rental — for 2,400
-compensating transactions. With the unlock first, those 1,200 customers would
-stand at open cars with no deposit.
+most, so it runs before the unlock. 3% of 40,000 is 1,200 declines a day. Two
+compensations unwind each one (release the car, cancel the rental), which makes
+2,400 compensating transactions. With the unlock first, those 1,200 customers
+would stand at open cars with no deposit.
 
 **Step 3 — Lock the car semantically.** Fleet marks the car `RESERVED` with the
 rental's id, and the app shows it as taken, so nobody else claims it during the
-deposit check. The release is conditional — "release car 42 if rental r-81 holds
-it" — so a late, redelivered release cannot free a car a newer rental holds.
+deposit check. The release is conditional: "release car 42 if rental r-81 holds
+it". So a late, redelivered release cannot free a car that a newer rental holds.
 
 **Step 4 — Handle the unlock that never answers.** 40,000 − 1,200 = 38,800 sagas
-reach the unlock each day; 1% of them, 388, time out. The car may be open, so
-compensating is wrong. Past the pivot, the orchestrator resends the command with
-the same key, and Telematics answers the repeat from its record.
+reach the unlock each day, and 1% of them, 388, time out. The car may be open,
+so compensating is wrong. Past the pivot, the orchestrator resends the command
+with the same key, and Telematics answers the repeat from its record.
 
 ```mermaid
 sequenceDiagram
@@ -315,33 +327,34 @@ sequenceDiagram
     O->>O: record step 4 done, then activate
 ```
 
-_Figure: The repeat is safe because the key makes the unlock idempotent; the
+_Figure: The repeat is safe because the key makes the unlock idempotent. So the
 saga learns the outcome instead of guessing it._
 
-**Step 5 — Choose orchestration.** Five steps, three compensations, and an
-operations team that must see stuck rentals point to one orchestrator with
-durable state. At a command and a reply per step, that is about ten messages a
-rental: 400,000 a day, under five a second.
+**Step 5 — Choose orchestration.** The saga has five steps and three
+compensations, and an operations team must see stuck rentals. All of that points
+to one orchestrator with durable state. At a command and a reply per step, that
+is about ten messages a rental: 400,000 a day, under five a second.
 
 **The result.** An orchestrated five-step saga with the deposit before the
-unlock unwinds 1,200 declines a day cleanly and retries 388 silent unlocks
-instead of undoing them. What it did not solve: a car that stays offline after
+unlock unwinds 1,200 declines a day cleanly. It retries 388 silent unlocks
+instead of undoing them. One problem remains. A car that stays offline after
 every retry leaves the saga waiting, and only a person can decide whether the
 customer is inside.
 
 ## In an interview
 
 **Bring it up when** one user action writes to two or more services that own
-their data — checkout, booking, sign-up with billing — and someone asks what
-happens when the third write fails.
+their data, such as checkout, booking, or sign-up with billing. The cue is
+someone asking what happens when the third write fails.
 
-**Say it in one breath:** "I'd run it as a saga: each service commits locally,
-an orchestrator drives the steps and stores the saga's state, and if a step
-before the payment fails, it runs compensations in reverse — release the stock,
+**Say it in one breath:** "I'd run it as a saga. Each service commits locally,
+and an orchestrator drives the steps and stores the saga's state. If a step
+before the payment fails, it runs compensations in reverse: release the stock,
 cancel the order."
 
-**Then name the cost you are accepting:** no isolation, so others see pending
-state, and hand-written compensations that, like every step, must be idempotent.
+**Then name the cost you are accepting.** There is no isolation, so others see
+pending state. You also write compensations by hand, and they must be
+idempotent, like every step.
 
 **Expect these follow-ups:**
 
@@ -356,17 +369,17 @@ state, and hand-written compensations that, like every step, must be idempotent.
 <summary>A compensation for "reserve seat" writes back the seat count it read before the reservation. What goes wrong?</summary>
 
 Other sagas may have reserved or released seats in between, and writing the old
-count erases their changes — a lost update. The compensation should subtract
-one, which is correct whatever happened in between.
+count erases their changes, which is a lost update. The compensation should
+subtract one, which is correct whatever happened in between.
 
 </details>
 
 <details>
 <summary>Why must a step after the pivot be retryable rather than compensable?</summary>
 
-Because the saga has committed to finishing: nothing before the pivot will be
-undone, so a later step that fails must be tried until it succeeds. That is only
-safe if repeating it is harmless — if it is idempotent.
+Because the saga is now committed to finishing. Nothing before the pivot will be
+undone, so the saga must retry a failed later step until it succeeds. That is
+only safe if repeating the step is harmless, which means it is idempotent.
 
 </details>
 
@@ -374,7 +387,7 @@ safe if repeating it is harmless — if it is idempotent.
 <summary>The orchestrator crashes after a participant committed a step but before the reply was recorded. What happens on restart?</summary>
 
 The orchestrator still sees the step as outstanding and resends the command. The
-participant recognizes the key and returns the stored outcome without redoing
+participant recognizes the key and returns the stored outcome without repeating
 the work. Without idempotent steps, the crash would run the step twice.
 
 </details>
@@ -382,10 +395,10 @@ the work. Without idempotent steps, the crash would run the step twice.
 <details>
 <summary>A shopper sees an item sold out, and a minute later it is back. Which property of sagas explains it, and what would you change?</summary>
 
-Missing isolation: the shopper read a reservation from a saga that later failed
-and released the stock. Show reserved stock as reserved rather than gone — a
-semantic lock the user can see — or move the reservation after the step most
-likely to fail.
+The missing property is isolation. The shopper read a reservation from a saga
+that later failed and released the stock. You can show reserved stock as
+reserved rather than gone, which is a semantic lock the user can see. Or you can
+move the reservation after the step most likely to fail.
 
 </details>
 
@@ -407,6 +420,13 @@ likely to fail.
   timeouts that bound a step and the retries that carry it past the pivot.
 - [Distributed Tracing](../operations/distributed-tracing.md#async-work-and-span-links)
   — following one saga through services and queued messages.
+- [Should Services Call Each Other or Publish Events?](../interview-problems/service-to-service-calls.md)
+  — a checkout that decides step by step between a call, an event, and a saga.
+- [Design a Payment System](../interview-problems/payment-system.md) — an order
+  service that voids or captures a charge as steps of a saga.
+- [How Would You Split a Monolith?](../interview-problems/split-a-monolith.md) —
+  replacing one database transaction with a saga before a service takes its
+  data.
 
 ## Sources
 

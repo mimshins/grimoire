@@ -6,9 +6,9 @@ summary: A handbook of system design and software engineering.
 # Grimoire
 
 Grimoire is a handbook of system design and software engineering: the concepts,
-patterns, and working details worth knowing cold. Each entry is written to be
-learned from once and reviewed quickly later — before an interview, a design
-review, or a decision that depends on it.
+patterns, and working details worth knowing cold. Each entry aims to teach you
+once. You can then review it quickly before an interview, a design review, or a
+decision that depends on it.
 
 ## How to read an entry
 
@@ -24,13 +24,19 @@ Every entry has the same shape, so you always know where to look:
 - **Self-check** — questions to answer before you open the answer.
 - **Sources** — where every claim comes from.
 
-An entry about a product — Core Technologies — swaps the middle for **What it is
-good at**, **Limits and failure modes**, and **Choosing it**, and names the
-version it describes.
+An entry about a product, in Core Technologies, has a different middle: **What
+it is good at**, **Limits and failure modes**, and **Choosing it**. It also
+names the version it describes.
 
-An entry marked _reviewed_ has been checked against its sources. One without
-that mark has not been through review yet; treat it as a working note.
+An entry in [Interview Problems](./system-design/interview-problems/README.md)
+states a question and answers it with **three solutions**. It then puts them
+side by side in a **Comparison**, and ends with one **Recommendation** and what
+would change it.
+
+A _reviewed_ mark means that the entry passed a check against its sources. An
+entry without that mark is not reviewed yet, so treat it as a working note.
 
 ## Sections
 
 - [System Design](./system-design/README.md)
+- [Software Engineering](./software-engineering/README.md)

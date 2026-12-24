@@ -1,8 +1,8 @@
 ---
 title: Buffering vs Streaming
 summary:
-  Hold a whole body before passing it on, or pass it on as it arrives — the
-  choice that sets memory, time to first byte, and whether an error can still be
+  Do you hold a whole body before passing it on, or pass it on as it arrives?
+  The choice sets memory, time to first byte, and whether an error can still be
   reported cleanly.
 type: concept
 status: draft
@@ -25,17 +25,17 @@ requires:
 
 ## TL;DR
 
-- **Buffering** reads a whole body before acting on it; **streaming** handles it
+- **Buffering** reads a whole body before acting on it. **Streaming** handles it
   chunk by chunk as it arrives.
-- Buffering costs memory in proportion to the body and delays the first byte
-  until the last has arrived. Streaming holds a fixed window and starts at once.
+- Buffering costs memory in proportion to the body, and it delays the first byte
+  until the last one arrives. Streaming holds a fixed window and starts at once.
 - Buffering keeps options open: a known length, a whole-body check, a retry, a
-  clean error. Streaming commits early — after a `200` and half the body, a
+  clean error. Streaming commits early, so after a `200` and half the body, a
   failure can only cut the response short.
 - Proxies, frameworks, and serverless platforms often buffer by default, and one
   buffering hop undoes streaming everywhere else on the path.
-- Buffer small bodies and whatever must be checked or retried whole; stream
-  large or open-ended ones, and design for the truncated response.
+- Buffer small bodies and whatever you must check or retry whole. Stream large
+  or open-ended ones, and design for the truncated response.
 
 ## Why it matters
 
@@ -45,35 +45,37 @@ of orders, the array outgrows the process's memory, and the process dies — wit
 every smaller export running beside it.
 
 Streaming the rows fixes the memory and exposes the next layer. The file still
-reaches the browser all at once, because a proxy collects the response before
-forwarding it. Fix the proxy, and a database failover at 60% leaves the customer
-a file that ends mid-line, behind a `200 OK`. Each is a choice between buffering
-and streaming, made at a different layer, often by a default.
+reaches the browser all at once, because a proxy collects the response before it
+forwards it. Fix the proxy, and a database failover at 60% leaves the customer a
+file that ends mid-line, behind a `200 OK`. Each of these is a choice between
+buffering and streaming, made at a different layer, often by a default.
 
 ## How it works
 
 ### Two ways to move a body
 
-A body passes through a chain of hops — client, proxies, framework, handler, and
-whatever the handler reads from. Each hop either **buffers**, reading the entire
-body before processing or forwarding it, or **streams**, forwarding each chunk
-and reading the next while holding only a bounded window. A buffering hop holds
-memory proportional to the body, times the bodies in flight; a streaming hop
-holds a constant window per body. When the next hop is slower, a streaming hop
-must slow the hop before it rather than grow its window — that is
-[back-pressure](../reliability/backpressure.md), without which a stream is just
-a buffer that fills more slowly.
+A body passes through a chain of hops: client, proxies, framework, handler, and
+whatever the handler reads from. Each hop either **buffers** or **streams**. A
+buffering hop reads the entire body before it processes or forwards it. A
+streaming hop forwards each chunk and reads the next, and it holds only a
+bounded window.
+
+So a buffering hop holds memory proportional to the body, times the bodies in
+flight, and a streaming hop holds a constant window per body. When the next hop
+is slower, a streaming hop must slow the hop before it rather than grow its
+window. That is [back-pressure](../reliability/backpressure.md), and without it
+a stream is just a buffer that fills more slowly.
 
 ### Time to first byte and time to last byte
 
 _Time to first byte_ (TTFB) is how long the receiver waits before any of the
-body arrives; _time to last byte_ is how long until all of it has. With a source
-producing at rate _p_ and a link carrying _l_:
+body arrives. _Time to last byte_ is how long it waits for all of it. Say a
+source produces at rate _p_ and a link carries _l_:
 
 - **Streamed end to end**, the first chunk arrives almost at once and the last
   byte at _size_ ÷ min(_p_, _l_).
 - **With one hop buffering the whole body**, nothing arrives before _size_ ÷
-  _p_, and the last byte at _size_ ÷ _p_ + _size_ ÷ _l_ — the two transfers run
+  _p_, and the last byte at _size_ ÷ _p_ + _size_ ÷ _l_. The two transfers run
   one after the other instead of overlapping.
 
 ```figure
@@ -81,24 +83,24 @@ name: buffer-or-stream
 alt:
   Two time plots for a body passing from a server through a proxy to a client.
   When the proxy streams, the client's bytes climb from the start and the proxy
-  holds a flat 1 MB; when it buffers, the client receives nothing until the
+  holds a flat 1 MB. When it buffers, the client receives nothing until the
   proxy holds the whole body. With a failure at 60%, streaming leaves a
   truncated 200 and buffering returns a 502.
 size: "200"
 link: "5"
 guide:
-  - "**The top plot** is what the client has received over time: solid for the
-    proxy's current mode, dashed for the other mode on the same scale."
+  - "**The top plot** is what the client has received over time. It is solid for
+    the proxy's current mode and dashed for the other mode on the same scale."
   - "**The bottom plot** is what the proxy holds: a 1 MB hairline when it
     streams, the whole body when it buffers. **Squares** mark the first and last
-    body byte; **a cross** marks the server's failure."
+    body byte. **A cross** marks the server's failure."
   - "The server produces 20 MB/s. Switch the proxy between modes, then make the
     server fail and compare what the client sees."
 ```
 
-_Figure: Streaming wins the first byte, the last byte, and the proxy's memory;
-buffering wins only the failure — a clean `502` instead of a `200` that stops
-short._
+_Figure: Streaming wins the first byte, the last byte, and the proxy's memory.
+Buffering wins only the failure, with a clean `502` instead of a `200` that
+stops short._
 
 ### Content-Length or chunked
 
@@ -106,7 +108,7 @@ An HTTP/1.1 message tells the receiver where its body ends in one of two
 ways[^rfc9112]:
 
 - **`Content-Length`** gives the size in bytes in the header section, before the
-  body. The sender must know it up front, so a generated body must be buffered.
+  body. The sender must know it up front, so it must buffer a generated body.
 - **Chunked transfer coding** (`Transfer-Encoding: chunked`) sends the body as
   chunks, each prefixed with its size in hex, ending with a zero-length chunk.
   It exists to carry content of unknown size[^rfc9112].
@@ -125,14 +127,14 @@ Transfer-Encoding: chunked
 0
 ```
 
-The zero-length chunk is the proof of completeness: a chunked body without it is
-incomplete, as is a body shorter than its `Content-Length`[^rfc9112]. An
-optional trailer section after it carries fields computed during the send — the
-RFC's examples include a message integrity check[^rfc9112] — so a stream can
-still deliver a [checksum](./checksums.md#the-end-to-end-argument), at the end
-rather than the start.
+The zero-length chunk is the proof of completeness. A chunked body without it is
+incomplete, and so is a body shorter than its `Content-Length`[^rfc9112]. An
+optional trailer section after it carries fields that the sender computes during
+the send. The RFC's examples include a message integrity check[^rfc9112]. So a
+stream can still deliver a [checksum](./checksums.md#the-end-to-end-argument),
+at the end rather than the start.
 
-HTTP/2 has no chunked coding: a message is a `HEADERS` frame, zero or more
+HTTP/2 has no chunked coding. A message is a `HEADERS` frame, zero or more
 `DATA` frames, and optional trailers, and an `END_STREAM` flag on the last frame
 marks the end. `RST_STREAM` aborts one stream and keeps the
 connection[^rfc9113].
@@ -142,32 +144,35 @@ are the extreme case: a streamed response that is never meant to end.
 ### The status line goes first
 
 A response opens with its status, then headers, then body[^rfc9112]. So a
-streaming server commits to `200 OK` before producing most of what it promises.
-If the source fails halfway, the server can only stop — close the connection in
-HTTP/1.1, reset the stream in HTTP/2 — and the client must record the message as
-incomplete[^rfc9112][^rfc9113], if it checks. A buffering hop sees the failure
-before sending anything, so it can still answer honestly; a proxy that receives
-a response with an invalid `Content-Length` is told to discard it and send
+streaming server commits to `200 OK` before it produces most of what it
+promises. If the source fails halfway, the server can only stop. It closes the
+connection in HTTP/1.1 or resets the stream in HTTP/2. The client must then
+record the message as incomplete[^rfc9112][^rfc9113], if it checks.
+
+A buffering hop sees the failure before it sends anything, so it can still
+answer honestly. For example, when a proxy receives a response with an invalid
+`Content-Length`, the RFC tells it to discard the response and send
 `502 Bad Gateway`[^rfc9112].
 
 ### Where buffering hides
 
 - **Reverse proxies.** NGINX buffers both ways by default. With
-  `proxy_request_buffering on` it reads the client's whole request body before
-  contacting the upstream; with `proxy_buffering on` it reads the response into
-  memory buffers and a temporary file of up to 1,024 MB. Only with buffering off
-  does it pass the response on "immediately as it is received"[^nginx-proxy]. It
-  refuses request bodies over 1 MB by default[^nginx-core].
-- **Proxy filters.** Envoy's buffer filter holds a request until it is complete,
-  to spare an application partial requests and slow networks, and adds a missing
-  `Content-Length`[^envoy-buffer].
+  `proxy_request_buffering on`, it reads the client's whole request body before
+  it contacts the upstream. With `proxy_buffering on`, it reads the response
+  into memory buffers and a temporary file of up to 1,024 MB. Only with
+  buffering off does it pass the response on "immediately as it is
+  received"[^nginx-proxy]. It refuses request bodies over 1 MB by
+  default[^nginx-core].
+- **Proxy filters.** Envoy's buffer filter holds a request until it is complete.
+  This spares an application partial requests and slow networks. The filter also
+  adds a missing `Content-Length`[^envoy-buffer].
 - **Frameworks.** A body parser that turns the request into one object reads all
   of it first. Express's JSON parser caps that at 100 KB by default and answers
   `413` above it[^body-parser].
-- **Serverless platforms.** AWS Lambda caps a buffered response at 6 MB; a
+- **Serverless platforms.** AWS Lambda caps a buffered response at 6 MB. A
   streamed one can reach 200 MB, goes out in parts as they become available, and
   improves time to first byte[^lambda-stream]. Gateways in front add their own
-  caps — see [API Gateway](../core-technologies/api-gateway.md).
+  caps (see [API Gateway](../core-technologies/api-gateway.md)).
 
 Any other stage that transforms the body, such as
 [compression](./compression.md), is one more hop to check.
@@ -191,19 +196,20 @@ async function exportOrders(req, res) {
 }
 ```
 
-Each stage buffers up to its `highWaterMark` — by default 64 KiB for byte
-streams outside Windows — then stops asking for more until the next stage drains
-it; the mark is a threshold, not a hard limit[^node-stream]. The `200` is
-written before the first row is read. If the cursor fails, `pipeline` destroys
-the response, and no error message can be sent after that[^node-stream].
+Each stage buffers up to its `highWaterMark`, which is 64 KiB by default for
+byte streams outside Windows. The stage then stops asking for more until the
+next drains it. The mark is a threshold, not a hard limit[^node-stream]. The
+handler writes the `200` before it reads the first row. If the cursor fails,
+`pipeline` destroys the response, and you cannot send an error message after
+that[^node-stream].
 
 ### Streaming parsers and NDJSON
 
 A stream helps only if the receiver can act on part of it. A standard JSON
-parser needs the whole text, so a streamed JSON array is buffered again at the
-far end. _NDJSON_, or _JSON Lines_, puts one JSON value per line so that a
-reader can process one record at a time[^jsonl]. Each newline is a record
-boundary: after a truncated stream, everything up to the last newline is good.
+parser needs the whole text, so the far end buffers a streamed JSON array again.
+_NDJSON_, or _JSON Lines_, puts one JSON value per line so that a reader can
+process one record at a time[^jsonl]. Each newline is a record boundary, so
+after a truncated stream, everything up to the last newline is good.
 
 Computing over an unbounded flow of events is a different idea with the same
 name: [stream processing](../data-and-storage/stream-processing.md).
@@ -214,44 +220,44 @@ name: [stream processing](../data-and-storage/stream-processing.md).
 
 - **Validation and
   [signatures](./hashing-encoding-encryption.md#digital-signatures)** must see
-  the whole body before acting on any of it.
-- **Retries** need the body kept. With request buffering off, NGINX cannot pass
-  a request to the next server once it has started sending the
+  the whole body before they act on any of it.
+- **Retries** need you to keep the body. With request buffering off, NGINX
+  cannot pass a request to the next server once it starts to send the
   body[^nginx-proxy].
-- **A length and a clean error** come only from having the whole body before
-  sending.
+- **A length and a clean error** come only when you hold the whole body before
+  you send it.
 
-**Stream when** the body is large, unbounded, or slow to produce — exports, file
+**Stream when** the body is large, unbounded, or slow to produce: exports, file
 transfers, logs, model output, event feeds. Memory stays flat, the first byte
 comes early, and the end never has to fit anywhere.
 
-**Between the two**, buffer up to a limit and spill the rest to temporary files,
-as NGINX does[^nginx-proxy][^nginx-core]; or split the body into pieces small
-enough to buffer, as S3's
+**Between the two**, you have two options. You can buffer up to a limit and
+spill the rest to temporary files, as NGINX does[^nginx-proxy][^nginx-core]. Or
+you can split the body into pieces small enough to buffer, as S3's
 [multipart upload](../core-technologies/amazon-s3.md#multipart-upload) and
 [byte-range GETs](../core-technologies/amazon-s3.md#whole-objects-over-http) do.
 
 ## Failure modes
 
-- **Out of memory on an unexpected body.** Buffering code is sized for the
-  bodies seen in testing; one far larger, or many at once, takes the process
-  down. Every buffering hop needs a size cap that answers `413`, as NGINX and
-  Express have by default[^nginx-core][^body-parser].
-- **A buffering proxy swallows the stream.** The server streams; the client sees
-  nothing, then everything. For a progress feed or server-sent events, the
+- **Out of memory on an unexpected body.** Developers size buffering code for
+  the bodies they see in testing. One far larger body, or many at once, takes
+  the process down. Every buffering hop needs a size cap that answers `413`, as
+  NGINX and Express have by default[^nginx-core][^body-parser].
+- **A buffering proxy swallows the stream.** The server streams, but the client
+  sees nothing, then everything. For a progress feed or server-sent events, the
   feature is simply broken.
-- **A 200 that stops short.** The source fails after the status is sent. A
-  client that does not check for the final chunk, `END_STREAM`, or a complete
-  last record treats a truncated file as whole[^rfc9112].
+- **A 200 that stops short.** The source fails after the server sends the
+  status. A client that does not check for the final chunk, `END_STREAM`, or a
+  complete last record treats a truncated file as whole[^rfc9112].
 - **Slow clients pin the server.** A streaming server moves at its reader's
   pace, holding a connection, a worker, and often a database cursor. Slowloris
-  did this on purpose, causing outages of Apache HTTP Server with partial
+  did this on purpose and caused outages of Apache HTTP Server with partial
   requests[^slowloris]. A buffering proxy absorbs the slow side, and its
-  timeouts cut off the slowest: NGINX ends a request body that sends nothing for
-  60 seconds[^nginx-core].
+  timeouts cut off the slowest. For example, NGINX ends a request body that
+  sends nothing for 60 seconds[^nginx-core].
 - **A timeout on the whole transfer.** It kills any stream that legitimately
   runs longer. Envoy's route timeout defaults to 15 s and lasts until the
-  response is complete; its idle timeout resets on every chunk, and once
+  response is complete. Its idle timeout resets on every chunk, and once
   response headers are out it can only reset the stream[^envoy-route]. NGINX's
   proxy timeouts count only the gap between two reads or writes[^nginx-proxy].
 
@@ -265,7 +271,7 @@ enough to buffer, as S3's
 ## Worked example
 
 **The situation.** An orders service exports an account's orders as a file:
-typically 200 MB, at most 2 GB. The cursor and serializer produce 20 MB/s;
+typically 200 MB, at most 2 GB. The cursor and serializer produce 20 MB/s, and
 clients download at 5 to 80 MB/s. Each instance has 1 GiB of memory and runs up
 to 20 exports at once. A proxy in front buffers each response whole. These are
 givens of the exercise, not measurements of a real system. The goal: exports
@@ -276,28 +282,29 @@ MB on an instance with 1,074 MB, and one 2 GB export does not fit alone.
 
 **Step 2 — Stream with back-pressure.** Pipe the cursor through an NDJSON
 serializer into the response, as in
-[the code above](#streaming-in-application-code); the size is unknown, so the
-response is chunked. Each stage holds a window — 64 KiB for a byte stream or 16
-objects in object mode, by default[^node-stream]. Even allowing 256 KiB per
-export, 20 exports hold 5 MiB.
+[the code above](#streaming-in-application-code). You do not know the size, so
+the response is chunked. By default, each stage holds a window of 64 KiB for a
+byte stream or 16 objects in object mode[^node-stream]. Even if you allow 256
+KiB per export, 20 exports hold 5 MiB.
 
 **Step 3 — Find the buffering hop.** Set the figure above to 200 MB and 5 MB/s.
-Buffered at the proxy, the first byte arrives after 10.2 s — 200 MB ÷ 20 MB/s,
-plus 0.2 s for the first 1 MB chunk — and the last after 10 + 40 = 50 s, with
-200 MB held. Streamed, the first arrives after 0.2 s and the last after 40 s,
-with 1 MB held. Turn buffering off for this route; on NGINX, send
+With buffering at the proxy, the first byte arrives after 10.2 s: 200 MB ÷ 20
+MB/s, plus 0.2 s for the first 1 MB chunk. The last arrives after 10 + 40 = 50
+s, with 200 MB held. With streaming, the first arrives after 0.2 s and the last
+after 40 s, with 1 MB held. So turn buffering off for this route. On NGINX, send
 `X-Accel-Buffering: no` on export responses[^nginx-proxy].
 
-**Step 4 — Check the timeouts.** A timeout over the whole response — Envoy's
-default is 15 s[^envoy-route] — would cut a 5 MB/s client off at 75 MB of 200,
-after the `200`. Use an idle timeout, reset by every chunk, and no total limit.
+**Step 4 — Check the timeouts.** A timeout over the whole response would cut a 5
+MB/s client off at 75 MB of 200, after the `200`. Envoy's default for it is 15
+s[^envoy-route]. Use an idle timeout that every chunk resets, and no total
+limit.
 
 **Step 5 — Plan for the failure mid-stream.** The database fails over at 60%:
 
 ```mermaid
 sequenceDiagram
     accTitle: An export fails mid-stream
-    accDescr: The service sends 200 and streams lines; the database fails at 60 percent; the service resets the stream; the client keeps the complete lines and resumes after the last order it has.
+    accDescr: The service sends 200 and streams lines. The database fails at 60 percent, so the service resets the stream. The client keeps the complete lines and resumes after the last order it has.
     participant C as Client
     participant S as Service
     participant D as Database
@@ -311,34 +318,33 @@ sequenceDiagram
 ```
 
 _Figure: The status is already `200` when the database fails, so the signal is
-the missing final chunk — and the line boundaries tell the client where to
-resume._
+the missing final chunk. The line boundaries tell the client where to resume._
 
-At 5 MB/s, 60% of 200 MB is 120 MB, after 24 s. Behind the old buffering proxy
-the client would have had a clean `502` after 6 s — and nothing to keep. Here it
+At 5 MB/s, 60% of 200 MB is 120 MB, after 24 s. Behind the old buffering proxy,
+the client would have had a clean `502` after 6 s, and nothing to keep. Here it
 treats the response as incomplete[^rfc9112], keeps every complete line, and asks
 again from the last order it has.
 
-**The result.** Streamed end to end, 20 exports hold about 5 MiB on an instance
-instead of 4,000 MB, and the first byte arrives after 0.2 s instead of 10.2 s.
-Streaming did not solve slow clients: a 2 GB export at 5 MB/s holds a database
-cursor for 400 s. For the largest exports, write the file to
-[object storage](../core-technologies/amazon-s3.md) once and hand out a link, so
-range requests, not the database, serve the download.
+**The result.** With streaming end to end, 20 exports hold about 5 MiB on an
+instance instead of 4,000 MB. The first byte arrives after 0.2 s instead of 10.2
+s. Streaming did not solve slow clients, though. A 2 GB export at 5 MB/s holds a
+database cursor for 400 s. For the largest exports, write the file to
+[object storage](../core-technologies/amazon-s3.md) once and hand out a link.
+Then range requests, not the database, serve the download.
 
 ## In an interview
 
-**Bring it up when** a design moves large or open-ended bodies — uploads,
-exports, media, model output, event feeds — or when a proxy, gateway, or
-serverless function sits on the path.
+**Bring it up when** a design moves large or open-ended bodies, such as uploads,
+exports, media, model output, or event feeds. Also bring it up when a proxy,
+gateway, or serverless function sits on the path.
 
-**Say it in one breath:** "I'll stream this end to end with back-pressure, so
-memory per request stays flat and the first byte goes out at once; I'll make
-sure no proxy on the path buffers it, and use a line-delimited format so a
-client can tell a truncated download from a complete one."
+**Say it in one breath:** "I'll stream this end to end with back-pressure.
+Memory per request then stays flat, and the first byte goes out at once. I'll
+make sure that no proxy on the path buffers it. I'll use a line-delimited
+format, so a client can tell a truncated download from a complete one."
 
 **Then name the cost you are accepting:** after the `200`, a failure can only
-cut the response short, and a slow client holds server resources for the whole
+cut the response short. Also, a slow client holds server resources for the whole
 transfer.
 
 **Expect these follow-ups:**
@@ -350,30 +356,31 @@ transfer.
 ## Self-check
 
 <details>
-<summary>A proxy buffers whole responses; the server produces 20 MB/s and the link carries 10 MB/s. When does the last byte of a 100 MB body arrive, buffered and streamed?</summary>
+<summary>A proxy buffers whole responses. The server produces 20 MB/s and the link carries 10 MB/s. When does the last byte of a 100 MB body arrive, buffered and streamed?</summary>
 
-Buffered: the proxy has the body at 5 s and needs 10 s more to send it, so 15 s.
-Streamed: 10 s, since both hops overlap at the slower rate of 10 MB/s — and the
-first byte comes almost at once instead of after 5 s.
+With buffering, the proxy has the body at 5 s and needs 10 s more to send it, so
+the answer is 15 s. With streaming, it is 10 s, since both hops overlap at the
+slower rate of 10 MB/s. The first byte also comes almost at once instead of
+after 5 s.
 
 </details>
 
 <details>
 <summary>Why can a streaming server not report a failure halfway through with a 500?</summary>
 
-The status goes out before the body. Once part of the body has been sent, the
-server can only close the connection or reset the stream, and the client must
-notice the missing final chunk or `END_STREAM`.
+The status goes out before the body. Once the server sends part of the body, it
+can only close the connection or reset the stream. The client must notice the
+missing final chunk or `END_STREAM`.
 
 </details>
 
 <details>
 <summary>Why is request buffering at the proxy a defense against slow clients, and what does it cost?</summary>
 
-The proxy holds the slow connection while it collects the body, so the
+The proxy holds the slow connection while it collects the body. So the
 application gets a complete request at once and never ties up a worker on a
-trickle. The cost is memory or disk at the proxy, a delay before the application
-sees anything, and a size cap that turns large uploads into `413`s.
+trickle. The cost is memory or disk at the proxy and a delay before the
+application sees anything. A size cap also turns large uploads into `413`s.
 
 </details>
 
@@ -382,7 +389,7 @@ sees anything, and a size cap that turns large uploads into `413`s.
 
 A standard parser cannot use an array until its closing bracket arrives, so the
 client buffers it again. With one value per line, the client handles each record
-as it lands, and after a truncated download every complete line is still good.
+as it lands. After a truncated download, every complete line is still good.
 
 </details>
 

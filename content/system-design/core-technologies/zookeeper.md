@@ -27,95 +27,97 @@ requires:
 
 ## TL;DR
 
-- ZooKeeper is a small, replicated tree of data nodes — _znodes_ — with a strict
-  order on every change. Other systems use it to agree on who leads, who is
-  alive, and what the configuration is.
-- Three parts do the work: an _ephemeral_ znode vanishes when its owner's
+- ZooKeeper is a small, replicated tree of data nodes, called _znodes_, with a
+  strict order on every change. Other systems use it to agree on who leads, who
+  is alive, and what the configuration is.
+- Three parts do the work. An _ephemeral_ znode vanishes when its owner's
   session dies, a _sequential_ znode gets an increasing number, and a _watch_
   tells a client that something changed.
-- A write goes through one leader and a majority of servers. A read is answered
-  by the server the client is connected to, so it can be stale.
-- It is not a database: the tree lives in memory, a znode holds under 1 MB, and
-  adding servers slows writes. Use it for kilobytes of state that every process
-  must agree on — and still give its leader a fencing token.
+- A write goes through one leader and a majority of servers. The server that the
+  client connects to answers a read, so the read can be stale.
+- It is not a database, because the tree lives in memory, a znode holds under 1
+  MB, and adding servers slows writes. Use it for kilobytes of state that every
+  process must agree on. Still give its leader a fencing token.
 
 ## What it is
 
 Every distributed system has a few small questions that all of its processes
-must answer the same way: which of us leads, who is alive, what is the current
-configuration. Answering them takes
+must answer the same way. Which of us leads? Who is alive? What is the current
+configuration? Answering them takes
 [consensus](../distributed-coordination/consensus-and-raft.md), which is hard to
 get right inside each application. ZooKeeper came out of Yahoo! as a shared
 service for that job[^hunt].
 
 It offers no locks or elections of its own. It exposes a file-system-like API
-over small data objects, from which clients build the primitive they need. No
-call blocks on another client — the paper calls the API _wait-free_ — so a slow
-or dead client cannot hold up the rest. The promise is about order: every write
-is linearizable, each client's requests run in the order it sent them, and the
-service stays available while a majority of its servers can talk[^hunt].
+over small data objects, and clients build the primitive they need from that. No
+call blocks on another client, so a slow or dead client cannot hold up the rest.
+The paper calls such an API _wait-free_. The promise is about order. Every write
+is linearizable, and each client's requests run in the order it sent them. The
+service also stays available while a majority of its servers can talk[^hunt].
 
 ## How it works
 
 ### Znodes
 
 The data is a tree addressed by paths, such as `/app/config`. Every znode holds
-a small byte array, read and replaced whole, and may have
-children[^zk-programmers]. Each carries a version that rises on every change;
+a small byte array, which you read and replace whole, and may have
+children[^zk-programmers]. Each carries a version that rises on every change.
 `setData` and `delete` take the version the caller expects and fail if it no
-longer matches — a
+longer matches, which is a
 [compare-and-set](../concurrency-and-transactions/atomic-operations.md#compare-and-set)[^hunt].
-A plain znode is _persistent_: it stays until someone deletes it. Two flags, set
-at creation, turn the tree into a coordination tool[^zk-programmers]:
+A plain znode is _persistent_, so it stays until someone deletes it. Two flags,
+which you set at creation, turn the tree into a coordination
+tool[^zk-programmers]:
 
 - An _ephemeral_ znode exists only while the session that created it is alive,
-  and is deleted when that session ends. It cannot have children.
+  and the ensemble deletes it when that session ends. It cannot have children.
 - A _sequential_ znode gets a counter appended to its name: ten zero-padded
   digits, unique to the parent, increasing with every creation.
 
 ### Sessions
 
-A client connects to one server and opens a _session_ with a timeout, which the
-server bounds between 2 and 20 times `tickTime` — 4 to 40 seconds with the
-sample configuration's 2,000 ms[^zk-programmers][^zk-admin]. The client library
-sends a [heartbeat](../distributed-coordination/failover.md#detect) after a
-third of the timeout without traffic, and moves to another server, session
-included, after two thirds without an answer[^hunt].
+A client connects to one server and opens a _session_ with a timeout. The server
+bounds that timeout between 2 and 20 times `tickTime`, which is 4 to 40 seconds
+with the sample configuration's 2,000 ms[^zk-programmers][^zk-admin]. After a
+third of the timeout without traffic, the client library sends a
+[heartbeat](../distributed-coordination/failover.md#detect). After two thirds
+without an answer, it moves to another server, session included[^hunt].
 
-The ensemble decides when a session has expired, never the client. When it has
-heard nothing for the whole timeout, it deletes the session's ephemeral znodes
-and notifies their watchers; the client learns of the expiry only once it
+The ensemble decides when a session expired, never the client. When the ensemble
+hears nothing for the whole timeout, it deletes the session's ephemeral znodes
+and notifies their watchers. The client learns of the expiry only once it
 reconnects[^zk-programmers]. A session works as a
 [lease](../distributed-coordination/leases-and-fencing.md#from-lock-to-lease).
 
 ### Watches
 
-A read — `getData`, `exists`, `getChildren` — can leave a _watch_ behind: a
-one-time trigger. At the next change the server sends the client one event and
+A read (`getData`, `exists`, `getChildren`) can leave a _watch_ behind, which is
+a one-time trigger. At the next change the server sends the client one event and
 removes the watch[^zk-programmers]. The event says that something changed, not
-what; the client reads again, and sets a new watch if it still cares[^hunt].
+what. So the client reads again, and sets a new watch if it still cares[^hunt].
 
 Events arrive in the order of the updates, and a client sees an event before it
-can read the new data. Seeing every change is not promised: whatever happens
-between an event and the next watch collapses into one read. Since 3.6.0 a
-_persistent_ watch, set with `addWatch`, stays in place after it fires and can
-cover a whole subtree. No event arrives while a client is
+can read the new data. ZooKeeper does not promise that you see every change.
+Whatever happens between an event and the next watch collapses into one read.
+Since 3.6.0 a _persistent_ watch, which you set with `addWatch`, stays in place
+after it fires and can cover a whole subtree. No event arrives while a client is
 disconnected[^zk-programmers].
 
 ### The ensemble and Zab
 
-The servers form an _ensemble_: one leader, the rest followers. Each keeps the
-whole tree in memory, with a write-ahead log and snapshots on disk. A write sent
-to any server is forwarded to the leader, which turns it into a
-transaction[^hunt] and broadcasts it with _Zab_, ZooKeeper's atomic broadcast
-protocol: followers log the proposal to disk and acknowledge, and the leader
-commits once a quorum — a majority by default — has acknowledged[^zk-internals].
-Zab is a leader-based protocol for the same problem as Raft;
+The servers form an _ensemble_ of one leader, with the rest as followers. Each
+keeps the whole tree in memory, with a write-ahead log and snapshots on disk.
+Any server that receives a write forwards it to the leader. The leader turns it
+into a transaction[^hunt] and broadcasts it with _Zab_, ZooKeeper's atomic
+broadcast protocol. Followers log the proposal to disk and acknowledge it. The
+leader commits once a quorum, by default a majority,
+acknowledges[^zk-internals]. Zab is a leader-based protocol for the same problem
+as Raft.
 [Consensus and Raft](../distributed-coordination/consensus-and-raft.md#paxos-and-its-relatives)
-covers majorities and how such a leader is chosen.
+covers majorities and how servers choose such a leader.
 
 A read takes no part in this. The server answers from its own copy, which may
-not have applied a write that has already committed[^hunt].
+not have applied a write that already committed[^hunt].
 
 ```mermaid
 sequenceDiagram
@@ -141,15 +143,20 @@ sequenceDiagram
 _Figure: A read never waits for the ensemble, so it can miss a committed write
 until `sync` makes its server catch up with the leader[^hunt]._
 
-`sync` is not a quorum operation, so the documentation promises a strictly
-[linearizable](../core-concepts/cap-and-consistency.md#the-models-between-always-the-latest-and-eventually)
-read only after a write[^zk-internals].
+Calling `sync` before a read is the usual way to catch up. It does not strictly
+guarantee the newest value, because `sync` is not a quorum operation. In an
+unlikely case, two servers both believe they lead. The old one can then answer
+the `sync`, so the read is stale. When the read must be
+[linearizable](../core-concepts/cap-and-consistency.md#the-models-between-always-the-latest-and-eventually),
+have the same client write first and then read. For example, call `setData` on a
+znode that you keep for this purpose[^zk-internals].
 
 ### Ordering guarantees
 
-Every change gets a _zxid_: a 64-bit number whose high 32 bits are the leader's
-epoch and whose low 32 bits count that leader's proposals[^zk-internals]. A
-smaller zxid happened first[^zk-programmers]. It is a counter, not a
+Every change gets a _zxid_. It is a 64-bit number whose high 32 bits are the
+leader's epoch and whose low 32 bits count that leader's
+proposals[^zk-internals]. A smaller zxid happened first[^zk-programmers]. It is
+a counter, not a
 [clock reading](../distributed-coordination/time-and-clocks.md).
 
 - **One client's requests run in the order it sent them**, so it can send a
@@ -168,8 +175,8 @@ server[^zk-recipes]:
   when the watch fires[^hunt].
 - **Group membership and service discovery.** Each member creates an ephemeral
   child under a group znode and puts its address in it. The children are the
-  live members; a caller lists them with a watch[^hunt].
-- **Lock.** Each contender creates an ephemeral sequential child; the lowest
+  live members, and a caller lists them with a watch[^hunt].
+- **Lock.** Each contender creates an ephemeral sequential child. The lowest
   number holds the lock and the rest wait in line[^zk-recipes]. The holder still
   needs a
   [fencing token](../distributed-coordination/leases-and-fencing.md#where-the-token-comes-from).
@@ -178,28 +185,29 @@ server[^zk-recipes]:
   covers what else a takeover needs.
 
 If every waiting client watches the leader's znode, its deletion notifies them
-all and each asks for the list of children: the _herd effect_, a
+all, and each asks for the list of children. This is the _herd effect_, a
 [thundering herd](../reliability/thundering-herd.md). The recipe has each client
-watch only the znode just below its own[^zk-recipes]; the
+watch only the znode just below its own[^zk-recipes]. The
 [worked example](#worked-example) runs both.
 
 ## What it is good at
 
 - **Small state that everyone must agree on.** One leader and a majority order
-  every write, so there is one answer to "who leads", and it survives the loss
-  of any minority of servers[^hunt].
+  every write, so there is one answer to "who leads". That answer survives the
+  loss of any minority of servers[^hunt].
 - **Noticing that a process died.** An ephemeral znode and a session timeout
-  turn a crash into a deletion that watchers are told of[^zk-programmers].
+  turn a crash into a deletion that the server reports to
+  watchers[^zk-programmers].
 - **Read-heavy coordination.** Every server answers reads from memory, so read
-  capacity grows with the ensemble: 87,000 reads per second on 3 servers and
-  460,000 on 13 in the paper's 2010 benchmark[^hunt].
+  capacity grows with the ensemble. The paper's 2010 benchmark shows 87,000
+  reads per second on 3 servers and 460,000 on 13[^hunt].
 
 ## Limits and failure modes
 
 - **It is not a database.** Every server holds the whole tree in memory[^hunt],
-  and a znode is capped just under 1 MB (`jute.maxbuffer`, 1,048,575
-  bytes)[^zk-admin]. The documentation expects kilobytes, with large data stored
-  elsewhere and a pointer kept in the znode[^zk-programmers].
+  and a znode holds just under 1 MB at most (`jute.maxbuffer`, 1,048,575
+  bytes)[^zk-admin]. The documentation expects kilobytes. You store large data
+  elsewhere and keep a pointer in the znode[^zk-programmers].
 - **Writes do not scale out.** Every write passes through the leader and waits
   for a majority, so more voters mean slower writes. The authors scale writes by
   splitting data across separate ensembles[^hunt].
@@ -207,7 +215,7 @@ watch only the znode just below its own[^zk-recipes]; the
 ```chart
 type: bar
 title: Write throughput by ensemble size
-subtitle: Thousands of 1 KB writes per second at saturation, 250 clients; dual-core 2.1 GHz Xeon servers, 2010
+subtitle: Thousands of 1 KB writes per second at saturation, 250 clients, on dual-core 2.1 GHz Xeon servers, 2010
 unit: k
 labels: ["3 servers", "5 servers", "7 servers", "9 servers", "13 servers"]
 series:
@@ -221,137 +229,144 @@ _Figure: Growing the ensemble from 3 to 13 servers cuts write throughput from
 
 - **A stalled leader still believes it leads.** A client that pauses for longer
   than its session timeout loses its ephemeral znodes, and another client takes
-  over. The first is told nothing until it reconnects[^zk-programmers]. For a
+  over. The first hears nothing until it reconnects[^zk-programmers]. For a
   while there are two leaders, which is
   [why a lease alone is unsafe](../distributed-coordination/leases-and-fencing.md#why-a-lease-alone-is-unsafe).
 - **Watches wake herds and skip changes.** Many clients watching one znode all
   wake at once[^zk-recipes], and no client can rely on seeing every
   change[^zk-programmers]. Kafka's controller, built on one-shot watches, could
   hold state that no longer matched ZooKeeper's[^kip-500].
-- **A lost majority stops the service.** No write is accepted[^zk-admin], so no
-  leadership changes hands and no session opens, since opening one needs a
-  quorum[^zk-programmers].
+- **A lost majority stops the service.** The ensemble accepts no
+  write[^zk-admin]. So no leadership changes hands and no session opens, since
+  opening one needs a quorum[^zk-programmers].
 - **It is one more cluster to run.** Kafka's developers proposed removing it so
-  that operators would not run and secure two distributed systems[^kip-500];
+  that operators would not run and secure two distributed systems[^kip-500].
   Kafka 4.0, in March 2025, was the first major release without it[^kafka-4].
 
 ## Operating it
 
 The settings that decide how an ensemble behaves[^zk-admin]:
 
-| Setting                   | In 3.9                                                                  | What it decides                                                    |
-| ------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Ensemble size             | Odd: 3 survives 1 failure, 5 survives 2                                 | Failures tolerated; a sixth server adds load and no tolerance      |
-| Session timeout           | 2 to 20 times `tickTime`, which is 2,000 ms in the sample configuration | How soon a dead client's ephemeral znodes vanish                   |
-| `jute.maxbuffer`          | 1,048,575 bytes                                                         | The largest znode; must match on every server and client           |
-| `autopurge.purgeInterval` | 0, which is off                                                         | Old snapshots and logs stay on disk until someone purges them      |
-| Transaction log           | A dedicated device                                                      | Every write waits for its sync; sharing adds multi-second delays   |
-| JVM heap                  | Small enough that it never swaps                                        | Requests run in order, so one that waits on disk holds up the rest |
+| Setting                   | In 3.9                                                                  | What it decides                                                      |
+| ------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Ensemble size             | Odd: 3 survives 1 failure, 5 survives 2                                 | Failures tolerated. A sixth server adds load and no tolerance        |
+| Session timeout           | 2 to 20 times `tickTime`, which is 2,000 ms in the sample configuration | How soon a dead client's ephemeral znodes vanish                     |
+| `jute.maxbuffer`          | 1,048,575 bytes                                                         | The largest znode. It must match on every server and client          |
+| `autopurge.purgeInterval` | 0, which is off                                                         | Old snapshots and logs stay on disk until someone purges them        |
+| Transaction log           | A dedicated device                                                      | Every write waits for its sync, and sharing adds multi-second delays |
+| JVM heap                  | Small enough that it never swaps                                        | Requests run in order, so one that waits on disk holds up the rest   |
 
 ## Choosing it
 
 **Reach for it when** a system needs leader election, membership, or shared
-configuration with one agreed order, the state is kilobytes and changes rarely,
-and — often the real reason — software you already run depends on it.
+configuration with one agreed order, and the state is kilobytes that change
+rarely. Often the real reason is that software you already run depends on it.
 
 **Look elsewhere when** the data is large, the write rate is high, or you would
 run an ensemble for a single lock:
 
-| Instead of it                              | When                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| etcd                                       | The job is the same and nothing ties you to ZooKeeper. In the etcd team's own comparison, etcd adds linearizable reads, a multi-version store whose watches can replay past changes instead of reporting only the current state, leases that are not tied to a connection, and a gRPC API in place of a custom protocol — and Consul is the pick when the need is service discovery with [health checks](../operations/health-checks.md) and DNS built in[^etcd-why]. |
-| A consensus library inside the application | The coordinated state is the system's own metadata and a second cluster costs more than it saves. Kafka moved its metadata into a Raft log of its own[^kip-500]. You then run [consensus](../distributed-coordination/consensus-and-raft.md) yourself.                                                                                                                                                                                                                |
-| A database row with a lease                | You already run a database with conditional writes and need one or two locks with a relaxed takeover time. The row holds an owner, an expiry, and a counter that serves as the [fencing token](../distributed-coordination/leases-and-fencing.md#what-the-resource-must-do). There are no watches, so waiters poll.                                                                                                                                                   |
+| Instead of it                              | When                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| etcd                                       | The job is the same and nothing ties you to ZooKeeper. In the etcd team's own comparison, etcd adds linearizable reads and a multi-version store. It also adds leases not tied to a connection and a gRPC API instead of a custom protocol. Its watches can replay past changes, not only report the current state. For service discovery with [health checks](../operations/health-checks.md) and DNS built in, pick Consul[^etcd-why]. |
+| A consensus library inside the application | The coordinated state is the system's own metadata and a second cluster costs more than it saves. Kafka moved its metadata into a Raft log of its own[^kip-500]. You then run [consensus](../distributed-coordination/consensus-and-raft.md) yourself.                                                                                                                                                                                   |
+| A database row with a lease                | You already run a database with conditional writes and need one or two locks with a relaxed takeover time. The row holds an owner, an expiry, and a counter that serves as the [fencing token](../distributed-coordination/leases-and-fencing.md#what-the-resource-must-do). There are no watches, so waiters poll.                                                                                                                      |
 
 ## Worked example
 
 **The situation.** A reporting platform runs 300 identical worker processes.
-Exactly one must act as _coordinator_ and hand out jobs, it must know which
-workers are alive, and all share a 40 KB routing configuration that changes a
-few times a day. A dead coordinator must be replaced within 15 seconds. These
-are the givens of the exercise, not a real system.
+These are the givens of the exercise, not a real system:
+
+- Exactly one worker must act as _coordinator_ and hand out jobs.
+- The coordinator must know which workers are alive.
+- All workers share a 40 KB routing configuration that changes a few times a
+  day.
+- A dead coordinator must be replaced within 15 seconds.
 
 **Step 1 — Model the data.** Each worker creates an ephemeral sequential child
-of `/sched/election`; the lowest is the coordinator. Each also creates an
-ephemeral child of `/sched/workers` holding its address, which the coordinator
-lists with a watch. `/sched/config` is one persistent znode.
+of `/sched/election`, and the lowest is the coordinator. Each also creates an
+ephemeral child of `/sched/workers` that holds its address, and the coordinator
+lists those children with a watch. `/sched/config` is one persistent znode.
 
 **Step 2 — Size it.** Say each ephemeral znode holds 100 bytes. 300 workers
-create 2 each: 600 znodes and 60 KB, plus the configuration — about 100 KB in
-all, with the largest znode at about 4% of the 1,048,575-byte cap[^zk-admin]. A
-full restart costs 3 quorum writes per worker, a session and two creates: 900
-writes, where the 2010 benchmark above completed 18,000 a second on five
-servers[^hunt]. Write load is not the constraint.
+create 2 each, which gives 600 znodes and 60 KB. With the configuration, that is
+about 100 KB in all, and the largest znode is at about 4% of the 1,048,575-byte
+cap[^zk-admin]. A full restart costs 3 quorum writes per worker, one session and
+two creates, so 900 writes. The 2010 benchmark above completed 18,000 a second
+on five servers[^hunt]. Write load is not the constraint.
 
 **Step 3 — Pick the session timeout.** A 2,000 ms tick allows 4 to 40 seconds.
-Choose 10: a dead coordinator's znode is deleted about 10 seconds after its last
-heartbeat, leaving 5 for the successor to take over. The price is that a pause
-longer than 10 seconds costs a healthy coordinator its session.
+Choose 10. The ensemble then deletes a dead coordinator's znode about 10 seconds
+after its last heartbeat, which leaves 5 for the successor to take over. The
+price is that a pause longer than 10 seconds costs a healthy coordinator its
+session.
 
-**Step 4 — Choose the watch.** With 299 waiting workers all watching the
-coordinator's znode, one crash sends 299 notifications, and the workers answer
-with 299 `getChildren` calls and 298 new watches: 597 requests. With each worker
-watching its predecessor, the same crash sends 1 notification and 1 request.
+**Step 4 — Choose the watch.** Suppose 299 waiting workers all watch the
+coordinator's znode. One crash then sends 299 notifications, and the workers
+answer with 299 `getChildren` calls and 298 new watches, for 597 requests. If
+each worker watches its predecessor, the same crash sends 1 notification and 1
+request.
 
 ```figure
 name: znode-election
 alt:
   Five client rows under /election. Each live client holds a numbered ephemeral
-  znode; the lowest leads, and the others watch the leader's znode or the one
+  znode. The lowest leads, and the others watch the leader's znode or the one
   just below their own. Crashing a client shows how many clients were notified
   and how many requests they sent under each recipe.
 clients: 4
 guide:
-  - "**Each row** is one client and the znode it holds; a dashed square with
+  - "**Each row** is one client and the znode it holds. A dashed square with
     **no session** is a client that is down. **A filled square** marks the
     leader, the client whose znode has the lowest number."
   - "**An arrow** runs from a waiting client to the znode it watches."
   - "**An outlined row marked woken** got a watch event in the last step. It
     lists the children of /election once and, unless it now leads, sets one new
-    watch. The table counts those requests for both recipes; its bold row is
+    watch. The table counts those requests for both recipes, and its bold row is
     the recipe in use."
   - "Crash the leader while everyone watches the lowest znode. Add the client
     back, switch recipes, and crash the new leader. Then crash a client in the
     middle of the line: the client it wakes does not lead."
 ```
 
-_Figure: When every client watches the leader's znode, its crash wakes them all;
-when each watches its predecessor, it wakes one. The figure expires a session at
-once; a real ensemble waits out the session timeout._
+_Figure: When every client watches the leader's znode, its crash wakes them all,
+but when each watches its predecessor, it wakes one. The figure expires a
+session at once, while a real ensemble waits out the session timeout._
 
 **Step 5 — Check the failures.**
 
 - _The coordinator stalls for 20 seconds._ Its session expires at 10 and the
-  next worker leads, but when the first resumes it still believes it leads until
+  next worker leads. When the first resumes, it still believes it leads until
   its client reconnects. So every assignment carries a
   [fencing token](../distributed-coordination/leases-and-fencing.md#fencing-tokens),
-  the sequence number of the coordinator's election znode, and a worker rejects
-  a number lower than the highest it has seen. The number only grows from one
-  leader to the next, because a successor's znode was created later.
+  which is the sequence number of the coordinator's election znode. A worker
+  rejects a number lower than the highest it saw. The number only grows from one
+  leader to the next, because the successor created its znode later.
 - _The ensemble loses servers._ Five servers survive two failures[^zk-admin].
-  With three gone nothing can be written: no new coordinator, no new worker.
-  Clients see a disconnect, which the documentation says to treat as a safe
-  mode[^zk-programmers], so the coordinator stops assigning.
+  With three gone, no client can write, so there is no new coordinator and no
+  new worker. Clients see a disconnect, which the documentation says to treat as
+  a safe mode[^zk-programmers], so the coordinator stops assigning.
 
-**The result.** Five servers, a 10-second session timeout, predecessor watches,
-and the election sequence number as a fencing token replace a dead coordinator
-within the 15-second budget, with one notification instead of 299. ZooKeeper did
-not stop the stalled coordinator — the workers' check did — and the 300 workers
-do not see a new configuration at the same instant.
+**The result.** The design has five servers, a 10-second session timeout,
+predecessor watches, and the election sequence number as a fencing token. It
+replaces a dead coordinator within the 15-second budget, with one notification
+instead of 299. ZooKeeper did not stop the stalled coordinator. The workers'
+check did. The 300 workers also do not see a new configuration at the same
+instant.
 
 ## In an interview
 
-**Name it when** the design has a role only one process may hold — a scheduler,
-a primary, the owner of a partition — or needs a membership list or
-configuration that every node agrees on.
+**Name it when** the design has a role only one process may hold, such as a
+scheduler, a primary, or the owner of a partition. Name it also when the design
+needs a membership list or configuration that every node agrees on.
 
 **Say it in one breath:** "I'll keep leadership in a coordination service such
 as ZooKeeper: each instance holds an ephemeral node tied to its session, the
 lowest sequence number leads, and the others watch their predecessor. A paused
 leader can outlive its session, so everything it does carries a fencing token."
 
-**Then name the cost you are accepting:** one more quorum cluster to run,
-failover no faster than the session timeout, and room for kilobytes, not data.
+**Then name the cost you are accepting.** You run one more quorum cluster,
+failover is no faster than the session timeout, and there is room for kilobytes,
+not data.
 
 **Expect these follow-ups:**
 
@@ -365,19 +380,19 @@ failover no faster than the session timeout, and room for kilobytes, not data.
 <details>
 <summary>A process finds its ephemeral znode gone, although the process never crashed. How can that happen, and what did it believe in the meantime?</summary>
 
-Its session expired: the ensemble heard nothing from it for the whole timeout —
-a long pause, or a network cut — and deleted its ephemeral znodes. The client is
-told only once it reconnects, so until then it believed it still held whatever
-the znode stood for. That is why its actions need a fencing token.
+Its session expired. The ensemble heard nothing from it for the whole timeout,
+because of a long pause or a network cut, and deleted its ephemeral znodes. The
+client hears of it only once it reconnects. Until then it believed it still held
+whatever the znode stood for, which is why its actions need a fencing token.
 
 </details>
 
 <details>
 <summary>Why does adding servers raise read throughput and lower write throughput?</summary>
 
-A read is answered from memory by whichever server receives it, so each server
-adds read capacity. A write goes through the one leader and must be logged by a
-majority, so each voter adds work to every write.
+Whichever server receives a read answers it from memory, so each server adds
+read capacity. A write goes through the one leader, and a majority must log it,
+so each voter adds work to every write.
 
 </details>
 
@@ -385,17 +400,18 @@ majority, so each voter adds work to every write.
 <summary>In the election recipe, why must a client woken by its predecessor's deletion list the children again before it leads?</summary>
 
 Its predecessor may not have been the leader. When a client in the middle of the
-line crashes, the one behind it is woken while lower-numbered znodes still
-exist. It leads only if its own znode is now the lowest.
+line crashes, the one behind it wakes while lower-numbered znodes still exist.
+It leads only if its own znode is now the lowest.
 
 </details>
 
 <details>
 <summary>Client A updates a znode and then tells client B directly. B reads the znode and sees the old value. Why is that allowed, and what should B do?</summary>
 
-Reads are served locally, and B's server may not have applied the write yet:
-nothing promises that two clients see the same state at the same instant. B
-calls `sync` before reading, so its server catches up with the leader first.
+Each server answers reads locally, and B's server may not have applied the write
+yet. Nothing promises that two clients see the same state at the same instant.
+So B calls `sync` before reading, and its server catches up with the leader
+first.
 
 </details>
 

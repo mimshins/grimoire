@@ -1,8 +1,8 @@
 ---
 title: The N+1 Problem
 summary:
-  One query for a list, then one more for each item in it. Invisible in the
-  code, cheap in development, and a round trip per row in production.
+  One query for a list, then one more for each item in it. It hides in the code,
+  stays cheap in development, and costs a round trip per row in production.
 type: concept
 status: draft
 tags: [databases, performance, sql, latency]
@@ -21,17 +21,18 @@ requires:
 
 ## TL;DR
 
-- Code loads a list with one query, then touches a related record on each item,
-  and the data layer sends one more query per item: _N_ + 1 in all.
+- Code loads a list with one query and then touches a related record on each
+  item. The data layer sends one more query per item, which makes _N_ + 1 in
+  all.
 - The cost is _N_ + 1 round trips, one after another. With ten rows on a laptop
-  that is nothing; a thousand rows at 1 ms per round trip is a second.
-- The fixes load the related data in a fixed number of queries: a join, the
-  ORM's eager loading, a batched `WHERE id IN (…)`, or a DataLoader that
-  collects the keys of many GraphQL resolvers into one batch.
-- Each fix has its own edge: a join multiplies rows, an `IN` list has a length
+  that is nothing, but a thousand rows at 1 ms per round trip is a second.
+- The fixes load the related data in a fixed number of queries. You can use a
+  join, the ORM's eager loading, a batched `WHERE id IN (…)`, or a DataLoader
+  that collects the keys of many GraphQL resolvers into one batch.
+- Each fix has its own edge. A join multiplies rows, an `IN` list has a length
   limit and needs an index, and eager loading can fetch data nobody reads.
-- Find it by counting queries per request — in tests, in logs, in traces — not
-  by reading the code.
+- Find it by counting queries per request in tests, logs, and traces. Reading
+  the code is a poor way to find it.
 
 ## Why it matters
 
@@ -43,26 +44,26 @@ for order in orders:
     print(order.customer.name)  # 1 query per order
 ```
 
-Nothing in the loop looks like a database call: `order.customer` reads like a
-field. But the customer was never loaded, so the ORM fetches it on first use,
-once per order[^django-qs]. The page sends 51 queries.
+Nothing in the loop looks like a database call, because `order.customer` reads
+like a field. But the customer was never loaded, so the ORM fetches it on first
+use, once per order[^django-qs]. The page sends 51 queries.
 
 On a laptop, with ten seeded orders and the database on the same host, that is
 11 fast queries and the page feels instant. In production every page is full and
-the database is a network hop away. The code did not change; the data and the
-distance did — so the problem ships, invisible both in the code and where the
-code is written.
+the database is a network hop away. The code did not change, but the data and
+the distance did. So the problem ships, and you cannot see it in the code or on
+the machine where you write it.
 
 ## How it works
 
 ### Lazy loading
 
 An ORM maps each row to an object and each foreign key to a property. With _lazy
-loading_, the related object is fetched when the property is first read, not
-when the parent is loaded. That is a sensible default for one object — nothing
-is fetched unless it is used — and the cause of the problem in a loop. The Rails
-guide counts it on its own example: ten records and their related records take
-1 + 10 = 11 queries[^rails].
+loading_, the ORM fetches the related object when you first read the property,
+not when it loads the parent. That is a sensible default for one object, because
+the ORM fetches nothing you do not use. In a loop, it causes the problem. The
+Rails guide counts it on its own example: ten records and their related records
+take 1 + 10 = 11 queries[^rails].
 
 The same shape hides in a template partial per row, a serializer per object, or
 a GraphQL resolver per item
@@ -71,51 +72,53 @@ a GraphQL resolver per item
 ### The cost model
 
 Each query pays at least one round trip between the application and the
-database, and the queries in a loop run one after another. So, before counting
-the database's own work, N+1 costs (_N_ + 1) × round trip, and every fix costs 1
-or 2 × round trip, whatever _N_ is. The round trip sets the slope. The classic
+database, and the queries in a loop run one after another. Before you count the
+database's own work, N+1 therefore costs (_N_ + 1) × round trip. Every fix costs
+1 or 2 × round trip, whatever _N_ is. The round trip sets the slope. The classic
 latency ladder puts one within a datacenter at half a millisecond
 ([Numbers to Know](../core-concepts/numbers-to-know.md#the-latency-ladder)), and
-it grows with distance. Ten items at 0.2 ms is 2.2 ms; two hundred items at 5 ms
-is 1,005 ms.
+it grows with distance. Ten items at 0.2 ms is 2.2 ms, and two hundred items at
+5 ms is 1,005 ms.
 
 ```figure
 name: query-timeline
 alt:
   A request timeline on a fixed scale of 0 to 1,100 milliseconds. Under N+1 the
   bar of queries grows in proportion to the number of items and to the round
-  trip; a join, a batched IN, and a DataLoader stay at one or two queries.
+  trip. A join, a batched IN, and a DataLoader stay at one or two queries.
 items: 50
 latency: 1
 strategy: n1
 guide:
-  - "**Each cell** is one query sent. The first, in phosphor, loads the list;
-    amber cells load related data; a cyan cell is a join that loads both."
+  - "**Each cell** is one query sent. The first, in phosphor, loads the list.
+    Amber cells load related data, and a cyan cell is a join that loads both."
   - "**The bar** is the same queries on a time axis that never rescales, so
     its length is the request's database time."
   - "**The table** gives every strategy at these settings. The model counts
-    only round trips, run one after another — no execution time."
+    only round trips, run one after another, and no execution time."
   - "Try N+1 at 200 items, then move the round trip from 0.2 ms to 5 ms. Then
     switch to batched IN and watch the bar collapse to two cells."
 ```
 
 _Figure: Under N+1 the bar grows with the item count and again with the round
-trip; every fix stays at one or two queries, so distance barely matters._
+trip. Every fix stays at one or two queries, so distance barely matters._
 
 ### Joins
 
-The most direct fix asks for parent and related row in one query —
-`orders JOIN customers ON customers.id = orders.customer_id` — one round trip.
-It fits a _single-valued_ relation: each order has one customer. Across a _many_
-relation it multiplies rows: an order with four line items comes back as four
-rows, each repeating the order. Django limits `select_related` to foreign-key
-and one-to-one relations to avoid exactly that larger result set[^django-qs].
+The most direct fix asks for the parent and the related row in one query,
+`orders JOIN customers ON customers.id = orders.customer_id`, which takes one
+round trip. It fits a _single-valued_ relation, such as each order's one
+customer. Across a _many_ relation it multiplies rows: an order with four line
+items comes back as four rows, and each row repeats the order. Django limits
+`select_related` to foreign-key and one-to-one relations to avoid exactly that
+larger result set[^django-qs].
 
 ### Eager loading
 
-_Eager loading_ tells the ORM, up front, which relations the code will touch, so
-it loads them with the parents instead of one by one. Rails' Active Record and
-Django both offer it in two forms, a join and a separate query per relation:
+With _eager loading_, you tell the ORM up front which relations the code will
+touch. It then loads them with the parents instead of one by one. Rails' Active
+Record and Django both offer it in two forms, a join and a separate query per
+relation:
 
 | ORM    | One query, with a join                     | A second query per relation    | Chooses for you               |
 | ------ | ------------------------------------------ | ------------------------------ | ----------------------------- |
@@ -129,36 +132,37 @@ together in Python, which is how it handles the many-valued relations that
 
 ### Batching with IN
 
-The second-query form, written by hand, is two statements:
+If you write the second-query form by hand, it is two statements:
 
 ```sql
 SELECT id, customer_id, total FROM orders ORDER BY placed_at DESC LIMIT 50;
 SELECT id, name FROM customers WHERE id IN (17, 42, 93 /* … the ids above */);
 ```
 
-Two round trips instead of _N_ + 1; the application matches customers to orders
-by id. It is what `preload` generates in the Rails guide's example[^rails], and
-what Django's prefetch is in most cases[^django-qs].
+That is two round trips instead of _N_ + 1, and the application matches
+customers to orders by id. `preload` generates this in the Rails guide's
+example[^rails], and Django's prefetch does the same in most cases[^django-qs].
 
 ### DataLoader
 
 GraphQL makes the problem structural. A query for posts and their authors runs
-the author resolver once per post, and no resolver sees the whole list, so none
-can write the `IN` query. The GraphQL documentation calls this the N+1 problem
-and points to batching with a tool such as DataLoader[^graphql-perf].
+the author resolver once per post. No resolver sees the whole list, so none of
+them can write the `IN` query. The GraphQL documentation calls this the N+1
+problem and points to batching with a tool such as DataLoader[^graphql-perf].
 
 _DataLoader_ is a small library from the GraphQL project[^dataloader]. Each
 resolver calls `loader.load(id)` and gets a promise. The loader collects every
 `load` made in one tick of the
-[event loop](../concurrency-and-transactions/concurrency-primitives.md#units-of-execution),
-then calls a batch function you write — once — with all the keys. That function
-must return values in the same order and number as the keys. A memoizing cache
-means a key asked for twice in one request is loaded once[^dataloader].
+[event loop](../concurrency-and-transactions/concurrency-primitives.md#units-of-execution).
+Then it calls a batch function that you write, once, with all the keys. That
+function must return values in the same order and number as the keys. A
+memoizing cache means that a key asked for twice in one request loads only
+once[^dataloader].
 
 ```mermaid
 sequenceDiagram
     accTitle: DataLoader turns many loads into one query
-    accDescr: Three author resolvers each ask the loader for an author id; at the end of the tick the loader sends one query for the two distinct ids and hands each resolver its result.
+    accDescr: Three author resolvers each ask the loader for an author id. At the end of the tick the loader sends one query for the two distinct ids and hands each resolver its result.
     participant R as Author resolvers
     participant L as DataLoader
     participant D as Database
@@ -171,45 +175,46 @@ sequenceDiagram
     L-->>R: three results, in order
 ```
 
-_Figure: The resolvers still ask one at a time; the loader waits for the tick to
+_Figure: The resolvers still ask one at a time. The loader waits for the tick to
 end and sends one query for the distinct keys._
 
-The cache is not a shared cache like [Redis](../core-technologies/redis.md): a
-loader is created when a request begins, because one shared between users could
-show one user's data to another[^dataloader].
+That cache is not a shared cache like [Redis](../core-technologies/redis.md).
+You create a new loader when a request begins, because a loader shared between
+users could show one user's data to another[^dataloader].
 
 ### Between services
 
 The same loop appears between services: an order service calls the user service
 once per order. Sentry calls this "N+1 API calls" and suggests letting the
-endpoint accept a list of ids, such as `/books?id=78&id=89`[^sentry-api]: a
-_batch endpoint_, one call that takes many keys. Sending the single calls in
-parallel hides the latency but not the load — the callee still serves _N_
+endpoint accept a list of ids, such as `/books?id=78&id=89`[^sentry-api]. That
+is a _batch endpoint_, one call that takes many keys. Sending the single calls
+in parallel hides the latency but not the load. The callee still serves _N_
 requests, and the caller waits for the slowest
 ([Fan-out and Fan-in](../reliability/fan-out-and-fan-in.md#what-fan-out-costs)).
 _Request aggregation_ at a gateway saves the client's round trips
-([API Gateway](../core-technologies/api-gateway.md#aggregation-and-backends-for-frontends)),
-but without batch endpoints behind it, the gateway just runs the loop instead.
+([API Gateway](../core-technologies/api-gateway.md#aggregation-and-backends-for-frontends)).
+Without batch endpoints behind it, though, the gateway just runs the loop
+instead.
 
 ### Finding it
 
-N+1 is hard to see in code and easy to see in counts: measure queries per
+N+1 is hard to see in code and easy to see in counts. Measure queries per
 request, and look for one statement repeated with different ids.
 
 - **In tests.** Django's `assertNumQueries` fails a test when a function runs a
   different number of queries than expected[^django-test].
 - **In development.** The Bullet gem watches a Rails application's queries and
-  says when to add eager loading[^bullet]; Rails' `strict_loading` turns any
+  says when to add eager loading[^bullet]. Rails' `strict_loading` turns any
   lazy load into an error or a log line[^rails].
 - **In production.** A query log shows one `SELECT … WHERE id = ?` dominating a
-  request; a trace shows a staircase of identical short spans
+  request, and a trace shows a staircase of identical short spans
   ([Distributed Tracing](../operations/distributed-tracing.md#reading-a-trace)).
 
 ## Trade-offs
 
 | Fix                    | Round trips | Rows sent                       | Fits when                                              |
 | ---------------------- | ----------- | ------------------------------- | ------------------------------------------------------ |
-| Join                   | 1           | One per child; parent repeated  | The relation is single-valued, or the children are few |
+| Join                   | 1           | One per child, parent repeated  | The relation is single-valued, or the children are few |
 | Second query with `IN` | 2           | Each row once                   | The relation is many-valued, or the parents are paged  |
 | DataLoader             | 1 per level | Each distinct key once          | Resolvers load data independently, as in GraphQL       |
 | Batch endpoint         | 1 per hop   | Each item once                  | The related data lives in another service              |
@@ -223,36 +228,37 @@ The last row trades read cost for keeping copies in step
 Loading everything up front is its own failure.
 
 - **Rows that multiply.** Joining two many-relations at once returns every
-  pairing: four line items and three shipments make twelve rows for one order,
+  pairing. Four line items and three shipments make twelve rows for one order,
   where separate queries return seven.
 - **A graph nobody reads.** A default that preloads five relations runs them on
-  every page, even those that show only the parent. Django advises against
+  every page, even on pages that show only the parent. Django advises against
   `select_related()` with no arguments, which follows every non-null foreign
-  key[^django-qs]; Bullet reports unused eager loading[^bullet].
+  key[^django-qs]. Bullet reports unused eager loading[^bullet].
 
-The goal is not the fewest queries; it is a query count that does not depend on
-_N_, for exactly the data the code uses.
+The goal is not the fewest queries. You want a query count that does not depend
+on _N_, for exactly the data the code uses.
 
 ## Failure modes
 
-- **A loop inside a loop.** Orders, then each order's line items, then each line
-  item's product: 1 + _N_ + _N_ × _M_ queries. Fixing only the outer relation
-  still leaves _N_ × _M_. Preload every level the code walks.
+- **A loop inside a loop.** You load orders, then each order's line items, then
+  each line item's product, which is 1 + _N_ + _N_ × _M_ queries. Fixing only
+  the outer relation still leaves _N_ × _M_, so preload every level the code
+  walks.
 - **A fix that changes the answer.** A join returns a parent once per child, so
-  counting or paging over joined rows counts children: `LIMIT 50` on the joined
-  rows of orders with four items each returns 12 whole orders. An inner join
-  also drops parents with no children, which Rails' `includes` avoids with a
-  `LEFT OUTER JOIN`[^rails]. And two queries are two snapshots: rows can change
-  between the main query and the prefetch[^django-qs].
+  counting or paging over joined rows counts children. For example, `LIMIT 50`
+  on the joined rows of orders with four items each returns 12 whole orders. An
+  inner join also drops parents with no children, which Rails' `includes` avoids
+  with a `LEFT OUTER JOIN`[^rails]. And two queries are two snapshots, so rows
+  can change between the main query and the prefetch[^django-qs].
 - **An `IN` list too long.** Databases cap the number of values or parameters a
-  statement may carry: Oracle allows at most 1,000 expressions in a
-  list[^oracle]; SQLite caps host parameters at 999 before version 3.32.0 and
+  statement may carry. Oracle allows at most 1,000 expressions in a
+  list[^oracle]. SQLite caps host parameters at 999 before version 3.32.0 and
   32,766 after[^sqlite]. Short of the cap, a huge list can be slow to parse and
   plan[^django-qs]. Chunk the ids, or, in
   [PostgreSQL](../core-technologies/postgresql.md), pass one array parameter
   with `id = ANY($1)`[^pg-arrays].
 - **A batch query without an index.** `WHERE order_id IN (…)` is fast only if
-  `order_id` is indexed; otherwise each batch scans the table. PostgreSQL does
+  `order_id` has an index. Otherwise each batch scans the table. PostgreSQL does
   not index the referencing column of a foreign key automatically[^pg-fk]
   ([Database Indexing](../core-concepts/database-indexing.md)).
 
@@ -260,44 +266,50 @@ _N_, for exactly the data the code uses.
 
 - **DataLoader** is a JavaScript port of a "Loader" API written at Facebook in
   2010, which became part of the base of Facebook's GraphQL server[^dataloader].
-- **Sentry** detects both forms from traces: more than about five sequential
-  database spans with similar statements, over 50 ms in total[^sentry-db]; and
-  ten or more simultaneous calls to one URL from a frontend or mobile
-  app[^sentry-api].
+- **Sentry** detects both forms from traces. One is more than about five
+  sequential database spans with similar statements, over 50 ms in
+  total[^sentry-db]. The other is ten or more simultaneous calls to one URL from
+  a frontend or mobile app[^sentry-api].
 
 ## Worked example
 
 **The situation.** An admin page lists the 50 most recent orders. Each order
-shows its line items — 4 on average — and each line item shows its product's
-name. The code uses an ORM with lazy loading. These are the givens of the
-exercise: the development database holds 5 orders with 1 line item each, on the
-same machine, at 0.2 ms per round trip; in production the round trip is 1 ms,
-and a planned move will put the database in another zone at 5 ms. The page's
-budget for database time is 20 ms.
+shows its line items, 4 on average, and each line item shows its product's name.
+The code uses an ORM with lazy loading. These are the givens of the exercise:
 
-**Step 1 — Count the queries.** One for the orders; one per order for its line
-items, 50; one per line item for its product, 50 × 4 = 200. That is 251 queries.
-In development it is 1 + 5 + 5 = 11 queries, 2.2 ms — nobody notices. In
-production it is 251 ms at 1 ms per round trip, more than twelve times the
-budget, and 1,255 ms after the move.
+- the development database holds 5 orders with 1 line item each, on the same
+  machine, at 0.2 ms per round trip
+- in production the round trip is 1 ms
+- a planned move will put the database in another zone at 5 ms
+- the page's budget for database time is 20 ms.
+
+**Step 1 — Count the queries.** You send one query for the orders. Then you send
+one per order for its line items (50), and one per line item for its product (50
+× 4 = 200). That is 251 queries. In development it is 1 + 5 + 5 = 11 queries,
+2.2 ms, so nobody notices. In production it is 251 ms at 1 ms per round trip,
+more than twelve times the budget, and 1,255 ms after the move.
 
 **Step 2 — Choose the fix.** One join across orders, line items, and products is
-a single round trip, but it returns 200 rows, each repeating its order, and the
-page's `LIMIT 50` would then cut rows, not orders: 12 whole orders and part of a
-13th. Preloading both levels keeps the paging honest: the 50 orders; their line
-items `WHERE order_id IN (…)` with 50 ids; the products `WHERE id IN (…)` with
-at most 200 ids. Three queries, whatever the page size: 3 ms now, 15 ms after
-the move.
+a single round trip. However, it returns 200 rows, each repeating its order. The
+page's `LIMIT 50` would then cut rows, not orders, leaving 12 whole orders and
+part of a 13th. Preloading both levels keeps the paging honest:
 
-**Step 3 — Check the batch queries.** At most 200 ids per list, well under
+- Load the 50 orders.
+- Load their line items `WHERE order_id IN (…)` with 50 ids.
+- Load the products `WHERE id IN (…)` with at most 200 ids.
+
+That is three queries, whatever the page size: 3 ms now, 15 ms after the move.
+
+**Step 3 — Check the batch queries.** Each list has at most 200 ids, well under
 Oracle's 1,000 and SQLite's older default of 999. The products query uses the
-primary key. The line-items query needs an index on `line_items.order_id`; in
+primary key. The line-items query needs an index on `line_items.order_id`. In
 PostgreSQL the foreign key alone does not create one[^pg-fk], so add it, or the
 one batch query scans the table.
 
 **Step 4 — Keep it fixed.** A test renders the page and asserts three queries,
-with Django's `assertNumQueries(3)` or the equivalent[^django-test]. The next
-template change that reads a new relation fails the test instead of production.
+with Django's `assertNumQueries(3)` or the equivalent[^django-test]. Then the
+next template change that reads a new relation fails the test instead of
+production.
 
 ```chart
 type: bar
@@ -320,14 +332,15 @@ _Figure: Moving the database to a 5 ms round trip adds 1,004 ms to the lazy page
 and 12 ms to the preloaded one._
 
 **The result.** Three queries instead of 251 bring the page from 251 ms to 3 ms
-of round trips, and keep it at 15 ms after the move. The fix did not make the
-three queries themselves fast — that is the indexes' job — and it still loads
-all 200 line items even if the page shows only the first few.
+of round trips. They keep it at 15 ms after the move. The fix did not make the
+three queries themselves fast, because that is the indexes' job. It also still
+loads all 200 line items even if the page shows only the first few.
 
 ## In an interview
 
-**Bring it up when** a design lists things with related data — a feed with
-authors, a GraphQL schema with nested types — or calls a service per item.
+**Bring it up when** a design lists things with related data, such as a feed
+with authors or a GraphQL schema with nested types. Bring it up too when a
+design calls a service per item.
 
 **Say it in one breath:** "Loading the related data per item makes the request
 cost N round trips, so I'll fetch it in one batch per relation — a join or an
@@ -339,7 +352,7 @@ can fetch more than the page uses.
 
 **Expect these follow-ups:**
 
-- Join or a second query — which, and why? (Single- versus many-valued; paging.)
+- Join or a second query: which, and why? (Single- versus many-valued, paging.)
 - What if the related data lives in another service?
 - How would you catch a regression before production?
 - What if the id list has 50,000 entries?
@@ -350,8 +363,9 @@ can fetch more than the page uses.
 <summary>A list page sends 101 queries and takes 20 ms locally. Why can it take half a second in production with no code change?</summary>
 
 Locally a round trip is about 0.2 ms, so 101 cost about 20 ms. At 5 ms per round
-trip the same 101 sequential queries cost 505 ms before the database does any
-work. The count was always the problem; the distance made it visible.
+trip, the same 101 sequential queries cost 505 ms. That is before the database
+does any work. The count was always the problem, and the distance made it
+visible.
 
 </details>
 
@@ -368,17 +382,17 @@ each time. `prefetch_related` runs a separate query per relation, usually with
 <summary>You preloaded a relation with one <code>IN</code> query and the page got slower on large accounts. Name two likely causes.</summary>
 
 The id list is long enough to be slow to parse and plan, or to hit the
-database's limit — chunk it or pass it as one array parameter. Or the preload
-fetches the relation for every item while the page reads it for only a few, so
-the old lazy loop fetched less — load only what the page uses.
+database's limit. In that case, chunk it or pass it as one array parameter. Or
+the preload fetches the relation for every item while the page reads it for only
+a few. Then the old lazy loop fetched less, so load only what the page uses.
 
 </details>
 
 <details>
 <summary>A service fetches 200 user profiles from another service, all in parallel, and its latency looks fine. Is there still a problem?</summary>
 
-Yes. The callee serves 200 requests where one would do, the caller holds 200
-connections or streams, and the response waits for the slowest of the 200. A
+Yes. The callee serves 200 requests where one would do, and the caller holds 200
+connections or streams. The response also waits for the slowest of the 200. A
 batch endpoint that takes the 200 ids makes it one request.
 
 </details>

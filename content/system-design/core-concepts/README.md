@@ -1,20 +1,21 @@
 ---
 title: Core Concepts
 summary:
-  The ideas every system design leans on. Learn these first; everything else is
-  built from them.
+  The ideas every system design leans on. Learn these first, because everything
+  else is built from them.
 ---
 
 # Core Concepts
 
-The ideas every system design leans on. Patterns, technologies, and worked
-problems all assume these, so they come first.
+Every system design leans on these ideas. Patterns, technologies, and worked
+problems all assume them, so they come first.
 
 ## Entries
 
-In reading order: how machines talk, how data is shaped and found, how it is
-spread across machines, what that spreading costs, how work is handed between
-services, and the numbers to size it all with.
+Read the entries in order. The first ones cover how machines talk and how you
+shape and find data. The next ones cover how you spread data across machines and
+what that spreading costs. The last ones cover how services hand work to each
+other and the numbers to size it all with.
 
 - [Networking Essentials](./networking-essentials.md)
 - [API Design](./api-design.md)

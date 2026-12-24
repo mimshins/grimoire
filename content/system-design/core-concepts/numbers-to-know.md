@@ -16,14 +16,18 @@ terms:
 
 ## TL;DR
 
-- An estimate exists to choose between designs before anything is built. It
+- An estimate exists to choose between designs before anyone builds anything. It
   needs the right power of ten, not the right digit.
-- **The latency ladder**, in 2009 figures: a memory reference is about 100 ns, a
-  round trip inside a datacenter 0.5 ms, a disk seek 10 ms, a round trip across
-  an ocean 150 ms[^dean]. The ratios between rungs — 5,000×, 20×, 15× — matter
-  more than the values.
+- **The latency ladder** gives these 2009 figures[^dean]:
+  - a memory reference: about 100 ns
+  - a round trip inside a datacenter: 0.5 ms
+  - a disk seek: 10 ms
+  - a round trip across an ocean: 150 ms
+
+  The ratios between rungs (5,000×, 20×, 15×) matter more than the values.
+
 - **A day has 86,400 seconds.** One million events a day is about 12 a second.
-  Rate × size gives bytes per second; × 8 gives bits per second.
+  Rate × size gives bytes per second, and × 8 gives bits per second.
 - **The chain**: users → actions per day → requests per second → bytes per day →
   storage and bandwidth. Peak load is a multiple of the average that you measure
   or state as an assumption.
@@ -33,18 +37,18 @@ terms:
 
 ## Why it matters
 
-Two designs for the same feature usually differ by more than taste: one of them
+Two designs for the same feature usually differ by more than taste. One of them
 is ten or a hundred times slower, or needs a hundred times the disk. Building
-both to find out is slow. Arguing without numbers is slow too, and settles
+both to find out is slow, and arguing without numbers is slow too and settles
 nothing.
 
 Jeff Dean names the alternative as a skill: estimating the performance of a
 design without having to build it[^dean]. His example is a results page of 30
-image thumbnails, each made from a 256 KB image on a spinning disk. Reading the
-images one after another costs 30 seeks at 10 ms plus the reading time at 30
-MB/s: 560 ms. Issuing the 30 reads in parallel costs one seek and one read: 18
-ms[^dean]. Two memorized numbers and one line of arithmetic separate the designs
-by a factor of 30, and no precision was needed to see it.
+image thumbnails, each made from a 256 KB image on a spinning disk. Suppose you
+read the images one after another. You pay 30 seeks at 10 ms plus the reading
+time at 30 MB/s: 560 ms. If you issue the 30 reads in parallel, you pay one seek
+and one read: 18 ms[^dean]. Two memorized numbers and one line of arithmetic
+separate the designs by a factor of 30, and you need no precision to see it.
 
 ## How it works
 
@@ -52,7 +56,7 @@ by a factor of 30, and no precision was needed to see it.
 
 The best-known list is Jeff Dean's "Numbers Everyone Should Know", from a 2009
 keynote[^dean]. Peter Norvig publishes nearly the same list, with a disk seek at
-8 ms instead of 10 and no datacenter row[^norvig] — the two published versions
+8 ms instead of 10 and no datacenter row[^norvig]. So the two published versions
 already disagree by 20%, which says how exactly to read them.
 
 The last column rescales every row so that one memory reference takes one
@@ -74,10 +78,10 @@ second. It is the same ladder at a size people have a feel for.
 | Read 1 MB sequentially from disk                         | 20 ms        | 200,000              | 2.31 days                      |
 | **Packet from California to the Netherlands and back**   | 150 ms       | 1,500,000            | 17.4 days                      |
 
-Every row but one is quoted from Dean's 2009 slide[^dean]. The SSD row is the
-average latency AWS designs its io2 Block Express volumes for[^ebs]. The two
-right-hand columns, like every derived number in this entry, are reproduced by
-`scripts/experiments/numbers-to-know.mjs`.
+Every row but one comes from Dean's 2009 slide[^dean]. The SSD row is the
+average latency AWS designs its io2 Block Express volumes for[^ebs]. The script
+`scripts/experiments/numbers-to-know.mjs` reproduces the two right-hand columns,
+like every derived number in this entry.
 
 > [!WARNING]
 > These are figures for the hardware of 2009, and hardware changes. The storage
@@ -87,8 +91,8 @@ right-hand columns, like every derived number in this entry, are reproduced by
 
 ### The ratios are the lesson
 
-Four gaps do most of the work in a design discussion. All are divisions of the
-rows above.
+Four gaps do most of the work in a design discussion, and you get each one by
+dividing rows of the table above.
 
 - **Memory to a datacenter round trip: 5,000×.** A call to another service costs
   as much as thousands of memory references. A
@@ -112,7 +116,7 @@ dominates the sum. The figure below lets you build a request and see which.
 name: latency-budget
 alt:
   Four sliders set how many memory references, datacenter round trips, disk
-  seeks, and cross-continent round trips one request performs; four bars show
+  seeks, and cross-continent round trips one request performs. Four bars show
   each operation's share of the total time, which starts at 12 milliseconds.
 memory: 100000
 datacenter: 4
@@ -132,18 +136,18 @@ guide:
 _Figure: The slowest rung in use owns the request. Changing the count on a
 faster rung only matters once it grows by the ratio between the two._
 
-The sum assumes the operations run one after another. Run them in parallel and
-the cost becomes the slowest one instead of the total — Dean's 560 ms against 18
-ms. He adds that the parallel figure
+The sum assumes the operations run one after another. If you run them in
+parallel, the cost becomes the slowest one instead of the total. That is Dean's
+560 ms against 18 ms. He adds that the parallel figure
 [ignores variance](../reliability/tail-latency.md#fan-out-amplifies-the-tail)
-and is "really more like 30-60 ms, probably"[^dean]: an estimate built from
+and is "really more like 30-60 ms, probably"[^dean]. An estimate built from
 typical values describes a typical request, not a slow one.
 
 ### Sizes and powers of two
 
-Capacity comes in powers of two; estimates are easier in powers of ten. The two
-are close enough to swap in your head, and far enough apart to matter on a bill
-or a quota.
+Capacity comes in powers of two, but estimates are easier in powers of ten. The
+two are close enough to swap in your head, and far enough apart to matter on a
+bill or a quota.
 
 | Power | Exact value           | Binary unit | Decimal twin | Binary is larger by |
 | ----- | --------------------- | ----------- | ------------ | ------------------- |
@@ -153,19 +157,19 @@ or a quota.
 | 2⁴⁰   | 1,099,511,627,776     | 1 TiB       | 1 TB = 10¹²  | 10.0%               |
 | 2⁵⁰   | 1,125,899,906,842,624 | 1 PiB       | 1 PB = 10¹⁵  | 12.6%               |
 
-Two more are worth knowing by sight: 2³² is about 4.3 billion, the number of
+Two more are worth knowing by sight. 2³² is about 4.3 billion, the number of
 values in a 32-bit integer, and 2⁶⁴ is about 1.8 × 10¹⁹.
 
-The names with an _i_ — kibi, mebi, gibi — were approved by the IEC in December
-1998 as separate prefixes for binary multiples. They are not SI prefixes, which
-remain powers of ten[^nist]. NIST's account of why they were needed: memory
-makers used "megabyte" for 2²⁰ bytes while storage makers used it for
-10⁶[^nist]. Usage still varies. AWS sizes its block volumes in GiB and
-TiB[^ebs]; [DynamoDB](../core-technologies/dynamodb.md#capacity-units)'s
-documentation says that its "1 KB" is 1,024 bytes[^dynamo-quotas]. When a number
-comes from a document, check which one it means.
+In December 1998, the IEC approved the names with an _i_ (kibi, mebi, gibi) as
+separate prefixes for binary multiples. They are not SI prefixes, which remain
+powers of ten[^nist]. NIST explains why the industry needed them: memory makers
+used "megabyte" for 2²⁰ bytes while storage makers used it for 10⁶[^nist]. Usage
+still varies. AWS sizes its block volumes in GiB and TiB[^ebs].
+[DynamoDB](../core-technologies/dynamodb.md#capacity-units)'s documentation says
+that its "1 KB" is 1,024 bytes[^dynamo-quotas]. When a number comes from a
+document, check which one it means.
 
-A byte is 8 bits[^nist]. Storage is counted in bytes, while the
+A byte is 8 bits[^nist]. We count storage in bytes, while the
 [Redis](../core-technologies/redis.md) and
 [S3](../core-technologies/amazon-s3.md) documentation cited below both quote
 network links in bits per second[^redis][^s3]. A bandwidth estimate crosses that
@@ -173,16 +177,16 @@ factor of 8.
 
 ### Time conversions
 
-Loads are stated per day; systems are sized per second. These conversions remove
-the long division.
+People state loads per day, but you size systems per second. These conversions
+remove the long division.
 
-| From              | To                                                   |
-| ----------------- | ---------------------------------------------------- |
-| 1 day             | 86,400 s — round to 10⁵ and rates come out 13.6% low |
-| 1 year (365 days) | 31,536,000 s — about 3.15 × 10⁷                      |
-| 1 million per day | 11.57 per second                                     |
-| 1 billion per day | 11,574 per second                                    |
-| 1 per second      | 86,400 per day; 31.5 million per year                |
+| From              | To                                                      |
+| ----------------- | ------------------------------------------------------- |
+| 1 day             | 86,400 s. If you round to 10⁵, rates come out 13.6% low |
+| 1 year (365 days) | 31,536,000 s, about 3.15 × 10⁷                          |
+| 1 million per day | 11.57 per second                                        |
+| 1 billion per day | 11,574 per second                                       |
+| 1 per second      | 86,400 per day, or 31.5 million per year                |
 
 ### From a few inputs to four answers
 
@@ -205,42 +209,42 @@ _Figure: The chain forks after actions per day, so the size of an action never
 reaches the request rate._
 
 - **Request rate.** Users × actions per user per day ÷ 86,400 is the average.
-  Traffic is not flat, so capacity is sized for the peak: the average times a
+  Traffic is not flat, so you size capacity for the peak: the average times a
   _peak factor_. No constant fits every product. Take it from a measurement of a
   similar system, or state it as an assumption.
 - **Storage.** Actions per day × bytes per action is the new data per day.
-  Multiply by the days it is kept and by the number of copies stored (see
+  Multiply by the days you keep it and by the number of copies you store (see
   [Replication](./replication.md)).
 - **Bandwidth.** Bytes per day × 8 ÷ 86,400, or request rate × bytes × 8. The
   Redis documentation runs this estimate itself: 4 KB values at 100,000 requests
-  a second are 3.2 Gbit/s, which fits a 10 Gbit/s link and not a 1 Gbit/s one,
-  and it notes that the network often limits Redis before the CPU does[^redis].
-- **Memory.** Items that must stay hot × bytes per item, compared with one
-  machine's memory. Which items deserve to be hot is a question for
-  [Caching](./caching.md).
+  a second are 3.2 Gbit/s. That fits a 10 Gbit/s link and not a 1 Gbit/s one. It
+  also notes that the network often limits Redis before the CPU does[^redis].
+- **Memory.** Multiply the items that must stay hot by the bytes per item, and
+  compare that with one machine's memory. Which items deserve to be hot is a
+  question for [Caching](./caching.md).
 
 ### What one node can do
 
-The last input to an estimate is what a single machine, volume, or partition can
-take: divide the load by it and you have a node count. These numbers belong to
-products and versions, so each one below is quoted from its vendor with the
-conditions it was measured or defined under.
+The last input to an estimate is what a single machine, volume or partition can
+take. Divide the load by it and you have a node count. These numbers belong to
+products and versions. So each one below comes from its vendor, with the
+conditions under which the vendor measured or defined it.
 
-| Thing                                   | Published figure                                                                             | Conditions                                                                                                 |
-| --------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Redis, one instance[^redis]             | About 180,000 `SET` per second; about 1.5 million with pipelines of 16                       | `redis-benchmark` example runs in the documentation; the second on a laptop                                |
-| Kafka, three brokers[^kafka]            | 821,557 records per second (78.3 MB/s) unreplicated; 421,823 with 3× synchronous replication | 2014; 100-byte records, one producer thread, 7,200 RPM disks, 1 Gb Ethernet                                |
-| SSD volume, AWS gp3[^ebs]               | Up to 80,000 IOPS, 2,000 MiB/s, 64 TiB                                                       | Documented maximums, 2026                                                                                  |
-| SSD volume, AWS io2 Block Express[^ebs] | Up to 256,000 IOPS and 4,000 MiB/s; average latency under 500 µs                             | Documented maximums, 2026; latency for 16 KiB operations                                                   |
-| Magnetic volume, AWS[^ebs]              | 40–200 IOPS, 40–90 MiB/s                                                                     | Previous-generation volume type                                                                            |
-| Memory in one machine[^ec2]             | 3,072 GiB on a general memory-optimized instance; 32,768 GiB on the largest high-memory one  | `r8i.96xlarge` and `u7inh-32tb.480xlarge`, AWS EC2, 2026                                                   |
-| PostgreSQL table[^pg]                   | 32 TB per table; 1 GB per field                                                              | Hard limits, PostgreSQL 18, default 8 kB block size                                                        |
-| DynamoDB partition[^dynamo-partitions]  | 3,000 read units and 1,000 write units per second                                            | A read unit is one strongly consistent read of an item up to 4 KB; a write unit is one write of up to 1 KB |
-| S3 prefix[^s3]                          | At least 3,500 writes or 5,500 reads per second; roughly 100–200 ms for a small object       | Per partitioned prefix; scales gradually                                                                   |
+| Thing                                   | Published figure                                                                                 | Conditions                                                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Redis, one instance[^redis]             | About 180,000 `SET` per second, or about 1.5 million with pipelines of 16                        | `redis-benchmark` example runs in the documentation, the second on a laptop                                |
+| Kafka, three brokers[^kafka]            | 821,557 records per second (78.3 MB/s) unreplicated, and 421,823 with 3× synchronous replication | 2014, 100-byte records, one producer thread, 7,200 RPM disks, 1 Gb Ethernet                                |
+| SSD volume, AWS gp3[^ebs]               | Up to 80,000 IOPS, 2,000 MiB/s, 64 TiB                                                           | Documented maximums, 2026                                                                                  |
+| SSD volume, AWS io2 Block Express[^ebs] | Up to 256,000 IOPS and 4,000 MiB/s, with average latency under 500 µs                            | Documented maximums, 2026. Latency is for 16 KiB operations                                                |
+| Magnetic volume, AWS[^ebs]              | 40–200 IOPS, 40–90 MiB/s                                                                         | Previous-generation volume type                                                                            |
+| Memory in one machine[^ec2]             | 3,072 GiB on a general memory-optimized instance, 32,768 GiB on the largest high-memory one      | `r8i.96xlarge` and `u7inh-32tb.480xlarge`, AWS EC2, 2026                                                   |
+| PostgreSQL table[^pg]                   | 32 TB per table, 1 GB per field                                                                  | Hard limits, PostgreSQL 18, default 8 kB block size                                                        |
+| DynamoDB partition[^dynamo-partitions]  | 3,000 read units and 1,000 write units per second                                                | A read unit is one strongly consistent read of an item up to 4 KB. A write unit is one write of up to 1 KB |
+| S3 prefix[^s3]                          | At least 3,500 writes or 11,000 reads per second. Small objects take roughly 100–200 ms          | Per partitioned prefix, and it scales gradually. Medians are often tens of ms under 512 KB[^s3-patterns]   |
 
 Read the table with the ladder beside it. A 10 ms seek predicts 100 random reads
-a second, inside the magnetic volume's 40–200 IOPS, and the gp3 maximum is 400
-times the top of that range.
+a second, which is inside the magnetic volume's 40–200 IOPS. The gp3 maximum is
+400 times the top of that range.
 
 A benchmark is the best case under its own conditions, and a limit is a ceiling,
 not a promise. [PostgreSQL](../core-technologies/postgresql.md)'s documentation
@@ -263,18 +267,17 @@ Before trusting a result, run four checks.
 The fourth check answers how wrong an estimate may be. **It may be wrong by any
 factor that does not carry it across a threshold.** If the estimate is 20× under
 what one node can take, a 3× error changes nothing. If it is within 2× of the
-line, stop estimating and measure; Dean's advice is to write microbenchmarks,
+line, stop estimating and measure. Dean's advice is to write microbenchmarks,
 which also sharpen the next estimate[^dean].
 
-Errors compound when inputs are multiplied, but less than the worst case
-suggests. If each input is within a factor of 2 of the truth, five inputs could
-be off by 2⁵ = 32× together. That happens only when every error points the same
-way.
+Errors compound when you multiply inputs, but less than the worst case suggests.
+If each input is within a factor of 2 of the truth, five inputs could be off by
+2⁵ = 32× together. That happens only when every error points the same way.
 
 ```chart
 type: line
 title: How far off a product lands when every input is within 2× of the truth
-subtitle: Error factor of the product; input errors independent, equally likely high or low
+subtitle: Error factor of the product. Input errors are independent, and equally likely high or low
 unit: "×"
 labels: [1, 2, 3, 4, 5, 6]
 xLabel: Inputs multiplied together
@@ -296,30 +299,30 @@ in ten are still within 5× — inside one order of magnitude._
 
 Estimating is the cheapest way to compare designs, and the least certain.
 
-| Method               | Needs                         | Tells you                                        | Use it when                                  |
-| -------------------- | ----------------------------- | ------------------------------------------------ | -------------------------------------------- |
-| Back of the envelope | Arithmetic                    | The order of magnitude, and which resource binds | Choosing between designs; ruling options out |
-| Microbenchmark       | A small program and a machine | One operation's real cost on real hardware       | The estimate sits within 2–3× of a threshold |
-| Load test            | A working build               | How the whole system behaves, including its tail | Before committing capacity or a launch date  |
+| Method               | Needs                         | Tells you                                        | Use it when                                     |
+| -------------------- | ----------------------------- | ------------------------------------------------ | ----------------------------------------------- |
+| Back of the envelope | Arithmetic                    | The order of magnitude, and which resource binds | Choosing between designs, or ruling options out |
+| Microbenchmark       | A small program and a machine | One operation's real cost on real hardware       | The estimate sits within 2–3× of a threshold    |
+| Load test            | A working build               | How the whole system behaves, including its tail | Before committing capacity or a launch date     |
 
 Within an estimate, three choices come up every time:
 
 - **Round early or late.** Treating a day as 10⁵ seconds makes the division
   trivial and the rate 13.6% low. That is harmless far from a threshold and
   misleading next to one.
-- **Average or peak.** Storage follows the average; request capacity and
-  bandwidth follow the peak. Sizing everything for the peak wastes disk; sizing
-  everything for the average drops requests.
+- **Average or peak.** Storage follows the average, while request capacity and
+  bandwidth follow the peak. If you size everything for the peak, you waste
+  disk. If you size everything for the average, you drop requests.
 - **Pad each input, or pad the result.** Doubling five inputs "to be safe"
   provisions for 32 times the load. Estimate with honest inputs and add one
   explicit margin at the end, where everyone can see it.
 
-What to memorize follows from this: the ladder's ratios and the conversions.
-Product limits change with versions, so a remembered limit is a lead to look up.
+So memorize the ladder's ratios and the conversions. Product limits change with
+versions, so treat a remembered limit as a lead to look up.
 
 ## Failure modes
 
-- **Stale numbers.** A latency or a limit learned years ago is quoted as
+- **Stale numbers.** Someone quotes a latency or a limit learned years ago as
   current. The two storage rows of the ladder are 20× apart. Carry the year with
   the number.
 - **Unit slips.** Bits for bytes (8×), MB for MiB (4.9%, growing to 10% at TB),
@@ -337,9 +340,9 @@ Product limits change with versions, so a remembered limit is a lead to look up.
   pipeline length your application will really use[^redis].
 - **False precision.** Four significant digits from an assumed user count invite
   trust the inputs cannot support. State one or two.
-- **Sizing the wrong resource.** Effort goes into the request rate while storage
-  or bandwidth is what binds. Compute all four answers before discussing any of
-  them.
+- **Sizing the wrong resource.** You spend effort on the request rate while
+  storage or bandwidth is what binds. Compute all four answers before discussing
+  any of them.
 
 ## In practice
 
@@ -348,8 +351,8 @@ Product limits change with versions, so a remembered limit is a lead to look up.
   microbenchmarks to keep the intuition honest[^dean].
 - **Redis** documents the bandwidth estimate as a benchmarking step, because the
   link is often the limit before the processor is[^redis].
-- **DynamoDB** documents partition sizing as arithmetic: a 20 KB item costs 5
-  read units per consistent read, so one item can be read 600 times a second
+- **DynamoDB** documents partition sizing as arithmetic. A 20 KB item costs 5
+  read units per consistent read, so you can read one item 600 times a second
   before the partition limit[^dynamo-partitions].
 - **Kafka's** benchmark names its own bottleneck: adding producers on one
   machine would not help because the network card was already saturated[^kafka].
@@ -359,16 +362,17 @@ Product limits change with versions, so a remembered limit is a lead to look up.
 **The situation.** A messaging product is adding voice messages. The team
 expects 10 million daily active users, each sending 5 voice messages a day, at
 200 kB a message. Each message is played 4 times. Traffic peaks at 3 times the
-average. Messages are kept for 2 years in 3 copies, and each has a 1 kB metadata
-row. These are the givens of the exercise, not measurements of a real system.
-The job: find which resource shapes the design.
+average. The product keeps messages for 2 years in 3 copies, and each has a 1 kB
+metadata row. These are the givens of the exercise, not measurements of a real
+system. The job is to find which resource shapes the design.
 
 **Step 1 — Request rate.** 10 million × 5 = 50 million uploads a day. Divided by
 86,400, that is 579 a second on average and 1,736 at peak. (With a day rounded
-to 10⁵ seconds the answer is 500 — low by 13.6%, and the same conclusion.) Each
-upload writes one 1 kB row, so 1,736 write units a second: more than one
-DynamoDB partition's 1,000[^dynamo-partitions], and a small number for any store
-that spreads writes. Request rate does not shape this design.
+to 10⁵ seconds the answer is 500, which is low by 13.6% and leads to the same
+conclusion.) Each upload writes one 1 kB row, so you need 1,736 write units a
+second. That is more than one DynamoDB partition's 1,000[^dynamo-partitions],
+and a small number for any store that spreads writes. Request rate does not
+shape this design.
 
 **Step 2 — Storage.** 50 million × 200 kB = 10 TB of audio a day, 3.65 PB a
 year, and 21.9 PB after 2 years in 3 copies. The largest gp3 volume is 64 TiB,
@@ -378,18 +382,19 @@ servers are the wrong shape. The audio belongs in an object store.
 **Step 3 — Bandwidth.** 10 TB a day × 8 ÷ 86,400 = 926 Mbps of uploads on
 average, 2.78 Gbps at peak. The second route agrees: 578.7 uploads a second ×
 200 kB = 115.7 MB/s = 926 Mbps. Playback is 4 times the uploads: 6,944 plays a
-second and 11.1 Gbps at peak. Two consequences. Audio bytes should travel
-between clients and the object store directly, not through the application
-servers. And 6,944 reads a second exceeds the 5,500 that S3 documents for one
-prefix[^s3], so the keys need at least two prefixes.
+second and 11.1 Gbps at peak. This has two consequences. First, audio bytes
+should travel between clients and the object store directly, not through the
+application servers. Second, 6,944 reads a second is within the 11,000 that S3
+documents for one partitioned prefix. But S3 scales to such a rate
+gradually[^s3], so ramp playback traffic up.
 
 ```figure
 name: capacity-estimate
 alt:
-  Six sliders — daily users, actions per user, bytes per action, peak factor,
-  years kept, and copies — feed eight derived rows; with the worked example's
-  givens they read 579 and 1,736 requests per second, 10 TB a day, 21.9 PB
-  stored, and 2.78 Gbps at peak.
+  Six sliders (daily users, actions per user, bytes per action, peak factor,
+  years kept, and copies) feed eight derived rows. With the worked example's
+  givens they read 579 and 1,736 requests per second. They also read 10 TB a
+  day, 21.9 PB stored, and 2.78 Gbps at peak.
 users: 10000000
 actions: 5
 bytes: 200000
@@ -409,14 +414,14 @@ guide:
 ```
 
 _Figure: Each given reaches only some of the answers. Message size never moves
-the request rate; the peak factor never moves storage._
+the request rate, and the peak factor never moves storage._
 
 **Step 4 — Metadata.** 50 million rows × 1 kB = 50 GB a day, 18.25 TB a year.
-PostgreSQL's limit for one table is 32 TB[^pg] — a binary figure, 35.2 × 10¹²
-bytes — which this table reaches in 1.9 years, inside the 2-year retention. A
-single unpartitioned table is ruled out on day one; splitting it is a
+PostgreSQL's limit for one table is 32 TB[^pg], a binary figure equal to 35.2 ×
+10¹² bytes. This table reaches it in 1.9 years, inside the 2-year retention. So
+a single unpartitioned table is out on day one, and how to split it is a
 [Sharding](./sharding.md) question. One day of metadata, 50 GB, is under 2% of
-the 3,072 GiB a single memory-optimized machine offers[^ec2], so a cache of
+the 3,072 GiB a single memory-optimized machine offers[^ec2]. So a cache of
 recent rows is a one-machine problem.
 
 **Step 5 — Latency.** Suppose starting playback takes two round trips inside the
@@ -432,24 +437,24 @@ days. Every decision above stands, so the estimate is good enough. One number is
 not: 1.9 years against a 2-year retention is far too close to call, which is a
 reason to partition the table regardless.
 
-**What the estimate did not solve.** It sized the system; it did not design it.
-It says nothing about how the table is split, what the store costs, how slow the
-slowest playback is, or whether usage grows. Each given is still an assumption
-to replace with a measurement once the feature exists.
+**What the estimate did not solve.** It sized the system, but it did not design
+it. It says nothing about how the table is split, what the store costs, how slow
+the slowest playback is, or whether usage grows. Each given is still an
+assumption to replace with a measurement once the feature exists.
 
-**The result.** Request rate is easy at 1,736 a second; 10 TB a day and 11.1
-Gbps of playback are what the design is built around.
+**The result.** Request rate is easy at 1,736 a second. You build the design
+around 10 TB a day and 11.1 Gbps of playback.
 
 ## In an interview
 
-**Bring it up when** the requirements are agreed and the high-level design has
-not started — and only for numbers that could change the design. Skip the
-arithmetic that cannot.
+**Bring it up when** you and the interviewer agree on the requirements and the
+high-level design has not started. Do it only for numbers that could change the
+design, and skip the arithmetic that cannot.
 
 **Say it in one breath:** "Ten million daily users sending five messages each is
-fifty million writes a day, about six hundred a second, so request rate is easy;
-at 200 kB each that's ten terabytes a day, so storage and bandwidth are what
-I'll design around."
+fifty million writes a day. That's about six hundred a second, so request rate
+is easy. At 200 kB each that's ten terabytes a day. So storage and bandwidth are
+what I'll design around."
 
 **Then name the cost you are accepting:** every input is an assumption. Say
 which one you trust least and what would change if it were ten times larger.
@@ -468,20 +473,20 @@ which one you trust least and what would change if it were ten times larger.
 <details>
 <summary>Why learn the ratios between the rungs of the latency ladder instead of the values?</summary>
 
-Design decisions depend on which operation dominates, and that is set by ratios:
-a datacenter round trip costs thousands of memory references, and a
+Design decisions depend on which operation dominates, and ratios set that. A
+datacenter round trip costs thousands of memory references, and a
 cross-continent round trip costs hundreds of datacenter ones. The absolute
-values change with hardware; the two published lists already differ on the disk
-seek. An ordering that spans orders of magnitude survives small changes like
-that one. It does not survive every change: SSD-backed storage sits at least 20×
-below a disk seek.
+values change with hardware, and the two published lists already differ on the
+disk seek. An ordering that spans orders of magnitude survives small changes
+like that one. It does not survive every change: SSD-backed storage sits at
+least 20× below a disk seek.
 
 </details>
 
 <details>
 <summary>A request makes 40 calls, one after another, to services in its own datacenter, then one call to a region across an ocean. Where does the time go?</summary>
 
-40 × 0.5 ms is 20 ms; the single cross-continent call is 150 ms, or 88% of the
+40 × 0.5 ms is 20 ms. The single cross-continent call is 150 ms, or 88% of the
 170 ms total. Removing ten of the local calls saves 5 ms. Removing or caching
 the remote call saves 150 ms. Making the 40 calls in parallel would cut the
 local part to about one round trip, and the remote call would still own the
@@ -494,8 +499,8 @@ request.
 
 At worst 2⁴ = 16×, if all four errors point the same way. If the errors are
 independent, half of such estimates land within 1.7× and nine in ten within
-3.7×. The independence is the weak part: inputs that were all padded upward for
-safety err in the same direction and do not cancel.
+3.7×. The independence is the weak part. Inputs that someone padded upward for
+safety all err in the same direction and do not cancel.
 
 </details>
 
@@ -588,5 +593,10 @@ adds nothing to the decision.
 
 [^s3]:
     Amazon Web Services. "Best practices design patterns: optimizing Amazon S3
-    performance." Amazon S3 User Guide, read 2026-11.
+    performance." Amazon S3 User Guide, read 2026-12.
     <https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html>
+
+[^s3-patterns]:
+    Amazon Web Services. "Performance design patterns for Amazon S3." Amazon S3
+    User Guide, read 2026-12.
+    <https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance-design-patterns.html>

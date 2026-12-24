@@ -7,16 +7,18 @@ summary:
 
 # Reliability
 
-How a system stays up under load and partial failure: when a dependency slows
-down, when a cache empties, when more work arrives than it can do. Most of these
-entries describe one way a healthy system turns a small fault into an outage,
-and the mechanism that stops it.
+This section is about how a system stays up under load and partial failure. For
+example, a dependency slows down, a cache empties, or more work arrives than the
+system can do. Most of these entries describe one way a healthy system turns a
+small fault into an outage. They also describe the mechanism that stops it.
 
 ## Entries
 
-In reading order: how a caller waits and tries again, how it stops trying, how a
-service protects itself from its callers, how crowds of requests form, and how
-to keep the slowest requests from deciding the response time.
+The entries are in reading order. They start with how a caller waits and tries
+again, and how it stops trying. Then they cover how a service protects itself
+from its callers, and how crowds of requests form. The last ones show how to
+keep the slowest requests from deciding the response time, and how to survive
+the loss of a whole region.
 
 - [Timeouts, Retries, and Jitter](./timeouts-and-retries.md)
 - [Circuit Breaker](./circuit-breaker.md)
@@ -28,3 +30,4 @@ to keep the slowest requests from deciding the response time.
 - [Tail Latency](./tail-latency.md)
 - [Request Hedging](./request-hedging.md)
 - [Fan-out and Fan-in](./fan-out-and-fan-in.md)
+- [Multi-Region Architecture](./multi-region.md)

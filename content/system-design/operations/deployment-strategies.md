@@ -1,9 +1,8 @@
 ---
 title: Canary and Blue-Green Deployments
 summary:
-  How a new version replaces the old one in service — rolling, blue-green, or
-  canary — and how each decides who sees a bad release and how fast it is
-  undone.
+  Rolling, blue-green, and canary are ways to replace an old version in service.
+  Each decides who sees a bad release and how fast you can undo it.
 type: concept
 status: draft
 tags: [deployment, availability, fault-tolerance, kubernetes, aws]
@@ -28,80 +27,88 @@ requires:
 ## TL;DR
 
 - A _deployment strategy_ decides how a new version replaces the old one under
-  traffic: how many requests a bad release reaches, and how fast it comes out.
-- **Rolling update:** replace instances in batches. Little extra capacity, but
-  everyone is exposed in the end, and rollback is another rollout.
-- **Blue-green:** a second full environment, one switch of all traffic, one
-  switch back to roll back. Instant rollback at twice the capacity.
-- **Canary:** a small share of traffic to the new version, compared with a
-  baseline, widened in steps, rolled back automatically on a regression — given
-  enough traffic, the right metrics, and enough bake time.
-- Two versions share the data in every strategy: schema changes ship first.
+  traffic. It sets how many requests a bad release reaches, and how fast you can
+  take it out.
+- **Rolling update:** you replace instances in batches. It needs little extra
+  capacity, but everyone is exposed in the end, and rollback is another rollout.
+- **Blue-green:** you run a second full environment, switch all traffic to it,
+  and switch back to roll back. Rollback is instant, at twice the capacity.
+- **Canary:** you send a small share of traffic to the new version and compare
+  it with a baseline. You widen the share in steps and roll back automatically
+  on a regression. This works only with enough traffic, the right metrics, and
+  enough bake time.
+- In every strategy, two versions share the data, so schema changes ship first.
 
 ## Why it matters
 
-Google's SRE teams found that roughly 70% of outages are due to changes in a
-live system, and answer with progressive rollouts, fast detection, and safe
+Google's SRE teams found that changes in a live system cause roughly 70% of
+outages. Their answer is progressive rollouts, fast detection, and safe
 rollback[^sre-book]. A deployment is the change a team makes most often.
 
-The SRE Workbook gives the arithmetic: a release that fails 20% of requests
-fails 20% of all traffic when deployed everywhere, but 1% when deployed to a 5%
-canary — the damage is proportional to the traffic exposed[^sre-canary]. So a
-strategy is judged on three numbers: requests that see a bad release before it
-is caught, the time to undo it, and the extra capacity the safety costs.
+The SRE Workbook gives the arithmetic. A release that fails 20% of requests
+fails 20% of all traffic when you deploy it everywhere. On a 5% canary it fails
+only 1%, because the damage is proportional to the traffic exposed[^sre-canary].
+So you judge a strategy on three numbers:
+
+- the requests that see a bad release before you catch it,
+- the time to undo it,
+- the extra capacity that the safety costs.
 
 ## How it works
 
 ### Recreate and rolling update
 
-_Recreate_ stops every old instance before starting new ones. Kubernetes's
-`Recreate` kills all existing Pods first[^k8s-deploy]: a brief outage, but only
-one version ever runs — the choice when versions cannot coexist, for example
-over an incompatible schema[^k8s-workloads].
+_Recreate_ stops every old instance before it starts new ones. Kubernetes's
+`Recreate` kills all existing Pods first[^k8s-deploy]. You get a brief outage,
+but only one version ever runs. Choose it when versions cannot coexist, for
+example because of an incompatible schema[^k8s-workloads].
 
 A _rolling update_ replaces instances in batches, so old and new serve together
-throughout; it is the default for Kubernetes Deployments[^k8s-workloads]. It
+throughout. It is the default for Kubernetes Deployments[^k8s-workloads]. It
 needs only a small surge of extra instances, but exposure grows batch by batch
-until it reaches everyone, and rollback is a rollout of the old version
-(`kubectl rollout undo`)[^k8s-deploy]. It judges nothing: it moves on whenever
-new instances report ready, and
-[readiness](./health-checks.md#liveness-readiness-and-startup) means an instance
-can take traffic, not that it answers correctly.
+until it reaches everyone. To roll back, you roll out the old version again
+(`kubectl rollout undo`)[^k8s-deploy]. A rolling update judges nothing, because
+it moves on whenever new instances report ready.
+[Readiness](./health-checks.md#liveness-readiness-and-startup) means that an
+instance can take traffic, not that it answers correctly.
 
 ### Blue-green
 
 _Blue-green deployment_ keeps two production environments, as identical as
-possible. Blue is live; the new release goes to green and is tested there; then
-the router sends every request to green. To roll back, switch the router
-back[^fowler-bg]. The cutover needs no downtime, but it takes twice the
-resources, and everyone meets the new version at once — a before-and-after
-comparison, not a side-by-side one[^sre-canary]. Switching back also leaves the
-transactions green handled while it was live to be dealt with[^fowler-bg].
+possible. Blue is live. You deploy the new release to green and test it there,
+and then the router sends every request to green. To roll back, you switch the
+router back[^fowler-bg]. The cutover needs no downtime, but it takes twice the
+resources. Everyone also meets the new version at once, so you can compare only
+before with after, not side by side[^sre-canary]. After you switch back, you
+still have to deal with the transactions that green handled while it was
+live[^fowler-bg].
 
 ### Canary releases
 
 The SRE Workbook defines _canarying_ as a partial and time-limited deployment of
-a change together with its evaluation: the canary runs the change, the control
+a change together with its evaluation. The canary runs the change, the control
 runs the rest, and the evaluation decides whether the rollout
-continues[^sre-canary]. A _canary release_ runs that loop in stages — a small
-first stage that watches the clearest signals, such as crashes and failed
-requests, then larger ones as each stage passes[^sre-canary]. Without the
+continues[^sre-canary]. A _canary release_ runs that loop in stages. A small
+first stage watches the clearest signals, such as crashes and failed requests,
+and larger stages follow as each one passes[^sre-canary]. Without the
 evaluation, a canary is only a slow rollout.
 
-When software makes each decision — widen on a pass, set the canary's weight to
-zero on a regression — the practice is called _progressive delivery_: the SRE
-book's progressive rollout, detection, and rollback, automated[^sre-book].
+Software can make each decision: widen on a pass, and set the canary's weight to
+zero on a regression. This practice is called _progressive delivery_. It is the
+SRE book's progressive rollout, detection, and rollback, automated[^sre-book].
 
 ### Feature flags
 
-A _feature flag_ separates launching a feature from releasing a binary: code
-ships dark, configuration turns features on one at a time, and a misbehaving one
-is switched off without a new release[^sre-canary]. Flags complement a strategy
-rather than replace it — they guard only the code behind them.
+A _feature flag_ separates the launch of a feature from the release of a binary.
+The code ships dark, and configuration turns features on one at a time. If one
+misbehaves, you switch it off without a new release[^sre-canary]. Flags do not
+replace a strategy, because they guard only the code behind them. They work
+alongside it (see also
+[branch by abstraction](../../software-engineering/architecture/strangler-fig.md#branch-by-abstraction)).
 
 ### What makes a canary meaningful
 
-**Enough traffic.** A handful of queries gives no signal; the higher the request
+**Enough traffic.** A handful of queries gives no signal. The higher the request
 rate and the more uniform the requests, the sooner the sample is
 representative[^sre-canary]. Spinnaker asks for at least 50 data points per
 metric and suggests starting from three hours of analysis[^spinnaker].
@@ -109,26 +116,27 @@ Performance defects often show only under heavy load, so an off-peak canary can
 miss them[^sre-canary].
 
 **A baseline, not the fleet.** A service-wide dashboard averages the canary
-away; break every metric down by population[^sre-canary]. Better, compare with a
-_baseline_: fresh instances of the current version, deployed at the same time
-and size and given the same traffic, so cache warm-up and heap growth touch both
-sides equally[^spinnaker].
+away, so break every metric down by population[^sre-canary]. It is better still
+to compare with a _baseline_: fresh instances of the current version. You deploy
+them at the same time and size as the canary and give them the same traffic.
+Then cache warm-up and heap growth touch both sides equally[^spinnaker].
 
 **Metrics that mean a user problem.** HTTP status and latency map most directly
-to what users feel; CPU is noisy and erodes trust in the process; 4xx codes can
-be excluded, since users cause many of them; keep to a dozen metrics at
+to what users feel. CPU is noisy and erodes trust in the process. You can
+exclude 4xx codes, since users cause many of them. Keep to a dozen metrics at
 most[^sre-canary]. Spinnaker recommends
 [latency, errors, and saturation](./observability.md#red-use-and-the-golden-signals)[^spinnaker].
-Judge latency at a high percentile; a mean hides a slow tail.
+Judge latency at a high percentile, because a mean hides a slow tail.
 
 **Bake time.** _Bake time_ is how long each step holds before it widens. It must
-fit the release cadence, and be at least as long as the interval of every metric
-judged — an hourly metric cannot evaluate a 30-minute canary[^sre-canary].
+fit the release cadence. It must also be at least as long as the interval of
+every metric you judge. An hourly metric cannot evaluate a 30-minute
+canary[^sre-canary].
 
 ```figure
 name: rollout-exposure
 alt:
-  Ten instances over ten steps of a rollout, with each one's version, the
+  Ten instances over ten steps of a rollout, each with its version. It shows the
   traffic share and error rate per step, and the requests a bug failed.
 guide:
   - "**Each column** is one step of 60,000 requests, t0 to t9."
@@ -137,12 +145,12 @@ guide:
     instances: surge, green environment, or canary."
   - "**The middle meter** is the percent of traffic to the new version, **the
     bottom one** the error rate users see. A **dashed line** marks a rollback."
-  - "Turn on the bug and compare strategies; then set the canary's rollback to
+  - "Turn on the bug and compare strategies. Then set the canary's rollback to
     none."
 ```
 
 _Figure: With automatic rollback, a canary limits a bad release to a sliver of
-traffic; blue-green undoes it at once at twice the fleet; a rolling update
+traffic. Blue-green undoes it at once, at twice the fleet, and a rolling update
 exposes everyone._
 
 ### Two versions at once
@@ -150,36 +158,48 @@ exposes everyone._
 Old and new code run together, and even blue-green shares the database:
 
 - **Schemas** change on their own, before the code that needs them, by
-  [expand and contract](../core-concepts/data-modeling.md#schema-evolution):
-  make the schema support both versions, deploy and check it as a rollback
-  point, deploy the application, remove the old support later[^fowler-bg].
+  [expand and contract](../core-concepts/data-modeling.md#schema-evolution)[^fowler-bg]:
+  - First, make the schema support both versions.
+  - Next, deploy and check it as a rollback point.
+  - Then deploy the application.
+  - Remove the old support later.
 - **Contracts** must be
   [compatible both ways](../core-concepts/api-design.md#changing-the-contract).
 - **Long-lived connections** stay on the backend a balancer pinned them to
   ([connections versus requests](../networking-and-security/load-balancing.md#connections-versus-requests))
-  until they close; a weight change moves only new ones.
-- **Stateful workloads** are on their own: canarying a StatefulSet needs your
-  own mechanism, outside the scope of core Kubernetes[^k8s-workloads].
+  until they close. A weight change moves only new ones.
+- **Stateful workloads** are on their own. To canary a StatefulSet you need your
+  own mechanism, which is outside the scope of core Kubernetes[^k8s-workloads].
 
 ### On Kubernetes
 
-A Deployment's `RollingUpdate` strategy is paced by `maxSurge` — Pods allowed
-above the desired count, default 25% rounded up — and `maxUnavailable` — Pods
-allowed to be unavailable, default 25% rounded down; they cannot both be
-zero[^k8s-deploy]. With 10 replicas: up to 13 Pods, at least 8 available. A new
-Pod counts once ready for `minReadySeconds`[^k8s-deploy]; `readinessGates` let a
-controller outside it add conditions to meet[^k8s-pod]. A stalled rollout is
-only reported (`ProgressDeadlineExceeded`, after 600 seconds by default);
-rolling back is left to a higher-level tool[^k8s-deploy].
+Two settings pace a Deployment's `RollingUpdate` strategy, and they cannot both
+be zero[^k8s-deploy]:
 
-**Blue-green** follows from how a Service finds Pods — by label[^k8s-workloads]:
-run Deployments labeled `version: blue` and `version: green`, and switch the
-Service's selector. **A canary by replica ratio** runs stable and canary
-Deployments behind one Service through a shared label, and replica counts set
-the split[^k8s-workloads] — so with 10 replicas the smallest step is one Pod,
-10%[^argo-canary]. Finer splits need **weighted routing**: a Gateway API
-`HTTPRoute` lists `backendRefs` whose weights split traffic in proportion, and
-rolling back is a weight change[^gateway-split].
+- `maxSurge` is the number of Pods allowed above the desired count (default 25%,
+  rounded up).
+- `maxUnavailable` is the number of Pods allowed to be unavailable (default 25%,
+  rounded down).
+
+With 10 replicas you get up to 13 Pods, with at least 8 available. A new Pod
+counts once it has been ready for `minReadySeconds`[^k8s-deploy]. With
+`readinessGates`, a controller outside the Pod can add conditions that it must
+meet[^k8s-pod]. Kubernetes only reports a stalled rollout
+(`ProgressDeadlineExceeded`, after 600 seconds by default). It leaves the
+rollback to a higher-level tool[^k8s-deploy].
+
+**Blue-green** follows from how a Service finds Pods: by label[^k8s-workloads].
+You run Deployments labeled `version: blue` and `version: green`, and switch the
+Service's selector.
+
+**A canary by replica ratio** runs stable and canary Deployments behind one
+Service through a shared label. The replica counts set the
+split[^k8s-workloads], so with 10 replicas the smallest step is one Pod,
+10%[^argo-canary].
+
+Finer splits need **weighted routing**. A Gateway API `HTTPRoute` lists
+`backendRefs` whose weights split traffic in proportion, and you roll back by
+changing a weight[^gateway-split].
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -199,19 +219,20 @@ spec:
 
 A **progressive delivery controller** automates the loop. An Argo Rollouts
 `Rollout` lists canary `steps` that alternate `setWeight` (the percent to the
-canary) and `pause` (for a duration, or until promoted), with a background
-analysis that aborts the rollout when it fails[^argo-canary].
+canary) and `pause` (for a duration, or until promoted). A background analysis
+runs alongside, and it aborts the rollout when it fails[^argo-canary].
 
 ### On AWS
 
 AWS CodeDeploy shifts ECS and Lambda traffic by a deployment configuration.
-`ECSCanary10Percent5Minutes` shifts 10%, then the rest five minutes later;
-`LambdaLinear10PercentEvery1Minute` shifts 10% a minute; `ECSAllAtOnce` is the
-only predefined choice behind a Network Load Balancer[^codedeploy-configs]. An
+`ECSCanary10Percent5Minutes` shifts 10%, then the rest five minutes later.
+`LambdaLinear10PercentEvery1Minute` shifts 10% a minute. Behind a Network Load
+Balancer, the only predefined choice is `ECSAllAtOnce`[^codedeploy-configs]. An
 Application Load Balancer splits a rule's traffic over **weighted target
-groups**, weighted 0 to 999 — a blue group and a green one[^alb-actions]. For
-Lambda, AWS SAM wires CodeDeploy in, which rolls back when a CloudWatch alarm
-fires or a pre- or post-traffic test fails[^sam-gradual].
+groups**, such as a blue group and a green one. Their weights go from 0 to
+999[^alb-actions]. For Lambda, AWS SAM wires in CodeDeploy, which rolls back
+when a CloudWatch alarm fires or a pre- or post-traffic test
+fails[^sam-gradual].
 
 ```yaml
 CheckoutFunction:
@@ -239,8 +260,8 @@ CheckoutFunction:
 
 Kubernetes lists rolling updates as best for most workloads and canaries for
 high-risk changes[^k8s-workloads]. Blue-green's two environments can also run a
-canary by splitting traffic instead of switching it[^sre-canary]. At a few
-requests a second a canary waits long for a signal; there, prefer blue-green.
+canary: you split the traffic instead of switching it[^sre-canary]. At a few
+requests a second a canary waits long for a signal, so prefer blue-green there.
 
 ## Failure modes
 
@@ -249,14 +270,15 @@ requests a second a canary waits long for a signal; there, prefer blue-green.
   [worked example](#worked-example) sizes one.
 - **Compared with the whole service.** 20% failures on 5% of traffic is a 1%
   rise on the dashboard[^sre-canary]. Compare canary with baseline.
-- **A schema the old version cannot read.** Rolling back then breaks the service
+- **A schema the old version cannot read.** A rollback then breaks the service
   instead of saving it.
-- **A rollback that cannot undo data.** Switching back restores code; the
-  transactions the new version handled still need dealing with[^fowler-bg].
-- **Blue-green's idle half.** It costs a full fleet, and an idle environment not
-  kept current is no longer a trustworthy rollback target.
+- **A rollback that cannot undo data.** When you switch back, you restore the
+  code, but you still have to deal with the transactions the new version
+  handled[^fowler-bg].
+- **Blue-green's idle half.** It costs a full fleet. If you do not keep the idle
+  environment current, you can no longer trust it as a rollback target.
 - **Sticky clients.** An ALB with target group stickiness sends a request with
-  an `AWSALBTG` cookie to the group the cookie names[^alb-actions], so a
+  an `AWSALBTG` cookie to the group the cookie names[^alb-actions]. So a
   rollback by weights alone can leave those clients on the bad version. Nor does
   an ALB fail over from an unhealthy weighted group[^alb-actions].
 
@@ -269,13 +291,13 @@ requests a second a canary waits long for a signal; there, prefer blue-green.
 
 ## Worked example
 
-**The situation.** As givens of the exercise: a checkout API runs on 10
-instances at 100 requests per second and fails 0.5% of them. The next release
-adds a `currency` column the new code reads. A bad release must be caught in its
-first step and held to a few hundred failed requests.
+**The situation.** These are the givens of the exercise. A checkout API runs on
+10 instances at 100 requests per second and fails 0.5% of them. The next release
+adds a `currency` column that the new code reads. You must catch a bad release
+in its first step and hold it to a few hundred failed requests.
 
 **Step 1 — Compare the strategies.** Model ten-minute steps of 60,000 requests
-and a bad release that fails 4% — the figure's model, computed by
+and a bad release that fails 4%. This is the figure's model, computed by
 `scripts/experiments/deployment-strategies.mjs`.
 
 ```chart
@@ -296,47 +318,49 @@ source: Model, `scripts/experiments/deployment-strategies.mjs`.
 
 _Figure: The analysis, not the split, is what protects users._
 
-Blue-green with rollback loses 2,100 at a peak of 20 instances; the canary 105
-at a peak of 11 — if it can see the bug.
+Blue-green with rollback loses 2,100 requests at a peak of 20 instances. The
+canary loses 105 at a peak of 11, if it can see the bug.
 
 **Step 2 — Size the canary.** At 5% the canary takes 5 requests per second, and
 so does its baseline, one fresh old-version instance. A one-sided test for two
 proportions (α 0.01, power 0.9) needs 466 requests a side to separate 4% from
-0.5%: 94 seconds. Separating 1% from 0.5% needs 7,750 a side: 1,550 seconds at
-5%, 310 at 25%. A ten-minute first step would miss the doubling, so bake 5% for
-30 minutes, then 25% and 50% for 10 each — with the analysis running every few
-minutes, so a gross bug still ends the canary inside ten minutes.
+0.5%, which takes 94 seconds. To separate 1% from 0.5%, it needs 7,750 a side:
+1,550 seconds at 5%, or 310 at 25%. A ten-minute first step would miss the
+doubling, so bake 5% for 30 minutes, then 25% and 50% for 10 each. Run the
+analysis every few minutes, so that a gross bug still ends the canary inside ten
+minutes.
 
-**Step 3 — Build it.** Ten replicas cannot make 5%, so split by weight: an
-`HTTPRoute` at 90/5/5 over stable, baseline, and canary, driven by an Argo
-Rollouts canary whose analysis compares 5xx rate and p99 latency with the
-baseline. On Lambda, `Canary10Percent5Minutes` gives the canary 3,000 requests
-(10 per second for 300 seconds): enough for the 4% bug, not for the doubling,
-which needs 775 seconds at 10% — `Canary10Percent15Minutes` covers it. Its
-alarms are thresholds you set, not a comparison with a baseline.
+**Step 3 — Build it.** Ten replicas cannot make 5%, so split by weight. Use an
+`HTTPRoute` at 90/5/5 over stable, baseline, and canary. An Argo Rollouts canary
+drives it, and its analysis compares 5xx rate and p99 latency with the baseline.
+On Lambda, `Canary10Percent5Minutes` gives the canary 3,000 requests (10 per
+second for 300 seconds). That is enough for the 4% bug but not for the doubling,
+which needs 775 seconds at 10%, and `Canary10Percent15Minutes` covers it. The
+alarms on Lambda are thresholds you set, not a comparison with a baseline.
 
 **Step 4 — Ship the schema first.** Add `currency` as a nullable column in its
-own deploy. The old code ignores it, so the canary can roll back at any step;
-the column becomes required only after the release settles.
+own deploy. The old code ignores it, so the canary can roll back at any step.
+The column becomes required only after the release settles.
 
-**Step 5 — Name what the canary did not solve.** Payments it wrote wrongly stay
-wrong after the rollback and need a repair job, and clients on long-lived
-connections stay on whichever version they reached until they reconnect.
+**Step 5 — Name what the canary did not solve.** Payments that the canary wrote
+wrongly stay wrong after the rollback and need a repair job. Clients on
+long-lived connections stay on the version they reached until they reconnect.
 
 **The result.** A 5% canary baked 30 minutes against a baseline holds a gross
-bug to about a hundred failed requests and catches a doubling before widening,
-for two extra instances — but cannot undo what the bad version wrote.
+bug to about a hundred failed requests. It also catches a doubling before it
+widens, for two extra instances. It cannot undo what the bad version wrote.
 
 ## In an interview
 
-**Bring it up when** the question turns to running the design: how changes ship,
-how a bad release is caught, how a schema migrates under live traffic.
+**Bring it up when** the question turns to running the design. Examples are how
+changes ship, how a bad release is caught, or how a schema migrates under live
+traffic.
 
-**Say it in one breath:** "I'd release behind a canary: 5% of traffic to the new
-version beside a baseline of the old one, compare error rate and p99 latency
-long enough to get a signal, then widen to 25, 50, and 100%, rolling back
-automatically on a regression — with schema changes shipped separately, expand
-then contract."
+**Say it in one breath:** "I'd release behind a canary, with 5% of traffic on
+the new version beside a baseline of the old one. I'd compare error rate and p99
+latency long enough to get a signal. Then I'd widen to 25, 50, and 100%, and
+roll back automatically on a regression. Schema changes would ship separately,
+expand then contract."
 
 **Then name the cost you are accepting:** two versions run at once, the canary
 needs traffic and trustworthy metrics, and releases take longer.
@@ -352,18 +376,20 @@ needs traffic and trustworthy metrics, and releases take longer.
 <details>
 <summary>A 10% canary fails 30% of its requests. What does the service-wide error graph show, and why is it the wrong graph?</summary>
 
-About 3 points above normal: the canary's failures diluted by the 90% of traffic
-on the old version, small enough to pass for noise. Broken down by population,
-30% against the baseline's normal rate is unmistakable.
+The graph shows about 3 points above normal. The 90% of traffic on the old
+version dilutes the canary's failures, so the rise is small enough to pass for
+noise. Broken down by population, 30% against the baseline's normal rate is
+unmistakable.
 
 </details>
 
 <details>
 <summary>Why compare the canary with a fresh baseline rather than the instances already serving?</summary>
 
-Long-running instances differ from new ones in ways the release did not cause —
-warm caches, grown heaps. A baseline of the old version deployed at the same
-time, size, and traffic leaves the version as the only difference.
+Long-running instances differ from new ones in ways the release did not cause,
+such as warm caches and grown heaps. A baseline of the old version, deployed at
+the same time and size and given the same traffic, leaves the version as the
+only difference.
 
 </details>
 
@@ -378,8 +404,9 @@ of 8 = 2, rounded down: at least 6 available.
 <details>
 <summary>Blue-green rolls back in one switch. What does the switch not roll back?</summary>
 
-Data green wrote while live, a schema change it needed, and clients held on
-green by a sticky session or a long-lived connection.
+It does not roll back the data that green wrote while it was live, or a schema
+change that green needed. It also does not move the clients that a sticky
+session or a long-lived connection holds on green.
 
 </details>
 
@@ -394,6 +421,8 @@ green by a sticky session or a long-lived connection.
 - [API Gateway](../core-technologies/api-gateway.md) — an edge for the split.
 - [Failover](../distributed-coordination/failover.md) — the standby switch
   blue-green rehearses.
+- [Strangler Fig Migration](../../software-engineering/architecture/strangler-fig.md)
+  — the same gradual shift, used to replace a whole system.
 
 ## Sources
 

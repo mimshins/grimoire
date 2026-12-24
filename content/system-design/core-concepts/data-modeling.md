@@ -1,9 +1,8 @@
 ---
 title: Data Modeling
 summary:
-  Choosing the shape of stored data — normalized tables, documents, wide rows,
-  or a graph — so that the reads and writes a system does most are the cheap
-  ones.
+  Choosing the shape of stored data (normalized tables, documents, wide rows, or
+  a graph) to make the most frequent reads and writes cheap.
 type: concept
 status: draft
 tags: [data-modeling, databases, schema-design]
@@ -13,24 +12,26 @@ terms:
   Normalization: "#the-relational-model-and-normalization"
   Denormalization: "#denormalization"
   Schema evolution: "#schema-evolution"
+  Expand and contract: "#schema-evolution"
+  Parallel change: "#schema-evolution"
 ---
 
 # Data Modeling
 
 ## TL;DR
 
-- A data model decides which facts are stored, where, and how they refer to each
+- A data model decides which facts you store, where, and how they refer to each
   other. That shape sets what every read and write costs, and it is the hardest
   part of a system to change later.
-- **Normalize** — store each fact once, refer to it by key — and a change
+- **Normalize** (store each fact once and refer to it by key), and a change
   touches one row. Reads pay with joins.
-- **Denormalize** — copy or embed what is read together — and a read is one
+- **Denormalize** (copy or embed what you read together), and a read is one
   lookup. Every change to a copied fact fans out to all its copies, and a
   fan-out that stops half-way leaves them disagreeing.
 - A copy pays while _reads × lookups saved_ outweighs _changes × copies_. Check
   the largest fan-out, not the average.
-- A relational store answers questions you did not plan for; key-value,
-  document, and wide-column stores answer the ones their keys were designed for.
+- A relational store answers questions you did not plan for. Key-value,
+  document, and wide-column stores answer the ones you designed their keys for.
   So list the access patterns first, and change a schema by adding before
   removing.
 
@@ -49,19 +50,19 @@ Take a store that keeps every order together with the buyer's name:
 | 103      | 1       | Ada       | $22   |
 
 Showing an order is one lookup. But the fact "user 1 is called Ada" now lives in
-every order user 1 has placed, which causes the problems the normal forms were
-written to prevent[^kent]:
+every order that user 1 placed. That causes the problems that the normal forms
+exist to prevent[^kent]:
 
 - Renaming the user means rewriting every one of their orders.
-- If only some of those rows are rewritten, the store holds two names for one
+- If you rewrite only some of those rows, the store holds two names for one
   user, and nothing says which is right.
-- A user who has placed no orders has no row to keep a name in.
+- A user who placed no orders has no row to keep a name in.
 
-Move the name into a table of its own and all three problems disappear — and
-showing an order now takes two lookups instead of one.
+If you move the name into a table of its own, all three problems disappear.
+Showing an order then takes two lookups instead of one.
 
-Neither shape is wrong. Each is a bet on which operations will be common, and
-the bet is expensive to take back: changing the shape means rewriting stored
+Neither shape is wrong. Each is a bet on which operations will be common. The
+bet is expensive to take back, because changing the shape means rewriting stored
 data underneath a running system. Data modeling is making that bet on purpose.
 
 ## How it works
@@ -77,11 +78,13 @@ Each relationship has a _cardinality_: one-to-one, one-to-many, or many-to-many.
 
 A _primary key_ is the attribute, or combination of attributes, whose value
 identifies exactly one row. A _foreign key_ is an attribute whose values are
-primary-key values of another table; it is how one row refers to another[^codd].
+primary-key values of another table. It is how one row refers to another[^codd].
 
-Choose keys that never change. A key is copied into every row that refers to it,
-so a key that can change — an email address, a username — must be rewritten in
-all of those rows. An identifier the system generates has no reason to change.
+Choose keys that never change. Every row that refers to a record holds a copy of
+its key. So when a key changes, as an email address or a username can, you have
+to rewrite it in all of those rows. An
+[identifier the system generates](../data-and-storage/unique-id-generation.md)
+has no reason to change.
 
 ```mermaid
 erDiagram
@@ -115,51 +118,52 @@ pair._
 
 ### The relational model and normalization
 
-The relational model stores each kind of entity as a table of rows and expresses
+The relational model stores each kind of entity as a table of rows. It expresses
 every relationship by matching values: an order's `user_id` equals some user's
-`id`. Nothing is nested, and no row points at another row's location. A _join_
-combines rows from two tables at read time, wherever those values match[^codd].
+`id`. The model nests nothing, and no row points at another row's location. A
+_join_ combines rows from two tables at read time, wherever those values
+match[^codd].
 
 The point is independence. Codd's argument was that programs should keep working
 when the stored representation changes, and should not depend on which access
-paths happen to exist[^codd]. In practice: the question does not have to be
-known when the table is designed. The database can also guard the model — a
-foreign-key constraint rejects a row whose reference matches nothing, which is
+paths happen to exist[^codd]. In practice, you do not have to know the question
+when you design the table. The database can also guard the model. A foreign-key
+constraint rejects a row whose reference matches nothing. This guarantee is
 called _referential integrity_[^pg-constraints].
 
 _Normalization_ is restructuring tables until every fact is stored once. The
-rule of thumb fits in a sentence: every non-key column must be a fact about the
+rule of thumb fits in a sentence. Every non-key column must be a fact about the
 key, the whole key, and nothing but the key[^kent].
 
 | Normal form | Requires[^kent]                                        | A violation, in this entry's tables                                   |
 | ----------- | ------------------------------------------------------ | --------------------------------------------------------------------- |
-| First       | Every row has the same columns; no repeating groups    | An order row that holds a list of products of varying length          |
+| First       | Every row has the same columns, and no repeating group | An order row that holds a list of products of varying length          |
 | Second      | No column is a fact about only part of a composite key | `product_name` in `order_line`, whose key is `(order_id, product_id)` |
 | Third       | No column is a fact about another non-key column       | `user_name` in `order`: it describes `user_id`, not the order         |
 
 The payoff is on the write side: a change touches one row, and two rows cannot
-disagree about a fact only one of them holds. The cost is on the read side: data
-that could have come from one record is now collected from several. The rules
-assume that non-key columns change often, and a design need not be fully
-normalized once real performance requirements are weighed[^kent].
+disagree about a fact only one of them holds. The cost is on the read side. Data
+that could have come from one record now comes from several. The rules assume
+that non-key columns change often. When you weigh real performance requirements,
+a design need not be fully normalized[^kent].
 
 ### Denormalization
 
 _Denormalization_ is storing a fact in more than one place on purpose, so that a
-read finds everything in one record. The opening example did it: the buyer's
-name was copied into each order.
+read finds everything in one record. The opening example did it, because it
+copied the buyer's name into each order.
 
 ```figure
 name: denormalized-copies
 alt:
   Three users and eight orders stored twice, side by side. In the normalized
-  shape a name is in the users table only; in the denormalized shape every
-  order also carries a copy of it. Reading an order marks two rows on the left
-  and one on the right; renaming a user marks one row on the left, and the user
-  plus each of their orders on the right.
+  shape a name is in the users table only. In the denormalized shape every order
+  also carries a copy of it. Reading an order marks two rows on the left and one
+  on the right. Renaming a user marks one row on the left, and the user plus
+  each of their orders on the right.
 guide:
-  - "**Each panel** holds the same three users and eight orders. The left
-    stores a user's name once; the right also copies it into every order, as
+  - "**Each panel** holds the same three users and eight orders. The left stores
+    a user's name once. The right also copies it into every order, as
     `user_name`."
   - "**R** in front of a row means the last step read it, and **W** means the
     last step wrote it. The outline around the row repeats the tag."
@@ -174,18 +178,18 @@ guide:
 ```
 
 _Figure: The copy turns a two-row read into a one-row read, and a one-row rename
-into one write per order — try a rename that stops half-way._
+into one write per order. Try a rename that stops half-way._
 
 Count the rows. With the name stored once, a read touches 2 rows and a rename 1.
 With the name copied, a read touches 1 row and a rename touches 1 + _k_, where
 _k_ is the number of copies. The copy saves one row per read and costs _k_ rows
-per rename, so it pays only while renames are fewer than `1/(k + 1)` of all
+per rename. So it pays only while renames are fewer than `1/(k + 1)` of all
 operations.
 
 ```chart
 type: line
 title: Records touched per operation, as renames become more common
-subtitle: 1,000 users and 12,000 orders — a name has 12 copies on average
+subtitle: 1,000 users and 12,000 orders, so a name has 12 copies on average
 labels: ["0%", "2%", "4%", "6%", "8%", "10%", "12%", "14%"]
 xLabel: Share of operations that are renames
 yLabel: Records touched
@@ -200,39 +204,40 @@ source: Counted by `scripts/experiments/data-modeling.mjs`.
 _Figure: With 12 copies per name the lines cross at 7.7% renames — one operation
 in 13. Past that point the copy costs more than it saves._
 
-Two cautions. Records touched is a rough measure: it treats a read and a write
-as equal, and ignores that two rows fetched in one query are cheaper than two
-round trips. It is still the right first count, because it shows how each
-shape's cost grows. And the average hides the tail: in the dataset behind the
-chart the mean user has 12 orders, the median user 6, and the busiest 747 — one
-rename of that user is 748 writes.
+There are two cautions. First, records touched is a rough measure. It treats a
+read and a write as equal. It also ignores that two rows fetched in one query
+are cheaper than two round trips. It is still the right first count, because it
+shows how each shape's cost grows. Second, the average hides the tail. In the
+dataset behind the chart the mean user has 12 orders, the median user 6, and the
+busiest 747. One rename of that user is 748 writes.
 
-Not everything that looks like a copy is one. A _snapshot_ — the unit price on
-an order line — records the price when the order was placed, a different fact
-from the product's price today. It is written once and never updated, so it has
-no fan-out; data that never changes is a good candidate for
-duplication[^mongo-practices]. A _derived value_ — an order total, a count of
-orders — is the opposite: it goes stale exactly as a copy does.
+Not everything that looks like a copy is one. A _snapshot_, such as the unit
+price on an order line, records the price at the time of the order. That is a
+different fact from the product's price today. You write it once and never
+update it, so it has no fan-out. Data that never changes is a good candidate for
+duplication[^mongo-practices]. A _derived value_, such as an order total or a
+count of orders, is the opposite, because it goes stale exactly as a copy does.
 
 ### Other shapes for the same facts
 
-A table of flat rows is one shape. Four others are in common use, and three of
-them — key-value, document, and wide-column — share an idea: store a cluster of
-closely related data as one unit, an _aggregate_, and fetch it whole. That works
-well when reads line up with the aggregate, and badly when a question cuts
-across it[^aggregate].
+A table of flat rows is one shape. Four others are in common use. Three of them
+(key-value, document, and wide-column) share an idea. You store a cluster of
+closely related data as one unit, an
+[_aggregate_](../../software-engineering/architecture/ddd-building-blocks.md#aggregates),
+and fetch it whole. That works well when reads line up with the aggregate, and
+badly when a question cuts across it[^aggregate].
 
-| Model       | The unit you read and write                                                | Makes cheap                                           | Makes expensive                                                                     |
-| ----------- | -------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Relational  | A row; rows are joined at read time[^codd]                                 | Any question over the stored facts; changing one fact | Assembling one screen from many tables on every read                                |
-| Key-value   | An opaque value under a key[^dynamo]                                       | Get and put by key                                    | Everything else: a store that does not interpret the value cannot query inside it   |
-| Document    | A document of nested documents and arrays; fields may differ[^mongo-model] | Reading or writing one whole aggregate                | Facts shared between documents: fetched separately, or duplicated[^mongo-practices] |
-| Wide-column | A row of columns under a row key; rows are kept sorted by key[^bigtable]   | One row, or a short run of neighboring keys           | Any question the key does not lead to: there are no joins[^cassandra]               |
-| Graph       | Nodes and typed, directed relationships, both with properties[^neo4j]      | Paths: following relationships from a starting node   | Splitting across machines: it has no aggregate to use as the unit[^aggregate]       |
+| Model       | The unit you read and write                                                | Makes cheap                                            | Makes expensive                                                                     |
+| ----------- | -------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Relational  | A row, joined with other rows at read time[^codd]                          | Any question over the stored facts, or changing a fact | Assembling one screen from many tables on every read                                |
+| Key-value   | An opaque value under a key[^dynamo]                                       | Get and put by key                                     | Everything else: a store that does not interpret the value cannot query inside it   |
+| Document    | A document of nested documents and arrays. Fields may differ[^mongo-model] | Reading or writing one whole aggregate                 | Facts shared between documents: fetched separately, or duplicated[^mongo-practices] |
+| Wide-column | A row of columns under a row key, with rows sorted by key[^bigtable]       | One row, or a short run of neighboring keys            | Any question the key does not lead to: there are no joins[^cassandra]               |
+| Graph       | Nodes and typed, directed relationships, both with properties[^neo4j]      | Paths: following relationships from a starting node    | Splitting across machines: it has no aggregate to use as the unit[^aggregate]       |
 
 In a wide-column store the key carries most of the model.
 [Cassandra](../core-technologies/cassandra.md#the-data-model) splits a table's
-primary key in two: the _partition key_ decides where a group of rows lives, and
+primary key in two. The _partition key_ decides where a group of rows lives, and
 the _clustering keys_ sort the rows inside that group[^cassandra]. Choosing them
 is choosing which reads are a single lookup. How partitions spread over machines
 belongs to [Sharding](./sharding.md).
@@ -246,11 +251,12 @@ without knowing the queries, and extend the model when new questions
 arrive[^ddb-design]. Joins make up the difference at read time.
 
 **Queries first.** In a store without joins, the shape has to match the question
-in advance. [DynamoDB](../core-technologies/dynamodb.md#tables-items-and-keys)'s
-guidance is not to start on a schema until you know the questions it must
-answer, because data can be queried efficiently in only a limited number of
-ways[^ddb-design]. Cassandra's is the same: each query is backed by a table, so
-one entity is written into several[^cassandra].
+in advance. The guidance for
+[DynamoDB](../core-technologies/dynamodb.md#tables-items-and-keys) is to know
+those questions before you start on a schema. The reason is that you can query
+data efficiently in only a limited number of ways[^ddb-design]. Cassandra's
+guidance is the same: a table backs each query, so you write one entity into
+several tables[^cassandra].
 
 An _access pattern_ is one such question, stated precisely: what the caller
 knows, what it gets back, and how often it asks.
@@ -264,12 +270,12 @@ knows, what it gets back, and how often it asks.
 5. Find the question the shape cannot answer, and decide now what it will cost.
 
 The same pass is worth doing on a relational schema, where the question becomes
-which index serves each pattern — see
+which index serves each pattern. See
 [Database Indexing](./database-indexing.md).
 
 ### Embed or reference
 
-In a document, the decision repeats for every relationship: put the related
+In a document, the decision repeats for every relationship. You put the related
 record inside its parent (_embed_), or store it separately and keep its key
 (_reference_). In the order below the lines are embedded, the user is
 referenced, and the product is referenced with two of its fields copied in.
@@ -284,7 +290,7 @@ referenced, and the product is referenced with two of its fields copied in.
 }
 ```
 
-Embedding suits a child that its parent contains and that is queried with it.
+Embedding suits a child that its parent contains and that you query with it.
 Referencing suits a child that grows without bound, is high in number, or can
 exist without the parent[^mongo-practices].
 
@@ -306,13 +312,13 @@ flowchart TD
     Q3 -- yes --> C
 ```
 
-_Figure: Embed only what the parent owns, reads, and can hold. Anything shared
-is referenced — and a copied field brings its fan-out with it._
+_Figure: Embed only what the parent owns, reads, and can hold. Reference
+anything shared, and remember that a copied field brings its fan-out with it._
 
-The second question is strict because stores cap the size of a record — a
-MongoDB document at 16 mebibytes[^mongo-limits], a DynamoDB item at 400
-KB[^ddb-limits] — and because an embedded list is read and written with its
-parent every time, long before it reaches the cap.
+The second question is strict for two reasons. Stores cap the size of a record:
+a MongoDB document at 16 mebibytes[^mongo-limits], a DynamoDB item at 400
+KB[^ddb-limits]. And long before the list reaches the cap, every read and write
+of the parent also reads and writes the list.
 
 Embedding also buys something: a change inside one document is a single atomic
 write, where the same change across referenced documents takes several separate
@@ -321,34 +327,40 @@ operations[^mongo-practices]. Changes that must span records are the subject of
 
 ### Schema evolution
 
-The model will change, under two constraints: during a deploy, old code and new
-code run side by side, and data written years ago is still stored in the shape
-it was written. Every change has to be readable from both sides.
+The model will change, under two constraints. During a deploy, old code and new
+code run side by side. And data written years ago is still stored in its
+original shape. So old and new code both have to be able to read every change.
 
 Where the schema lives decides what a change involves:
 
 - **In the database.** A relational database checks writes against the schema,
   and a change is a statement it executes. In
   [PostgreSQL](../core-technologies/postgresql.md), adding a column with a
-  non-volatile default does not rewrite the table, but changing a column's type
-  normally rewrites the whole table and its indexes, and `ALTER TABLE` takes an
+  non-volatile default does not rewrite the table. Changing a column's type
+  normally rewrites the whole table and its indexes. `ALTER TABLE` also takes an
   [exclusive lock](../concurrency-and-transactions/locks-and-deadlocks.md#shared-and-exclusive-locks)
   unless a form says otherwise[^pg-alter].
 - **In the code.** Documents in one MongoDB collection need not share a set of
-  fields, and structure is enforced only where validation is turned
-  on[^mongo-model]. A new field needs no migration[^mongo-practices] — but the
-  old shapes stay, and every reader has to handle each shape ever written.
+  fields, and MongoDB enforces structure only where you turn on
+  validation[^mongo-model]. A new field needs no migration[^mongo-practices].
+  But the old shapes stay, and every reader has to handle each shape ever
+  written.
 
 Either way, the safe changes are additive. Protocol Buffers states the rule for
-encoded records: adding a field is safe in both directions, because new code can
-parse old records and old code ignores a field it does not know; changing a
-field's number is not safe, and a deleted field's number is reserved so it is
-never reused[^protobuf].
+encoded records[^protobuf]:
 
-A change that is not additive — a rename, a split, a new type — is done as three
-steps that each are. This is _expand and contract_, or _parallel change_: add
-the new form beside the old, migrate data and code to it, and remove the old
-form only when nothing reads it[^parallel].
+- Adding a field is safe in both directions, because new code can parse old
+  records and old code ignores a field it does not know.
+- Changing a field's number is not safe.
+- A deleted field's number is reserved, so it is never reused.
+
+A rename, a split, or a new type is not additive. So you do it in three steps,
+and you can release your code after any of them[^parallel]. This is _expand and
+contract_, also called _parallel change_:
+
+- Add the new form beside the old.
+- Migrate data and code to it.
+- Remove the old form only when nothing reads it[^parallel].
 
 ```mermaid
 flowchart TD
@@ -366,27 +378,27 @@ either side of it._
 
 The central trade is between the write side and the read side.
 
-|                         | Each fact once, referenced by key     | Copied or embedded                              |
-| ----------------------- | ------------------------------------- | ----------------------------------------------- |
-| Reading one aggregate   | Several lookups, or a join            | One lookup                                      |
-| Changing a shared fact  | One record                            | Every copy                                      |
-| Can the data disagree?  | No — there is one copy                | Yes, until the fan-out completes                |
-| A question nobody asked | A new query, usually with a new index | A scan, or a new copy that has to be backfilled |
-| Storage                 | Each fact once                        | Each fact once per copy                         |
+|                         | Each fact once, referenced by key     | Copied or embedded                           |
+| ----------------------- | ------------------------------------- | -------------------------------------------- |
+| Reading one aggregate   | Several lookups, or a join            | One lookup                                   |
+| Changing a shared fact  | One record                            | Every copy                                   |
+| Can the data disagree?  | No, there is one copy                 | Yes, until the fan-out completes             |
+| A question nobody asked | A new query, usually with a new index | A scan, or a new copy that you must backfill |
+| Storage                 | Each fact once                        | Each fact once per copy                      |
 
 Before copying a fact by hand, ask who else could keep the copy:
 
-- **An index** is a copy the database maintains, arranged for one kind of lookup
-  — see [Database Indexing](./database-indexing.md).
+- **An index** is a copy the database maintains, arranged for one kind of
+  lookup. See [Database Indexing](./database-indexing.md).
 - **A
   [materialized view](../data-and-storage/read-scaling.md#materialized-views-and-precomputed-aggregates)**
-  is the stored result of a query: often much faster to read than the query is
-  to run, and only as current as its last refresh[^pg-matview].
+  is the stored result of a query. It is often much faster to read than the
+  query is to run, and it is only as current as its last refresh[^pg-matview].
 - **A cache** is a copy outside the database that expires instead of being
-  updated — see [Caching](./caching.md).
+  updated. See [Caching](./caching.md).
 
 > [!TIP]
-> "SQL or NoSQL?" is the wrong first question. List the access patterns; the
+> "SQL or NoSQL?" is the wrong first question. List the access patterns. The
 > model that makes the frequent ones cheap and the rare ones possible is the
 > answer. When the questions are varied or not yet known, that is the relational
 > one.
@@ -395,15 +407,15 @@ Before copying a fact by hand, ask who else could keep the copy:
 
 - **Copies that disagree.** A fan-out stops half-way, or two writers race, and
   the store holds two values for one fact. Name one copy the
-  [source of truth](../data-and-storage/polyglot-persistence.md#system-of-record-and-derived-data),
-  make the fan-out safe to run again, and where copies must change together use
-  a [transaction](./transactions.md).
+  [source of truth](../data-and-storage/polyglot-persistence.md#system-of-record-and-derived-data).
+  Make the fan-out safe to run again. Where copies must change together, use a
+  [transaction](./transactions.md).
 - **Fan-out storms.** The average number of copies is small, but one value has
   thousands. Changing it turns a single write into a burst that competes with
   normal traffic. Check the largest fan-out before copying a field, and throttle
   the job that rewrites it.
 - **Unbounded embedding.** A list embedded in its parent grows until it meets
-  the store's record limit[^mongo-limits][^ddb-limits], and slows every read and
+  the store's record limit[^mongo-limits][^ddb-limits]. It slows every read and
   write of the parent on the way there.
 - **The question nobody listed.** A store designed around its queries is
   expensive and slow outside them[^ddb-design]. A new question means a new table
@@ -411,33 +423,34 @@ Before copying a fact by hand, ask who else could keep the copy:
   [backfill](../data-and-storage/batch-processing.md#idempotent-jobs-and-backfills)
   of everything already stored.
 - **Schema drift.** Where the store enforces no schema, each past version of the
-  writer leaves its shape behind, and a reader that handles only the newest one
+  writer leaves its shape behind. A reader that handles only the newest one
   breaks on old data.
-- **A migration that stops the system.** A change rewrites a large table under
-  an exclusive lock[^pg-alter]; new code ships before the field it needs exists;
-  a retired field's number is reused, and old records decode
-  ambiguously[^protobuf].
+- **A migration that stops the system.** This can happen in three ways. A change
+  rewrites a large table under an exclusive lock[^pg-alter]. New code ships
+  before the field it needs exists. Someone reuses a retired field's number, and
+  old records decode ambiguously[^protobuf].
 
 ## In practice
 
-- **Dynamo** was built for services that need only primary-key access. Its
-  values are opaque blobs, and no operation spans more than one item[^dynamo].
+- **Dynamo**'s designers built it for services that need only primary-key
+  access. Its values are opaque blobs, and no operation spans more than one
+  item[^dynamo].
 - **Bigtable** shows key design doing the modeling. Its web table stores each
   page under its hostname reversed, so pages from one domain sit in neighboring
   rows[^bigtable].
 - **TAO**, Facebook's store for the social graph, shows that a model is not a
-  storage engine: it serves a graph of typed objects and typed associations, and
+  storage engine. It serves a graph of typed objects and typed associations, and
   persists them in MySQL tables[^tao].
-- **PostgreSQL** shows the models mixing: it stores JSON documents in a column
+- **PostgreSQL** shows the models mixing. It stores JSON documents in a column
   of a relational table, in a binary form that supports indexing[^pg-json].
 
 ## Worked example
 
 **The situation.** A marketplace keeps an order history. Customers buy from
 independent shops. There are 50,000 customers, 1,000 shops, and 600,000 orders
-of one to five lines each, skewed toward a few busy customers and a few large
-shops. These are the givens of the exercise, not measurements of a real system.
-Four access patterns matter:
+of one to five lines each. The orders skew toward a few busy customers and a few
+large shops. These are the givens of the exercise, not measurements of a real
+system. Four access patterns matter:
 
 | #   | Access pattern                                                       | Starts from | Rate       |
 | --- | -------------------------------------------------------------------- | ----------- | ---------- |
@@ -457,17 +470,17 @@ shops: 18.3 records. An order page reads the order, its 3.0 lines on average, a
 product for each line, and the shop: 8.0 records.
 
 **Step 2 — Embed what the order owns.** Run the lines through the three
-questions: they are read with the order, bounded at five, and shared with no
-other order, so they are embedded. The product's name and unit price go into
-each line as a snapshot, because the order must keep showing what was sold, and
-at what price, after the product changes. An order page falls from 8.0 records
-to 2 — the order and its shop. The list page does not improve at all: its cost
-was never the lines.
+questions. The system reads them with the order, they are bounded at five, and
+no other order shares them. So embed them. Put the product's name and unit price
+into each line as a snapshot. The reason is that the order must keep showing
+what was sold, and at what price, after the product changes. An order page falls
+from 8.0 records to 2: the order and its shop. The list page does not improve at
+all, because its cost was never the lines.
 
 **Step 3 — Decide the shop name by the rates.** The shop name must be current,
 so copying it into orders is real denormalization. The copy removes 8.8 lookups
-from each list and 1 from each order page: about 2,780 lookups per second. It
-adds one shop read to each order placed — 15 per second — and a fan-out on each
+from each list and 1 from each order page, about 2,780 lookups per second. It
+adds one shop read to each order placed (15 per second) and a fan-out on each
 rename. A shop has 600 orders on average, so 20 renames a day rewrite 12,000
 orders, or 0.14 records per second. The copy removes about 184 lookups for every
 record it adds. Copy the name.
@@ -485,11 +498,11 @@ The last row weights each pattern by its rate, using the unrounded means.
 ```figure
 name: copy-break-even
 alt:
-  Two bars compare, over one day, the shop lookups that a copied shop name
-  removes from reads with the records the copy adds to writes. Two sliders set
-  how many times a day a shop is renamed and how many orders one rename
-  rewrites; a sentence states which shape does less work, and the rename rate
-  at which that flips.
+  Two bars compare one day of work. One shows the shop lookups that a copied
+  shop name removes from reads. The other shows the records the copy adds to
+  writes. Two sliders set how many times a day a shop is renamed and how many
+  orders one rename rewrites. A sentence states which shape does less work, and
+  the rename rate at which that flips.
 saved: 2782
 overhead: 15
 writes: 20
@@ -501,64 +514,69 @@ guide:
     the read rates."
   - "**The bottom bar** is what the copy pays: one rewritten order per copy per
     rename, plus one shop read for every order placed."
-  - "**The longer bar** is drawn at full width and the other in proportion.
-    When one side is hundreds of times smaller its bar is a sliver; the numbers
-    on the right are exact."
-  - "**The sliders** set how often a shop is renamed — a change to the source —
-    and how many orders one rename rewrites: its copies."
+  - "**The longer bar** is drawn at full width and the other in proportion. When
+    one side is hundreds of times smaller its bar is a sliver. The numbers on
+    the right are exact."
+  - "**The sliders** set how often a shop is renamed, which is a change to the
+    source. They also set how many orders one rename rewrites, which are its
+    copies."
   - "**The sentence above the bars** gives the verdict, and the rate of change
     at which it would flip."
-  - "Set the copies to 57,022 — the largest shop — then raise the changes per
-    day until the verdict flips."
+  - "Set the copies to 57,022, the largest shop. Then raise the changes per day
+    until the verdict flips."
 ```
 
-_Figure: At the exercise's rates the copy is not a close call — shops would have
+_Figure: At the exercise's rates the copy is not a close call. Shops would have
 to rename hundreds of thousands of times a day before it stopped paying._
 
 **Step 4 — Check the failure: the largest shop.** The mean shop has 600 orders,
 the median 212, and the largest 57,022. Renaming that shop is 57,022 writes. As
-one burst it competes with every reader; throttled to 500 writes per second —
-another given — it takes 1.9 minutes, and for that long some orders show the old
-name. For a display name that is acceptable. So the shop row is the source of
-truth and is written first, and a background job rewrites the copies by shop id,
-throttled and safe to run again. A field that must never be wrong, such as the
-account a shop is paid into, would be referenced, not copied.
+one burst it competes with every reader. Throttled to 500 writes per second
+(another given), it takes 1.9 minutes, and for that long some orders show the
+old name. For a display name that is acceptable. So the shop row is the source
+of truth, and you write it first. A background job then rewrites the copies by
+shop id, throttled and safe to run again. A field that must never be wrong, such
+as the account that receives a shop's payments, would be referenced, not copied.
 
 **Step 5 — Plan the change itself.** The 600,000 existing orders have no
-`shop_name`. Expand: new orders write it, and readers fall back to a shop lookup
-when it is missing. Migrate: backfill — 600,000 records at 500 per second is 20
-minutes. Contract: remove the fallback.
+`shop_name`.
+
+- Expand: new orders write it, and readers fall back to a shop lookup when it is
+  missing.
+- Migrate: backfill the old orders. 600,000 records at 500 per second is 20
+  minutes.
+- Contract: remove the fallback.
 
 **Step 6 — Name what the model did not solve.**
 
 - A product is recalled, and support asks for every order that contains it. No
-  key leads from a product to an order aggregate, so the answer is a read of all
-  600,000 orders, or a second structure keyed by product that must be backfilled
-  and kept current. In the normalized shape this was one
+  key leads from a product to an order aggregate. So you must read all 600,000
+  orders, or keep a second structure keyed by product, which you must backfill
+  and keep current. In the normalized shape this was one
   [index](./database-indexing.md) on the order lines.
-- The rename and its fan-out are not one atomic change; making them one is a
+- The rename and its fan-out are not one atomic change. Making them one is a
   [transaction](./transactions.md) question. And the largest shop's orders may
   outgrow one machine, which is [Sharding](./sharding.md).
 
-**The result.** Orders stored as aggregates — lines embedded, product details
-snapshotted, shop name copied — cut the workload from 6,737 records touched per
-second to 3,024, at the price of a background fan-out that reaches 57,022 writes
-for one rename.
+**The result.** Store orders as aggregates, with lines embedded, product details
+snapshotted, and the shop name copied. This cuts the workload from 6,737 records
+touched per second to 3,024. The price is a background fan-out that reaches
+57,022 writes for one rename.
 
 ## In an interview
 
-**Bring it up when** the requirements and the API are on the board and nothing
-is stored yet. Name the entities and the access patterns before naming a
-database.
+**Bring it up when** the requirements and the API are on the board and the
+design stores nothing yet. Name the entities and the access patterns before
+naming a database.
 
 **Say it in one breath:** "The entities are customers, shops, and orders with
 their lines. The hot read is a customer's recent orders, so I'll key orders by
-customer and time, embed the lines because the order owns them and they're
-bounded, and reference the shop by id with its name copied in."
+customer and time. I'll embed the lines because the order owns them and they're
+bounded. I'll reference the shop by id with its name copied in."
 
-**Then name the cost you are accepting:** the copied name fans out to every
-order of that shop when it changes, so the rename runs in the background and
-some orders show the old name for a short while.
+**Then name the cost you are accepting.** When the copied name changes, it fans
+out to every order of that shop. So the rename runs in the background, and some
+orders show the old name for a short while.
 
 **Expect these follow-ups:**
 
@@ -576,7 +594,7 @@ some orders show the old name for a short while.
 
 Rarer than one operation in 51, about 2%. The copy saves one record per read and
 costs 50 extra records per change, so it breaks even when changes are
-`1/(k + 1)` of the operations. Then check the largest fan-out, not the mean: one
+`1/(k + 1)` of the operations. Then check the largest fan-out, not the mean. One
 value with tens of thousands of copies turns a single change into a burst of
 writes.
 
@@ -585,47 +603,54 @@ writes.
 <details>
 <summary>An order line stores the unit price, although the product already has a price. Is that denormalization?</summary>
 
-No. It is a snapshot: the price when the order was placed is a different fact
-from the product's price today, and it must not change when the product does. It
-is written once and never updated, so it has no fan-out and cannot go stale.
+No. It is a snapshot. The price at the time of the order is a different fact
+from the product's price today. It must not change when the product does. You
+write it once and never update it, so it has no fan-out and cannot go stale.
 
 </details>
 
 <details>
 <summary>Comments on a post: embed them in the post, or reference them?</summary>
 
-Reference them. Comments are read with the post, but they are not bounded: a
+Reference them. You read comments with the post, but they are not bounded. A
 popular post collects them without limit, so an embedded list would grow toward
-the record size limit and make every read and write of the post heavier on the
-way. Store each comment separately with the post's key. A small bounded copy — a
-comment count, or the latest few — can still live in the post.
+the record size limit. It would also make every read and write of the post
+heavier on the way. Store each comment separately with the post's key. A small
+bounded copy, such as a comment count or the latest few, can still live in the
+post.
 
 </details>
 
 <details>
 <summary>Why can a relational design begin without knowing the queries, while a key-value or wide-column design cannot?</summary>
 
-A relational database joins tables at read time, so any question over the stored
-facts can be written later. A store without joins can only start from a key, so
-a question is cheap only if a key was designed to lead to it. Anything else is a
-scan, or a new copy of the data keyed for that question.
+A relational database joins tables at read time, so you can write any question
+over the stored facts later. A store without joins can only start from a key. So
+a question is cheap only if you designed a key that leads to it. Anything else
+is a scan, or a new copy of the data keyed for that question.
 
 </details>
 
 <details>
 <summary>You must rename a field while the service stays up. In what order do the changes go out, and why not rename it in one step?</summary>
 
-Add the new field and write both; backfill old records; switch readers to the
-new field; stop writing the old field; remove it. A one-step rename breaks
-during the deploy, because old code is still running and still reads and writes
-the old name.
+Go in this order:
+
+- Add the new field and write both.
+- Backfill old records.
+- Switch readers to the new field.
+- Stop writing the old field.
+- Remove it.
+
+A one-step rename breaks during the deploy, because old code is still running
+and still reads and writes the old name.
 
 </details>
 
 ## Related
 
-- [Database Indexing](./database-indexing.md) — how the lookups counted here are
-  served, and the copy a database keeps for you.
+- [Database Indexing](./database-indexing.md) — how a database serves the
+  lookups counted here, and the copy it keeps for you.
 - [Transactions](./transactions.md) — making a change that spans records
   all-or-nothing, which a fan-out is not.
 - [Sharding](./sharding.md) — the key chosen for the access patterns also
@@ -640,6 +665,8 @@ the old name.
   write model and read models shaped separately, each for its own side.
 - [The N+1 Problem](../data-and-storage/n-plus-one.md) — what a normalized read
   costs when the code fetches each referenced row on its own.
+- [Zero-Downtime Migration](../interview-problems/zero-downtime-migration.md) —
+  changing the schema or the database underneath a service that keeps running.
 
 ## Sources
 

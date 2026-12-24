@@ -1,8 +1,8 @@
 ---
 title: Fan-out and Fan-in
 summary:
-  One request or event turning into many downstream calls or messages, and many
-  results converging on one consumer — and what each shape costs in load,
+  One request or event can become many downstream calls or messages, and many
+  results can converge on one consumer. Each shape has its own cost in load,
   latency, and failure.
 type: concept
 status: draft
@@ -30,11 +30,11 @@ requires:
   **Fan-in**: many results or producers converge on one consumer. They appear at
   request time (scatter-gather) and in messaging (publish-subscribe).
 - Fan-out multiplies load, the chance of meeting a slow or failed callee, and
-  retries. Fan-in concentrates: one aggregator holds every answer, one partition
-  takes every producer's writes.
-- Feeds choose where to pay: **fan-out on write** copies each post into every
-  follower's timeline; **fan-out on read** merges followed accounts at read
-  time. Celebrities break the first, so real systems mix the two.
+  retries. Fan-in concentrates it: one aggregator holds every answer, and one
+  partition takes every producer's writes.
+- Feeds choose where to pay. **Fan-out on write** copies each post into every
+  follower's timeline, while **fan-out on read** merges followed accounts at
+  read time. Celebrities break the first, so real systems mix the two.
 - Bound it: limit concurrency, give every branch a timeout under one deadline,
   return partial results with a flag, and make consumers idempotent.
 
@@ -44,35 +44,38 @@ A page that shows a profile, a cart, and recommendations calls three services. A
 search over 50 shards asks all 50. A post by an account with a million followers
 must reach a million timelines. Each turns one unit of work into many.
 
-The multiplication is easy to miss because each piece looks cheap. A front end
-serving 2,000 requests a second that calls 20 backends per request sends 40,000
-calls a second, each of which can be slow, fail, or be retried — and the request
-waits on all of them. Then the answers come back to one place, which must hold
-them, order them, and decide what to do about the ones that did not arrive.
+The multiplication is easy to miss because each piece looks cheap. Take a front
+end that serves 2,000 requests a second and calls 20 backends per request. It
+sends 40,000 calls a second, and each call can be slow, fail, or be retried,
+while the request waits on all of them. Then the answers come back to one place.
+That place must hold them, order them, and decide what to do about the missing
+ones.
 
 ## How it works
 
 ### Two shapes
 
-A request or event _fans out_ when it causes many downstream calls or messages,
-and work _fans in_ when many results or producers converge on one consumer. They
+A request or event _fans out_ when it causes many downstream calls or messages.
+Work _fans in_ when many results or producers converge on one consumer. The two
 usually come as a pair: a request fans out to shards and fans in at the node
 that merges their answers. **At request time** the caller waits for the replies
-before it can answer; **in messaging** an event is delivered to many consumers,
-or many producers write into one queue, and nobody waits on the whole set.
+before it can answer. **In messaging** a broker delivers an event to many
+consumers, or many producers write into one queue, and nobody waits on the whole
+set.
 
-The width _N_ is set by the data layout (how many shards), by the product (how
-many widgets on a page), or by the users (how many followers an account has).
-The last kind is the dangerous one: nobody chose it, and it has no ceiling.
+Three things can set the width _N_. The first is the data layout (how many
+shards), and the second is the product (how many widgets on a page). The third
+is the users (how many followers an account has). The last kind is the dangerous
+one, because nobody chose it and it has no ceiling.
 
 ### Scatter-gather
 
 _Scatter-gather_ sends one request to many recipients and combines their replies
-into one answer; Hohpe and Woolf name the combining step an
-_aggregator_[^eip-sg]. It is what a
-[sharded](../core-concepts/sharding.md#choosing-a-shard-key) store does with any
-query that lacks the shard key, and what a search engine does with every query —
-the path of one search is in
+into one answer. Hohpe and Woolf name the combining step an
+_aggregator_[^eip-sg]. A
+[sharded](../core-concepts/sharding.md#choosing-a-shard-key) store does this
+with any query that lacks the shard key, and a search engine does it with every
+query. You can follow the path of one search in
 [Elasticsearch](../core-technologies/elasticsearch.md#shards-and-the-path-of-a-search).
 
 ```mermaid
@@ -88,47 +91,49 @@ flowchart TD
 ```
 
 _Figure: One query becomes three, and the answer exists only once the aggregator
-has decided which of the replies it will wait for._
+decides which of the replies it will wait for._
 
-The hard part is the aggregator's _completeness condition_ — when are the
-replies good enough to answer? The usual choices are to wait for all (complete,
-but the slowest and most brittle: one missing reply blocks the result), to wait
-a fixed time and use what arrived, or to take the first reply and drop the
-rest[^eip-agg].
+The hard part is the aggregator's _completeness condition_: when are the replies
+good enough to answer? There are three usual choices[^eip-agg].
 
-A page assembled from many services is the same shape. When a gateway does the
-assembling, it is
-[request aggregation](../core-technologies/api-gateway.md#aggregation-and-backends-for-frontends);
-when code makes one call per item in a loop instead of one batched call, it is
+- Wait for all of them. The answer is complete, but this choice is the slowest
+  and most brittle, because one missing reply blocks the result.
+- Wait a fixed time and use what arrived.
+- Take the first reply and drop the rest.
+
+A page that you assemble from many services is the same shape. When a gateway
+does the assembling, it is
+[request aggregation](../core-technologies/api-gateway.md#aggregation-and-backends-for-frontends).
+When code makes one call per item in a loop instead of one batched call, it is
 the [N+1 problem](../data-and-storage/n-plus-one.md#between-services).
 
 ### Fan-out through a broker
 
 In messaging, fan-out is a broker feature. Subscribe several SQS queues to an
-SNS topic and each publish puts a copy in every queue, where it waits for that
+SNS topic, and each publish puts a copy in every queue, where it waits for that
 queue's consumer[^sns-sqs]. In
-[Kafka](../core-technologies/kafka.md#the-consumer) each partition is read by
-exactly one consumer within each subscribing group[^kafka-design], so every
-group sees every record and a group's members share the work. The semantics
-belong to
-[Message Queues](../core-concepts/message-queues.md#two-shapes-a-queue-and-a-log).
+[Kafka](../core-technologies/kafka.md#the-consumer), exactly one consumer within
+each subscribing group reads each partition[^kafka-design]. So every group sees
+every record, and a group's members share the work.
+[Message Queues](../core-concepts/message-queues.md#two-shapes-a-queue-and-a-log)
+covers these semantics.
 
 Fan-in is many producers writing into one topic or queue. Kafka sends records
-with the same key to the same partition[^kafka-intro], which keeps their order —
-and means every producer writing one popular key writes to one partition.
+with the same key to the same partition[^kafka-intro], which keeps their order.
+It also means that every producer of one popular key writes to one partition.
 
 Asynchronous fan-out changes what goes wrong: a slow consumer builds a backlog
-instead of a slow response. But each copy is delivered on its own, and SQS
+instead of a slow response. But the broker delivers each copy on its own. SQS
 standard queues deliver
 [at least once](../core-concepts/message-queues.md#delivery-guarantees) and ask
-consumers to be idempotent[^sqs-once] — a fan-out of _N_ is _N_ chances of a
+consumers to be idempotent[^sqs-once], so a fan-out of _N_ is _N_ chances of a
 duplicate.
 
 ### Fan-out on write and on read
 
-A home timeline — the newest posts from every account a user follows — is fan-in
-by definition: many producers, one reader. The design choice is _when_ the
-fan-in happens[^feeding-frenzy]:
+A home timeline holds the newest posts from every account a user follows. That
+makes it fan-in by definition, with many producers and one reader. The design
+choice is _when_ the fan-in happens[^feeding-frenzy]:
 
 - **Fan-out on write** (push): when an account posts, copy the post's ID into a
   precomputed timeline for each follower. A read is one list lookup. It is
@@ -138,57 +143,60 @@ fan-in happens[^feeding-frenzy]:
   fetches the recent posts of every followed account and merges them.
 
 Twitter's 2012 slides put it as _O(n)_ write and _O(1)_ read against _O(1)_
-write and _O(n)_ read[^krikorian]. Which wins depends on rates: the cheapest
-choice can be made per producer and consumer pair, by comparing how often the
-consumer reads with how often the producer posts — push when the consumer looks
-often, pull when the producer posts faster — and these local choices minimize
-the global cost[^feeding-frenzy].
+write and _O(n)_ read[^krikorian]. Which one wins depends on rates. You can make
+the cheapest choice per producer and consumer pair, by comparing how often the
+consumer reads with how often the producer posts. Push when the consumer looks
+often, and pull when the producer posts faster. These local choices minimize the
+global cost[^feeding-frenzy].
 
 ```figure
 name: feed-fan-out
 alt:
-  Twelve accounts, A to L. A is followed by the other eleven; L follows eight
-  accounts. Posting or reading under fan-out on write, fan-out on read, or the
-  hybrid marks the timelines written or the lists read, counts the operations,
-  and compares the cost of a fixed round of posts and reads under each strategy.
+  Twelve accounts, A to L. A is followed by the other eleven. L follows eight
+  accounts. Posting or reading marks the timelines written or the lists read, and
+  counts the operations. It works under fan-out on write, fan-out on read, or
+  the hybrid. It also compares the cost of a fixed round of posts and reads
+  under each strategy.
 guide:
   - "**Each row** is an account and its follower count. A is the celebrity, with
-    11 followers; L follows 8 accounts."
+    11 followers. L follows 8 accounts."
   - "**A filled square** marks a timeline that received an insert from the last
-    post; **an outlined square** marks a list read and merged by the last
-    read; **a solid ink square** is the account that acted."
-  - "**The tally** and **one fixed round** count list operations — yours, and
-    each strategy's for the same mix — and the largest single action."
+    post. **An outlined square** marks a list read and merged by the last
+    read. **A solid ink square** is the account that acted."
+  - "**The tally** and **one fixed round** count list operations and the largest
+    single action. The tally counts yours, and the round counts each strategy's
+    for the same mix."
   - "Try fan-out on write and post as A: 12 operations at once. Switch to fan-out
     on read and read as L: 8 lists on every read. The hybrid keeps both small."
 ```
 
-_Figure: Push makes the celebrity's post the expensive action; pull makes the
-heavy follower's read the expensive one. The hybrid caps both, and in this mix
-also does the least work in total._
+_Figure: Push makes the celebrity's post the expensive action, while pull makes
+the heavy follower's read the expensive one. The hybrid caps both, and in this
+mix also does the least work in total._
 
 ### The celebrity problem and the hybrid
 
 Follower counts are skewed, so the average fan-out hides the worst. In 2010 one
-Twitter account's posts went to over 4.6 million followers[^feeding-frenzy];
+Twitter account's posts went to over 4.6 million followers[^feeding-frenzy].
 Twitter's 2012 slides list accounts with 23 to 31 million and warn that fan-out
 "can be really slow" for them[^krikorian]. This is the _celebrity problem_: one
 post is millions of inserts, and every post queued behind it waits.
 
-The _hybrid_ pushes ordinary accounts and stores posts from accounts above a
-follower threshold once, pulling them at read time into the reader's precomputed
-timeline. Twitter's slides sketch such a read as one query: a home timeline OR
-one large account's own timeline[^krikorian]. The threshold is a knob; the
-per-pair rule above is the principled version[^feeding-frenzy].
+The _hybrid_ pushes posts from ordinary accounts. For accounts above a follower
+threshold, it stores each post once and pulls it at read time into the reader's
+precomputed timeline. Twitter's slides sketch such a read as one query: a home
+timeline OR one large account's own timeline[^krikorian]. The threshold is a
+knob, and the per-pair rule above is the principled version[^feeding-frenzy].
 
 ### What fan-out costs
 
 - **Load amplification.** One request becomes _N_, and _a_ attempts per leaf
-  make it _N_ × _a_ — before the layer-by-layer
+  make it _N_ × _a_. That is before the layer-by-layer
   [retry amplification](./timeouts-and-retries.md#retry-amplification).
 - **Tail-latency amplification.** A request that waits for all _N_ replies is as
-  slow as the slowest, so a rare slow server becomes a common slow request —
-  owned by [Tail Latency](./tail-latency.md#fan-out-amplifies-the-tail).
+  slow as the slowest, so a rare slow server becomes a common slow request.
+  [Tail Latency](./tail-latency.md#fan-out-amplifies-the-tail) covers this
+  effect.
 - **Partial failure.** With _N_ branches, some branch is likely to fail, and the
   aggregator must fail the request or answer without a part.
 - **Ordering and duplicates at fan-in.** Replies and messages from independent
@@ -196,18 +204,18 @@ per-pair rule above is the principled version[^feeding-frenzy].
   once[^sqs-once]. Kafka's ordering guarantee is per partition[^kafka-intro].
 - **Aggregator memory.** The merging node holds every branch's results at once.
   To return page 100 of 10 hits, each shard must load its hits for all earlier
-  pages, which is why Elasticsearch caps `from + size` at 10,000 by
+  pages. That is why Elasticsearch caps `from + size` at 10,000 by
   default[^es-paginate].
 
 ### Keeping it bounded
 
 - **Bound the scatter's concurrency.** Send at most _k_ branches at a time.
   Elasticsearch runs at most 5 concurrent shard requests per node for a search
-  by default, to limit its impact on the cluster[^es-search]; a fixed pool per
+  by default, to limit its impact on the cluster[^es-search]. A fixed pool per
   dependency is a [bulkhead](./bulkhead.md#one-pool-per-dependency).
 - **A timeout per branch, under one deadline.** No call may outlive the
-  request's [deadline](./timeouts-and-retries.md#deadline-propagation), so a
-  slow branch is cut off instead of holding the answer.
+  request's [deadline](./timeouts-and-retries.md#deadline-propagation), so you
+  cut off a slow branch instead of letting it hold the answer.
 - **Return _partial results_, and say so.** By default Elasticsearch answers
   when some shards time out or fail, and reports how many failed and whether the
   request timed out[^es-search]. A partial answer without that flag is a silent
@@ -215,82 +223,85 @@ per-pair rule above is the principled version[^feeding-frenzy].
 - **Coalesce and batch.** Many readers of one celebrity's posts should cause one
   fetch: [coalescing](./cache-stampede.md#coalescing-inside-one-process).
   Elasticsearch reduces shard results 512 at a time to bound the merging node's
-  memory[^es-search]; Twitter's fan-out pipelined inserts 4,000 destinations at
+  memory[^es-search]. Twitter's fan-out pipelined inserts 4,000 destinations at
   a time[^krikorian].
 - **Idempotent consumers and bounded queues.** Key effects by event ID so a
-  redelivered copy is a no-op; bound the queue in front of fan-out workers so a
+  redelivered copy is a no-op. Bound the queue in front of fan-out workers so a
   backlog [pushes back](./backpressure.md#back-pressure-travels-upstream).
 
 ## Trade-offs
 
 | Choice           | Pays at                        | Wins when                                      | Breaks when                                       |
 | ---------------- | ------------------------------ | ---------------------------------------------- | ------------------------------------------------- |
-| Fan-out on write | Post time, × followers         | Reads far outnumber posts; follower counts low | One account has millions of followers             |
-| Fan-out on read  | Read time, × accounts followed | Posts outnumber reads; many inactive readers   | Readers follow thousands; reads are latency-bound |
+| Fan-out on write | Post time, × followers         | Reads far outnumber posts, follower counts low | One account has millions of followers             |
+| Fan-out on read  | Read time, × accounts followed | Posts outnumber reads, many readers inactive   | Readers follow thousands, reads are latency-bound |
 | Hybrid           | Both, each capped              | Follower counts are skewed                     | The threshold is wrong or never revisited         |
 
-Synchronous fan-out answers now and ties the caller to every callee's health;
-fan-out through a broker decouples them and delivers later, at least once.
-Waiting for every branch gives the best answer and the worst tail; a deadline
-with partial results gives predictable latency and a sometimes-partial answer.
+Synchronous fan-out answers now, but it ties the caller to every callee's
+health. Fan-out through a broker decouples them and delivers later, at least
+once. Waiting for every branch gives the best answer and the worst tail. A
+deadline with partial results gives predictable latency, and the price is an
+answer that is sometimes partial.
 
 ## Failure modes
 
-- **Unbounded fan-out overloads a callee.** A request whose width grows with the
-  data — every cart item, every follower, every shard as the cluster grows —
-  eventually sends more calls than the callee can take. Cap width or
-  concurrency.
+- **Unbounded fan-out overloads a callee.** Some requests have a width that
+  grows with the data: every cart item, every follower, every shard as the
+  cluster grows. Such a request eventually sends more calls than the callee can
+  take. Cap width or concurrency.
 - **One slow shard holds every response.** Under wait-for-all, one degraded node
   sets the latency of every request that touches it. A per-branch timeout with
   partial results, or [hedging](./request-hedging.md#hedged-requests) the slow
   branch, helps.
 - **Fan-out on write for an account with millions of followers.** The queue
-  backs up behind one post, and everyone else's posts arrive late. Pull them.
+  backs up behind one post, and everyone else's posts arrive late. Pull that
+  account's posts at read time.
 - **A fan-in hot spot.** Every producer writes one key, so one partition takes
-  all the traffic while the rest sit idle — the
+  all the traffic while the rest sit idle. This is the
   [hot shard](../core-concepts/sharding.md#hot-shards-and-skew) problem at the
   fan-in point. Spread the key, or aggregate in stages.
 - **Retries at every leaf.** A brief failure makes every branch retry at once,
-  multiplying load on the tier that is already failing. Retry at one layer, with
-  a [retry budget](./timeouts-and-retries.md#retry-budgets).
+  which multiplies load on the tier that is already failing. Retry at one layer,
+  with a [retry budget](./timeouts-and-retries.md#retry-budgets).
 
 ## In practice
 
 - **Twitter (2012)** delivered tweets by fan-out on write into Redis timelines
-  keyed by recipient, inserting only into timelines already in the cache.
-  Timeline reads ran above 300,000 a second at 1 ms median and 4 ms p99, and
-  delivery reached a million followers in 3.5 s at the median[^krikorian].
+  keyed by recipient. It inserted only into timelines already in the cache.
+  Timeline reads ran above 300,000 a second at 1 ms median and 4 ms p99.
+  Delivery reached a million followers in 3.5 s at the median[^krikorian].
 - **Yahoo!'s feed platform on PNUTS** chose push or pull per producer and
-  consumer pair. Pushing everything cost 47% more load than pulling everything
-  under a high post rate; pulling cost 23% more under a high read rate; the
+  consumer pair. Under a high post rate, pushing everything cost 47% more load
+  than pulling everything. Under a high read rate, pulling cost 23% more. The
   hybrid beat both[^feeding-frenzy].
 
 ## Worked example
 
 **The situation.** A social app's home timeline. The givens of the exercise:
 10,000 timeline reads and 100 posts a second. 98 of those posts come from
-ordinary accounts and reach 80 followers each on average; 2 come from large
-accounts (over 100,000 followers) and reach 2,000,000 each on average. The
-largest account has 20,000,000 followers. Each reader follows 100 accounts, 10
-of them large. The fan-out workers insert at most 1,000,000 timeline entries a
-second. The goal: fast timeline reads, and posts visible within seconds.
+ordinary accounts and reach 80 followers each on average. The other 2 come from
+large accounts (over 100,000 followers) and reach 2,000,000 each on average. The
+largest account has 20,000,000 followers. Each reader follows 100 accounts, and
+10 of them are large. The fan-out workers insert at most 1,000,000 timeline
+entries a second. The goal is fast timeline reads, with posts visible within
+seconds.
 
 **Step 1 — Try fan-out on write.** Inserts a second = 98 × 80 + 2 × 2,000,000 =
-7,840 + 4,000,000 = 4,007,840 — four times the workers' capacity, so the backlog
-grows by about 3,000,000 entries every second. The largest account alone needs
-20 s of the whole fleet for a single post. Reads are cheap: 10,000 list lookups
-a second.
+7,840 + 4,000,000 = 4,007,840. That is four times the workers' capacity, so the
+backlog grows by about 3,000,000 entries every second. The largest account alone
+needs 20 s of the whole fleet for a single post. Reads are cheap: 10,000 list
+lookups a second.
 
 **Step 2 — Try fan-out on read.** Posts cost 100 writes a second, but every read
-merges 100 lists: 10,000 × 100 = 1,000,000 list reads a second, each read a
-scatter-gather waiting for the slowest of 100.
+merges 100 lists: 10,000 × 100 = 1,000,000 list reads a second. Each read is a
+scatter-gather that waits for the slowest of 100.
 
 **Step 3 — Split by size.** Push ordinary accounts, pull large ones:
 
 ```mermaid
 flowchart TD
     accTitle: Hybrid timeline
-    accDescr: A post from an account under 100,000 followers is pushed by fan-out workers into each follower's timeline. A post from a larger account is stored once in its author's list. A read merges the reader's precomputed timeline with the lists of the large accounts it follows.
+    accDescr: Fan-out workers push a post from an account under 100,000 followers into each follower's timeline. A post from a larger account is stored once in its author's list. A read merges the reader's precomputed timeline with the lists of the large accounts it follows.
     P[New post] --> Q{Under 100k followers?}
     Q -- yes --> W[Fan-out workers]
     W --> T[Follower timelines]
@@ -300,48 +311,49 @@ flowchart TD
     M --> R[Home timeline page]
 ```
 
-_Figure: Each post is written to one side; the read is where the two sides
-meet._
+_Figure: The system writes each post to one side, and the read is where the two
+sides meet._
 
-Writes drop to 7,840 inserts a second — under 1% of the workers' capacity — and
-no single post can need more than 100,000 inserts, a tenth of a second of the
-fleet. Reads become 10,000 × (1 + 10) = 110,000 list reads a second: the
-reader's own timeline plus its 10 large accounts, 11% of the pull-everything
-cost.
+Writes drop to 7,840 inserts a second, which is under 1% of the workers'
+capacity. No single post can need more than 100,000 inserts, a tenth of a second
+of the fleet. Reads become 10,000 × (1 + 10) = 110,000 list reads a second,
+because each read covers the reader's own timeline plus its 10 large accounts.
+That is 11% of the pull-everything cost.
 
-**Step 4 — Check the failures.** Each large account's list is a hot key read by
-all its followers: cache it and coalesce concurrent fetches. A worker that
-crashes mid-batch retries it, so timelines are sets keyed by post ID and a
+**Step 4 — Check the failures.** All the followers of a large account read its
+list, so it is a hot key: cache it and coalesce concurrent fetches. A worker
+that crashes mid-batch retries it, so timelines are sets keyed by post ID and a
 repeated insert changes nothing. A read that cannot get one large account's list
 within its deadline returns the rest and marks the page partial.
 
 **Step 5 — Name what is left.** Deleting a pushed post is a second fan-out. An
-account crossing the threshold must switch sides without losing or doubling
-posts. Pushing to inactive users is waste; Twitter inserted only into timelines
-already cached[^krikorian].
+account that crosses the threshold must switch sides without losing or doubling
+posts. Pushing to inactive users is waste, and Twitter inserted only into
+timelines already cached[^krikorian].
 
 **The result.** Splitting by follower count turns 4,007,840 inserts a second and
 an unbounded per-post burst into 7,840 inserts a second with a 100,000-insert
-ceiling, at the price of 11 list reads per timeline instead of one; ranking,
+ceiling. The price is 11 list reads per timeline instead of one. Ranking,
 deletes, and threshold crossings still need their own answers.
 
 ## In an interview
 
-**Bring it up when** one request reaches many services or shards, one event many
-consumers — and in any feed, timeline, or notification design.
+**Bring it up when** one request reaches many services or shards, or one event
+reaches many consumers. Bring it up in any feed, timeline, or notification
+design too.
 
 **Say it in one breath:** "Timelines are fan-in, so I'll pay at write time for
-ordinary accounts and push each post into followers' timelines, but pull
-accounts above a follower threshold at read time and merge them in, so no single
-post costs millions of writes."
+ordinary accounts and push each post into followers' timelines. For accounts
+above a follower threshold, I'll pull at read time and merge them in. That way
+no single post costs millions of writes."
 
 **Then name the cost:** reads merge several sources, so they need a deadline and
-a partial-result path; and the threshold has to be tuned and revisited.
+a partial-result path. You also have to tune the threshold and revisit it.
 
 **Expect these follow-ups:**
 
 - What happens when an account crosses the threshold?
-- How do you delete a post that has already been pushed?
+- How do you delete a post that you already pushed?
 - One shard is slow. What does the user see?
 - If every leaf retries, how many calls reach the bottom?
 
@@ -352,37 +364,37 @@ a partial-result path; and the threshold has to be tuned and revisited.
 
 Under fan-out on write, the cost of a post is proportional to its author's
 follower count, so the most popular account produces the largest burst. Under
-fan-out on read, a post costs one write whatever the audience; the cost moves to
-reads, proportional to how many accounts the reader follows.
+fan-out on read, a post costs one write whatever the audience. The cost moves to
+reads, where it is proportional to how many accounts the reader follows.
 
 </details>
 
 <details>
 <summary>A search fans out to 40 shards and waits for all of them. What two things do you add, and why both?</summary>
 
-A per-shard timeout under the request's deadline, so one slow shard cannot hold
-the answer; and a partial-results flag, so the caller knows the answer is
-missing some shards' hits. A timeout alone silently returns a wrong answer; a
-flag alone still waits for the slowest shard.
+Add a per-shard timeout under the request's deadline, so one slow shard cannot
+hold the answer. Also add a partial-results flag, so the caller knows that the
+answer is missing some shards' hits. A timeout alone silently returns a wrong
+answer, and a flag alone still waits for the slowest shard.
 
 </details>
 
 <details>
 <summary>Every producer of a metrics stream writes with the key "global". What goes wrong at fan-in?</summary>
 
-Records with the same key go to the same partition, so all producers write one
+Records with the same key go to the same partition. So all producers write one
 partition and one consumer reads it, while the other partitions sit idle. The
-fan-in point becomes a hot spot; spread the key or aggregate in stages.
+fan-in point becomes a hot spot. Spread the key or aggregate in stages.
 
 </details>
 
 <details>
 <summary>When does fan-out on read beat fan-out on write for one follower of one account?</summary>
 
-When the account posts more often than the follower reads, if a push and a pull
-cost about the same. Pushed posts then pile up and are pushed out of the
-timeline window by newer ones before anyone looks, while a pull pays only when
-the follower actually reads — the per-pair rule of the Feeding Frenzy paper.
+It wins when the account posts more often than the follower reads, if a push and
+a pull cost about the same. Pushed posts then pile up, and newer ones push them
+out of the timeline window before anyone looks. A pull pays only when the
+follower actually reads. This is the per-pair rule of the Feeding Frenzy paper.
 
 </details>
 
@@ -399,6 +411,10 @@ the follower actually reads — the per-pair rule of the Feeding Frenzy paper.
   edge.
 - [The N+1 Problem](../data-and-storage/n-plus-one.md) — fan-out one call at a
   time, and its batched fix.
+- [Design a News Feed](../interview-problems/news-feed.md) — push, pull, and the
+  hybrid worked through for a home feed.
+- [Design a Chat System](../interview-problems/chat-system.md) — fan-out on
+  write into per-user inboxes, bounded by a limit on group size.
 
 ## Sources
 
@@ -444,7 +460,7 @@ the follower actually reads — the per-pair rule of the Feeding Frenzy paper.
     <https://jeffterrace.com/docs/feeding-frenzy-sigmod10-web.pdf>
 
 [^krikorian]:
-    Krikorian. "Timelines at Scale." QCon San Francisco, 2012. Recording:
-    <https://www.infoq.com/presentations/Twitter-Timeline-Scalability/>; slides
-    as re-posted on Speaker Deck:
-    <https://speakerdeck.com/angelbotto/raffi-krikorian-twitter-timelines-at-scale>
+    Raffi Krikorian. "Timelines at Scale." QCon San Francisco, 2012. Slides:
+    <https://qconsf.com/sf2012/dl/qcon-sanfran-2012/slides/RaffiKrikorian_TimelinesAtScale.pdf>;
+    recording:
+    <https://www.infoq.com/presentations/Twitter-Timeline-Scalability/>

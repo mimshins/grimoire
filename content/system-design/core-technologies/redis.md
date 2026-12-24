@@ -27,50 +27,51 @@ requires:
 
 ## TL;DR
 
-- Redis keeps data structures — strings, hashes, lists, sets, sorted sets,
-  streams — in the memory of one process and serves commands on them.
+- Redis keeps data structures (strings, hashes, lists, sets, sorted sets,
+  streams) in the memory of one process and serves commands on them.
 - One thread runs every command to completion, in order. So each command is
   atomic without locks, and one slow command stalls every client.
-- A write is acknowledged from memory. By default only a periodic snapshot
-  reaches the disk and replicas are fed asynchronously, so a crash or a failover
-  can lose acknowledged writes.
+- Redis acknowledges a write from memory. By default, only a periodic snapshot
+  reaches the disk, and the primary feeds its replicas asynchronously. A crash
+  or a failover can therefore lose acknowledged writes.
 - The data set must fit in RAM. Redis Cluster spreads it over nodes by 16,384
   hash slots, and a multi-key command must stay inside one slot.
 - Reach for it for hot, derived state: caches, counters, rate limiters,
-  leaderboards, sessions. Keep the record that must not be lost in a database.
+  leaderboards, sessions. Keep the record that you must not lose in a database.
 
 ## What it is
 
-Some state is touched on nearly every request: a session, a counter, a ranking.
-A disk-based database adds a query to each request for it, and memory inside
-each application server gives every server a different copy.
+Nearly every request touches some state: a session, a counter, a ranking. If you
+keep it in a disk-based database, every request pays for another query. If you
+keep it in the memory of each application server, every server holds a different
+copy.
 
-Redis is a _data-structure server_: it holds strings, lists, sets, and other
+Redis is a _data-structure server_. It holds strings, lists, sets, and other
 native types in memory and lets many clients operate on them with
 commands[^types]. Its promise is rich operations, each one atomic, at memory
-speed: a command usually costs less than a microsecond of processing, so what a
-client waits for is the network — about 200 µs on a 1 Gbit/s link[^latency]. It
-usually holds data that could be rebuilt, which makes it a natural
-[cache](../core-concepts/caching.md).
+speed. A command usually costs less than a microsecond of processing, so a
+client mostly waits for the network. That takes about 200 µs on a 1 Gbit/s
+link[^latency]. Redis usually holds data that you could rebuild, which makes it
+a natural [cache](../core-concepts/caching.md).
 
 ## How it works
 
 ### One thread, one command at a time
 
 Redis serves all clients from one thread running an
-[event loop](../concurrency-and-transactions/concurrency-primitives.md#units-of-execution):
-it takes a command from a socket, runs it to completion against memory, and
-moves to the next[^latency]. Three things follow.
+[event loop](../concurrency-and-transactions/concurrency-primitives.md#units-of-execution).
+The thread takes a command from a socket, runs it to completion against memory,
+and moves to the next[^latency]. Three things follow.
 
-- **No locks.** Two commands never run at once, so nothing needs one.
+- **No locks.** Two commands never run at once, so no command needs a lock.
 - **Every command is atomic.** `INCR` reads, adds, and writes with nothing in
   between: an
   [atomic operation](../concurrency-and-transactions/atomic-operations.md#atomic-operations)
   for free.
 - **One slow command stalls every other client**[^latency].
 
-Other threads never run commands: background threads free memory and do slow
-I/O, and optional I/O threads, off by default, read requests and write
+Other threads never run commands. Background threads free memory and do slow
+I/O. Optional I/O threads, off by default, read requests and write
 replies[^conf].
 
 ### Data types
@@ -87,11 +88,16 @@ apply[^types].
 | Sorted set | Unique strings ordered by a score | A leaderboard, or a sliding-window rate limiter[^sortedsets] |
 | Stream     | An append-only log of entries     | An event feed read by consumer groups[^streams]              |
 
-A _sorted set_ keeps its members in both a hash table and a skip list, so adding
-a member or asking for its rank costs O(log N)[^sortedsets]. Know three more by
-name: bitmaps, geospatial indexes, and HyperLogLog, a
+A large _sorted set_ finds a member through a hash table and keeps score order
+in a second structure. That is why adding a member or asking for its rank costs
+O(log N)[^sortedsets]. In 8.10 the second structure is a skip list. Redis 8.12
+replaces the pair with a B+ tree and a compact hash index, which take much less
+memory[^zset-source][^redis-812]. You should also know three more types by name:
+bitmaps,
+[geospatial indexes](../data-and-storage/geospatial-indexing.md#geohash), and
+HyperLogLog, a
 [probabilistic](../data-and-storage/probabilistic-data-structures.md#hyperloglog)
-estimate of how many distinct items it has seen[^types].
+estimate of how many distinct items it saw[^types].
 
 ### Expiry and eviction
 
@@ -99,19 +105,20 @@ Any key can carry a [TTL](../core-concepts/caching.md#expiry-and-invalidation).
 Redis reclaims expired keys when a client touches them and in a background
 scan[^conf]. Separately, `maxmemory` caps the data set and `maxmemory-policy`
 decides what happens at the cap. The default, `noeviction`, answers writes that
-need memory with an error; the others evict, from all keys (`allkeys-*`) or only
-those with a TTL (`volatile-*`), by an approximated LRU or LFU among other
-orders, sampling five keys by default[^conf]. The algorithms belong to
-[Caching](../core-concepts/caching.md#eviction).
+need memory with an error. The other policies evict keys, either from all keys
+(`allkeys-*`) or only from those with a TTL (`volatile-*`). They choose by an
+approximated LRU or LFU, among other orders, and sample five keys by
+default[^conf]. [Caching](../core-concepts/caching.md#eviction) explains the
+algorithms.
 
 ### Persistence
 
 Memory does not survive a crash, so Redis can copy it to disk in two ways. An
-_RDB snapshot_ is the whole data set at one moment in one compact file: Redis
-forks, and the child writes the file while the parent keeps serving, sharing
-memory pages copy-on-write[^persistence]. By default a snapshot starts 3,600 s
-after 1 change, 300 s after 100, or 60 s after 10,000[^conf]. A crash loses
-everything since the last one.
+_RDB snapshot_ is the whole data set at one moment in one compact file. To write
+it, Redis forks, and the child writes the file while the parent keeps serving.
+The two processes share memory pages copy-on-write[^persistence]. By default a
+snapshot starts 3,600 s after 1 change, 300 s after 100, or 60 s after
+10,000[^conf]. A crash loses everything since the last one.
 
 The _append-only file_ (AOF) logs every write command, and a restart replays
 it[^persistence]. It is off by default[^conf], and what it can lose depends on
@@ -119,28 +126,34 @@ it[^persistence]. It is off by default[^conf], and what it can lose depends on
 
 | `appendfsync`        | The log is forced to disk                 | A crash can lose                    |
 | -------------------- | ----------------------------------------- | ----------------------------------- |
-| `always`             | Before the reply is sent                  | Nothing that was acknowledged       |
+| `always`             | Before Redis sends the reply              | Nothing that Redis acknowledged     |
 | `everysec` (default) | Once a second, by a background thread     | About one second of writes          |
-| `no`                 | When the kernel decides — on Linux, ~30 s | Whatever the kernel had not flushed |
+| `no`                 | When the kernel decides (on Linux, ~30 s) | Whatever the kernel had not flushed |
 
-A write, then, is applied in memory, appended to the AOF and to the stream that
-feeds the replicas, and acknowledged. Only under `always` does the reply wait
-for the disk[^persistence], and it never waits for a replica[^replication]:
-"acknowledged" means "applied in the primary's memory".
+So on a write, Redis:
+
+- applies it in memory,
+- appends it to the AOF and to the stream that feeds the replicas,
+- and then acknowledges it.
+
+Only under `always` does the reply wait for the disk[^persistence], and it never
+waits for a replica[^replication]. That is why "acknowledged" means "applied in
+the primary's memory".
 
 ```figure
 name: redis-durability
 alt:
-  Three rows of twenty writes on one axis — acknowledged to clients, on the
-  primary's disk, on the replica. After a crash, lost writes are crossed out.
+  "Three rows of twenty writes on one axis: acknowledged to clients, on the
+  primary's disk, and on the replica. After a crash, lost writes are crossed
+  out."
 mode: rdb
 every: 10
 crash: 14
 replica: true
 guide:
-  - "**Each column** is one write, acknowledged in that tick. **A filled square**
-    is a write that copy holds; **a crossed square** was acknowledged and is
-    gone if you recover from that copy."
+  - "**Each column** is one write, acknowledged in that tick. **A filled
+    square** is a write that copy holds. **A crossed square** was acknowledged
+    and is gone if you recover from that copy."
   - "**A tick under the disk row** is a snapshot or an fsync. One second is four
     ticks, and the replica is always two writes behind."
   - "Step through the four persistence modes with the crash at write 14, then
@@ -148,7 +161,7 @@ guide:
 ```
 
 _Figure: Each mode buys a shorter gap between the last write on disk and the
-crash; only `always` closes it — and nothing here closes the replica's._
+crash. Only `always` closes that gap, and nothing here closes the replica's._
 
 ### Replication and Sentinel
 
@@ -157,24 +170,29 @@ Replication is
 [asynchronous](../core-concepts/replication.md#synchronous-and-asynchronous-followers):
 the primary (_master_ in the documentation) streams its writes to replicas and
 does not wait for them[^replication]. `WAIT` blocks a client until some replicas
-have acknowledged, which makes a loss less likely, not impossible[^replication].
+have acknowledged, which makes a loss less likely but not
+impossible[^replication].
 
 _Redis Sentinel_ is a separate process that watches a primary and runs the
-[failover](../distributed-coordination/failover.md). A configured number of
-Sentinels, the _quorum_, must agree that the primary is unreachable; a majority
-of all of them must authorize promoting a replica; clients then ask Sentinel for
-the new address[^sentinel]. Run at least three, on machines that fail
-independently. Whatever the old primary held beyond the promoted replica is
-discarded[^sentinel].
+[failover](../distributed-coordination/failover.md). A failover goes like this:
+
+- A configured number of Sentinels, the _quorum_, must agree that the primary is
+  unreachable.
+- A majority of all the Sentinels must authorize the promotion of a replica.
+- Clients then ask Sentinel for the new address[^sentinel].
+
+Run at least three Sentinels, on machines that fail independently. The failover
+discards whatever the old primary held beyond the promoted replica[^sentinel].
 
 ### Redis Cluster
 
 _Redis Cluster_ [shards](../core-concepts/sharding.md) the keys without a proxy.
-Every key maps to one of 16,384 _hash slots_ — `CRC16(key) mod 16384` — and each
-primary owns a subset of the slots[^cluster]: a fixed table instead of a
+Every key maps to one of 16,384 _hash slots_, computed as
+`CRC16(key) mod 16384`, and each primary owns a subset of the slots[^cluster].
+This is a fixed table instead of a
 [hash ring](../core-concepts/consistent-hashing.md). Any node accepts any
 command. A node that does not own the key's slot answers `MOVED` with the slot
-and the owner's address; the client retries there and remembers the map, so in a
+and the owner's address. The client retries there and remembers the map, so in a
 stable cluster clients go straight to the right node[^cluster].
 
 Each primary has its own replicas, and a replica takes over once a majority of
@@ -191,28 +209,31 @@ rest still run[^transactions]. `WATCH` makes `EXEC` abort when a watched key has
 changed, which is
 [optimistic locking](../concurrency-and-transactions/atomic-operations.md#compare-and-set)[^transactions].
 A server-side script does the same job in one call and is usually simpler and
-faster[^transactions]. _Pipelining_ is a client sending several commands without
-waiting for each reply; it saves
+faster[^transactions].
+
+With _pipelining_, a client sends several commands without waiting for each
+reply. This saves
 [round trips](../core-concepts/networking-essentials.md#counting-round-trips)[^latency]
-and promises nothing about atomicity.
+but promises nothing about atomicity.
 
 ## What it is good at
 
-- **Caching.** Reads from memory, a TTL per key, eviction when memory
-  fills[^conf]: see [Caching](../core-concepts/caching.md) and, for the herd
-  behind one expired key, [Cache Stampede](../reliability/cache-stampede.md).
+- **Caching.** Redis reads from memory, sets a TTL per key, and evicts keys when
+  memory fills[^conf]. See [Caching](../core-concepts/caching.md) and, for the
+  herd behind one expired key,
+  [Cache Stampede](../reliability/cache-stampede.md).
 - **Counters and rate limiters.** `INCR` is atomic, so concurrent increments are
-  never lost[^latency], and a sorted set gives a sliding window[^sortedsets]:
-  see [Rate Limiting](../reliability/rate-limiting.md#sliding-window-log).
+  never lost[^latency], and a sorted set gives a sliding window[^sortedsets].
+  See [Rate Limiting](../reliability/rate-limiting.md#sliding-window-log).
 - **Leaderboards.** A sorted set updates a score and reads a rank or a range in
   O(log N)[^sortedsets].
 - **Sessions.** A hash per
   [session](../networking-and-security/authentication-and-authorization.md#sessions-and-self-contained-tokens)
   with a TTL gives every server the same view[^types].
-- **Short-lived coordination.** `SET key value NX PX 30000` creates a key only
-  if it is absent, with an expiry: a lock that is
+- **Short-lived coordination.** `SET key value NX PX 30000` creates a key, with
+  an expiry, only if it is absent. That gives you a lock that is
   [good enough to avoid duplicate work](../distributed-coordination/leases-and-fencing.md#two-reasons-to-lock)[^locks].
-- **Lightweight queues and streams.** A list is a queue; a stream adds consumer
+- **Lightweight queues and streams.** A list is a queue. A stream adds consumer
   groups and acknowledgements[^streams], with the guarantees described in
   [Message Queues](../core-concepts/message-queues.md#delivery-guarantees).
 
@@ -221,41 +242,51 @@ and promises nothing about atomicity.
 - **The data set must fit in memory.** At `maxmemory` under the default policy,
   writes that need memory fail with an error while reads go on[^conf].
 - **A failover can lose acknowledged writes.** The primary replies before its
-  replicas have the write; if it dies then, the promoted replica never saw
+  replicas have the write. If it dies then, the promoted replica never saw
   it[^sentinel]. `min-replicas-to-write` refuses writes when no replica is close
   enough, which bounds the window without closing it[^replication].
 - **No persistence plus auto-restart can erase everything.** A primary without
   persistence restarts empty, and its replicas copy the empty data
   set[^replication].
 - **Big values and O(N) commands block the server.** `KEYS`, a big set
-  intersection, or `DEL` on a value with millions of elements holds the thread,
-  the last for seconds[^latency][^conf]. Use `SCAN` and `UNLINK` instead.
+  intersection, or `DEL` on a value with millions of elements holds the thread.
+  The last of these can hold it for seconds[^latency][^conf]. Use `SCAN` and
+  `UNLINK` instead.
 - **Fork costs latency and memory.** The fork runs on the command thread and
-  copies the page table — 48 MB for a 24 GB instance — and transparent huge
-  pages make a busy instance copy nearly all of its memory afterwards[^latency].
-  A big snapshot can stop Redis serving for up to a second[^persistence].
+  copies the page table, which is 48 MB for a 24 GB instance. Transparent huge
+  pages then make a busy instance copy nearly all of its memory[^latency]. A big
+  snapshot can stop Redis from serving for up to a second[^persistence].
 - **A lock on Redis is not safe by itself.** The key can vanish in a failover,
   and Redis's own documentation says to add
   [fencing tokens](../distributed-coordination/leases-and-fencing.md#fencing-tokens)[^locks].
-- **Cluster cannot run a multi-key operation across slots**[^cluster]. And one
-  key lives on one node: a single huge value cannot be spread.
+- **Cluster cannot run a multi-key operation across slots**[^cluster]. One key
+  also lives on one node, so you cannot spread a single huge value.
 
 ## Operating it
 
 The defaults favor speed over durability: snapshots only, no AOF, no eviction,
-and no replica required for a write[^conf]. Before production, set the memory
-cap and its policy, the persistence mode, whether a write needs a replica
-(`min-replicas-to-write`, with `min-replicas-max-lag` at 10 s by default), and
-in a cluster how long a node may be unreachable before failover
-(`cluster-node-timeout`, 15 s)[^conf]. Then watch `latest_fork_usec` and the
-slow log, and disable transparent huge pages[^latency].
+and no replica required for a write[^conf]. Before production, set these:
+
+- The memory cap and its policy.
+- The persistence mode.
+- Whether a write needs a replica (`min-replicas-to-write`, with
+  `min-replicas-max-lag` at 10 s by default).
+- In a cluster, how long a node may be unreachable before failover
+  (`cluster-node-timeout`, 15 s)[^conf].
+
+Then watch `latest_fork_usec` and the slow log, and disable transparent huge
+pages[^latency].
 
 ## Choosing it
 
-**Reach for it when** the state is hot, fits in RAM, wants a structure richer
-than a blob, and could be rebuilt or partly lost without harm.
+**Reach for it when** all of these are true:
 
-**Look elsewhere when** one of those is false:
+- The state is hot.
+- It fits in RAM.
+- It wants a structure richer than a blob.
+- You could rebuild it, or lose part of it, without harm.
+
+**Look elsewhere when** one of them is false:
 
 | Instead of it                                                        | When                                                                                                               |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -274,15 +305,15 @@ of the exercise, not a real system.
 **Step 1 — Model the data.** One sorted set per tournament: the member is the
 player, the score is their points. An update is `ZINCRBY lb:t42 50 p:1017`, the
 top is `ZRANGE lb:t42 0 99 REV WITHSCORES`, and a rank is
-`ZREVRANK lb:t42 p:1017` — O(log N), O(log N + 100), and O(log N)[^sortedsets],
-where log₂ of 2,000,000 is about 21. Each is one command, so concurrent updates
-cannot lose each other.
+`ZREVRANK lb:t42 p:1017`. Those cost O(log N), O(log N + 100), and O(log
+N)[^sortedsets], where log₂ of 2,000,000 is about 21. Each is one command, so
+concurrent updates cannot lose each other.
 
-**Step 2 — Size it against the one thread.** 4,000 updates per second leaves
-each command 1 s ÷ 4,000 = 250 µs of the thread, against a typical cost below a
+**Step 2 — Size it against the one thread.** At 4,000 updates per second, each
+command has 1 s ÷ 4,000 = 250 µs of the thread, against a typical cost below a
 microsecond[^latency]. The danger is what runs beside them. `ZRANGE lb:t42 0 -1`
-returns 2 million members and `DEL lb:t42` frees them inline, and either stalls
-every player[^sortedsets][^conf]. Read ranges of 100, and retire a tournament
+returns 2 million members, and `DEL lb:t42` frees them inline. Either one stalls
+every player[^sortedsets][^conf]. So read ranges of 100, and retire a tournament
 with `UNLINK`.
 
 **Step 3 — Decide what a crash may cost.** At 4,000 updates per second, each
@@ -290,23 +321,23 @@ second of loss is 4,000 updates:
 
 | Configuration                                     | Window             | Updates lost, up to |
 | ------------------------------------------------- | ------------------ | ------------------- |
-| Default: snapshots only; the 60 s rule fires      | 60 s               | 240,000             |
+| Default: snapshots only, and the 60 s rule fires  | 60 s               | 240,000             |
 | AOF, `everysec`, restart from disk                | 1 s[^persistence]  | 4,000               |
 | Failover, replica required within the default lag | 10 s[^replication] | 40,000              |
 | AOF, `always`, restart from disk                  | none               | 0                   |
 
-The 10,000-change save point is reached in 2.5 s, so the 60-second rule governs.
-The failover bound is best effort[^replication] and rarely reached: a primary
-sends a write to its replicas at about the time it replies[^cluster]. Choose AOF
-with `everysec`, one replica, three Sentinels, and `min-replicas-to-write 1`;
-`always` would make every reply wait for an fsync and leave the failover window
-as it is.
+At this write rate, Redis reaches the 10,000-change save point in 2.5 s, so the
+60-second rule governs. The failover bound is best effort[^replication] and
+rarely reached, because a primary sends a write to its replicas at about the
+time it replies[^cluster]. Choose AOF with `everysec`, one replica, three
+Sentinels, and `min-replicas-to-write 1`. The `always` setting would make every
+reply wait for an fsync and would leave the failover window as it is.
 
 ```figure
 name: redis-durability
 alt:
   The same three rows of writes, set to an append-only file with fsync every
-  second and one replica; a crash after write 14 loses two writes either way.
+  second and one replica. A crash after write 14 loses two writes either way.
 mode: everysec
 crash: 14
 replica: true
@@ -320,31 +351,35 @@ _Figure: With the chosen configuration a restart loses less than one second of
 writes, and a failover loses the replica's lag whatever the fsync policy._
 
 **Step 4 — Close the last second.** A prize cannot depend on updates that may
-vanish. So the database holds each player's total and Redis holds a view of it:
-commit the total, then `ZADD lb:t42 <total> p:1017`. After a restart or a
-failover, resend in commit order the totals of the last 15 s, longer than either
-window. `ZADD` sets a score, so sending it twice changes nothing; replaying
-`ZINCRBY` would count twice.
+vanish. So the database holds each player's total and Redis holds a view of it.
+The application commits the total, then runs `ZADD lb:t42 <total> p:1017`. After
+a restart or a failover, it resends, in commit order, the totals of the last 15
+s. That span is longer than either window. `ZADD` sets a score, so sending it
+twice changes nothing. Replaying `ZINCRBY` would count twice.
 
 **The result.** One sorted set serves 4,000 updates a second and rank reads in
-O(log N); a crash costs about a second of updates, and an
+O(log N). A crash costs about a second of updates, and an
 [idempotent](../concurrency-and-transactions/atomic-operations.md#atomic-idempotent-commutative)
-replay restores them. Redis did not become the record of who won, and it cannot
-spread one leaderboard over several nodes: a tournament too large for one node's
-memory has to be split by the application.
+replay restores them. Redis did not become the record of who won. It also cannot
+spread one leaderboard over several nodes, so the application has to split a
+tournament that is too large for one node's memory.
 
 ## In an interview
 
-**Name it when** state is read or bumped on nearly every request and needs more
-than get and set: a rate limiter, a leaderboard, a session store.
+**Name it when** nearly every request reads or bumps some state, and that state
+needs more than get and set. Examples are a rate limiter, a leaderboard, and a
+session store.
 
-**Say it in one breath:** "I'll keep the leaderboard in a Redis sorted set —
-updates and rank reads are O(log N), and atomic because one thread runs every
-command — and treat it as a view, because Redis acknowledges from memory and
+**Say it in one breath:** "I'll keep the leaderboard in a Redis sorted set.
+Updates and rank reads are O(log N), and atomic because one thread runs every
+command. I'll treat it as a view, because Redis acknowledges from memory and
 replicates asynchronously."
 
-**Then name the cost you are accepting:** it must fit in RAM, a failover can
-drop the newest writes, and one slow command stalls every client.
+**Then name the cost you are accepting:**
+
+- The data must fit in RAM.
+- A failover can drop the newest writes.
+- One slow command stalls every client.
 
 **Expect these follow-ups:**
 
@@ -358,17 +393,18 @@ drop the newest writes, and one slow command stalls every client.
 <summary>Why does <code>INCR</code> need no lock, and what does that design cost?</summary>
 
 One thread runs each command to completion before the next starts, so nothing
-can interleave with the read, the add, and the write. The cost: an O(N) command
-on a big value delays every client for as long as it runs.
+can interleave with the read, the add, and the write. The cost is that an O(N)
+command on a big value delays every client for as long as it runs.
 
 </details>
 
 <details>
 <summary>AOF with <code>everysec</code> and one replica. The primary's machine loses power. What can be lost?</summary>
 
-A restart from disk loses up to about a second of acknowledged writes: those
-after the last fsync. A failover loses whatever the replica had not received,
-which no fsync setting changes, because the primary never waited for it.
+A restart from disk loses up to about a second of acknowledged writes, namely
+those after the last fsync. A failover loses whatever the replica had not
+received. No fsync setting changes that, because the primary never waited for
+the replica.
 
 </details>
 
@@ -376,16 +412,17 @@ which no fsync setting changes, because the primary never waited for it.
 <summary>In a cluster, a transaction that touches <code>cart:42</code> and <code>stock:42</code> is refused. Why, and what does the fix cost?</summary>
 
 The keys almost surely hash to different slots, and Cluster runs a multi-key
-operation only inside one. `{42}:cart` and `{42}:stock` hash only the `42`. The
-cost: everything with one tag lives on one node, so a popular tag is a hot spot.
+operation only inside one. The fix is a hash tag: `{42}:cart` and `{42}:stock`
+hash only the `42`. The cost is that everything with one tag lives on one node,
+so a popular tag is a hot spot.
 
 </details>
 
 <details>
 <summary>A primary runs without persistence, with replicas, under a supervisor that restarts it. What is the danger?</summary>
 
-After a crash it restarts with an empty data set, quickly enough that no
-failover happens. The replicas then synchronize with it and discard their
+After a crash the primary restarts with an empty data set, quickly enough that
+no failover happens. The replicas then synchronize with it and discard their
 copies. Either persist on the primary or stop it from restarting on its own.
 
 </details>
@@ -398,6 +435,8 @@ copies. Either persist on the primary or stop it from restarting on its own.
   Sentinel automates, and how to state the loss as a recovery point.
 - [Leases and Fencing](../distributed-coordination/leases-and-fencing.md) — what
   a Redis lock needs before it can protect anything, and the Redlock debate.
+- [Design a News Feed](../interview-problems/news-feed.md) — a stored feed per
+  user as a sorted set, sized in bytes per entry.
 
 ## Sources
 
@@ -436,6 +475,14 @@ copies. Either persist on the primary or stop it from restarting on its own.
 [^sortedsets]:
     Redis. "Redis sorted sets." Redis documentation, 2026.
     <https://redis.io/docs/latest/develop/data-types/sorted-sets/>
+
+[^zset-source]:
+    Redis. "t_zset.c." Redis Open Source 8.12.2, source code, 2026.
+    <https://raw.githubusercontent.com/redis/redis/8.12.2/src/t_zset.c>
+
+[^redis-812]:
+    Redis. "Redis 8.12.0 release notes." 2026.
+    <https://github.com/redis/redis/releases/tag/8.12.0>
 
 [^streams]:
     Redis. "Redis Streams." Redis documentation, 2026.

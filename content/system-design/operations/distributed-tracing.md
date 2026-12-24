@@ -2,7 +2,7 @@
 title: Distributed Tracing
 summary:
   Recording one request's path through every service it touches as a tree of
-  timed spans, so you can see where its time went and where it failed.
+  timed spans. It shows you where the time went and where the request failed.
 type: concept
 status: draft
 tags: [observability, latency, distributed-systems]
@@ -25,65 +25,78 @@ terms:
 
 ## TL;DR
 
-- A _trace_ is one request's record across every service it touched: a tree of
-  _spans_, each a timed unit of work that names its parent.
+- A _trace_ is one request's record across every service it touched. It is a
+  tree of _spans_, each a timed unit of work that names its parent.
 - The tree exists only because every hop forwards the trace ID and the caller's
-  span ID — in HTTP, the W3C `traceparent` header. A hop that drops it splits
-  off an orphan trace.
+  span ID. In HTTP, the W3C `traceparent` header carries them. A hop that drops
+  it splits off an orphan trace.
 - Read a trace for its **critical path**, the chain of dependent work that set
-  the end-to-end time, and for gaps where a span had no children.
-- Traces are sampled. **Head** sampling decides at the root: cheap, but blind.
-  **Tail** sampling decides after the trace ends and keeps the slow and failed
-  ones, at the price of recording and buffering every span.
-- Reach for it when a request crosses several services and the question is
-  "which hop made this one slow, or made it fail?"
+  the end-to-end time. Also look for gaps where a span had no children.
+- Traces are sampled. **Head** sampling decides at the root, so it is cheap but
+  blind. **Tail** sampling decides after the trace ends and keeps the slow and
+  failed ones, at the price of recording and buffering every span.
+- Use it when a request crosses several services and the question is "which hop
+  made this one slow, or made it fail?"
 
 ## Why it matters
 
-A checkout passes through a gateway and five services. Its 99th percentile
-doubles. Each service's dashboards look normal, and each service's logs hold its
-own slice of thousands of requests, with nothing saying which lines belong to
-the slow ones.
+A checkout passes through a gateway and five
+[services](../../software-engineering/architecture/microservices.md). Its 99th
+percentile doubles. Each service's dashboards look normal. Each service's logs
+hold its own slice of thousands of requests, and nothing says which lines belong
+to the slow ones.
 
-Google described this situation when it published **Dapper** in 2010: an
-engineer who sees only end-to-end latency knows there is a problem but not which
-service causes it, because services change weekly, each belongs to another team,
-and machines are shared[^dapper]. Dapper records the work done on behalf of one
-request in every process it reaches and ties it together with identifiers. It
-had to be deployed everywhere and left on all the time, which set three design
-goals: low overhead, transparency to application programmers, and
-scale[^dapper]. OpenTelemetry's spans keep the same model[^otel-traces].
+Google described this situation when it published **Dapper** in 2010. An
+engineer who sees only end-to-end latency knows that there is a problem, but not
+which service causes it. Services change weekly, each belongs to another team,
+and machines are shared[^dapper]. Dapper records the work that every process
+does for one request, and ties it together with identifiers. It had to be
+deployed everywhere and left on all the time. That set three design goals: low
+overhead, transparency to application programmers, and scale[^dapper].
+OpenTelemetry's spans keep the same model[^otel-traces].
 
-Metrics and logs belong to [Observability](./observability.md); a trace is the
+Metrics and logs belong to [Observability](./observability.md). A trace is the
 signal that answers for a single request.
 
 ## How it works
 
 ### Traces and spans
 
-A _span_ is one unit of work: a name, start and end times, its own span ID, its
-parent's span ID (empty for the root), _attributes_ (key-value metadata),
-_events_ (timestamped points inside it), _links_, and a status[^otel-traces]. A
-_trace_ is every span sharing one trace ID; the parent IDs arrange them into a
-tree[^otel-traces]. In Dapper a typical trace has one span per RPC, and each
-tier adds a level of depth[^dapper].
+A _span_ is one unit of work, and it holds these fields[^otel-traces]:
 
-A span's _kind_ tells the backend how to stitch it: client (a call out), server
-(the call in), producer (work queued for later), consumer (its processing), or
-internal[^otel-traces]. Use an event rather than an attribute when the moment
-matters, not only the value[^otel-traces].
+- a name, and start and end times,
+- its own span ID and its parent's span ID (empty for the root),
+- _attributes_, which are key-value metadata,
+- _events_, which are timestamped points inside it,
+- _links_ and a status.
+
+A _trace_ is every span that shares one trace ID, and the parent IDs arrange
+them into a tree[^otel-traces]. In Dapper a typical trace has one span per RPC,
+and each tier adds a level of depth[^dapper].
+
+A span's _kind_ tells the backend how to stitch it[^otel-traces]:
+
+- client: a call out,
+- server: the call in,
+- producer: work queued for later,
+- consumer: the processing of that work,
+- internal.
+
+Use an event rather than an attribute when the moment matters, not only the
+value[^otel-traces].
 
 ### Context propagation
 
 A callee can name its parent only if the caller tells it. The caller sends the
-trace ID and its own span ID with the request, and the callee starts a span with
-that parent in the same trace[^otel-propagation]. This _context propagation_
-happens twice: inside a process — Dapper kept the context in thread-local
-storage, and its callback library carried the creator's context onto whichever
-thread ran the callback[^dapper] — and between processes, in request metadata.
+trace ID and its own span ID with the request. The callee then starts a span
+with that parent in the same trace[^otel-propagation]. This _context
+propagation_ happens in two places. Between processes, the context travels in
+request metadata. Inside a process, Dapper kept it in thread-local storage. Its
+callback library carried the creator's context onto whichever thread ran the
+callback[^dapper].
 
 For HTTP, the **W3C Trace Context** Recommendation fixes that metadata, so a
-trace survives crossing between tools from different vendors[^w3c]:
+trace survives when it crosses between tools from different vendors[^w3c]:
 
 ```text
 traceparent: 00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01
@@ -91,18 +104,18 @@ tracestate: congo=t61rcWkgMzE
 ```
 
 `traceparent` holds the version (`00`), a 16-byte trace ID, the caller's 8-byte
-span ID as the _parent ID_, and flags; all-zero IDs are invalid, and the only
-flag is _sampled_, meaning the caller may have recorded the request[^w3c].
+span ID as the _parent ID_, and flags. All-zero IDs are invalid. The only flag
+is _sampled_, which means that the caller may have recorded the request[^w3c].
 `tracestate` carries up to 32 vendor key-value pairs and must not contain
 personal data[^w3c]. A service that receives `traceparent` must send it on its
-outgoing requests, and may replace the parent ID with its own; a service that
+outgoing requests, and may replace the parent ID with its own. A service that
 receives none starts a new trace[^w3c]. OpenTelemetry's default propagator uses
 these headers[^otel-propagation].
 
 ```mermaid
 sequenceDiagram
     accTitle: Trace context crossing HTTP and a queue
-    accDescr: Gateway and checkout pass the trace ID and their own span ID in a traceparent header; checkout puts its context on a message, and the worker that consumes it starts a new trace linked back to it.
+    accDescr: Gateway and checkout pass the trace ID and their own span ID in a traceparent header. Checkout puts its context on a message, and the worker that consumes it starts a new trace linked back to it.
     participant G as Gateway
     participant C as Checkout
     participant P as Payment
@@ -115,85 +128,89 @@ sequenceDiagram
     Note over W: trace U, link to c2
 ```
 
-_Figure: Calls carry the context in a header and grow one tree; queued work
+_Figure: Calls carry the context in a header and grow one tree. Queued work
 starts its own trace and links back._
 
-Propagation breaks wherever something does not carry the context: a
-communication library nobody instrumented (Dapper names raw TCP sockets),
-control flow the tracer cannot follow[^dapper], a thread pool that does not copy
-the context to its workers, or a hop that drops unknown headers. A
-[service mesh](./sidecar.md#the-service-mesh) does not remove the duty: its
+Propagation breaks wherever something does not carry the context:
+
+- a communication library that nobody instrumented (Dapper names raw TCP
+  sockets),
+- control flow that the tracer cannot follow[^dapper],
+- a thread pool that does not copy the context to its workers,
+- a hop that drops unknown headers.
+
+A [service mesh](./sidecar.md#the-service-mesh) does not remove the duty. Its
 proxies emit spans for every call, but the application must still copy the
 headers from each incoming request onto the outgoing requests it causes[^istio].
 
 ### Async work and span links
 
-A consumer may run long after the producer's span ended, and a batch consumer
-handles messages from many traces at once — but a span has one parent.
+A consumer may run long after the producer's span ended. A batch consumer also
+handles messages from many traces at once, but a span has only one parent.
 OpenTelemetry's messaging conventions attach a _creation context_ to each
-message, and the consumer's span _links_ to the creation context of every
-message it handled; for a single message it may take that context as its parent
-instead[^otel-messaging]. A link records cause without parentage. The queue
-itself is covered in [Message Queues](../core-concepts/message-queues.md).
+message. The consumer's span _links_ to the creation context of every message it
+handled. For a single message it may take that context as its parent
+instead[^otel-messaging]. A link records cause without parentage. For the queue
+itself, see [Message Queues](../core-concepts/message-queues.md).
 
 ### Instrumentation
 
-_Zero-code_ instrumentation is an agent that patches libraries at run time —
-through bytecode manipulation, monkey patching, or eBPF — so HTTP calls,
-database queries, and queue operations produce spans, while your own code
-produces none[^otel-zero-code]. _Code-based_ instrumentation calls the tracing
-API to wrap the steps that matter to you; a library can depend on the API alone,
+_Zero-code_ instrumentation is an agent that patches libraries at run time,
+through bytecode manipulation, monkey patching, or eBPF. HTTP calls, database
+queries, and queue operations then produce spans, but your own code produces
+none[^otel-zero-code]. With _code-based_ instrumentation, you call the tracing
+API to wrap the steps that matter to you. A library can depend on the API alone,
 which does nothing until an application installs the SDK[^otel-instr]. The two
 are meant to run together[^otel-instr].
 
 ### Head and tail sampling
 
 Recording every request is expensive. Dapper first kept one trace in 1,024
-everywhere, then began moving to a target number of traces per second, recording
-the probability with each trace[^dapper]; even so it stored more than a terabyte
-of traces a day[^dapper].
+everywhere. It then began to move to a target number of traces per second, and
+recorded the probability with each trace[^dapper]. Even so, it stored more than
+a terabyte of traces a day[^dapper].
 
 **Head-based sampling** decides at the start, usually from the trace ID and a
-target percentage, so whole traces are kept with no missing
-spans[^otel-sampling]; the sampled flag carries the verdict downstream[^w3c]. It
-is simple and cheap, but it decides before anything has happened, so it cannot
-promise to keep the traces with errors[^otel-sampling].
+target percentage, so it keeps whole traces with no missing
+spans[^otel-sampling]. The sampled flag carries the verdict downstream[^w3c].
+This is simple and cheap, but the decision comes before anything has happened.
+So it cannot promise to keep the traces with errors[^otel-sampling].
 
-**Tail-based sampling** decides after seeing all or most of a trace, so it can
+**Tail-based sampling** decides after it sees all or most of a trace. So it can
 keep every trace with an error, every trace over a latency threshold, or those
-touching a [new deployment](./deployment-strategies.md)[^otel-sampling]. The
-price is state. The OpenTelemetry Collector's tail sampler holds spans in memory
-— by default for 30 seconds, up to 50,000 traces — and every span of a trace
+that touch a [new deployment](./deployment-strategies.md)[^otel-sampling]. The
+price is state. The OpenTelemetry Collector's tail sampler holds spans in
+memory, by default for 30 seconds and up to 50,000 traces. Every span of a trace
 must reach the same instance, so a first tier routes spans by trace
-ID[^otel-tail]. That tier can need dozens or hundreds of nodes; a common
+ID[^otel-tail]. That tier can need dozens or hundreds of nodes. A common
 compromise is head sampling first, then tail sampling on what is
 left[^otel-sampling].
 
 ### Reading a trace
 
-A trace is drawn as a waterfall: one bar per span, placed at its start, as long
-as its duration, nested under its parent.
+A trace is drawn as a waterfall. Each span is one bar, placed at its start time,
+as long as its duration, and nested under its parent.
 
 The **critical path** is the longest chain of dependent work from the start of
-the request to its end; only work on it can shorten the request[^crisp]. Find it
-from the end: the child that returned last, then the child that returned before
-that one started, descending into each[^crisp]. A span that ran in parallel and
-finished early is off the path, and making it faster saves nothing. Under wide
-fan-out, the slowest of many children sets the time
+the request to its end. Only work on this path can shorten the request[^crisp].
+Find it from the end. Take the child that returned last, then the child that
+returned before that one started, and go down into each[^crisp]. A span that ran
+in parallel and finished early is off the path, so making it faster saves
+nothing. Under wide fan-out, the slowest of many children sets the time
 ([Tail Latency](../reliability/tail-latency.md#fan-out-amplifies-the-tail)).
 
-**Gaps** — time inside a span with no child under it — are the span's own work
-or waiting nobody recorded: for a thread, a connection, a lock, or an
-uninstrumented call. A request may be slow only because others were queued ahead
-of it, which the trace shows only if the application records the queue[^dapper].
-A staircase of short, identical child spans is the
+A **gap** is time inside a span with no child under it. It is either the span's
+own work or waiting that nobody recorded: for a thread, a connection, a lock, or
+an uninstrumented call. A request may be slow only because others were queued
+ahead of it. The trace shows this only if the application records the
+queue[^dapper]. A staircase of short, identical child spans is the
 [N+1 problem](../data-and-storage/n-plus-one.md#between-services).
 
 **Clock skew** distorts all of this, because a span's timestamps come from
-different machines. Dapper bounds a server span by the fact that a request is
+different machines. Dapper bounds a server span with the fact that a request is
 sent before it is received[^dapper]. At Uber, more than half of traces showed
-sequential sibling calls overlapping by up to 1.7 ms because of clock drift,
-which misattributed the critical path until the analysis tolerated small
+sequential sibling calls that overlapped by up to 1.7 ms because of clock drift.
+The analysis attributed the critical path wrongly until it tolerated small
 overlaps[^crisp]
 ([Time and Clocks](../distributed-coordination/time-and-clocks.md#drift-skew-and-what-ntp-can-promise)).
 
@@ -201,25 +218,25 @@ overlaps[^crisp]
 name: trace-waterfall
 alt:
   A waterfall of the eight spans in one 420 ms checkout request across six
-  services, with toggles for the critical path and a dropped trace header, and
-  a strip of fifty traces showing which ones each sampling policy keeps.
+  services. Toggles show the critical path and drop a trace header. A strip of
+  fifty traces shows which ones each sampling policy keeps.
 guide:
   - "**Each row** is a span: service and duration on top, operation below. Its
     bar starts at the span's start and is as long as its duration."
-  - "**CP** and a filled bar mark the critical path; hollow bars ran in
+  - "**CP** and a filled bar mark the critical path. Hollow bars ran in
     parallel and did not set the request's time."
   - "**A dashed hole** in a bar is time with no child span: own work,
     queueing, or a call nobody instrumented."
   - "**OR** and a dashed outline mark spans that lost the header and now form
     a separate trace with no parent."
   - "**The strip** is fifty traces, height by duration. The dashed line is
-    1 s; the small square marks a failure. Filled bars are kept, hollow ones
+    1 s, and the small square marks a failure. Filled bars are kept, hollow ones
     dropped."
   - "Try head 10%, then tail, and count the slow bars that stay filled. Then
     drop the header with the critical path on."
 ```
 
-_Figure: Only the spans on the critical path set the request's time — and a
+_Figure: Only the spans on the critical path set the request's time, and a
 dropped header or a head-sampling decision can hide them._
 
 ## Trade-offs
@@ -234,36 +251,37 @@ rates (error ±2.5% on latency, ±0.15% on throughput)[^dapper]:
 | 1 in 16         | +2.12%          | −0.08%             |
 | 1 in 1,024      | −0.20%          | −0.06%             |
 
-That is one system in 2010; the shape transfers, not the numbers. Tail sampling
-records and ships every request, so it pays the top row's kind of cost and saves
-only storage downstream.
+That is one system in 2010, so take the shape from it, not the numbers. Tail
+sampling records and ships every request. It therefore pays the top row's kind
+of cost and saves only storage downstream.
 
-Head sampling is cheap, stateless, and enough for aggregate questions: a pattern
-that appears once in a busy service appears thousands of times[^dapper]. Tail
-sampling answers questions about rare requests and needs a stateful tier.
-Zero-code instrumentation gives breadth on day one but sees only library calls;
-code-based spans name the business steps, at the cost of code every team keeps.
+Head sampling is cheap, stateless, and enough for aggregate questions, because a
+pattern that appears once in a busy service appears thousands of times[^dapper].
+Tail sampling answers questions about rare requests and needs a stateful tier.
+Zero-code instrumentation gives breadth on day one but sees only library calls.
+Code-based spans name the business steps, but every team has to keep that code.
 
 ## Failure modes
 
-- **Orphan traces.** A hop drops the context; everything below it starts a new
-  trace with no parent. The original shows a long gap, the orphan shows work
-  with no cause. Alert on parentless server spans in internal-only services.
+- **Orphan traces.** A hop drops the context, and everything below it starts a
+  new trace with no parent. The original shows a long gap, and the orphan shows
+  work with no cause. Alert on parentless server spans in internal-only
+  services.
 - **The slow request was sampled out.** At 10%, head sampling misses all three
   of three slow requests 0.9³ ≈ 73% of the time. Keep slow and failed traces
   with tail sampling, and
   [log trace IDs](./observability.md#correlation-trace-ids-and-exemplars).
 - **Overhead in hot loops.** Dapper measured 176 ns to create and end a span on
-  2010 hardware[^dapper]; one span per row of a million-row loop adds 176 ms.
+  2010 hardware[^dapper]. So one span per row of a million-row loop adds 176 ms.
   Span the loop and put the count in an attribute.
-- **A child starts before its parent.** Clock skew shifts spans; analysis must
-  tolerate it rather than trust raw timestamps[^crisp].
+- **A child starts before its parent.** Clock skew shifts spans, so analysis
+  must tolerate it rather than trust raw timestamps[^crisp].
 - **Traces that lead nowhere.** A trace says which span was slow, not why.
   Without trace and span IDs in the logs, which OpenTelemetry SDKs can inject,
   the explanation cannot be found[^otel-propagation].
-- **Secrets in attributes.** Payloads may hold data that engineers reading
-  traces must not see, so Dapper records method names but no payloads[^dapper];
-  and outgoing context can reveal internal structure, so strip it at the
+- **Secrets in attributes.** Payloads may hold data that engineers who read
+  traces must not see, so Dapper records method names but no payloads[^dapper].
+  Outgoing context can also reveal internal structure, so strip it at the
   edge[^otel-propagation].
 
 ## In practice
@@ -271,32 +289,34 @@ code-based spans name the business steps, at the cost of code every team keeps.
 - **Google** made the Dapper daemon part of every machine image and estimates
   that nearly every production process can be traced[^dapper].
 - **Uber** computes critical paths over Jaeger traces for about 40,000 endpoints
-  with a tool called CRISP; one investigation processed 100,000 traces, about
+  with a tool called CRISP. One investigation processed 100,000 traces, about
   200 GB[^crisp].
 
 ## Worked example
 
 **The situation.** The shop from the figure averages 1,000 requests per second
-across its six services. A request makes 12 spans; a stored span takes 400
-bytes; 0.2% of requests take over 1 s and 0.1% fail. The budget is 100 GB of
-spans a day, kept 7 days. These are givens of the exercise. Support often asks
-why one particular order was slow.
+across its six services. A request makes 12 spans, and a stored span takes 400
+bytes. Of the requests, 0.2% take over 1 s and 0.1% fail. The budget is 100 GB
+of spans a day, kept 7 days. These are givens of the exercise. Support often
+asks why one particular order was slow.
 
-**Step 1 — Size the stream.** 1,000 × 12 = 12,000 spans/s; × 400 bytes = 4.8
-MB/s; × 86,400 s = 414.7 GB a day, 2.9 TB a week. Four times the budget.
+**Step 1 — Size the stream.** 1,000 × 12 = 12,000 spans/s. Then × 400 bytes =
+4.8 MB/s, and × 86,400 s = 414.7 GB a day, 2.9 TB a week. That is four times the
+budget.
 
-**Step 2 — Try head sampling at 20%.** 82.9 GB a day, inside the budget, and of
-172,800 slow requests a day 34,560 are kept — plenty for aggregates. But the
-order support asks about has a one-in-five chance of having a trace.
+**Step 2 — Try head sampling at 20%.** It stores 82.9 GB a day, which is inside
+the budget. Of 172,800 slow requests a day, it keeps 34,560, which is plenty for
+aggregates. But the order that support asks about has only a one-in-five chance
+of having a trace.
 
 **Step 3 — Switch to tail sampling.** Keep every trace over 1 s, every error,
-and 10% of the rest: 0.3% + 10% × 99.7% = 10.27% of traces, 42.6 GB a day. Every
-slow and failed request is kept, in half the storage.
+and 10% of the rest. That is 0.3% + 10% × 99.7% = 10.27% of traces, or 42.6 GB a
+day. It keeps every slow and failed request, in half the storage.
 
 ```chart
 type: bar
 title: Trace storage per day, by sampling policy
-subtitle: 1,000 requests/s, 12 spans each, 400 bytes per span; budget 100 GB
+subtitle: 1,000 requests/s, 12 spans each, 400 bytes per span. Budget 100 GB
 unit: GB
 labels: ["Keep every trace", "Head 20%", "Tail: slow + errors + 10%"]
 series:
@@ -308,36 +328,36 @@ source:
 
 _Figure: Tail sampling stores the least and still keeps every slow trace._
 
-**Step 4 — Pay for the tail.** Every span is now recorded and exported: 4.8 MB/s
-reaches the collectors, against 0.96 MB/s under head sampling at 20%. With the
-default 30-second wait the samplers hold 360,000 spans, 144 MB serialized and
-more in memory, and a first tier must route spans by trace ID[^otel-tail]. Size
-both tiers for the daily peak, not this average.
+**Step 4 — Pay for the tail.** Every span is now recorded and exported. The
+collectors receive 4.8 MB/s, against 0.96 MB/s under head sampling at 20%. With
+the default 30-second wait, the samplers hold 360,000 spans, which is 144 MB
+serialized and more in memory. A first tier must also route spans by trace
+ID[^otel-tail]. Size both tiers for the daily peak, not this average.
 
 **Step 5 — Check a failure.** A new payment client stops sending `traceparent`.
-Payment's spans form their own traces, judged apart: a slow checkout is kept
-with a 240 ms hole where payment was (toggle the header in the figure). Payment
-only receives internal calls, so an alert on its parentless server spans catches
-the break.
+Payment's spans now form their own traces, and the sampler judges them apart. A
+slow checkout is kept with a 240 ms hole where payment was (toggle the header in
+the figure). Payment only receives internal calls, so an alert on its parentless
+server spans catches the break.
 
-**The result.** Tail sampling of slow and failed traces plus 10% of the rest
-fits the budget at 42.6 GB a day. It does not say _why_ a span was slow — a
-lock, a pause, a queue — so traces must lead into logs and profiles by ID, and
-the 90% of normal requests it drops still have no trace when someone asks.
+**The result.** Tail sampling keeps the slow and failed traces plus 10% of the
+rest, and it fits the budget at 42.6 GB a day. It does not say _why_ a span was
+slow (a lock, a pause, or a queue). So traces must lead into logs and profiles
+by ID. The 90% of normal requests that it drops also still have no trace when
+someone asks.
 
 ## In an interview
 
 **Bring it up when** a request crosses several services and the interviewer asks
-how you would debug latency or failures, or how you would find what breaks a
-latency SLO.
+about debugging latency or failures, or about what breaks a latency SLO.
 
 **Say it in one breath:** "Every service propagates the W3C traceparent header,
-so each request becomes one trace; I'd sample at the tail to keep every error
+so each request becomes one trace. I'd sample at the tail to keep every error
 and every slow request, and read the critical path to see which hop to fix."
 
-**Then name the cost you are accepting:** recording and shipping every span to a
-stateful sampling tier, and propagating context through every library, pool, and
-queue.
+**Then name the cost you are accepting:** you record and ship every span to a
+stateful sampling tier. You also propagate context through every library, pool,
+and queue.
 
 **Expect these follow-ups:**
 
@@ -351,16 +371,17 @@ queue.
 <details>
 <summary>A span lasts 300 ms: 20 ms of its own work, then two parallel children of 50 ms and 280 ms. Which child do you optimize, and how much can you save?</summary>
 
-The 280 ms child; the 50 ms one is off the critical path, so speeding it up
-saves nothing. Removing the 280 ms child entirely saves at most 230 ms, because
-then the 20 ms of own work plus the 50 ms child become the critical path.
+Optimize the 280 ms child. The 50 ms one is off the critical path, so speeding
+it up saves nothing. Removing the 280 ms child entirely saves 230 ms at most.
+The reason is that the 20 ms of own work plus the 50 ms child then become the
+critical path.
 
 </details>
 
 <details>
 <summary>Why does head sampling keep whole traces rather than scattered spans?</summary>
 
-The decision is made once at the root, from the trace ID, and travels in the
+The root makes the decision once, from the trace ID, and it travels in the
 sampled flag of `traceparent`. Every service follows the same verdict, so a
 trace is recorded everywhere or nowhere.
 
@@ -378,9 +399,9 @@ network cost upstream.
 <details>
 <summary>A consumer handles a batch of 100 messages from 100 requests. Why can it not continue each request's trace?</summary>
 
-A span has one parent, and the batch belongs to 100 traces. The consumer's span
-links to each message's creation context instead, recording the cause without a
-parent.
+A span has one parent, and the batch belongs to 100 traces. So the consumer's
+span links to each message's creation context instead, which records the cause
+without a parent.
 
 </details>
 

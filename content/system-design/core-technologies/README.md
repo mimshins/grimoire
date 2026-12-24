@@ -1,22 +1,23 @@
 ---
 title: Core Technologies
 summary:
-  The products a design is built from — what each one is, how it works inside,
-  where it fits, and where it stops.
+  "The products a design is built from: what each one is, how it works inside,
+  where it fits, and where it stops."
 ---
 
 # Core Technologies
 
-The products a design is built from. Each entry says what the product is, how it
-works inside, what it is good at, where it stops, and when to pick something
-else. The ideas behind them live in the concept entries; these entries link to
-them instead of repeating them.
+These are the products you build a design from. Each entry says what the product
+is, how it works inside, what it is good at, where it stops, and when to pick
+something else. The ideas behind them live in the concept entries, so these
+entries link to them instead of repeating them.
 
 ## Entries
 
-In reading order: where records live, where fast and searchable copies live,
-where large objects live, how events move and are processed, and what
-coordinates and fronts the rest.
+The list is in reading order. It starts with where records live, then where fast
+and searchable copies live, and where large objects live. After that comes how
+events move and how you process them. It ends with what coordinates and fronts
+the rest.
 
 - [PostgreSQL](./postgresql.md)
 - [DynamoDB](./dynamodb.md)

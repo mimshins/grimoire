@@ -2,7 +2,7 @@
 title: Health Checks
 summary:
   How a platform decides on its own whether to send an instance traffic, restart
-  it, or wait — and why that takes three probes, not one.
+  it, or wait, and why that takes three probes.
 type: concept
 status: draft
 tags: [availability, fault-tolerance, load-balancing, distributed-systems]
@@ -29,108 +29,120 @@ requires:
 
 ## TL;DR
 
-- A health check lets automation answer three questions about an instance:
-  should it get traffic, should it be restarted, is it still starting? One
+- A health check lets automation answer three questions about an instance.
+  Should it get traffic, should it be restarted, and is it still starting? One
   endpoint cannot answer all three.
-- Kubernetes gives each its own probe. **Liveness** restarts a container that
-  cannot make progress, **readiness** takes it out of a Service while it cannot
-  serve, and **startup** holds the other two off during a slow start.
-- Liveness checks only the process itself. Put a shared database in it and one
-  database blip restarts every pod at once — a _restart storm_.
-- Readiness checks whether _this_ instance can serve now: warmed up, not
-  draining. A shared dependency there pulls every instance out together.
-- Shut down by leaving rotation, finishing in-flight work, then exiting inside
+- Kubernetes gives each question its own probe. **Liveness** restarts a
+  container that cannot make progress. **Readiness** takes it out of a Service
+  while it cannot serve. **Startup** holds the other two off during a slow
+  start.
+- Liveness checks only the process itself. If you put a shared database in it,
+  one database blip restarts every pod at once. This is a _restart storm_.
+- Readiness checks whether _this_ instance can serve now: it is warmed up and
+  not draining. A shared dependency there pulls every instance out together.
+- To shut down, leave rotation, finish the in-flight work, and then exit inside
   the grace period.
 
 ## Why it matters
 
-A service runs as a fleet of identical instances behind a balancer. One goes bad
-— a full disk, a deadlocked thread pool — and keeps getting its share of
-requests. With ten servers, one bad one caps availability at about 90%; worse, a
-server that fails fast looks idle, and a "least requests" balancer sends it more
-work[^yanacek].
+A service runs as a fleet of identical instances behind a balancer. One goes
+bad, for example with a full disk or a deadlocked thread pool, and keeps getting
+its share of requests. With ten servers, one bad one caps availability at about
+90%. It can be worse, because a server that fails fast looks idle, and a "least
+requests" balancer sends it more work[^yanacek].
 
 So the platform asks each instance, every few seconds, whether it is healthy.
-But its actions differ in cost: **stop sending traffic** is cheap and
-reversible; **restart** throws away warm caches and in-flight work; **wait** is
-right while an instance is still loading. A pod whose database is slow needs
-none of them: a restart does not fix the database. The hard part, in Amazon's
-experience, is a check that fails for the same reason on every server at once
-and takes healthy capacity away[^yanacek].
+But its actions differ in cost:
+
+- **Stop sending traffic** is cheap and reversible.
+- **Restart** throws away warm caches and in-flight work.
+- **Wait** is right while an instance is still loading.
+
+A pod whose database is slow needs none of them, because a restart does not fix
+the database. In Amazon's experience, the hard part is a check that fails for
+the same reason on every server at once and takes healthy capacity
+away[^yanacek].
 
 ## How it works
 
 ### Liveness, readiness, and startup
 
-In Kubernetes the _kubelet_ — the agent on each node — runs _probes_ against
-each container and reacts to the results; a probe that is not configured counts
-as passing[^k8s-probes].
+In Kubernetes, the _kubelet_ is the agent on each node. It runs _probes_ against
+each container and reacts to the results. A probe that you did not configure
+counts as passing[^k8s-probes].
 
-- A _liveness probe_ decides when to restart a container. It exists to catch a
-  process that runs but cannot make progress, such as a deadlock; after
-  `failureThreshold` failures in a row the kubelet restarts it. A wrong one
-  restarts containers under load and pushes their work onto the rest — a
+- A _liveness probe_ decides when to restart a container. It catches a process
+  that runs but cannot make progress, such as a deadlock. After
+  `failureThreshold` failures in a row, the kubelet restarts the container. A
+  wrong liveness probe restarts containers under load and pushes their work onto
+  the rest, which is a
   [cascading failure](../reliability/circuit-breaker.md#why-it-matters)[^k8s-probes].
 - A _readiness probe_ decides whether a container gets traffic. When it fails,
-  the pod's address is removed from every Service that selects it; the container
-  keeps running and keeps being probed[^k8s-probes]. It runs for the container's
-  whole life, covering warm-up after start and temporary overload
-  later[^k8s-probes].
+  Kubernetes removes the pod's address from every Service that selects it. The
+  container keeps running, and the kubelet keeps probing it[^k8s-probes]. The
+  probe runs for the container's whole life, so it covers warm-up after start
+  and temporary overload later[^k8s-probes].
 - A _startup probe_ protects a slow starter. Until it passes, the kubelet runs
-  neither of the others; if it fails `failureThreshold` times, the container is
-  killed[^k8s-probes]. Without it, a container that needs longer than
+  neither of the others. If it fails `failureThreshold` times, the kubelet kills
+  the container[^k8s-probes]. Without it, a container that needs longer than
   `initialDelaySeconds + failureThreshold × periodSeconds` to start is killed by
   its own liveness probe[^k8s-probes].
 
-A container killed again and again is restarted after an
-[exponential back-off](../reliability/timeouts-and-retries.md#exponential-backoff)
-— 10 s, 20 s, 40 s, capped at 300 s — reset after 10 minutes of clean running;
-`kubectl` shows it as `CrashLoopBackOff`, and probes that fail because the
-application starts too slowly are a listed cause[^k8s-lifecycle]. The fix is a
-startup probe on the liveness endpoint whose `failureThreshold × periodSeconds`
-covers the worst-case start — 30 × 10 s gives five minutes — so liveness keeps
-its fast settings for deadlocks[^k8s-configure].
+If a container dies again and again, the kubelet restarts it after an
+[exponential back-off](../reliability/timeouts-and-retries.md#exponential-backoff):
+10 s, 20 s, 40 s, capped at 300 s. The back-off resets after 10 minutes of clean
+running. `kubectl` shows this state as `CrashLoopBackOff`, and one listed cause
+is a probe that fails because the application starts too slowly[^k8s-lifecycle].
+
+The fix is a startup probe on the liveness endpoint whose
+`failureThreshold × periodSeconds` covers the worst-case start (30 × 10 s gives
+five minutes). Liveness can then keep its fast settings for
+deadlocks[^k8s-configure].
 
 ### Probe settings
 
 Every probe takes the same timing fields[^k8s-probes]:
 
-| Field                 | Default | Meaning                                                      |
-| --------------------- | ------- | ------------------------------------------------------------ |
-| `initialDelaySeconds` | 0       | Wait after the container starts before probing               |
-| `periodSeconds`       | 10      | Time between probes                                          |
-| `timeoutSeconds`      | 1       | A probe slower than this fails                               |
-| `failureThreshold`    | 3       | Failures in a row before acting                              |
-| `successThreshold`    | 1       | Successes in a row to pass again; must be 1 except readiness |
+| Field                 | Default | Meaning                                                       |
+| --------------------- | ------- | ------------------------------------------------------------- |
+| `initialDelaySeconds` | 0       | Wait after the container starts before probing                |
+| `periodSeconds`       | 10      | Time between probes                                           |
+| `timeoutSeconds`      | 1       | A probe slower than this fails                                |
+| `failureThreshold`    | 3       | Failures in a row before acting                               |
+| `successThreshold`    | 1       | Successes in a row to pass again (must be 1 except readiness) |
 
 At the defaults, liveness restarts a hung container 20 to 30 seconds after it
 stops answering: one period to the first failure, then two more. A common
 pattern probes the same cheap endpoint for liveness and readiness, with a higher
-`failureThreshold` on liveness, so a pod leaves rotation before it is
-killed[^k8s-probes].
+`failureThreshold` on liveness. The pod then leaves rotation before the kubelet
+kills it[^k8s-probes].
 
-Each probe uses one mechanism[^k8s-probes]: `httpGet` passes on a status from
-200 to 399; `tcpSocket` passes if the port accepts a connection; `grpc` passes
-if the [gRPC health service](#the-grpc-health-checking-protocol) answers
-`SERVING`; `exec` runs a command and passes on exit code 0, forking processes on
-every run, which costs node CPU at high pod density.
+Each probe uses one mechanism[^k8s-probes]:
+
+- `httpGet` passes on a status from 200 to 399.
+- `tcpSocket` passes if the port accepts a connection.
+- `grpc` passes if the [gRPC health service](#the-grpc-health-checking-protocol)
+  answers `SERVING`.
+- `exec` runs a command and passes on exit code 0. It forks processes on every
+  run, which costs node CPU at high pod density.
 
 ### The healthz, livez, and readyz endpoints
 
 These path names are a convention, not a standard. The Kubernetes API server
 serves `/healthz`, deprecated since v1.16, and the more specific `/livez` and
-`/readyz` that replace it[^k8s-api-health]. `/livez` failing means restart the
-server — it may be deadlocked; `/readyz` failing means it is still initializing
-or cannot serve for now, for example while it waits for etcd[^k8s-api-health].
-Machines read the status code; for people, `?verbose` lists each check and its
-result, and `?exclude=etcd` skips one[^k8s-api-health]. The API server documents
-no `/startupz`; where that name appears, it is a project's own choice.
+`/readyz` that replace it[^k8s-api-health]. If `/livez` fails, restart the
+server, because it may be deadlocked. If `/readyz` fails, the server is still
+initializing or cannot serve for now, for example while it waits for
+etcd[^k8s-api-health]. Machines read the status code. For people, `?verbose`
+lists each check and its result, and `?exclude=etcd` skips one[^k8s-api-health].
+The API server documents no `/startupz`. Where that name appears, it is a
+project's own choice.
 
 ### The gRPC health checking protocol
 
 gRPC defines health checking as an ordinary service, `grpc.health.v1.Health`, so
 a check travels like any other call[^grpc-health]. `Check` takes a service name
-and returns `SERVING` or `NOT_SERVING`; the empty name means the whole server,
+and returns `SERVING` or `NOT_SERVING`. The empty name means the whole server,
 and an unknown name returns `NOT_FOUND`. `Watch` streams a new status whenever
 it changes. The caller sets a deadline and may treat a missed one as
 unhealthy[^grpc-health]. Kubernetes `grpc` probes speak this protocol and have
@@ -138,39 +150,43 @@ been stable since v1.27[^k8s-configure].
 
 ### What each probe should check
 
-Amazon's Builders' Library sorts checks by depth: a _liveness_ check that the
-process is there; a _local_ check of resources a server does not share with its
-peers, which rarely fails on many servers at once; and a _dependency_ check of
-the systems it calls, which fails everywhere when the dependency is
-down[^yanacek].
+Amazon's Builders' Library sorts checks by depth[^yanacek]:
+
+- A _liveness_ check asks whether the process is there.
+- A _local_ check looks at resources that a server does not share with its
+  peers, so it rarely fails on many servers at once.
+- A _dependency_ check looks at the systems that the server calls, so it fails
+  everywhere when the dependency is down.
+
+So give each probe this job:
 
 - **Liveness: only the process's own ability to make progress.** Is the request
-  loop answering, is a worker thread moving? Never a dependency. When a shared
-  database slows down, every pod's probe fails together and every pod restarts —
-  a _restart storm_ that fixes nothing and discards all the warm capacity just
-  as the database recovers.
-- **Readiness: whether this instance can serve now.** Warm-up done, not
-  draining, perhaps a local resource such as a writable disk. A shared
-  dependency is a judgment call: Kubernetes suggests readiness may check
-  required back-ends, so traffic avoids pods that can only return
-  errors[^k8s-probes], but when that dependency fails every instance leaves
-  together and the Service has no endpoints left. Amazon's teams tend to keep
-  fast load-balancer checks local and leave dependency checks to slower,
-  rate-limited central systems[^yanacek].
+  loop answering, and is a worker thread moving? Never check a dependency. When
+  a shared database slows down, every pod's probe fails together and every pod
+  restarts. This _restart storm_ fixes nothing and discards all the warm
+  capacity just as the database recovers.
+- **Readiness: whether this instance can serve now.** It has finished warm-up
+  and is not draining, and perhaps a local resource such as a writable disk is
+  there. A shared dependency is a judgment call. Kubernetes suggests that
+  readiness may check required back-ends, so that traffic avoids pods that can
+  only return errors[^k8s-probes]. But when that dependency fails, every
+  instance leaves together and the Service has no endpoints left. Amazon's teams
+  tend to keep fast load-balancer checks local. They leave dependency checks to
+  slower, rate-limited central systems[^yanacek].
 
 ### Graceful shutdown
 
 _Graceful shutdown_ is readiness in reverse: leave rotation, finish the work in
-hand, then exit. When a pod is deleted, Kubernetes runs any `preStop` hook,
-sends `SIGTERM`, and sends `SIGKILL` to whatever still runs when the grace
-period — `terminationGracePeriodSeconds`, 30 s by default — ends; the
-terminating endpoint is marked not ready at the same time as the shutdown
+hand, then exit. When you delete a pod, Kubernetes runs any `preStop` hook and
+sends `SIGTERM`. When the grace period ends (`terminationGracePeriodSeconds`, 30
+s by default), it sends `SIGKILL` to whatever still runs. It marks the
+terminating endpoint not ready at the same time as the shutdown
 begins[^k8s-termination].
 
 ```mermaid
 sequenceDiagram
     accTitle: Graceful shutdown of a pod
-    accDescr: When a pod is deleted, the control plane marks its endpoint not ready while the kubelet runs the preStop hook and sends SIGTERM. Proxies catch up at their own pace; the app finishes in-flight work and exits before the grace period ends.
+    accDescr: When a pod is deleted, the control plane marks its endpoint not ready while the kubelet runs the preStop hook and sends SIGTERM. Proxies catch up at their own pace. The app finishes in-flight work and exits before the grace period ends.
     participant CP as Control plane
     participant K as Kubelet
     participant App as Container
@@ -189,148 +205,161 @@ sequenceDiagram
 _Figure: Removal from the endpoints and the stop signal start together, so the
 app keeps serving briefly after SIGTERM rather than exiting at once._
 
-Because the two run in parallel, nothing guarantees every proxy has stopped
-sending before the process sees `SIGTERM`. Hence the usual shape: a short
-`preStop` sleep, then stop accepting new work, finish what is in flight, and
-exit with time to spare. The API server does the same with
-`--shutdown-delay-duration`, serving on while `/readyz` reports
-shutdown[^k8s-api-health]. _Connection draining_ is the balancer's half: behind
-a balancer that learns membership only from health checks, the instance fails
-readiness first and serves until the balancer notices.
+Because the two run in parallel, nothing guarantees that every proxy has stopped
+sending before the process sees `SIGTERM`. So the usual shape is:
+
+- Sleep briefly in `preStop`.
+- Then stop accepting new work.
+- Finish what is in flight.
+- Exit with time to spare.
+
+The API server does the same with `--shutdown-delay-duration`: it keeps serving
+while `/readyz` reports shutdown[^k8s-api-health]. _Connection draining_ is the
+balancer's half. Some balancers learn membership only from health checks. Behind
+one, the instance fails readiness first and serves until the balancer notices.
 
 ### Load balancer health checks
 
 Balancers outside Kubernetes probe the same way. An AWS Application Load
-Balancer checks each target every 30 seconds with a 5-second timeout on path
-`/`, expecting status 200; a target is unhealthy after 2 failures in a row and
-healthy again after 5 successes, and every balancer node checks every
-target[^alb-health]. If every target is unhealthy at once, it _fails open_ and
-routes to all of them anyway[^alb-health]; Network Load Balancers do the
-same[^yanacek]. Deregistering a target drains it: no new requests, and up to 300
-seconds by default for in-flight ones[^alb-attrs]. How a balancer picks among
-healthy members is in
+Balancer checks each target every 30 seconds on path `/`, with a 5-second
+timeout, and expects status 200. A target is unhealthy after 2 failures in a row
+and healthy again after 5 successes, and every balancer node checks every
+target[^alb-health].
+
+A guard _fails open_ when it cannot do its job and lets work through instead of
+refusing it. If every target is unhealthy at once, an Application Load Balancer
+fails open and routes to all of them anyway[^alb-health]. Network Load Balancers
+do the same[^yanacek].
+
+When you deregister a target, the balancer drains it. The target gets no new
+requests, and in-flight ones get up to 300 seconds by default[^alb-attrs]. For
+how a balancer picks among healthy members, see
 [Load Balancing](../networking-and-security/load-balancing.md#health-and-membership).
 
 ## Trade-offs
 
 **Speed against false alarms.** Detection takes about
-`failureThreshold × periodSeconds`. Shorter settings catch a hung process sooner
-but also act on a slow moment — a long garbage-collection pause, a burst of
-load. Restart is the expensive action, so give liveness the slower trigger.
+`failureThreshold × periodSeconds`. Shorter settings catch a hung process
+sooner. But they also act on a slow moment, such as a long garbage-collection
+pause or a burst of load. Restart is the expensive action, so give liveness the
+slower trigger.
 
 **Depth against blast radius.** A deeper check catches more, but the deeper it
 reaches, the more instances share what it tests and fail it together[^yanacek].
 Let fast automation act only on shallow checks.
 
-**Cheap against current.** Running a deep check in a background thread and
-serving its last result keeps the endpoint instant and the load on the
-dependency predictable; the price is a slightly stale answer, and a dead
-background thread that nobody notices[^yanacek].
+**Cheap against current.** You can run a deep check in a background thread and
+serve its last result. The endpoint then stays instant and the load on the
+dependency stays predictable. The price is a slightly stale answer, and the risk
+that nobody notices a dead background thread[^yanacek].
 
 **Active probes against passive observation.** A probe sends a synthetic
-request, and real traffic can fail while it passes; ejecting members that fail
-real requests is
+request, and real traffic can fail while the probe passes. When you eject
+members that fail real requests, that is
 [outlier detection](../reliability/circuit-breaker.md#in-the-client-or-in-a-proxy).
-Replacing a failed primary uses
+To replace a failed primary, use
 [heartbeats](../distributed-coordination/failover.md#detect) instead.
 
 ## Failure modes
 
-- **A restart storm.** Liveness checks the database; a 30-second blip fails
-  every pod's probe and all of them restart, then reconnect together — a
+- **A restart storm.** Liveness checks the database, so a 30-second blip fails
+  every pod's probe. All of them restart and then reconnect together, which is a
   [cold start](../reliability/thundering-herd.md#cold-starts) on top of the
   outage.
 - **Timeouts shorter than a pause.** `timeoutSeconds` defaults to 1
-  second[^k8s-probes]. Browned-out servers answer health checks slowly — long
-  garbage-collection cycles are one reason — and failing them shrinks the fleet
-  just when it is overloaded, pushing more load onto the rest[^yanacek].
+  second[^k8s-probes]. Browned-out servers answer health checks slowly, for
+  example because of long garbage-collection cycles. If you fail them, you
+  shrink the fleet just when it is overloaded and push more load onto the
+  rest[^yanacek].
 - **A readiness check that always returns 200.** The pod takes traffic before
-  its caches are warm and while it shuts down; the probe answers nothing.
+  its caches are warm and while it shuts down, so the probe tells you nothing.
 - **A start slower than the liveness budget.** With no startup probe, liveness
   kills the container before it finishes starting, every time, and it lands in
   `CrashLoopBackOff`[^k8s-lifecycle].
 - **Health checks that become load.** Every balancer node checks every
   target[^alb-health], and `exec` probes fork processes on each
-  run[^k8s-probes]; a check that queries the database multiplies across probers
-  and instances. Keep [spare workers](../reliability/bulkhead.md) so checks are
-  not queued behind real requests[^yanacek].
+  run[^k8s-probes]. A check that queries the database multiplies across probers
+  and instances. Keep [spare workers](../reliability/bulkhead.md) so that checks
+  do not queue behind real requests[^yanacek].
 
 ## In practice
 
 - **The Kubernetes API server** serves `/livez` and `/readyz`, holds readiness
   until etcd and its caches are available, and keeps serving for a configured
   delay while `/readyz` reports shutdown[^k8s-api-health].
-- **Fleet automation** can ask for more than up or down: servers that report
-  their software version in health replies let a central monitor keep stale
+- **Fleet automation** can ask for more than up or down. When servers report
+  their software version in health replies, a central monitor can keep stale
   "zombie" servers out of service[^yanacek].
 
 ## Worked example
 
 **The situation.** A checkout service runs four pods (A to D) behind a
-Kubernetes Service and shares one database. Three pods carry peak load; a pod
-starts in 50 seconds. These are givens of the exercise, not measurements of a
-real system. One endpoint, `/health`, runs a database query and serves as both
+Kubernetes Service and shares one database. Three pods carry peak load, and a
+pod starts in 50 seconds. These are givens of the exercise, not measurements of
+a real system. One endpoint, `/health`, runs a database query and serves as both
 liveness and readiness probe, with `initialDelaySeconds: 60`,
-`periodSeconds: 10`, and `failureThreshold: 3`. The job: survive a slow
+`periodSeconds: 10`, and `failureThreshold: 3`. The job is to survive a slow
 database, a deadlock, and a slow new pod without losing more than each fault
 costs.
 
 **Step 1 — Replay a database blip.** The database is slow from 10 s to 40 s.
-Pods A and C fail probes at 10, 20, and 30 s and restart at 30 s; B and D,
-probing five seconds later, at 35 s. Each new container starts in 50 s, but its
-first probe waits out the 60-second initial delay, so the pods return at 90 and
-95 s. The database recovered at 40 s; the service ran below three pods for 85
-seconds.
+Pods A and C fail probes at 10, 20, and 30 s and restart at 30 s. B and D probe
+five seconds later, so they restart at 35 s. Each new container starts in 50 s.
+But its first probe waits out the 60-second initial delay, so the pods return at
+90 and 95 s. The database recovered at 40 s, but the service ran below three
+pods for 85 seconds.
 
-**Step 2 — Split the endpoint.** `/livez` answers if the request loop runs;
+**Step 2 — Split the endpoint.** `/livez` answers if the request loop runs.
 `/readyz` answers if warm-up is done and the pod is not draining. Neither
-touches the database. Replayed, the blip fails requests for its 30 seconds,
+touches the database. If you replay the blip, requests fail for its 30 seconds,
 nothing restarts, and all four pods serve again at 40 s. Requests during the
 blip are a job for a
 [circuit breaker](../reliability/circuit-breaker.md#when-the-breaker-is-open),
 not for probes.
 
 **Step 3 — Check a deadlock.** Pod B deadlocks at 20 s. Both designs restart it
-at 45 s, after liveness fails at 25, 35, and 45 s. The difference is traffic:
-with one shared probe, B stays in rotation until it dies — 25 seconds of hung
-requests. Give readiness `periodSeconds: 5` and `failureThreshold: 2`, and B
-leaves rotation at 25 s.
+at 45 s, after liveness fails at 25, 35, and 45 s. The difference is traffic.
+With one shared probe, B stays in rotation until it dies, which means 25 seconds
+of hung requests. Give readiness `periodSeconds: 5` and `failureThreshold: 2`,
+and B leaves rotation at 25 s.
 
 **Step 4 — Check a slow starter.** A new pod D needs 90 seconds. Under the old
-design its probes fail at 60, 70, and 80 s and kill it at 80 s; the next attempt
-dies at 160 s and waits out a 10-second back-off — a crash loop. A startup probe
-with `periodSeconds: 10` and `failureThreshold: 12` gives a 120-second budget: D
-passes it at 90 s and joins rotation.
+design its probes fail at 60, 70, and 80 s and kill it at 80 s. The next attempt
+dies at 160 s and waits out a 10-second back-off, so it is a crash loop. A
+startup probe with `periodSeconds: 10` and `failureThreshold: 12` gives a
+120-second budget. D passes it at 90 s and joins rotation.
 
 ```figure
 name: probe-fleet
 alt:
-  Timelines for four pods and a shared database over 180 seconds. With one
-  health endpoint that checks the database, a 30-second database slowdown
-  restarts all four pods and leaves none serving until 90 seconds; with
+  Timelines for four pods and a shared database over 180 seconds. Suppose one
+  health endpoint checks the database. Then a 30-second database slowdown
+  restarts all four pods and leaves none serving until 90 seconds. With
   process-only probes, nothing restarts and all four serve again at 40 seconds.
 guide:
   - "**The top lane** is the database: a tall red block while it is slow."
-  - "**Each pod lane**, every 5 seconds: a full block is serving; a half-height
-    red block is in rotation while requests fail; an outline is running but out
-    of rotation; a full red block is a restart; a dash is a back-off."
-  - "**The bottom lane** counts the pods serving; the table gives each pod's
+  - "**Each pod lane** has one mark every 5 seconds. A full block is serving. A
+    half-height red block is in rotation while requests fail. An outline is
+    running but out of rotation. A full red block is a restart, and a dash is a
+    back-off."
+  - "**The bottom lane** counts the pods serving. The table gives each pod's
     probe states at the current time, and the tally sums the run."
-  - "Try the default — one /health that checks the database — then switch to
-    startup + livez + readyz and watch the restarts at 30 and 35 s disappear."
+  - "Try the default, which is one /health that checks the database. Then switch
+    to startup + livez + readyz and watch the restarts at 30 and 35 s
+    disappear."
 ```
 
 _Figure: With a dependency in liveness, a 30-second database slowdown costs 85
-seconds below peak capacity; with process-only probes it costs only the
+seconds below peak capacity. With process-only probes it costs only the
 slowdown._
 
-**The result.** Process-only liveness, readiness for warm-up and draining, and a
-120-second startup budget turn a database blip from 85 seconds below peak into
-30, cut a deadlocked pod's traffic from 25 seconds to 5, and let a 90-second
-starter join instead of looping. The probes did not make the blip harmless —
-requests still failed for 30 seconds — and they cannot see a pod that passes its
-probes but returns wrong results; that needs outlier detection and
-[observability](./observability.md).
+**The result.** The new design has process-only liveness, readiness for warm-up
+and draining, and a 120-second startup budget. With it, a database blip costs 30
+seconds below peak instead of 85. A deadlocked pod gets traffic for 5 seconds
+instead of 25, and a 90-second starter joins instead of looping. The probes did
+not make the blip harmless, because requests still failed for 30 seconds. They
+also cannot see a pod that passes its probes but returns wrong results. That
+needs outlier detection and [observability](./observability.md).
 
 ## In an interview
 
@@ -338,13 +367,13 @@ probes but returns wrong results; that needs outlier detection and
 orchestrator, or asks what happens when an instance or a dependency fails.
 
 **Say it in one breath:** "Each instance gets a liveness check that tests only
-whether the process can make progress, so the platform restarts it if it hangs,
-and a readiness check that says whether it can serve right now, so traffic goes
-around it while it warms up or drains — and neither checks the shared database,
-or one database blip takes out the fleet."
+whether the process can make progress. The platform restarts it if it hangs. It
+also gets a readiness check that says whether it can serve right now, so traffic
+goes around it while it warms up or drains. Neither one checks the shared
+database, or one database blip takes out the fleet."
 
 **Then name the cost you are accepting:** shallow checks miss an instance that
-answers probes but fails real requests, so you also need outlier detection and
+answers probes but fails real requests. So you also need outlier detection and
 monitoring.
 
 **Expect these follow-ups:**
@@ -361,8 +390,8 @@ monitoring.
 <summary>Why is a database check ruinous in liveness but only risky in readiness?</summary>
 
 Both fail on every pod at once when the shared database is down. A readiness
-failure only takes pods out of rotation, which reverses on its own; a liveness
-failure restarts them, throwing away warm capacity and sending them back
+failure only takes pods out of rotation, which reverses on its own. A liveness
+failure restarts them, so it throws away warm capacity and sends them back
 together in a cold start. Even in readiness the check empties the pool at once,
 so it needs a balancer that fails open or a deliberate decision.
 
@@ -371,9 +400,9 @@ so it needs a balancer that fails open or a deliberate decision.
 <details>
 <summary>A service starts in 3 minutes and has only a liveness probe at the defaults. What happens, and what fixes it?</summary>
 
-Liveness allows `initialDelaySeconds + 3 × 10` seconds — 30 at the defaults — so
-the container is killed before it finishes, every time, and ends in
-`CrashLoopBackOff`. A startup probe on the same endpoint with
+Liveness allows `initialDelaySeconds + 3 × 10` seconds, which is 30 at the
+defaults. So the kubelet kills the container before it finishes, every time, and
+it ends in `CrashLoopBackOff`. A startup probe on the same endpoint with
 `failureThreshold × periodSeconds` above 180 seconds holds liveness off until
 start-up is done.
 
@@ -383,8 +412,8 @@ start-up is done.
 <summary>An Application Load Balancer sees every target fail its health check. What does it do, and why is that sensible?</summary>
 
 It fails open and routes to all targets anyway. When every target fails at once,
-a shared cause or a bad check is likelier than every server breaking, and
-sending traffic lets the targets that still work serve it.
+a shared cause or a bad check is likelier than every server breaking. If the
+balancer sends the traffic, the targets that still work can serve it.
 
 </details>
 
@@ -401,6 +430,8 @@ sending traffic lets the targets that still work serve it.
 - [Canary and Blue-Green Deployments](./deployment-strategies.md) — rollouts
   that rely on readiness.
 - [Observability](./observability.md) — catching what a health check cannot.
+- [Real-Time Delivery](../networking-and-security/realtime-delivery.md) —
+  graceful shutdown for a gateway that holds long-lived connections.
 
 ## Sources
 
@@ -445,5 +476,6 @@ sending traffic lets the targets that still work serve it.
     <https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html>
 
 [^yanacek]:
-    Yanacek. "Implementing health checks." Amazon Builders' Library, 2019.
-    <https://aws.amazon.com/builders-library/implementing-health-checks/>
+    David Yanacek. "Implementing health checks." Amazon Builders' Library, 2019.
+    <https://aws.amazon.com/builders-library/implementing-health-checks/>; PDF:
+    <https://d1.awsstatic.com/builderslibrary/pdfs/implementing-health-checks.pdf>

@@ -1,8 +1,8 @@
 ---
 title: Networking Essentials
 summary:
-  What a request pays to cross the network — TCP, TLS, HTTP, DNS, and load
-  balancers — counted in round trips, and how a design pays less.
+  What a request pays to cross the network (TCP, TLS, HTTP, DNS, and load
+  balancers), counted in round trips, and how a design pays less.
 type: concept
 status: draft
 tags: [networking, protocols, latency, load-balancing]
@@ -24,43 +24,44 @@ terms:
 
 ## TL;DR
 
-- A request cannot leave until its connection exists, and a connection is built
-  in **round trips**: one for TCP, two for TLS 1.2 or one for TLS 1.3, then one
-  for the request itself. QUIC opens transport and encryption in one round trip,
-  and a resumed connection can carry the request in its first flight.
-- A round trip is as long as the path is. So a design has two levers: **fewer**
-  round trips (reuse connections, resume sessions, newer protocols) and
-  **shorter** ones (finish the handshake at a server near the user).
-- One connection can carry many requests, but how well depends on the version:
-  HTTP/1.1 answers one at a time, HTTP/2 interleaves them but one lost packet
-  stalls them all, HTTP/3 lets every stream recover on its own.
+- A request cannot leave until its connection exists, and building a connection
+  takes **round trips**. TCP takes one, TLS 1.2 takes two, and TLS 1.3 takes
+  one. The request itself then takes one more. QUIC opens transport and
+  encryption in one round trip, and a resumed connection can carry the request
+  in its first flight.
+- A round trip is as long as the path is. So a design has two levers. It can use
+  **fewer** round trips (reuse connections, resume sessions, newer protocols).
+  It can also use **shorter** ones (finish the handshake at a server near the
+  user).
+- One connection can carry many requests, but how well depends on the version.
+  HTTP/1.1 answers one at a time. HTTP/2 interleaves them, but one lost packet
+  stalls them all. HTTP/3 lets every stream recover on its own.
 - DNS is a chain of caches. The TTL on a record is how long clients may keep
   using an address after you have changed it.
-- A layer 4 load balancer spreads _connections_; a layer 7 one spreads
-  _requests_. Long-lived connections — WebSocket, SSE, HTTP/2 — are where the
-  difference shows.
+- A layer 4 load balancer spreads _connections_, while a layer 7 one spreads
+  _requests_. The difference shows on long-lived connections such as WebSocket,
+  SSE, and HTTP/2.
 
 ## Why it matters
 
-A handler that runs in 5 ms can still take half a second to answer. The time is
-not spent in the handler. It is spent before the request arrives: opening a
-connection, then agreeing on encryption keys. Each of those is an exchange of
-messages, and each exchange costs one _round trip_ — the time for a message to
-reach the other side and for the reply to come back. That time is the
-_round-trip time_, or RTT.
+A handler that runs in 5 ms can still take half a second to answer. The time
+goes by before the request arrives, while the client opens a connection and the
+two sides agree on encryption keys. Each of those is an exchange of messages.
+Each exchange costs one _round trip_: a message reaches the other side and the
+reply comes back. The time this takes is the _round-trip time_, or RTT.
 
-The server cannot shorten a round trip by being faster, because the time is
-spent on the path. What a design does control is how many round trips a request
-waits for. Take a user 150 ms of round-trip time away from the server (an
-illustration; [Numbers to Know](./numbers-to-know.md) has reference figures). On
-a new connection with TCP and TLS 1.2, the first byte of the response arrives
-after four round trips: 600 ms. On a connection that is already open, the same
-request waits for one: 150 ms.
+A faster server cannot shorten a round trip, because the time passes on the
+path. A design does control how many round trips a request waits for. Take a
+user 150 ms of round-trip time away from the server. This is an illustration,
+and [Numbers to Know](./numbers-to-know.md) has reference figures. On a new
+connection with TCP and TLS 1.2, the first byte of the response takes 600 ms to
+arrive, which is four round trips. On a connection that is already open, the
+same request waits for one: 150 ms.
 
 ```chart
 type: bar
 title: Round trips before the first response byte
-subtitle: One HTTP request; DNS lookup and server time not counted
+subtitle: One HTTP request. DNS lookup and server time not counted
 labels:
   - "TCP + TLS 1.2, new"
   - "TCP + TLS 1.2, resumed"
@@ -84,13 +85,14 @@ on choices made below the application[^tcp][^tls12][^tls13][^quic]._
 
 ### The layers that matter
 
-The Internet's protocols are stacked in layers: each one uses the layer below it
-and adds one service on top[^hosts]. Four of them decide what a request costs.
+The Internet's protocols form a stack of layers. Each one uses the layer below
+it and adds one service on top[^hosts]. Four of them decide what a request
+costs.
 
 | Layer       | Protocol | What it adds                                                                                                    | What it costs                                                |
 | ----------- | -------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Internet    | IP       | Carries a packet from one host to another, with no guarantee: it may be lost, duplicated, or reordered[^hosts]. | Nothing to set up.                                           |
-| Transport   | TCP      | A reliable, in-order stream of bytes[^tcp].                                                                     | One round trip to open; one lost packet delays what follows. |
+| Transport   | TCP      | A reliable, in-order stream of bytes[^tcp].                                                                     | One round trip to open. One lost packet delays what follows. |
 | Transport   | UDP      | Ports and a checksum on top of IP, and nothing else[^udp].                                                      | Nothing to set up, and nothing guaranteed.                   |
 | Security    | TLS      | Protection against eavesdropping, tampering, and forgery[^tls13].                                               | One or two round trips to open.                              |
 | Application | HTTP     | Requests and responses.                                                                                         | One round trip per request.                                  |
@@ -105,17 +107,17 @@ these layers can start.
 acknowledgment, so the handshake costs it one round trip[^tcp].
 
 **TCP delivers bytes in order.** It numbers them, detects loss, and retransmits
-what went missing[^tcp]. The price of "in order" is that when one packet is
-lost, every byte behind it waits for the retransmission — even bytes that belong
-to an unrelated request. This is _head-of-line blocking_, and it returns in the
-HTTP section below.
+what went missing[^tcp]. The price of "in order" is that when the network loses
+one packet, every byte behind it waits for the retransmission. That includes
+bytes that belong to an unrelated request. This is _head-of-line blocking_, and
+it returns in the HTTP section below.
 
 **A new TCP connection starts slowly.** With an initial window of ten packets,
-it may send at most 14,600 bytes before it has heard back, and it grows from
-there[^iw10]. A response that fits in that first flight takes one round trip; a
-larger one takes more. A connection that sat idle for long can be put back to a
-small window too[^iw10]. So a connection in steady use is worth more than the
-handshake it saves.
+it may send at most 14,600 bytes before it hears back, and it grows from
+there[^iw10]. A response that fits in that first flight takes one round trip,
+and a larger one takes more. TCP can also put a connection that sat idle for
+long back to a small window[^iw10]. So a connection in steady use is worth more
+than the handshake it saves.
 
 **UDP does none of this.** It sends a single message with no setup, and promises
 neither delivery nor protection against duplicates[^udp]. Reach for it when the
@@ -123,33 +125,33 @@ application brings its own reliability, as QUIC does[^quic].
 
 ### TLS
 
-TLS sits on TCP and adds its own handshake, in which the two sides agree on keys
+TLS sits on TCP and adds its own handshake. In it, the two sides agree on keys,
 and the server proves its identity with a
 [certificate](../networking-and-security/mtls.md#certificates-and-chains).
 
 - **TLS 1.2** takes two round trips. The first exchanges hellos and the server's
-  certificate; the second exchanges key material and confirms it[^tls12].
+  certificate. The second exchanges key material and confirms it[^tls12].
 - **TLS 1.3** takes one. The client guesses the key-exchange method and sends
-  its share in the first message, so the server can finish in its reply; a wrong
+  its share in the first message, so the server can finish in its reply. A wrong
   guess costs a retry[^tls13].
 
-A client that has connected before can _resume_: both sides reuse key material
-kept from the earlier session instead of starting from nothing.
+A client that connected before can _resume_. Both sides then reuse key material
+that they kept from the earlier session instead of starting from nothing.
 
 - In TLS 1.2, resumption shortens the handshake to one round trip[^tls12].
 - In TLS 1.3, resumption is still one round trip, but the server skips sending
   and proving its certificate[^tls13].
-- TLS 1.3 also allows _early data_, or _0-RTT_: on a resumed connection the
-  client sends its request in the first flight, before the server has
-  replied[^tls13].
+- TLS 1.3 also allows _early data_, or _0-RTT_. On a resumed connection the
+  client sends its request in the first flight, before the server
+  replies[^tls13].
 
 > [!WARNING]
-> Early data can be replayed: someone who records the client's first flight can
-> send it again, and TLS does not guarantee the server will notice[^tls13]. An
-> HTTP client must send only safe methods this way, and a server may refuse with
-> `425 Too Early`[^early-data]. Never let a payment or any other
-> [non-idempotent](./api-design.md#retries-and-idempotency-keys) action ride in
-> early data.
+> An attacker can replay early data. Someone who records the client's first
+> flight can send it again, and TLS does not guarantee the server will
+> notice[^tls13]. An HTTP client must send only safe methods this way, and a
+> server may refuse with `425 Too Early`[^early-data]. Never let a payment or
+> any other [non-idempotent](./api-design.md#retries-and-idempotency-keys)
+> action ride in early data.
 
 ### Counting round trips
 
@@ -161,7 +163,7 @@ name: handshake-round-trips
 alt:
   A ladder diagram between a client and a server showing every message sent
   before the first byte of an HTTP response. TCP with TLS 1.2 on a new
-  connection takes four round trips; TLS 1.3, QUIC, resumption with early data,
+  connection takes four round trips. TLS 1.3, QUIC, resumption with early data,
   and connection reuse each remove some, down to one.
 stack: tls12
 connection: new
@@ -170,9 +172,10 @@ guide:
   - "**Each slanted line** is one message crossing the network. A pair, out and
     back, is one round trip. Time runs downward, and the scale on the right is
     fixed at four round trips."
-  - "**The label on the left** names the phase a round trip belongs to — TCP
-    opening, TLS or QUIC agreeing on keys, HTTP carrying the request. Color
-    repeats the phase, and the list beside the ladder gives the counts."
+  - "**The label on the left** names the phase a round trip belongs to. The
+    phases are TCP opening, TLS or QUIC agreeing on keys, and HTTP carrying the
+    request. Color repeats the phase, and the list beside the ladder gives the
+    counts."
   - "**The heavy line and the square** mark the first byte of the response
     reaching the client. Everything above it is waiting."
   - "**Connection** picks a first-ever connection, a new one that resumes an
@@ -180,18 +183,18 @@ guide:
   - "**0-RTT early data** lets the request leave in the client's first TLS
     message. It applies only to a resumed TLS 1.3 or QUIC connection, and is
     grayed out otherwise."
-  - "Start from TCP + TLS 1.2 on a new connection and step through TLS 1.3,
-    then QUIC, then resumed with 0-RTT: the heavy line climbs from four round
-    trips to one. Then drag the round trip to 300 ms and read the totals
-    again."
+  - "Start from TCP + TLS 1.2 on a new connection. Step through TLS 1.3, then
+    QUIC, then resumed with 0-RTT, and the heavy line climbs from four round
+    trips to one. Then drag the round trip to 300 ms and read the totals again."
 ```
 
-_Figure: Every protocol generation removes a round trip of setup; a connection
-that is already open removes all of it. DNS and server time are not drawn._
+_Figure: Every protocol generation removes a round trip of setup, and a
+connection that is already open removes all of it. DNS and server time are not
+drawn._
 
 ### HTTP/1.1, HTTP/2, and HTTP/3
 
-Once the connection exists, a request costs one round trip — unless it has to
+Once the connection exists, a request costs one round trip, unless it has to
 wait behind another request. The three versions of HTTP differ mostly in how
 they share one connection.
 
@@ -204,40 +207,40 @@ they share one connection.
 | How a client gets parallel requests | Several connections to the server[^http2] | One connection                          | One connection                                |
 
 **HTTP/1.1** keeps the connection open after a response, so later requests skip
-the handshake[^http11]. But responses come back in the order the requests were
-sent, so one slow response blocks the rest. Clients work around it by opening
-several connections, and each one costs the server resources[^http11].
+the handshake[^http11]. But responses come back in the order the client sent the
+requests, so one slow response blocks the rest. Clients work around it by
+opening several connections, and each one costs the server resources[^http11].
 
 **HTTP/2** splits one TCP connection into _streams_ and interleaves them, so a
 slow response no longer blocks the others. It also
 [compresses the headers](../networking-and-security/compression.md#header-compression-hpack-and-qpack)
-that every request repeats[^http2]. The catch is underneath: TCP sees one stream
+that every request repeats[^http2]. The catch is underneath. TCP sees one stream
 of bytes, so a single lost packet stalls every request on the connection until
-it is retransmitted[^http3].
+TCP retransmits it[^http3].
 
 **HTTP/3** replaces TCP with _QUIC_, a transport built on UDP that knows about
 streams. A lost packet holds back only the streams whose data it carried[^quic].
-QUIC also folds the TLS 1.3 handshake into its own, so a new connection is ready
-after one round trip, and a resumed one can carry a request in its first
-flight[^quic]. A QUIC connection is identified by an ID rather than by
-addresses, so it can move to a new network path — a phone leaving Wi-Fi, for
-example — without starting over[^quic].
+QUIC also folds the TLS 1.3 handshake into its own. A new connection is
+therefore ready after one round trip, and a resumed one can carry a request in
+its first flight[^quic]. An ID, rather than a pair of addresses, identifies a
+QUIC connection. So it can move to a new network path without starting over, for
+example when a phone leaves Wi-Fi[^quic].
 
-Two cautions about HTTP/3. One way a client learns that a server speaks it is an
-`Alt-Svc` header on a response fetched over TCP; a client that finds out this
-way pays TCP's price on its first visit. And where the network blocks UDP, the
-client falls back to HTTP over TCP[^http3].
+There are two cautions about HTTP/3. One way a client learns that a server
+speaks it is an `Alt-Svc` header on a response fetched over TCP. A client that
+finds out this way pays TCP's price on its first visit. And where the network
+blocks UDP, the client falls back to HTTP over TCP[^http3].
 
 ### DNS
 
-Before the first packet can be addressed, the client needs the server's IP
-address. It asks a _recursive resolver_ — a server that does the whole lookup on
-its behalf — to find it[^dns].
+Before the client can address its first packet, it needs the server's IP
+address. It asks a _recursive resolver_ to find it[^dns]. A recursive resolver
+is a server that does the whole lookup on the client's behalf.
 
 ```mermaid
 sequenceDiagram
     accTitle: Resolving a name when nothing is cached
-    accDescr: The client asks its recursive resolver, which is referred by a root server to a TLD server and then to the domain's authoritative server, gets the address there, caches it, and returns it.
+    accDescr: The client asks its recursive resolver. A root server refers the resolver to a TLD server, which refers it to the domain's authoritative server. The resolver gets the address there, caches it, and returns it.
     participant C as Client
     participant R as Resolver
     participant Root as Root
@@ -254,20 +257,20 @@ sequenceDiagram
     R-->>C: address
 ```
 
-_Figure: A cold lookup costs the resolver a round trip per referral; the next
+_Figure: A cold lookup costs the resolver a round trip per referral. The next
 client to ask within the TTL gets the cached answer in one._
 
 The resolver looks in its cache first. If the answer is not there, it starts
-from the closest servers it knows and follows referrals downward until a server
-that is authoritative for the name answers[^dns]. Every record carries a _TTL_
-(time to live): the number of seconds a cache may keep it[^dns].
+from the closest servers it knows. It then follows referrals downward until a
+server that is authoritative for the name answers[^dns]. Every record carries a
+_TTL_ (time to live): the number of seconds a cache may keep it[^dns].
 
 For a design, the TTL is a dial with two bad ends.
 
-- A **long TTL** means few lookups, but a changed address keeps being used until
-  the cached copies expire.
-- A **short TTL** means changes spread quickly, at the price of more lookups —
-  each one a delay in front of a new connection.
+- A **long TTL** means few lookups, but clients keep using a changed address
+  until the cached copies expire.
+- A **short TTL** means changes spread quickly, at the price of more lookups.
+  Each lookup is a delay in front of a new connection.
 
 The specification itself describes the usual compromise: lower the TTL ahead of
 a planned change, then raise it again[^dns].
@@ -289,8 +292,8 @@ flowchart LR
     L7 -- request 2 --> B3[Backend 3]
 ```
 
-_Figure: A layer 4 balancer decides once per connection; a layer 7 balancer
-decides once per request._
+_Figure: A layer 4 balancer decides once per connection, while a layer 7
+balancer decides once per request._
 
 A **layer 4** balancer works on connections. It picks a backend when a
 connection starts and sends every packet of that connection to the same
@@ -303,10 +306,11 @@ as a path or a cookie, and it forwards over its own connections to the
 backends[^grpc-lb]. To read a request inside TLS it has to end the TLS session
 itself. That is more work per request than layer 4[^grpc-lb].
 
-For round trips, the important property of a layer 7 balancer — or any
+For round trips, what matters about a layer 7 balancer is where it stands. The
+same is true of any
 [proxy](../core-technologies/api-gateway.md#gateway-balancer-proxy-mesh) that
-ends connections — is where it stands. The client's handshake ends at the proxy.
-Put the proxy near the user, keep its connections to the backends open, and the
+ends connections. The client's handshake ends at the proxy. So if you put the
+proxy near the user and keep its connections to the backends open, the
 handshake's round trips become short ones. The [worked example](#worked-example)
 does exactly this.
 
@@ -318,36 +322,36 @@ not ask for. Two standard ways keep a connection open instead.
 - **WebSocket** starts as an HTTP request that asks to upgrade the connection.
   After the server agrees, the connection is a two-way channel on which either
   side sends whenever it wants[^websocket].
-- **Server-sent events (SSE)** is an ordinary HTTP response that does not end:
-  the server keeps writing events to it. It is one-way, and the browser
+- **Server-sent events (SSE)** is an ordinary HTTP response that does not end.
+  The server keeps writing events to it. It is one-way, and the browser
   reconnects by itself, telling the server the last event it saw[^sse].
 
-Use SSE when only the server talks, WebSocket when both sides do. Either way
-each client now holds a connection — and usually some state — on one particular
-server, which matters for load balancing and deploys (see
-[Failure modes](#failure-modes)). Choosing between these and plain polling as an
-API style belongs to [API Design](./api-design.md).
+Use SSE when only the server talks, and WebSocket when both sides do. Either
+way, each client now holds a connection, and usually some state, on one
+particular server. That matters for load balancing and deploys (see
+[Failure modes](#failure-modes)). Choosing between these and polling belongs to
+[Real-Time Delivery](../networking-and-security/realtime-delivery.md#polling-long-polling-and-push).
 
 ## Trade-offs
 
 Every lever in this entry trades latency against something else. Check the first
-row before any other: a reused connection costs one round trip on any stack, and
-nothing else in the table saves as much.
+row before any other, because a reused connection costs one round trip on any
+stack. Nothing else in the table saves as much.
 
 | Choice                                | You gain                                                               | You pay                                                                                                                              |
 | ------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Reuse connections (keep-alive, pools) | The handshake is paid once, and the connection is past its slow start. | Idle connections hold server resources[^http11], and stay attached to one backend.                                                   |
 | TLS 1.3 early data                    | One round trip less on a resumed connection[^tls13].                   | The request can be replayed, so only safe requests qualify[^early-data].                                                             |
 | HTTP/2 instead of HTTP/1.1            | Many requests on one connection, compressed headers[^http2].           | All requests share one TCP connection's fate: a loss stalls them together[^http3].                                                   |
-| HTTP/3 instead of HTTP/2              | A one-round-trip handshake and streams that fail independently[^quic]. | UDP is blocked on some networks, so the TCP path must stay[^http3]; it has cost more CPU[^quic-deploy].                              |
+| HTTP/3 instead of HTTP/2              | A one-round-trip handshake and streams that fail independently[^quic]. | Some networks block UDP, so the TCP path must stay[^http3]. HTTP/3 has cost more CPU[^quic-deploy].                                  |
 | Layer 7 balancer instead of layer 4   | Per-request balancing and routing on request contents[^grpc-lb].       | More processing and latency per request[^grpc-lb], and a place where traffic is decrypted.                                           |
 | Short DNS TTL                         | Address changes reach clients quickly.                                 | More lookups, each one a delay before a new connection[^dns].                                                                        |
-| WebSocket instead of SSE              | Both sides can send[^websocket].                                       | The protocol is a handshake and message framing[^websocket]; reconnecting and catching up, built into SSE[^sse], are yours to write. |
+| WebSocket instead of SSE              | Both sides can send[^websocket].                                       | The protocol is a handshake and message framing[^websocket]. You write the reconnecting and catching up that SSE has built in[^sse]. |
 
-Two neighbors are out of scope here. Caching responses, and using a
-[CDN](../networking-and-security/cdn.md) to do it near the user, is covered in
-[Caching](./caching.md). The latency and throughput figures to plug into these
-counts are in [Numbers to Know](./numbers-to-know.md).
+Two neighbors are out of scope here. [Caching](./caching.md) covers caching
+responses, and using a [CDN](../networking-and-security/cdn.md) to do it near
+the user. The latency and throughput figures to plug into these counts are in
+[Numbers to Know](./numbers-to-know.md).
 
 ## Failure modes
 
@@ -357,7 +361,7 @@ counts are in [Numbers to Know](./numbers-to-know.md).
   servers pay for all those handshakes in the same moment. Close connections
   gradually, and make clients wait a
   [randomized, growing delay](../reliability/timeouts-and-retries.md) before
-  reconnecting — the SSE standard suggests backoff for the same reason[^sse].
+  reconnecting. The SSE standard suggests backoff for the same reason[^sse].
 - **One loss stalls everything.** On a lossy network, HTTP/2's single TCP
   connection turns one lost packet into a pause for every request in
   flight[^http3]. HTTP/3 limits the pause to the affected streams[^quic].
@@ -365,84 +369,81 @@ counts are in [Numbers to Know](./numbers-to-know.md).
   performs it twice[^tls13]. Accept early data only for requests that are safe
   to repeat[^early-data].
 - **UDP is blocked.** Where a network drops UDP, an HTTP/3 client has to fall
-  back to TCP[^http3]. HTTP/3 is an optimization; the TCP path has to keep
+  back to TCP[^http3]. HTTP/3 is an optimization, so the TCP path has to keep
   working.
 - **Stale DNS.** After a
   [failover](../distributed-coordination/failover.md#redirect), clients keep
   connecting to the old address until their cached record expires[^dns].
-- **Uneven load behind a layer 4 balancer.** With long-lived connections that
-  each carry many requests — HTTP/2,
-  [gRPC](./api-design.md#three-styles-of-contract), WebSocket — a backend is
-  chosen once per connection, so
+- **Uneven load behind a layer 4 balancer.** HTTP/2,
+  [gRPC](./api-design.md#three-styles-of-contract), and WebSocket use long-lived
+  connections that each carry many requests. The balancer chooses a backend once
+  per connection, so
   [load follows connections, not requests](../networking-and-security/load-balancing.md#connections-versus-requests).
-  gRPC's own guidance is to balance at the application level when load varies a
-  lot between connections[^grpc-lb].
 - **Silent connections get dropped.** Some proxies on the path close an HTTP
-  connection that has been quiet for a short while, which is why the SSE
-  standard suggests sending a comment line every 15 seconds or so[^sse].
-  WebSocket has ping frames that can serve as the keepalive[^websocket].
+  connection that stays quiet for a short while. That is why the SSE standard
+  suggests sending a comment line every 15 seconds or so[^sse]. WebSocket has
+  ping frames that can serve as the keepalive[^websocket].
 
 ## In practice
 
-- **Google's QUIC deployment** — of its own pre-standard version of the protocol
-  — cut Search latency by 8.0% on desktop and 3.6% on mobile, and YouTube
-  rebuffering by 18.0% and 15.3%. The gains were larger where round trips were
-  longer and loss was higher. Serving it first cost about 3.5 times the CPU of
-  TLS over TCP, later reduced to about twice[^quic-deploy].
-- **Google's Maglev** is a layer 4 balancer: it hashes each packet's addresses
-  and ports, uses [consistent hashing](./consistent-hashing.md) to pick a
-  backend, and remembers the choice so a connection stays on one
+- **Google's QUIC deployment** used Google's own pre-standard version of the
+  protocol. It cut Search latency by 8.0% on desktop and 3.6% on mobile. It cut
+  YouTube rebuffering by 18.0% and 15.3%. The gains were larger where round
+  trips were longer and loss was higher. At first, serving it cost about 3.5
+  times the CPU of TLS over TCP. Google later reduced that to about
+  twice[^quic-deploy].
+- **Google's Maglev** is a layer 4 balancer. It hashes each packet's addresses
+  and ports and uses [consistent hashing](./consistent-hashing.md) to pick a
+  backend. It then remembers the choice, so a connection stays on one
   backend[^maglev].
 - **AWS's load balancers** come in both kinds. The Network Load Balancer picks a
   target with a hash of the flow and keeps each TCP connection on that target
   for its life. The Application Load Balancer evaluates routing rules per
   request, and sends requests from many client connections over shared
   connections to a target[^elb].
-- **gRPC** runs on HTTP/2 and multiplexes many calls on one connection, which is
-  why the project published its own guidance on the balancing problem
-  above[^grpc-lb].
 
 ## Worked example
 
 **The situation.** A mobile app shows the status of an order. Its API runs in
-one region. For users on another continent, a round trip to the origin takes 160
-ms. A proxy location near those users — an _edge_ — is 20 ms from them and 150
-ms from the origin. The app's first call after launch is `GET /status`, and it
-makes more calls after that. The budget for network time before the first
-response byte is 350 ms for the first call and 200 ms for later ones. DNS is
-taken as cached, and server time is left out. All of these are givens of the
+one region. For users on another continent, the round trip to the origin is 160
+ms long. A proxy location near those users, an _edge_, is 20 ms from them and
+150 ms from the origin. The app's first call after launch is `GET /status`, and
+it makes more calls after that. The budget for network time before the first
+response byte is 350 ms for the first call and 200 ms for later ones. Assume
+that DNS is cached, and leave server time out. All of these are givens of the
 exercise, not measurements of a real system.
 
 **Step 1 — Count what happens today.** The app uses HTTP/1.1 with TLS 1.2 and
 opens a new connection for every call. Each call waits for four round trips: one
 for TCP, two for TLS, one for the request. That is 4 × 160 = 640 ms, on every
-call. Both budgets are missed.
+call. The app misses both budgets.
 
 **Step 2 — Reuse the connection.** With keep-alive, later calls skip the
 handshake and wait for one round trip: 160 ms, inside the 200 ms budget. The
 first call after launch is still 640 ms.
 
 **Step 3 — Take round trips out of the first call.** TLS 1.3 brings it to three
-round trips: 480 ms, still over. A returning user can resume with 0-RTT and send
-`GET /status` in the first flight: two round trips, 320 ms, inside the budget.
-That is acceptable here only because the call is a safe read, and it does not
-help a first-time user, who still waits 480 ms. HTTP/3 would give that user two
-round trips, 320 ms — until a network blocks UDP and the client is back on TCP
-at 480 ms. Neither can be what the budget depends on.
+round trips: 480 ms, which is still over. A returning user can resume with 0-RTT
+and send `GET /status` in the first flight. That takes two round trips, or 320
+ms, which is inside the budget. 0-RTT is acceptable here only because the call
+is a safe read. It also does not help a first-time user, who still waits 480 ms
+for the answer. HTTP/3 would give that user two round trips, or 320 ms in all.
+But if a network blocks UDP, the client is back on TCP and waits 480 ms again.
+So the budget can depend on neither one.
 
 ```figure
 name: handshake-round-trips
 alt:
   The same ladder diagram set to the numbers of the exercise. TCP with TLS 1.2
-  on a new connection at 160 ms per round trip gives four round trips and 640
-  ms before the first response byte.
+  on a new connection at 160 ms per round trip gives four round trips. That is
+  640 ms before the first response byte.
 stack: tls12
 connection: new
 rtt: 160
 guide:
   - "**The ladder** starts at step 1. The list beside it states the total in
     milliseconds."
-  - "Replay the steps: choose **already open** for step 2 (160 ms), then
+  - "Replay the steps. Choose **already open** for step 2 (160 ms). Then choose
     **TCP + TLS 1.3** on a **new** connection (480 ms), then **resumed** with
     **0-RTT** (320 ms)."
   - "Then set the round trip to 20 ms with TCP + TLS 1.3 on a new connection.
@@ -453,10 +454,10 @@ guide:
 _Figure: At 160 ms per round trip, a new TCP connection cannot deliver the first
 byte inside 350 ms, whichever TLS version it uses._
 
-**Step 4 — Make the round trips shorter.** Put a layer 7 proxy at the edge,
-ending TLS there, with a pool of connections to the origin that it keeps open.
-Now the handshake's round trips cost 20 ms each, and only the request itself
-crosses the long hop.
+**Step 4 — Make the round trips shorter.** Put a layer 7 proxy at the edge and
+end TLS there. The proxy keeps a pool of connections to the origin open. Now the
+handshake's round trips cost 20 ms each, and only the request itself crosses the
+long hop.
 
 ```mermaid
 sequenceDiagram
@@ -478,13 +479,13 @@ sequenceDiagram
     Note over E,O: 150 ms per round trip
 ```
 
-_Figure: The handshake is paid in 20 ms round trips; only the request crosses
-the 150 ms hop._
+_Figure: The handshake is paid in 20 ms round trips, and only the request
+crosses the 150 ms hop._
 
 With TCP and TLS 1.3 to the edge, a first call costs two short round trips of
-setup, then one trip through the edge to the origin and back: 2 × 20 +
-(20 + 150) = 210 ms. That holds for every user, new or returning, UDP or not.
-With HTTP/3 to the edge it is 20 + 170 = 190 ms.
+setup. Then comes one trip through the edge to the origin and back. The total is
+2 × 20 + (20 + 150) = 210 ms. That holds for every user, new or returning, UDP
+or not. With HTTP/3 to the edge it is 20 + 170 = 190 ms.
 
 The edge is not free. A later call on an open connection now takes 170 ms
 instead of 160 ms, because the path through the edge is 10 ms longer. The design
@@ -493,7 +494,7 @@ adds 10 ms to every warm call to take 270 ms off every cold one.
 ```chart
 type: bar
 title: Network time before the first response byte
-subtitle: Milliseconds. Budget — 350 for the first call, 200 for later calls
+subtitle: Milliseconds. The budget is 350 for the first call and 200 for later calls
 labels:
   - "TLS 1.2, new connection per call"
   - "TLS 1.2, connection reused"
@@ -510,45 +511,50 @@ source:
   Arithmetic on the exercise's givens, `scripts/experiments/networking-essentials.mjs`.
 ```
 
-_Figure: Reuse fixes the later calls; only ending the handshake near the user
+_Figure: Reuse fixes the later calls. Only ending the handshake near the user
 fixes the first call for everyone._
 
 **Step 5 — Check a failure.** The design leans on the edge's pool being open.
-After an origin deploy, or a quiet night, the pool is empty, and the first
-request through it pays the edge's own TCP and TLS 1.3 handshake over the long
-hop: two more round trips of 150 ms, for 210 + 300 = 510 ms. Keep a minimum
-number of connections open with periodic keepalives, and replace origin servers
+After an origin deploy, or a quiet night, the pool is empty. The first request
+through it then pays the edge's own TCP and TLS 1.3 handshake over the long hop.
+That adds two more round trips of 150 ms, for 210 + 300 = 510 ms. Keep a minimum
+number of connections open with periodic keepalives. Also replace origin servers
 a few at a time, so the pool never drains at once.
 
 **Step 6 — Name what this did not solve.**
 
 - Every request still crosses the 150 ms hop once. Only moving the data closer
-  removes it: a cache at the edge ([CDNs](../networking-and-security/cdn.md)) or
-  a replica in the users' region ([Replication](./replication.md)).
+  removes it, with a cache at the edge
+  ([CDNs](../networking-and-security/cdn.md)) or a replica in the users' region
+  ([Replication](./replication.md)).
 - The count stops at the first byte. A large response on a fresh connection
   needs more round trips to arrive in full.
 - The edge now holds decrypted traffic, and is one more thing that can fail.
 
 **The result.** An edge proxy with TLS 1.3 and a warm pool brings the first call
-from 640 ms to 210 ms for every user, and connection reuse keeps later calls at
-170 ms — both inside budget, at the price of 10 ms per warm call and a pool that
-must be kept open.
+from 640 ms to 210 ms for every user. Connection reuse keeps later calls at 170
+ms each. Both are inside budget, at the price of 10 ms per warm call and a pool
+that you must keep open.
 
 ## In an interview
 
-**Bring it up when** users are far from the servers, when the prompt has a
-latency target, when clients are mobile, or when the design needs the server to
-push — chat, live updates, notifications. Also when you draw a load balancer:
-say which layer it works at.
+**Bring it up when:**
+
+- Users are far from the servers.
+- The prompt has a latency target.
+- Clients are mobile.
+- The design needs the server to push, as in chat, live updates, or
+  notifications.
+- You draw a load balancer. Say which layer it works at.
 
 **Say it in one breath:** "A cold HTTPS request is three round trips before the
-first byte — TCP, TLS 1.3, then the request — so I'll end TLS at an edge close
-to the user and keep pooled connections from there to the origin; the handshake
-is paid in short round trips and only the request crosses the long hop."
+first byte: TCP, TLS 1.3, then the request. So I'll end TLS at an edge close to
+the user and keep pooled connections from there to the origin. The handshake is
+paid in short round trips, and only the request crosses the long hop."
 
-**Then name the cost you are accepting:** the edge is another hop and another
-place traffic is decrypted, and long-lived connections attach each client to one
-server, which complicates balancing and deploys.
+**Then name the cost you are accepting.** The edge is another hop and another
+place where traffic is decrypted. Long-lived connections attach each client to
+one server, which complicates balancing and deploys.
 
 **Expect these follow-ups:**
 
@@ -566,8 +572,8 @@ server, which complicates balancing and deploys.
 
 After three round trips, 600 ms: one for TCP, one for TLS 1.3, one for the
 request and the start of the response. The next request reuses the connection
-and waits for one round trip, 200 ms. Nothing about the server changed; only the
-number of round trips did.
+and waits for one round trip, 200 ms. The server is the same in both cases. Only
+the number of round trips changed.
 
 </details>
 
@@ -575,8 +581,8 @@ number of round trips did.
 <summary>Why can HTTP/2 be slower than HTTP/1.1 with several connections on a lossy network, and what does HTTP/3 change?</summary>
 
 HTTP/2 puts every request on one TCP connection, and TCP delivers bytes in
-order. One lost packet therefore holds back all the requests until it is
-retransmitted. With several HTTP/1.1 connections, a loss stalls only the
+order. One lost packet therefore holds back all the requests until TCP
+retransmits it. With several HTTP/1.1 connections, a loss stalls only the
 connection it happened on. HTTP/3 runs on QUIC, which recovers each stream
 separately, so a loss delays only the streams that had data in the lost packet.
 
@@ -585,11 +591,11 @@ separately, so a loss delays only the streams that had data in the lost packet.
 <details>
 <summary>A team enables 0-RTT on its API and starts seeing occasional duplicate orders. What happened, and what is the fix?</summary>
 
-Early data is sent before the handshake completes, so it can be replayed, and
-the server may process the same request twice. An order is not safe to repeat.
-The fix is to accept early data only for safe requests such as reads, and to
-answer anything else with `425 Too Early` so the client retries after the
-handshake.
+The client sends early data before the handshake completes, so an attacker can
+replay it, and the server may process the same request twice. An order is not
+safe to repeat. The fix is to accept early data only for safe requests such as
+reads. Answer anything else with `425 Too Early`, so the client retries after
+the handshake.
 
 </details>
 
@@ -608,9 +614,9 @@ client, spreads the individual calls.
 <summary>A record has a TTL of one day. During an outage you change it to a new address and set the TTL to 60 seconds. Why does that not help much?</summary>
 
 Resolvers that cached the record before the change hold the old address with the
-old TTL, and may keep using it for up to a day. The new TTL applies only to
-copies fetched after the change. The TTL has to be lowered ahead of time — at
-least one old TTL before the change is needed.
+old TTL. They may keep using it for up to a day. The new TTL applies only to
+copies fetched after the change. So you have to lower the TTL ahead of time, at
+least one old TTL before you need the change.
 
 </details>
 
@@ -620,8 +626,8 @@ least one old TTL before the change is needed.
   styles, pagination, and when to stream.
 - [Numbers to Know](./numbers-to-know.md) — the round-trip times and throughput
   figures to multiply these counts by.
-- [Caching](./caching.md) — the request that is never sent costs no round trips;
-  CDNs combine a cache with the edge termination used above.
+- [Caching](./caching.md) — the request that is never sent costs no round trips,
+  and CDNs combine a cache with the edge termination used above.
 - [Replication](./replication.md) — putting data near the user removes the long
   hop that connection tricks cannot.
 - [Consistent Hashing](./consistent-hashing.md) — how a layer 4 balancer keeps a

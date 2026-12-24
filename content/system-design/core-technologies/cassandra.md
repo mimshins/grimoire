@@ -28,38 +28,39 @@ requires:
 
 - Cassandra is a wide-column database with no leader. Every replica accepts
   writes, so losing a node, or a whole data center, needs no failover.
-- A write appends to a log and updates memory; it never reads first. Reads pay
-  for that by merging several files.
-- Data is found by partition key. Each query gets its own table; there are no
-  joins and no ad-hoc queries.
-- Deletes are markers, conflicts go to the newest timestamp, and only repair
-  guarantees that replicas converge: skip it and deleted rows come back.
+- A write appends to a log and updates memory, and it never reads first. Reads
+  pay for that by merging several files.
+- You find data by partition key. Each query gets its own table, and there are
+  no joins and no ad-hoc queries.
+- Deletes are markers, and conflicts go to the newest timestamp. Only repair
+  guarantees that replicas converge, so if you skip it, deleted rows come back.
 - Reach for it when writes dominate, the queries are known, and several regions
-  must accept writes; not for transactions or queries you cannot list today.
+  must accept writes. Avoid it for transactions or queries you cannot list
+  today.
 
 ## What it is
 
-Cassandra was built at Facebook for Inbox Search: billions of writes per day,
-growing with the user count, replicated across data centers to keep latency
+Facebook built Cassandra for Inbox Search. It had to take billions of writes per
+day, grow with the user count, and replicate across data centers to keep latency
 down[^lakshman]. It joins the partitioning, replication, and gossip membership
-of Amazon's Dynamo[^dynamo-arch] to a log-structured storage engine whose merge
-process the authors compare to Bigtable's compaction[^lakshman].
+of Amazon's Dynamo[^dynamo-arch] to a log-structured storage engine. The authors
+compare that engine's merge process to Bigtable's compaction[^lakshman].
 
-The promise: every replica accepts writes for the keys it owns, so the cluster
-keeps taking writes while nodes or data centers are unreachable, and each added
-node adds capacity[^dynamo-arch]. The price is the query model: no joins[^dml],
-no transactions across partitions[^dynamo-arch], and tables whose keys are
-chosen from the queries[^ddl].
+The promise is that every replica accepts writes for the keys it owns. So the
+cluster keeps taking writes while nodes or data centers are unreachable, and
+each added node adds capacity[^dynamo-arch]. The price is the query model. You
+get no joins[^dml] and no transactions across partitions[^dynamo-arch], and you
+choose table keys from the queries[^ddl].
 
 ## How it works
 
 ### The data model
 
-A _keyspace_ holds tables and sets how they are replicated. A table has typed
-columns and a primary key in two parts[^ddl]. The _partition key_ comes first:
-its hash decides which nodes hold the row, and rows that share it form a
+A _keyspace_ holds tables and sets how Cassandra replicates them. A table has
+typed columns and a primary key in two parts[^ddl]. The _partition key_ comes
+first, and its hash decides which nodes hold the row. Rows that share it form a
 _partition_, stored together on the same replicas. The _clustering columns_
-follow: they order the rows inside a partition, on disk too[^storage].
+follow, and they order the rows inside a partition, on disk too[^storage].
 
 ```sql
 CREATE TABLE readings (
@@ -71,18 +72,18 @@ CREATE TABLE readings (
 ) WITH CLUSTERING ORDER BY (ts DESC);
 ```
 
-Here `(device_id, day)` is the partition key and `ts` the clustering column: a
-partition holds one device's readings for one day, newest first.
+Here `(device_id, day)` is the partition key and `ts` the clustering column. So
+a partition holds one device's readings for one day, newest first.
 
 A query must name the partition because the key's hash is how Cassandra finds
-the data. The partition key is matched by equality or `IN`, clustering columns
-must select a contiguous run of rows, and a query that would scan and filter
-partitions, reading far more than it returns, is rejected unless it adds
-`ALLOW FILTERING`[^dml]. So tables are
-[designed from the queries](../core-concepts/data-modeling.md#design-from-the-access-patterns),
-and the partition key is chosen like a
+the data. A query matches the partition key by equality or `IN`, and its
+clustering columns must select a contiguous run of rows. Cassandra rejects a
+query that would scan and filter partitions, reading far more than it returns,
+unless the query adds `ALLOW FILTERING`[^dml]. So you
+[design tables from the queries](../core-concepts/data-modeling.md#design-from-the-access-patterns),
+and you choose the partition key like a
 [shard key](../core-concepts/sharding.md#choosing-a-shard-key). A write never
-checks for an existing row: `INSERT` and `UPDATE` are both upserts[^dml].
+checks for an existing row, so `INSERT` and `UPDATE` are both upserts[^dml].
 
 ### The ring and replication
 
@@ -90,11 +91,11 @@ Nodes own _tokens_ on a [hash ring](../core-concepts/consistent-hashing.md).
 Cassandra hashes a partition key to a token and walks the ring until it has as
 many distinct nodes as the _replication factor_ asks for[^dynamo-arch]. The
 shipped configuration gives each node 16 tokens[^yaml], which are
-[virtual nodes](../core-concepts/consistent-hashing.md#virtual-nodes); the 2009
+[virtual nodes](../core-concepts/consistent-hashing.md#virtual-nodes). The 2009
 design had one position per node[^lakshman].
 
 The replication factor belongs to the keyspace. `NetworkTopologyStrategy` takes
-one factor per data center and spreads copies across racks; `SimpleStrategy`
+one factor per data center and spreads copies across racks. `SimpleStrategy`
 ignores both and is for test clusters[^dynamo-arch]. Nodes learn of each other
 by [gossip](../distributed-coordination/gossip-protocols.md) and judge each
 other with a
@@ -103,11 +104,11 @@ other with a
 ### The write path
 
 Whichever node receives a request coordinates it. The coordinator sends a write
-to every replica of the partition, always; the consistency level only sets how
+to every replica of the partition, always. The consistency level only sets how
 many acknowledgments it waits for[^dynamo-arch]. Each replica appends the write
 to its _commit log_ on disk and puts it in the _memtable_, a sorted structure in
-memory. Later the full memtable is flushed to disk as an _SSTable_, a sorted
-file that is never modified again[^storage].
+memory. Later the replica flushes the full memtable to disk as an _SSTable_, a
+sorted file that nothing modifies again[^storage].
 
 No step reads existing data[^storage], and every disk write is
 sequential[^lakshman]. That is why writes are cheap. The structure is an
@@ -129,8 +130,8 @@ sequenceDiagram
     K->>D: hint, later
 ```
 
-_Figure: The write goes to every replica; the consistency level decides only how
-many answers the client waits for._
+_Figure: The write goes to every replica, and the consistency level decides only
+how many answers the client waits for._
 
 ### The read path and compaction
 
@@ -139,34 +140,35 @@ On each, the partition may be spread over the memtable and several SSTables,
 because every flush wrote a new file[^storage]. Each SSTable carries a
 [Bloom filter](../data-and-storage/probabilistic-data-structures.md#bloom-filters)
 of its partition keys[^storage], so a read skips files that cannot hold the
-partition[^lakshman]. The rest are merged: for each column the newest timestamp
-wins[^dynamo-arch]. More SSTables mean slower reads[^compaction].
+partition[^lakshman]. The read merges the rest, and for each column the newest
+timestamp wins[^dynamo-arch]. More SSTables mean slower reads[^compaction].
 
 Compaction merges SSTables into fewer, keeping the newest version of each column
 and discarding the rest. Each table chooses a strategy[^compaction]:
 
 | Strategy           | Fits                                                         |
 | ------------------ | ------------------------------------------------------------ |
-| Unified (UCS)      | Most workloads; the one recommended for new tables           |
-| Size-tiered (STCS) | The default; a fallback when no other strategy fits          |
+| Unified (UCS)      | Most workloads, and the one recommended for new tables       |
+| Size-tiered (STCS) | The default, and a fallback when no other strategy fits      |
 | Leveled (LCS)      | Read-heavy tables, or many updates and deletes               |
 | Time-window (TWCS) | Time-series data, written once and expired by a time to live |
 
 ### Deletes and tombstones
 
-An SSTable cannot be changed, so a delete removes nothing. It writes a
-_tombstone_: a timestamped marker that takes the normal write path and makes
+Nothing can change an SSTable, so a delete removes nothing. It writes a
+_tombstone_, a timestamped marker that takes the normal write path and makes
 reads ignore everything older. Expired time-to-live data becomes one
 too[^compaction].
 
-A tombstone cannot be dropped as soon as it has hidden the data. Suppose one
-replica was down and missed the delete. If the others discard both the row and
-its tombstone, nothing records the delete, and the next repair copies the row
-back from the replica that still has it: a _zombie_[^compaction]. So a tombstone
-is kept for the table's `gc_grace_seconds`, 864,000 seconds (ten days) by
-default[^ddl], and only then may a compaction drop it[^compaction]. The grace
-period is a deadline: every replica must receive the tombstone before it ends,
-and only a repair guarantees that[^repair].
+A compaction cannot drop a tombstone as soon as the tombstone hides the data.
+Suppose one replica was down and missed the delete. If the others discard both
+the row and its tombstone, nothing records the delete. The next repair then
+copies the row back from the replica that still has it, and you get a
+_zombie_[^compaction]. So Cassandra keeps a tombstone for the table's
+`gc_grace_seconds`, 864,000 seconds (ten days) by default[^ddl], and only then
+may a compaction drop it[^compaction]. The grace period is a deadline. Every
+replica must receive the tombstone before it ends, and only a repair guarantees
+that[^repair].
 
 ```figure
 name: tombstone-lifecycle
@@ -177,7 +179,7 @@ alt:
   row back to every replica.
 guide:
   - "**Each column** is a replica and each box a store: the memtable, then up to
-    three SSTables. `a v3` is row `a` written at time 3; a read keeps the
+    three SSTables. `a v3` is row `a` written at time 3, and a read keeps the
     highest number."
   - "**`a DEL`** is a tombstone for row `a`. `DEL exp` has outlived the grace
     period, so the next compaction may drop it."
@@ -197,25 +199,32 @@ together, and hints are taken to have expired._
 ### Consistency per query
 
 _Tunable consistency_ means each read and each write names a consistency level,
-the number of replicas that must answer: `ONE`, `QUORUM` (a majority of all
-replicas), `LOCAL_QUORUM` (a majority in the coordinator's data center), or
-`ALL`. A `QUORUM` write and a `QUORUM` read
+which is the number of replicas that must answer. The levels include:
+
+- `ONE`
+- `QUORUM`, a majority of all replicas
+- `LOCAL_QUORUM`, a majority in the coordinator's data center
+- `ALL`
+
+A `QUORUM` write and a `QUORUM` read
 [overlap](../core-concepts/replication.md#leaderless-replication-and-quorums) on
-at least one replica, so the read sees the write; `LOCAL_QUORUM` promises that
+at least one replica, so the read sees the write. `LOCAL_QUORUM` promises that
 only within one data center[^dynamo-arch].
 
 A replica that missed a write catches up three ways. _Hinted handoff_ replays
-missed writes when it returns[^compaction], but no hints are created after three
-hours of downtime[^yaml]; _read repair_ fixes the replicas a read touches. Both
-are best effort. _Anti-entropy repair_, comparing Merkle trees, is the
-guarantee[^dynamo-arch], and Cassandra does not run it on its own: an operator
-starts it with `nodetool`[^repair] or enables the opt-in auto-repair of
-5.0.8[^autorepair].
+missed writes when the replica returns[^compaction], but nodes create no hints
+after three hours of downtime[^yaml]. _Read repair_ fixes the replicas a read
+touches. Both are best effort.
+[_Anti-entropy_](../distributed-coordination/gossip-protocols.md#anti-entropy-and-rumor-mongering)
+repair is the guarantee[^dynamo-arch], and Cassandra does not run it on its own.
+An operator starts it with `nodetool`[^repair] or enables the opt-in auto-repair
+of 5.0.8[^autorepair].
 
 A _lightweight transaction_, such as `INSERT … IF NOT EXISTS`, is a
-compare-and-set within one partition[^dynamo-arch], decided by
-[Paxos](../distributed-coordination/consensus-and-raft.md#paxos-and-its-relatives);
-the documentation says to use it sparingly because of its cost[^dml].
+compare-and-set within one partition[^dynamo-arch].
+[Paxos](../distributed-coordination/consensus-and-raft.md#paxos-and-its-relatives)
+decides it, and the documentation says to use it sparingly because of its
+cost[^dml].
 
 ## What it is good at
 
@@ -223,7 +232,7 @@ the documentation says to use it sparingly because of its cost[^dml].
   read in it[^storage], and each added node adds capacity[^dynamo-arch].
 - **Time-series and event data with a known query.** Clustering columns keep a
   partition sorted by time, so "this device's last hour" is one slice of one
-  partition[^ddl]; a time to live expires old rows, and time-window compaction
+  partition[^ddl]. A time to live expires old rows, and time-window compaction
   is built for that shape[^compaction].
 - **Several regions with no failover step.** Each data center has its own
   replication factor, every replica accepts writes, and `LOCAL_QUORUM` needs
@@ -232,26 +241,28 @@ the documentation says to use it sparingly because of its cost[^dml].
 ## Limits and failure modes
 
 - **No joins and no ad-hoc queries.** A question the partition key does not lead
-  to needs another table that the application also writes, a secondary index, or
-  a full scan with `ALLOW FILTERING`[^dml].
+  to needs one of three things[^dml]:
+  - another table that the application also writes
+  - a secondary index
+  - a full scan with `ALLOW FILTERING`
 - **Wide partitions.** A partition lives whole on its replicas, so a key that
   gathers too many rows is a
   [hot spot](../core-concepts/sharding.md#hot-shards-and-skew)[^ddl]. The hard
-  limit is 2 billion cells, and performance suffers before that; the fix is to
+  limit is 2 billion cells, and performance suffers before that. The fix is to
   add a column, often a time bucket, to the partition key[^modeling].
 - **Tombstone-heavy reads.** A read holds every tombstone it scans in memory,
   which slows it and can exhaust the heap. The shipped thresholds warn at 1,000
   tombstones in one query and fail at 100,000, and the file's comment points to
   queue-like datasets as the anti-pattern[^yaml].
 - **Last write wins, by clock.** Every column carries a timestamp from the
-  client or the coordinator, the higher one wins, and the documentation says
+  client or the coordinator, and the higher one wins. The documentation says
   correctness depends on synchronized clocks[^dynamo-arch]. Under
   [clock skew](../distributed-coordination/time-and-clocks.md#drift-skew-and-what-ntp-can-promise)
   a later write loses to an earlier one, and nothing reports it.
 - **Repair is a job someone must schedule.** It is heavy on disk and network, so
-  Cassandra does not run it by default[^repair]; the 5.0.8 auto-repair scheduler
-  is off until enabled[^autorepair]. A node left unrepaired for longer than
-  `gc_grace_seconds` can bring deleted data back[^repair].
+  Cassandra does not run it by default[^repair]. The 5.0.8 auto-repair scheduler
+  is off until you enable it[^autorepair]. A node left unrepaired for longer
+  than `gc_grace_seconds` can bring deleted data back[^repair].
 - **Reading before writing is slow.** A lightweight transaction pays for
   Paxos[^dml], and check-then-write adds a read to every write[^storage].
 
@@ -259,33 +270,34 @@ the documentation says to use it sparingly because of its cost[^dml].
 
 | Setting                          | Default                     | What it decides                                                                                                     |
 | -------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Replication strategy             | Set per keyspace            | `NetworkTopologyStrategy` is recommended for production, even with one data center[^dynamo-arch]                    |
+| Replication strategy             | Set per keyspace            | The documentation recommends `NetworkTopologyStrategy` for production, even with one data center[^dynamo-arch]      |
 | `gc_grace_seconds`               | 864,000 s                   | How long a tombstone lives, and so the longest a node may go unrepaired[^ddl]                                       |
-| Repair schedule                  | None unless configured      | Suggested: incremental every 1–3 days, full every 1–3 weeks; at least every 7 days under the default grace[^repair] |
-| `only_purge_repaired_tombstones` | `false`                     | When on, compaction drops a tombstone only after its data has been repaired[^compaction]                            |
-| `commitlog_sync`                 | `periodic`, every 10,000 ms | A write is acknowledged before the log is synced, so a crash can lose up to that window on the node[^storage]       |
+| Repair schedule                  | None unless configured      | Suggested: incremental every 1–3 days, full every 1–3 weeks. At least every 7 days under the default grace[^repair] |
+| `only_purge_repaired_tombstones` | `false`                     | When on, compaction drops a tombstone only after a repair covered its data[^compaction]                             |
+| `commitlog_sync`                 | `periodic`, every 10,000 ms | The node acknowledges a write before it syncs the log, so a crash can lose up to that window on the node[^storage]  |
 
 ## Choosing it
 
 **Reach for it when** writes dominate, every query is known and keyed by
 partition, several data centers must accept writes, and someone will run repair.
 
-**Look elsewhere when** you need joins, transactions across rows, or questions
-nobody has listed yet, or when no one will operate the cluster:
+**Look elsewhere when** you need joins, transactions across rows, or answers to
+questions that are not listed yet. Look elsewhere too when no one will operate
+the cluster.
 
 | Instead of it                 | When                                                                                                                                                                |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [DynamoDB](./dynamodb.md)     | You want writes accepted in several regions and nobody running nodes, repair, or compaction: it is fully managed, and its global tables are multi-active[^dynamodb] |
-| [PostgreSQL](./postgresql.md) | You need foreign keys and transactions[^postgres], or queries nobody has listed yet, more than you need every replica to accept writes                              |
+| [PostgreSQL](./postgresql.md) | You need foreign keys and transactions[^postgres], or queries that are not listed yet, more than you need every replica to accept writes                            |
 
 ## Worked example
 
 **The situation.** A fleet of 50,000 machines each sends one reading per second:
 a 16-byte device id, an 8-byte timestamp, and four 8-byte measurements. The one
 query is "one device, a time range, newest first", mostly the last 15 minutes.
-Readings are kept 30 days, each of two regions must keep accepting them when the
-other is unreachable, and the operators want no partition above 100 MB. These
-are givens of the exercise, not a real system.
+The system keeps readings for 30 days. Each of two regions must keep accepting
+them when the other is unreachable, and the operators want no partition above
+100 MB. These are givens of the exercise, not a real system.
 
 **Step 1 — Model and size the partition.** The query puts the device in the
 partition key and the timestamp in the clustering column. The documentation
@@ -309,13 +321,13 @@ series:
 source: The documented size estimate, `scripts/experiments/cassandra.mjs`.
 ```
 
-_Figure: Keyed by device alone, a partition passes the 100 MB cap on day 17; a
+_Figure: Keyed by device alone, a partition passes the 100 MB cap on day 17. A
 day in the key fixes its size._
 
 **Step 2 — Place the replicas and pick the levels.** The fleet keeps 1.5 million
 partitions, 9.33 TB per copy. `NetworkTopologyStrategy` with three replicas per
 region makes six copies, 56 TB before compression. Write and read at
-`LOCAL_QUORUM`, which waits for 2 of the 3 local replicas: one node down changes
+`LOCAL_QUORUM`, which waits for 2 of the 3 local replicas. One node down changes
 nothing, and a region cut off from the other still has its own three. `QUORUM`
 would wait for 4 of all 6, more than one region holds, so it would refuse writes
 exactly when the regions are cut off.
@@ -327,16 +339,18 @@ reaches it by hint. Repaired within ten days, it receives the tombstones. If
 not, the others purge them and a later repair copies the readings back. So
 repair every node at least every seven days[^repair].
 
-**The result.** One table keyed by device and day, three replicas per region,
-`LOCAL_QUORUM` both ways: partitions stay at 6.2 MB, each region writes on its
-own, and a weekly repair keeps deletes deleted. Not solved: "which devices ran
-hot yesterday?" needs a second table written at ingest, and a reader in one
-region may not yet see what the other just wrote.
+**The result.** The design is one table keyed by device and day, with three
+replicas per region and `LOCAL_QUORUM` both ways. Partitions stay at 6.2 MB,
+each region writes on its own, and a weekly repair keeps deletes deleted. Two
+things are not solved: "which devices ran hot yesterday?" needs a second table
+written at ingest, and a reader in one region may not yet see what the other
+just wrote.
 
 ## In an interview
 
 **Name it when** the design has a write-heavy stream of keyed records with a
-fixed set of lookups, and must stay writable through node or region failures.
+fixed set of lookups. It must also stay writable through node or region
+failures.
 
 **Say it in one breath:** "I'd put this in Cassandra: partition by device and
 day, cluster by timestamp, three replicas per region at `LOCAL_QUORUM`. Writes
@@ -372,7 +386,7 @@ read in one region may miss a write just acknowledged in the other.
 <details>
 <summary>Why is <code>SELECT * FROM readings WHERE temperature > 90</code> rejected, and what would you do instead?</summary>
 
-It names no partition, so answering means scanning and filtering all of them;
+It names no partition, so answering means scanning and filtering all of them.
 Cassandra refuses unless the query adds `ALLOW FILTERING`. Write a second table
 keyed for the question as readings arrive, or use a system built for scans.
 
@@ -397,6 +411,8 @@ write is later in real time but stamped earlier, so it is silently discarded.
   cluster.
 - [PostgreSQL](./postgresql.md) — the choice when transactions and foreign keys
   matter more than writes that never stop.
+- [Design a Chat System](../interview-problems/chat-system.md) — a message store
+  partitioned by conversation and month.
 
 ## Sources
 

@@ -15,21 +15,31 @@ terms:
   Multi-leader replication: "#multi-leader-replication"
   Leaderless replication: "#leaderless-replication-and-quorums"
   Read and write quorums: "#leaderless-replication-and-quorums"
+  Read repair: "#leaderless-replication-and-quorums"
+  Hinted handoff: "#leaderless-replication-and-quorums"
+  Sloppy quorum: "#leaderless-replication-and-quorums"
+  Replication log: "#what-travels-in-the-replication-log"
+  Statement-based replication: "#what-travels-in-the-replication-log"
+  Physical replication: "#what-travels-in-the-replication-log"
+  WAL shipping: "#what-travels-in-the-replication-log"
+  Row-based replication: "#what-travels-in-the-replication-log"
+  Logical replication: "#what-travels-in-the-replication-log"
 ---
 
 # Replication
 
 ## TL;DR
 
-- Replication keeps the same data on several machines — _replicas_ — to survive
-  a failure, to spread reads, and to answer from close to the user.
+- Replication keeps the same data on several machines, called _replicas_. It
+  does this to survive a failure, to spread reads, and to answer from close to
+  the user.
 - **Single-leader:** one node orders every write into a log and the followers
   replay it. There are no write conflicts, but followers lag, and a failover can
-  lose the writes they had not received yet.
+  lose the writes they did not receive yet.
 - A **synchronous** follower holds every acknowledged write, and every write
-  waits for it. An **asynchronous** one costs the writer nothing, and lags.
+  waits for it. An **asynchronous** one costs the writer nothing, but it lags.
 - **Multi-leader** and **leaderless** designs accept writes in several places.
-  They have no failover pause; they have concurrent writes that conflict.
+  They have no failover pause, but concurrent writes can conflict.
 - **Quorums:** write to _W_ of _N_ replicas and read from _R_. When _W + R > N_,
   every read meets the latest write. Writes survive _N − W_ failures and reads
   survive _N − R_.
@@ -38,8 +48,9 @@ terms:
 ## Why it matters
 
 A database on one machine has three limits. When the machine fails, the data is
-unavailable until it returns, and gone if its disk is. Every read lands on that
-one machine. Every user far from it pays a long network round trip per request.
+unavailable until it returns, and it is gone if the disk is gone. Every read
+lands on that one machine. Every user far from it pays a long network round trip
+per request.
 
 Copies on other machines answer all three:
 
@@ -48,45 +59,71 @@ Copies on other machines answer all three:
 - **[Read scale](../data-and-storage/read-scaling.md).** Several servers serve
   the same data. Systems with very high read rates replicate far beyond what
   fault tolerance needs[^vogels].
-- **Locality.** A copy near the user removes the long round trip. When GitHub's
-  database primaries moved to the opposite coast from its application servers in
-  2018, the added cross-country latency made the service unusable for many
+- **Locality.** A copy near the user removes the long round trip. In 2018,
+  GitHub's database primaries moved to the opposite coast from its application
+  servers. The added cross-country latency made the service unusable for many
   users[^github]. [Numbers to know](./numbers-to-know.md#the-latency-ladder) has
   the round-trip times.
 
-Copying data that never changes is easy. The difficulty is writes: a write to
-any server has to reach all of them before they agree again[^pg-ha]. Every
-design in this entry is an answer to two questions: which replicas accept
-writes, and when does a write count as done?
+Copying data that never changes is easy. The difficulty is writes, because a
+write to any server has to reach all of them before they agree again[^pg-ha].
+Every design in this entry answers two questions. Which replicas accept writes,
+and when does a write count as done?
 
 ## How it works
 
-Three families follow, named by who accepts writes: one leader, several leaders,
-or no leader at all.
+Three families of design follow. Each one is named by who accepts writes: one
+leader, several leaders, or no leader at all.
 
 ### Single-leader replication
 
-One replica is the _leader_ (or primary): the only one that accepts writes. The
-others are _followers_ (standbys, secondaries)[^pg-ha]. The leader records every
-change in an ordered _replication log_, and each follower applies that log in
-the same order, so a follower passes through the same states as the leader, only
-later. With one writer, two writes can never conflict.
+One replica is the _leader_ (or primary), which is the only one that accepts
+writes. The others are _followers_ (standbys, secondaries)[^pg-ha]. The leader
+records every change in an ordered _replication log_, and each follower applies
+that log in the same order. So a follower passes through the same states as the
+leader, only later. With one writer, two writes can never conflict.
 
-What the log carries decides what a follower can be:
+### What travels in the replication log
 
-| The log carries                                                          | Example                                                                                                                          | What follows                                                                                        |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| The statements as written                                                | Middleware that broadcasts SQL                                                                                                   | `random()`, `CURRENT_TIMESTAMP`, and sequences produce different values on each server[^pg-compare] |
-| The engine's [write-ahead log](./transactions.md#durability-and-the-log) | [PostgreSQL streaming replication](../core-technologies/postgresql.md#replication)[^pg-standby]                                  | The whole server or nothing[^pg-compare], and not across major versions[^pg-standby]                |
-| Row changes decoded from it                                              | PostgreSQL [logical replication](../data-and-storage/change-data-capture.md#logical-decoding-and-replication-slots)[^pg-compare] | Replicates table by table, and can flow in more than one direction[^pg-compare]                     |
+What the leader puts in the log decides what a follower can be. There are three
+choices.
+
+**Statements.** The leader sends the SQL it ran, and the follower runs it again.
+The log stays small[^mysql-sbr]. However, the follower gets the same data only
+if each statement does the same thing twice. `random()`, `CURRENT_TIMESTAMP`,
+and sequences can produce different values on each server when middleware simply
+broadcasts queries[^pg-compare]. MySQL lists `UUID()`, `RAND()`, and an `UPDATE`
+or `DELETE` with `LIMIT` but no `ORDER BY` among the statements it cannot replay
+safely[^mysql-sbr].
+
+**Physical changes (WAL shipping).** The leader ships its
+[write-ahead log](./transactions.md#durability-and-the-log), which describes
+changes by block address, byte for byte[^pg-logical].
+[PostgreSQL streaming replication](../core-technologies/postgresql.md#replication)
+works this way[^pg-standby]. The follower does not run anything again, so
+nondeterminism cannot creep in. The price is coupling. The follower is a copy of
+the whole server[^pg-compare], it needs the same hardware architecture, and in
+general it cannot run a different major version[^pg-standby].
+
+**Logical (row-based) changes.** The log says how individual rows changed.
+MySQL's row-based format does this and is its default[^mysql-formats].
+PostgreSQL's logical replication builds such a stream out of the
+WAL[^pg-compare]. The stream is not tied to disk blocks. So it can carry
+selected tables, cross major versions and operating systems, and merge several
+databases into one[^pg-logical]. The same stream feeds
+[change data capture](../data-and-storage/change-data-capture.md#logical-decoding-and-replication-slots).
+It is not automatically complete. PostgreSQL's logical replication does not
+carry schema changes or sequence state[^pg-restrictions]. In addition, a
+statement that changes many rows can make a row-based log far larger than the
+statement[^mysql-sbr].
 
 ### Synchronous and asynchronous followers
 
-The second question — when is a write done? — has two answers per follower.
+The second question, when a write is done, has two answers per follower.
 
-- An _asynchronous_ follower is not waited for. The leader acknowledges as soon
-  as its own log is safe. PostgreSQL's streaming replication works this way by
-  default[^pg-standby].
+- The leader does not wait for an _asynchronous_ follower. It acknowledges as
+  soon as its own log is safe. PostgreSQL's streaming replication works this way
+  by default[^pg-standby].
 - A _synchronous_ follower must confirm that the write is in its own log on disk
   before the leader acknowledges. The write now takes at least one extra round
   trip between the two[^pg-standby].
@@ -109,20 +146,20 @@ sequenceDiagram
 ```
 
 _Figure: The client waits for the synchronous follower and never for the
-asynchronous one — so only the first is certain to hold the write._
+asynchronous one, so only the first is certain to hold the write._
 
 Synchronous replication loses a write only if both machines fail
-together[^pg-standby]. Its price is availability: if the synchronous follower
-stops, commits wait, possibly forever[^pg-standby]. So real deployments wait for
-_some_ followers, not all. PostgreSQL can wait for any _k_ of a list, and the
-remaining candidates carry on when one of them fails[^pg-standby].
+together[^pg-standby]. Its price is availability, because commits wait, possibly
+forever, if the synchronous follower stops[^pg-standby]. So real deployments
+wait for _some_ followers, not all. PostgreSQL can wait for any _k_ of a list,
+and the remaining candidates continue when one of them fails[^pg-standby].
 
 ### Replication lag
 
 An asynchronous follower is always a little behind. The delay is the
-_replication lag_: typically under a second for a PostgreSQL standby that keeps
-up[^pg-standby], and unbounded for one that does not — while GitHub recovered
-from that incident, read replicas ran hours behind[^github].
+_replication lag_. It is typically under a second for a PostgreSQL standby that
+keeps pace[^pg-standby], and it is unbounded for one that does not. While GitHub
+recovered from that incident, its read replicas ran hours behind[^github].
 
 A read from a follower is stale by its lag. Two guarantees name what users
 notice when that goes wrong[^terry]:
@@ -130,20 +167,20 @@ notice when that goes wrong[^terry]:
 - **Read-your-writes:** a session's reads reflect its own earlier writes.
   Without it, a user saves a change, reloads, and the change is missing.
 - **Monotonic reads:** successive reads never go back in time. Without it, two
-  reloads hit two followers, and the newer state is replaced by an older one.
+  reloads hit two followers, and an older state replaces the newer one.
 
 ```figure
 name: follower-lag
 alt:
-  A leader that has applied three writes and two followers that have applied two
-  and one; reading from a follower returns an older value than the reader wrote,
-  and crashing the leader loses the writes no follower had received.
+  A leader has applied three writes, and two followers have applied two and one.
+  Reading from a follower returns an older value than the reader wrote. Crashing
+  the leader loses the writes no follower had received.
 guide:
   - "**Each row** is one node's copy of the log. A **filled slot** is a write
     that node has applied, so a shorter row is a node that lags. `x = n` is the
     value a read from that node returns."
   - "**write** appends to the leader only. **ship to** hands a follower its next
-    write — you are the network."
+    write, so you are the network."
   - "**An outlined slot** is the value your last read returned. The readout
     names the guarantee it broke, if any."
   - "**F1 synchronous** makes the leader wait for F1 before it acknowledges, so
@@ -154,15 +191,16 @@ guide:
     crash the leader. Repeat with F1 synchronous and compare what is lost."
 ```
 
-_Figure: A follower knows only what it has been sent. Reading from it shows the
-past; promoting it makes that past the official history._
+_Figure: A follower knows only what the leader sent to it. When you read from
+it, you see the past. When you promote it, that past becomes the official
+history._
 
-The fixes, cheapest first;
+Here are the fixes, cheapest first.
 [Read-Scaling Architecture](../data-and-storage/read-scaling.md#reading-your-own-writes)
 covers them in depth:
 
-- **Read from the leader** whatever the user may have just changed. Simple, and
-  it puts those reads back on one machine.
+- **Read from the leader** whatever the user may have just changed. This is
+  simple, but it puts those reads back on one machine.
 - **Pin a session to one replica.** A
   [sticky session](../networking-and-security/load-balancing.md#session-affinity-and-slow-start)
   never jumps to a replica that is further behind, which gives monotonic
@@ -170,39 +208,73 @@ covers them in depth:
 - **Carry a version.** The client remembers the version of its last write and
   rejects, or retries elsewhere, any answer older than it[^terry][^vogels].
 - **Wait for the follower to apply.** PostgreSQL's `remote_apply` holds the
-  commit until synchronous standbys have replayed it, so their readers see
+  commit until synchronous standbys replay it, so their readers see
   it[^pg-standby].
 
 The formal consistency models behind these guarantees are in
 [CAP and consistency](./cap-and-consistency.md#the-models-between-always-the-latest-and-eventually).
 
+**What makes a follower lag.** It has to receive each change and then apply it,
+and either step can fall behind.
+
+- **Write bursts.** A large data load on the leader produces a matching stream
+  of log on the follower, where it competes with queries for I/O[^pg-hot].
+- **Slower apply.** The leader runs many writers at once. A follower that
+  applies their changes on fewer threads can fall behind a load the leader
+  handles. MySQL replicas use four applier threads by default. If you set this
+  to one, they apply transactions one after another[^mysql-options].
+- **Long transactions.** MySQL writes a transaction to its binary log only at
+  commit[^mysql-binlog], and PostgreSQL's logical decoding by default sends its
+  changes only then[^pg-streaming]. The follower starts on a large transaction
+  after the leader finishes it.
+- **Queries on the follower.** Replay can collide with a query still reading
+  there, for example when the leader's vacuum removed row versions the query can
+  see. PostgreSQL then delays replay, up to a configured limit, or cancels the
+  query[^pg-hot].
+- **The network.** It has to carry the log at least as fast as the leader writes
+  it[^pg-standby].
+
+**How to measure it.** Lag has two units, and they answer different questions.
+_Bytes_ say how much log is missing. You subtract the follower's replay position
+from the leader's current position to get the number of bytes between
+them[^pg-lsn][^pg-monitor]. _Time_ says how stale a read can be. PostgreSQL's
+`pg_stat_replication` view reports `replay_lag`, which for an asynchronous
+standby approximates the delay before recent commits became visible to queries.
+It is not a forecast of how long catching up will take, and on an idle system it
+turns NULL[^pg-monitor].
+
+MySQL's `Seconds_Behind_Source` is weaker than its name. While the replica is
+applying, it compares the replica's clock with the source's timestamp on the
+current event. It shows 0 after the applier uses up everything the replica
+received. Over a slow network the replica can therefore show 0 while the
+receiving side is far behind the source[^mysql-status]. A _heartbeat table_
+measures the whole path. A job updates a timestamp on the leader every interval.
+A monitor reads the replicated row on the follower and compares it with the
+current time[^heartbeat]. The two clocks have to agree for the difference to
+mean anything, and the interval limits how finely it reads.
+
 ### Failover
 
-When the leader dies, a follower is promoted: a
-[failover](../distributed-coordination/failover.md). It has three steps — decide
-that the leader is dead, usually by a timeout; pick a successor; point clients
-and the other followers at it — and each has a hazard;
-[Failover](../distributed-coordination/failover.md#the-four-steps) covers the
-steps in depth.
+When the leader dies, the system promotes a follower. This is a
+[failover](../distributed-coordination/failover.md). That entry covers its
+[four steps](../distributed-coordination/failover.md#the-four-steps): detect,
+decide, promote and redirect. Two hazards concern the data.
 
 - **Lost writes.** A promoted asynchronous follower is missing the leader's last
   writes. The loss is proportional to the lag at that moment[^pg-standby]. When
-  the old leader rejoins, it has to discard them: MongoDB calls this a
+  the old leader rejoins, it has to discard them, and MongoDB calls this a
   rollback[^mongo-rollback].
 - **Split brain.** A leader that was only slow or cut off still believes it
-  leads. Two nodes now accept writes, which ends in data loss, so something must
-  tell the old leader it is no longer the leader[^pg-failover].
-- **Two winners.** If followers promoted themselves independently, two could win
-  at once. Choosing exactly one leader is a
-  [consensus problem](../distributed-coordination/consensus-and-raft.md#leader-election):
-  in Raft a candidate needs votes from a majority, so at most one leader exists
-  per numbered term[^raft]. This entry stops there.
+  leads. Two nodes now accept writes, which ends in data loss[^pg-failover].
 
-The defense against a stale leader is _fencing_: every leadership term gets a
+The defense against a stale leader is _fencing_. Every leadership term gets a
 larger number, every request carries it, and a node refuses any request with a
-number older than one it has seen. The old leader cannot be trusted to step
-aside — it does not know it was replaced — so the receivers enforce it. Raft's
-terms work this way[^raft], and the same idea guards any shared resource as a
+number older than one it saw. You cannot trust the old leader to step aside,
+because it does not know that another node replaced it. So the receivers enforce
+the rule. Raft's terms work this way, with at most one leader per term because a
+candidate needs
+[votes from a majority](../distributed-coordination/consensus-and-raft.md#leader-election)[^raft].
+The same idea guards any shared resource as a
 [fencing token](../distributed-coordination/leases-and-fencing.md#fencing-tokens)[^fencing].
 
 ```mermaid
@@ -222,14 +294,16 @@ sequenceDiagram
     Note over O: steps down
 ```
 
-_Figure: The follower, not the old leader, ends the old term: it has seen term 8
-and refuses anything older._
+_Figure: The follower, not the old leader, ends the old term. It saw term 8, so
+it refuses anything older._
 
 ### Multi-leader replication
 
 Several nodes accept writes, and each sends its changes to the others. It suits
 sites that must keep writing when the link between them is slow or
-down[^pg-compare], and regions that should each write locally: a
+down[^pg-compare]. It also suits
+[regions that should each write locally](../reliability/multi-region.md#active-active-regions).
+For example, a
 [DynamoDB global table](../core-technologies/dynamodb.md#conditional-writes-and-other-features)
 has a replica per Region and copies a write to the others, typically within a
 second[^ddb-global].
@@ -241,7 +315,7 @@ decide the outcome.
 | Strategy               | How it decides                                                                                                                                                                                | What it costs                                                                                                                      |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Last write wins        | Keep the write with the latest timestamp[^ddb-global][^cassandra]                                                                                                                             | The other write vanishes silently, and correctness depends on [clocks](../distributed-coordination/time-and-clocks.md)[^cassandra] |
-| Keep both, merge later | Store the versions side by side; the application merges them on a read[^dynamo]                                                                                                               | Every reader handles conflicts; a merged cart can bring back deleted items[^dynamo]                                                |
+| Keep both, merge later | Store the versions side by side, and the application merges them on a read[^dynamo]                                                                                                           | Every reader handles conflicts, and a merged cart can bring back deleted items[^dynamo]                                            |
 | Convergent data types  | Use types ([CRDTs](../concurrency-and-transactions/atomic-operations.md#commutative-operations-across-replicas)) built so replicas that received the same updates reach the same state[^crdt] | Only the operations those types support                                                                                            |
 | Avoid the conflict     | Send all writes for one record to the same leader                                                                                                                                             | Breaks when that leader fails or the user moves                                                                                    |
 
@@ -250,22 +324,22 @@ decide the outcome.
 Drop the leader entirely. A coordinator sends each write to all the replicas of
 a key and counts answers[^dynamo]. Three numbers define the scheme[^dynamo]:
 
-- _N_ — how many replicas hold each key.
-- _W_ — how many must acknowledge before a write succeeds.
-- _R_ — how many must answer before a read returns.
+- _N_: how many replicas hold each key.
+- _W_: how many must acknowledge before a write succeeds.
+- _R_: how many must answer before a read returns.
 
 If _W + R > N_, the replicas that acknowledged a write and the replicas that
-answer a read must share at least one member, so every read receives the latest
+answer a read must share at least one member. So every read receives the latest
 write among its answers and returns the newest version[^vogels][^cassandra].
 Because only _W_ of _N_ must answer, writes keep working with _N − W_ replicas
-down, and reads with _N − R_. There is no failover: a dead replica is one answer
-fewer.
+down, and reads with _N − R_. There is no failover. A dead replica is just one
+answer fewer.
 
 ```figure
 name: quorum-overlap
 alt:
-  Three replicas in a row; the latest write is held by two of them and a read
-  asks two of them, so at least one replica is in both sets and the read returns
+  Three replicas in a row. Two of them hold the latest write and a read asks two
+  of them. At least one replica is therefore in both sets, and the read returns
   the latest value.
 n: 3
 w: 2
@@ -274,7 +348,7 @@ guide:
   - "**A filled square** is a replica that acknowledged the latest write and
     holds `v2`. The figure shows the worst case: exactly W replicas have it."
   - "**A small square under a replica** means the read asked it. The read picks
-    the stalest replicas that are up — the worst case again."
+    the stalest replicas that are up, which is the worst case again."
   - "**A thick outline, labeled overlap,** is a replica in both sets. One is
     enough: the read returns the newest version it was given."
   - "**A dashed, crossed square** is a replica you marked down. It answers
@@ -284,7 +358,7 @@ guide:
     become blocked. Then try N = 5 with W = 3, R = 3."
 ```
 
-_Figure: Overlap is arithmetic — W + R > N forces a shared replica — and each
+_Figure: Overlap is arithmetic, because W + R > N forces a shared replica. Each
 path stops when more replicas are down than its quorum can spare._
 
 A replica that missed a write catches up in three ways:
@@ -295,64 +369,67 @@ A replica that missed a write catches up in three ways:
   replica keeps it with a hint and delivers it when the replica
   returns[^dynamo].
 - **[Anti-entropy](../distributed-coordination/gossip-protocols.md#anti-entropy-and-rumor-mongering).**
-  A background process compares replicas using hash trees (Merkle trees), so
-  only the ranges that differ are transferred[^dynamo]. The first two are
-  best-effort; this one is what guarantees convergence[^cassandra].
+  A background process compares replicas with hash trees (Merkle trees), so it
+  transfers only the ranges that differ[^dynamo]. The first two are best-effort,
+  and this one is what guarantees convergence[^cassandra].
 
-Two cautions. Dynamo's _sloppy quorum_ takes a write on the first _N_ healthy
-nodes, even when they are not the key's usual replicas[^dynamo]. Writes stay
-available, but the _W_ acknowledgments may sit on stand-ins that a later read
-never asks, so the overlap is no longer guaranteed. And overlap says nothing
-about two clients writing at once: that is the multi-leader conflict again, with
-the same strategies. Which nodes hold a key's _N_ replicas is the subject of
-[consistent hashing](./consistent-hashing.md#replication-on-the-ring).
+Two cautions apply. First, Dynamo's _sloppy quorum_ takes a write on the first
+_N_ healthy nodes, even when they are not the key's usual replicas[^dynamo].
+Writes stay available, but the _W_ acknowledgments may sit on stand-ins that a
+later read never asks, so the overlap is no longer guaranteed. Second, overlap
+says nothing about two clients that write at once. That is the multi-leader
+conflict again, with the same strategies.
+[Consistent hashing](./consistent-hashing.md#replication-on-the-ring) explains
+which nodes hold a key's _N_ replicas.
 
 ## Trade-offs
 
 |                  | Single leader                          | Multi-leader                               | Leaderless                        |
 | ---------------- | -------------------------------------- | ------------------------------------------ | --------------------------------- |
 | Accepts writes   | One node                               | Several nodes                              | Any replica of the key            |
-| Write conflicts  | None                                   | Yes — must be resolved                     | Yes — must be resolved            |
-| A node fails     | Failover: a pause, and its hazards     | The other leaders carry on                 | One answer fewer                  |
+| Write conflicts  | None                                   | Yes, and you must resolve them             | Yes, and you must resolve them    |
+| A node fails     | Failover: a pause, and its hazards     | The other leaders continue                 | One answer fewer                  |
 | Fresh reads from | The leader                             | The leader that took the write             | Any _R_ replicas, if _W + R > N_  |
-| Fits             | Data with transactions and constraints | Writes in several regions; offline clients | Independent keys, always writable |
+| Fits             | Data with transactions and constraints | Writes in several regions, offline clients | Independent keys, always writable |
 
-The dials inside each design:
+You can turn these dials inside each design:
 
 - **Synchronous or asynchronous.** Synchronous buys durability with latency and
-  availability; over a slow network it might cut performance by more than
+  availability. Over a slow network it might cut performance by more than
   half[^pg-ha].
 - **Quorum size.** An operation is as slow as the slowest of the _R_ or _W_
   replicas it waits for, so small quorums are faster[^dynamo]. With _W + R ≤ N_
-  a read can miss the latest write, though a model of production workloads found
-  such stores frequently return consistent data within tens of
+  a read can miss the latest write. However, a model of production workloads
+  found that such stores frequently return consistent data within tens of
   milliseconds[^pbs].
 - **Replica count.** A majority quorum needs three copies to survive one failure
-  and five to survive two[^kafka]. Every copy is storage, and one more place
-  each write must be applied.
+  and five to survive two[^kafka]. Every copy is storage, and one more place to
+  apply each write.
 
-Two things replication does not do. It does not add write capacity: every
+Replication does not do two things. First, it does not add write capacity. Every
 replica applies every write, so more replicas mean more work per write, not
-less. Splitting the data is [sharding](./sharding.md). And it is not a backup: a
-mistaken delete is replicated as faithfully as any other write.
+less. To split the data, you need [sharding](./sharding.md). Second, it is not a
+backup, because it replicates a mistaken delete as faithfully as any other
+write.
 
 ## Failure modes
 
 - **A read misses the user's own write.** The write went to the leader and the
-  read to a lagging follower. It looks like data loss and is reported as one.
+  read to a lagging follower. It looks like data loss, and users report it as
+  data loss.
 - **Acknowledged writes lost in a failover.** In GitHub's 2018 incident, a
   43-second network partition triggered an automated failover to another region.
-  Each side then held writes the other lacked — 954 in one busy cluster — and
-  the service ran degraded for 24 hours and 11 minutes[^github].
+  Each side then held writes the other lacked, with 954 in one busy cluster. The
+  service ran degraded for 24 hours and 11 minutes[^github].
 - **Split brain.** Two leaders accept writes after a partition or a long pause.
   Without fencing, both histories look valid.
 - **Writes stall behind a synchronous follower.** One crashed synchronous
   standby can hold every commit[^pg-standby].
 - **A follower falls too far behind.** Either the leader keeps the log for it
-  until its disk fills, or it recycles the log and the follower must be rebuilt
-  from a fresh copy[^pg-standby].
-- **Last write wins with skewed clocks.** A write that happened later but
-  carries an earlier timestamp is discarded, and nothing reports it.
+  until the disk fills, or the leader recycles the log. In that case you must
+  rebuild the follower from a fresh copy[^pg-standby].
+- **Last write wins with skewed clocks.** The store discards a write that
+  happened later but carries an earlier timestamp, and nothing reports it.
   [Cassandra](../core-technologies/cassandra.md)'s documentation says its
   correctness depends on these clocks and asks for
   [time synchronization](../distributed-coordination/time-and-clocks.md#drift-skew-and-what-ntp-can-promise)[^cassandra].
@@ -364,13 +441,13 @@ mistaken delete is replicated as faithfully as any other write.
   commit[^pg-standby].
 - **MongoDB** replica sets elect a primary by majority vote. Writes stop until
   the election completes, typically within 12 seconds on default
-  settings[^mongo-election]. A write acknowledged under the `majority` write
-  concern is protected from rollback[^mongo-rollback].
+  settings[^mongo-election]. A rollback cannot remove a write that the set
+  acknowledged under the `majority` write concern[^mongo-rollback].
 - **[Kafka](../core-technologies/kafka.md#replication-and-the-in-sync-set)**
-  gives every partition one leader and a set of in-sync replicas. A message is
-  committed once all of them have it, and only they may become leader[^kafka].
+  gives every partition one leader and a set of in-sync replicas. Kafka commits
+  a message after all of them have it, and only they may become leader[^kafka].
 - **Dynamo and Cassandra** are leaderless. Dynamo commonly ran with (_N_, _R_,
-  _W_) = (3, 2, 2)[^dynamo]; Cassandra lets each operation pick its consistency
+  _W_) = (3, 2, 2)[^dynamo]. Cassandra lets each operation pick its consistency
   level[^cassandra].
 - **Amazon Aurora** stores six copies across three availability zones with a
   write quorum of four and a read quorum of three. It can lose a zone and keep
@@ -385,26 +462,26 @@ zones, and each is unreachable 0.1% of the time, independently. These are the
 givens of the exercise, not measurements of a real system. Three goals:
 
 1. Losing any one zone blocks neither reads nor logins.
-2. A logout sticks: once it is acknowledged, no read returns the session as
-   active.
+2. A logout sticks. After the store acknowledges it, no read returns the session
+   as active.
 3. No acknowledged write is lost when a zone dies.
 
-**Step 1 — Count the copies.** One zone alone is unreachable 0.1% of the time:
-0.001 × 525,600 minutes in a year = 526 minutes. Put one replica in each zone:
-_N_ = 3.
+**Step 1 — Count the copies.** One zone alone is unreachable 0.1% of the time,
+which is 0.001 × 525,600 minutes in a year = 526 minutes. Put one replica in
+each zone, so _N_ = 3.
 
-**Step 2 — Try the default.** One leader, two asynchronous followers, reads on
-the followers. Assume the followers run 200 ms behind. A read that reaches a
-follower within 200 ms of a logout still sees an active session: goal 2 fails. A
-failover drops what the followers had not received — 500 writes/s × 0.2 s = 100
-acknowledged writes — so goal 3 fails too.
+**Step 2 — Try the default.** Use one leader and two asynchronous followers, and
+read from the followers. Assume the followers run 200 ms behind. A read that
+reaches a follower within 200 ms of a logout still sees an active session, so
+goal 2 fails. A failover drops what the followers did not receive, which is 500
+writes/s × 0.2 s = 100 acknowledged writes. So goal 3 fails too.
 
 **Step 3 — Tighten the leader.** Make the leader wait for either follower before
-acknowledging, and send session reads to the leader. Goals 2 and 3 now hold: any
-acknowledged write is on two machines. Goal 1 does not. When the leader's zone
-drops, writes stop for the length of an election. MongoDB's documentation puts a
-typical one at up to 12 seconds[^mongo-election]; at that length, 12 s × 500 =
-6,000 logins and logouts wait or fail.
+it acknowledges, and send session reads to the leader. Goals 2 and 3 now hold,
+because any acknowledged write is on two machines. Goal 1 does not. When the
+leader's zone drops, writes stop for the length of an election. MongoDB's
+documentation puts a typical one at up to 12 seconds[^mongo-election]. At that
+length, 12 s × 500 = 6,000 logins and logouts wait or fail.
 
 **Step 4 — Go leaderless and choose W and R.** Sessions are independent keys,
 and each write replaces the whole session, so nothing needs a single ordered
@@ -413,18 +490,18 @@ log. Set the figure to each row of the table below and read the verdict.
 ```figure
 name: quorum-overlap
 alt:
-  Three replicas, one per zone, starting with W = 1 and R = 1; the single
-  replica that holds the latest write is not the one the read asks, so the read
-  returns a stale session.
+  Three replicas, one per zone, starting with W = 1 and R = 1. The read does not
+  ask the single replica that holds the latest write, so it returns a stale
+  session.
 n: 3
 w: 1
 r: 1
 guide:
   - "**Replicas A, B, C** are the three zones. Marking one **down** is a zone
     outage."
-  - "**A filled square** holds the logout; **a small square below** marks a
-    replica the read asked. The read returns the logout only if some replica
-    has both."
+  - "**A filled square** holds the logout, and **a small square below** marks a
+    replica the read asked. The read returns the logout only if some replica has
+    both."
   - "Try this: find the setting where overlap is guaranteed and both writes
     and reads stay available with any one zone down. There is exactly one."
 ```
@@ -439,56 +516,58 @@ logout. Only W = 2, R = 2 keeps the overlap and survives a zone on both paths._
 | 3   | 1   | Yes                | 0              | 2 zones down  | One zone down stops logins     |
 | 2   | 2   | Yes                | 1 zone down    | 1 zone down   | Meets goals 1 and 2            |
 
-The overlap column is checked by enumerating every pair of write set and read
-set in `scripts/experiments/replication.mjs`. The same count sizes the miss:
-with _W_ = 1 and _R_ = 1, 66.7% of the possible reads ask a replica that does
+The script `scripts/experiments/replication.mjs` checks the overlap column: it
+enumerates every pair of write set and read set. The same count sizes the miss.
+With _W_ = 1 and _R_ = 1, 66.7% of the possible reads ask a replica that does
 not hold the write yet.
 
 **Step 5 — Price the availability.** With independent zones, the same script
-finds a request that needs two zones of three blocked for 1.58 minutes a year.
-One that needs all three is blocked for 1,575 minutes a year — three times worse
-than the 526 minutes of no replication at all.
+finds that a request that needs two zones of three is blocked for 1.58 minutes a
+year. One that needs all three is blocked for 1,575 minutes a year. That is
+three times worse than the 526 minutes of no replication at all.
 
-**Step 6 — Size for the bad day.** Each read asks two replicas: 40,000 replica
-reads per second. Spread over three replicas that is 13,333 each; with a zone
-down it is 20,000 each. Size every replica for 20,000.
+**Step 6 — Size for the bad day.** Each read asks two replicas, so there are
+40,000 replica reads per second. Spread over three replicas that is 13,333 each,
+and with a zone down it is 20,000 each. Size every replica for 20,000.
 
 **Step 7 — Check a failure.** Zone C is cut off for an hour. Writes still
 collect two acknowledgments, so goal 3 holds: every acknowledged write is in two
 zones. C returns up to 500 × 3,600 = 1.8 million writes behind. A read that asks
 B and C still gets the current session from B, and read repair corrects C for
-that key; anti-entropy corrects the keys nobody reads. One setting matters here:
-keep quorums strict. If a stand-in node may count toward _W_, a logout can be
-acknowledged by A and the stand-in, and a later read of B and C misses it.
+that key. Anti-entropy corrects the keys nobody reads. One setting matters here:
+keep quorums strict. If a stand-in node may count toward _W_, A and the stand-in
+can acknowledge a logout. A later read of B and C then misses it.
 
 **Step 8 — Name what replication did not solve.**
 
 - A token refresh races a logout on the same session. Overlap does not order
-  them; last write wins does, by timestamp, and a skewed clock lets the refresh
-  win. Ordering the two needs a stronger guarantee than overlap — see
+  them. Last write wins does, by timestamp, and a skewed clock lets the refresh
+  win. To order the two, you need a stronger guarantee than overlap. See
   [CAP and consistency](./cap-and-consistency.md).
 - Every replica holds every session. When they outgrow one machine, the answer
   is [sharding](./sharding.md), not a fourth replica.
 
-**The result.** Three replicas, one per zone, with strict quorums of _W_ = 2 and
-_R_ = 2: any one zone can fail without blocking a login or hiding a logout, at
-the cost of two replica reads per request and replicas sized for 20,000 reads
-per second.
+**The result.** You have three replicas, one per zone, with strict quorums of
+_W_ = 2 and _R_ = 2. Any one zone can fail without blocking a login or hiding a
+logout. The cost is two replica reads per request and replicas sized for 20,000
+reads per second.
 
 ## In an interview
 
 **Bring it up when** the design has a stateful component and someone can ask
-"what happens when this node dies?" — and again when reads far outnumber writes,
-or users are in several regions.
+"what happens when this node dies?". Bring it up again when reads far outnumber
+writes, or when users are in several regions.
 
 **Say it in one breath:** "One leader takes the writes and two followers in
 other zones replay its log. The leader waits for one of them before it
-acknowledges, so a failover loses no acknowledged write, and reads that tolerate
-a second of staleness go to the followers."
+acknowledges, so a failover loses no acknowledged write. Reads that tolerate a
+second of staleness go to the followers."
 
-**Then name the cost you are accepting:** followers lag, so a user's own data is
-read from the leader; a failover pauses writes for seconds; and none of this
-adds write capacity.
+**Then name the cost you are accepting:**
+
+- Followers lag, so you read a user's own data from the leader.
+- A failover pauses writes for seconds.
+- None of this adds write capacity.
 
 **Expect these follow-ups:**
 
@@ -506,9 +585,9 @@ adds write capacity.
 <summary>A follower runs three seconds behind. A user posts a comment, reloads, and the comment is gone. Which guarantee is missing, and how would you restore it?</summary>
 
 Read-your-writes. The write went to the leader and the reload read a follower
-that had not applied it yet. Read the user's own content from the leader for a
-short while after they write, or have the client carry the version of its last
-write and refuse any answer older than it.
+that had not applied it yet. To restore it, read the user's own content from the
+leader for a short while after they write. Alternatively, have the client carry
+the version of its last write and refuse any answer older than it.
 
 </details>
 
@@ -522,12 +601,12 @@ the overlap and shifts the tolerance: writes survive 1, reads survive 3.
 </details>
 
 <details>
-<summary>Why must the followers check the term number? Could the old leader not simply stop when it is replaced?</summary>
+<summary>Why must the followers check the term number? Could the old leader not simply stop when another node replaces it?</summary>
 
 The old leader is the one node that does not know. It was paused or cut off when
-the election happened, and from its side nothing changed. Only nodes that have
-seen the newer term can tell that its requests are stale, so they are the ones
-that must refuse them.
+the election happened, and from its side nothing changed. Only nodes that saw
+the newer term can tell that its requests are stale, so they are the ones that
+must refuse them.
 
 </details>
 
@@ -535,19 +614,20 @@ that must refuse them.
 <summary>A team makes both of its followers synchronous "for safety". What did they give up?</summary>
 
 Availability and latency. Every write now waits for the slower follower, and if
-either follower stops, writes stop too: three machines that must all be up are
-less available than one. Waiting for any one of the two keeps each acknowledged
-write on two machines without that fragility.
+either follower stops, writes stop too. Three machines that must all be up are
+less available than one. If you wait for any one of the two, each acknowledged
+write is still on two machines, without that fragility.
 
 </details>
 
 <details>
 <summary>With N = 3, W = 2, R = 2, two clients write the same key at the same instant. Does the quorum rule say which write wins?</summary>
 
-No. Overlap guarantees that a later read sees the writes; it does not order two
-concurrent ones. The store needs a conflict rule: last write wins and lose one
-silently, keep both versions for the application to merge, or use a data type
-that merges itself.
+No. Overlap guarantees that a later read sees the writes, but it does not order
+two concurrent ones. The store needs a conflict rule, and there are three
+choices. It can let the last write win and lose one silently. It can keep both
+versions for the application to merge. It can use a data type that merges
+itself.
 
 </details>
 
@@ -556,8 +636,8 @@ that merges itself.
 - [CAP and consistency](./cap-and-consistency.md) — the formal models behind
   "stale" and "latest", and what a network partition forces a replicated system
   to give up.
-- [Sharding](./sharding.md) — replication copies the same data; sharding splits
-  it. Large systems do both: every shard is a replicated group.
+- [Sharding](./sharding.md) — replication copies the same data, and sharding
+  splits it. Large systems do both, so every shard is a replicated group.
 - [Consistent hashing](./consistent-hashing.md) — how a leaderless store decides
   which nodes hold a key's _N_ replicas.
 - [Transactions](./transactions.md) — what the leader commits before the log
@@ -592,6 +672,63 @@ that merges itself.
     PostgreSQL Global Development Group. "Failover." PostgreSQL 18
     Documentation, section 26.3.
     <https://www.postgresql.org/docs/18/warm-standby-failover.html>
+
+[^pg-logical]:
+    PostgreSQL Global Development Group. "Logical Replication." PostgreSQL 18
+    Documentation, chapter 29.
+    <https://www.postgresql.org/docs/18/logical-replication.html>
+
+[^pg-restrictions]:
+    PostgreSQL Global Development Group. "Logical Replication: Restrictions."
+    PostgreSQL 18 Documentation, section 29.8.
+    <https://www.postgresql.org/docs/18/logical-replication-restrictions.html>
+
+[^pg-hot]:
+    PostgreSQL Global Development Group. "Hot Standby." PostgreSQL 18
+    Documentation, section 26.4.
+    <https://www.postgresql.org/docs/18/hot-standby.html>
+
+[^pg-streaming]:
+    PostgreSQL Global Development Group. "Streaming of Large Transactions for
+    Logical Decoding." PostgreSQL 18 Documentation, section 47.9.
+    <https://www.postgresql.org/docs/18/logicaldecoding-streaming.html>
+
+[^pg-monitor]:
+    PostgreSQL Global Development Group. "The Cumulative Statistics System."
+    PostgreSQL 18 Documentation, section 27.2.
+    <https://www.postgresql.org/docs/18/monitoring-stats.html>
+
+[^pg-lsn]:
+    PostgreSQL Global Development Group. "pg_lsn Type." PostgreSQL 18
+    Documentation, section 8.20.
+    <https://www.postgresql.org/docs/18/datatype-pg-lsn.html>
+
+[^mysql-formats]:
+    Oracle. "Replication Formats." MySQL 8.4 Reference Manual, section 19.2.1.
+    <https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/replication-formats.html>
+
+[^mysql-sbr]:
+    Oracle. "Advantages and Disadvantages of Statement-Based and Row-Based
+    Replication." MySQL 8.4 Reference Manual, section 19.2.1.1.
+    <https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/replication-sbr-rbr.html>
+
+[^mysql-options]:
+    Oracle. "Replica Server Options and Variables." MySQL 8.4 Reference Manual,
+    section 19.1.6.3.
+    <https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/replication-options-replica.html>
+
+[^mysql-binlog]:
+    Oracle. "The Binary Log." MySQL 8.4 Reference Manual, section 7.4.4.
+    <https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/binary-log.html>
+
+[^mysql-status]:
+    Oracle. "SHOW REPLICA STATUS Statement." MySQL 8.4 Reference Manual, section
+    15.7.7.35.
+    <https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/show-replica-status.html>
+
+[^heartbeat]:
+    Percona. "pt-heartbeat." Percona Toolkit documentation.
+    <https://docs.percona.com/percona-toolkit/pt-heartbeat.html>
 
 [^vogels]:
     Vogels. "Eventually Consistent – Revisited." All Things Distributed, 2008.

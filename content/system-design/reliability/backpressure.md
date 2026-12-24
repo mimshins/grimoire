@@ -1,7 +1,7 @@
 ---
 title: Back-pressure
 summary:
-  The signal that lets a slow consumer slow its producer down, so overload
+  The signal that lets a slow consumer slow its producer down. Overload then
   becomes a bounded wait or a clear refusal instead of a queue that grows until
   the process dies.
 type: concept
@@ -26,42 +26,45 @@ requires:
 
 ## TL;DR
 
-- When a producer outruns its consumer, the excess has three places to go: into
-  a buffer, onto the floor, or back to the producer as "slow down". There is no
-  fourth.
+- When a producer outruns its consumer, the excess has three places to go. It
+  can go into a buffer, onto the floor, or back to the producer as "slow down".
+  There is no fourth.
 - An unbounded buffer only postpones the choice. Memory and waiting time grow
   for as long as the overload lasts, and a crash loses everything in it.
-- **Back-pressure** carries "slow down" upstream, one hop at a time: TCP's
-  receive window, HTTP/2's flow-control credit, `request(n)` in Reactive
-  Streams, a blocking `put`, a consumer that pulls.
-- At the edge, where the caller cannot be slowed, the signal becomes a fast
+- **Back-pressure** carries "slow down" upstream, one hop at a time. Examples
+  are TCP's receive window, HTTP/2's flow-control credit, `request(n)` in
+  Reactive Streams, a blocking `put`, and a consumer that pulls.
+- At the edge, where you cannot slow the caller, the signal becomes a fast
   refusal: `503` or `429`, with `Retry-After`.
-- Size and watch a queue by time, not length. Its job is to absorb a burst; the
-  wait it adds is what users feel.
+- Size and watch a queue by time, not length. Its job is to absorb a burst, and
+  users feel the wait that it adds.
 
 ## Why it matters
 
-A service accepts 1,200 events a second; its workers finish 1,000. Every second,
-200 events have nowhere to go. Something must happen to them, and only three
-things can:
+A service accepts 1,200 events a second, but its workers finish only 1,000.
+Every second, 200 events have nowhere to go. Something must happen to them, and
+only three things can:
 
-1. **Buffer them** — hold them until the consumer gets to them.
-2. **Drop them** — refuse or discard them, on purpose.
-3. **Slow the producer** — make it wait until there is room.
+1. **Buffer them**: hold them until the consumer gets to them.
+2. **Drop them**: refuse or discard them, on purpose.
+3. **Slow the producer**: make it wait until there is room.
 
-An unbounded in-memory queue looks like a fourth answer. It is the first one
-with no limit, and it fails three ways at once: memory grows every second; each
-new event waits behind all the others, so latency grows too; and when the
-process dies, every event it held — each one acknowledged to its producer — is
-gone. The Reactive Streams specification is blunt about it: anything that
-carries an endless stream must enforce bounds all along the way to avoid running
+An unbounded in-memory queue looks like a fourth answer, but it is the first one
+with no limit. It fails three ways at once:
+
+- Memory grows every second.
+- Each new event waits behind all the others, so latency grows too.
+- When the process dies, every event that it held is gone, although the service
+  acknowledged each one to its producer.
+
+The Reactive Streams specification is blunt about it. Anything that carries an
+endless stream must enforce bounds all along the way, so that it does not run
 out of memory[^rs].
 
 _Back-pressure_ is the third answer made into a mechanism: a consumer that
-cannot keep up tells its producer, and the producer slows down. How a broker
-holds a backlog is the topic of
-[message queues](../core-concepts/message-queues.md); this entry is about the
-limit and the signal.
+cannot keep up tells its producer, and the producer slows down. This entry is
+about the limit and the signal. To learn how a broker holds a backlog, see
+[message queues](../core-concepts/message-queues.md).
 
 ## How it works
 
@@ -69,28 +72,31 @@ limit and the signal.
 
 Put a queue with a fixed capacity between a producer and a consumer. While the
 consumer keeps up, the queue stays near empty. When the producer is faster, the
-queue fills, and the _policy when full_ decides what the excess becomes. **Block
-the producer**, and it runs at the consumer's pace with nothing lost. **Drop the
-newest**, and an item that finds no room is refused. **Drop the oldest**, and
-the head is evicted, so what remains is the freshest data. Every bounded policy
-caps the wait at about capacity ÷ consumer rate; only the unbounded queue lets
-it grow.
+queue fills, and the _policy when full_ decides what happens to the excess:
+
+- **Block the producer**, and it runs at the consumer's pace with nothing lost.
+- **Drop the newest**, and the queue refuses an item that finds no room.
+- **Drop the oldest**, and the queue evicts the head, so what remains is the
+  freshest data.
+
+Every bounded policy caps the wait at about capacity ÷ consumer rate. Only the
+unbounded queue lets the wait grow.
 
 ```figure
 name: producer-queue
 alt:
-  A queue between a producer and a slower consumer over 60 seconds. Unbounded,
-  its depth and the age of its oldest item grow all minute; bounded, both level
-  off once the producer is held back or items are lost.
+  A queue between a producer and a slower consumer over 60 seconds. When it is
+  unbounded, its depth and the age of its oldest item grow all minute. When it
+  is bounded, both level off once the producer is held back or items are lost.
 producer: 10
 consumer: 6
 capacity: 20
 policy: block
 guide:
   - "**Columns** in the top plot are the queue's depth at the end of each
-    second; the dashed line is its capacity."
-  - "**The middle row** marks the seconds in which the policy acted: an
-    outlined square means the producer was held back, a filled square means
+    second. The dashed line is its capacity."
+  - "**The middle row** marks the seconds in which the policy acted. An
+    outlined square means the producer was held back, and a filled square means
     items were lost."
   - "**The line** in the bottom plot is how long the oldest item in the queue
     has waited so far."
@@ -100,20 +106,20 @@ guide:
 ```
 
 _Figure: A bounded queue keeps the wait flat by holding the producer back or
-losing items; an unbounded queue turns the excess into a wait that never stops
+losing items. An unbounded queue turns the excess into a wait that never stops
 growing._
 
 ### Back-pressure travels upstream
 
 Back-pressure works hop by hop. A stage that cannot keep up stops accepting. The
-stage before it fills its own bounded buffer and stops accepting in turn, and so
-on, until the signal reaches a producer that can afford to wait — or the edge of
-the system, where someone must refuse.
+stage before it fills its own bounded buffer and stops accepting in turn. This
+continues until the signal reaches a producer that can afford to wait, or the
+edge of the system, where someone must refuse.
 
 ```mermaid
 flowchart TD
     accTitle: Back-pressure from a database to a client
-    accDescr: Work flows down from client to database; when the database slows, each stage stops accepting in turn, until the API refuses the client with a 503.
+    accDescr: Work flows down from client to database. When the database slows, each stage stops accepting in turn, until the API refuses the client with a 503.
     C[Client] -->|request| A[API]
     A -->|offer| Q[Bounded queue]
     Q -->|take| W[Worker]
@@ -124,29 +130,31 @@ flowchart TD
     A -.->|503 and Retry-After| C
 ```
 
-_Figure: Work flows down; "slow down" flows up, one link at a time. One stage
-with an unbounded buffer would absorb the signal and break the chain._
+_Figure: Work flows down, and "slow down" flows up, one link at a time. One
+stage with an unbounded buffer would absorb the signal and break the chain._
 
 ### Flow control in the transport
 
 _Flow control_ is back-pressure built into a protocol. In TCP, every segment
 carries a window: the number of bytes, past the last one acknowledged, that the
-receiver is willing to accept. It is meant to track the receiver's free buffer
-space[^tcp]. When the application stops reading, its buffer fills and the window
-falls to zero. The sender then sends no new data and only probes now and then,
-and the receiver may keep the window closed indefinitely — the RFC's example is
-a printer out of paper[^tcp]. A slow reader slows a remote writer with no
-application code at all. (For TCP itself, see
+receiver is willing to accept. The window is meant to track the receiver's free
+buffer space[^tcp]. When the application stops reading, its buffer fills and the
+window falls to zero. The sender then sends no new data and only probes now and
+then. The receiver may keep the window closed indefinitely, and the RFC's
+example is a printer out of paper[^tcp]. As a result, a slow reader slows a
+remote writer with no application code at all. (For TCP itself, see
 [Networking Essentials](../core-concepts/networking-essentials.md#tcp-and-udp).)
+For slow clients on long-lived connections, see
+[Real-Time Delivery](../networking-and-security/realtime-delivery.md#failure-modes).
 
 [HTTP/2](../core-concepts/networking-essentials.md#http11-http2-and-http3)
 multiplexes many streams over one TCP connection, so each stream, and the
 connection as a whole, gets its own window. The receiver grants bytes with
-`WINDOW_UPDATE` frames and the sender may not exceed either window — a
-credit-based scheme, in the RFC's words. Both windows start at 65,535 bytes, and
-only `DATA` frames count, so control frames are never blocked[^h2]. It is
-strictly per hop, not end to end; a proxy with a slow upstream and a fast
-downstream uses it to cap the memory each peer can make it hold[^h2].
+`WINDOW_UPDATE` frames, and the sender may not exceed either window. The RFC
+calls this a credit-based scheme. Both windows start at 65,535 bytes. Only
+`DATA` frames count, so flow control never blocks control frames[^h2]. It works
+strictly per hop, not end to end. A proxy with a slow upstream and a fast
+downstream uses it to cap the memory that each peer can make it hold[^h2].
 
 ### Credits, demand, and pull
 
@@ -155,94 +163,103 @@ sender sends. _Credit-based flow control_ makes that the whole design, and it
 reappears at every layer.
 
 - **Demand in Reactive Streams.** A subscriber calls `request(n)` to ask for `n`
-  more elements, and the publisher may never deliver more than the total
-  requested, so at most requested-minus-processed can be in flight[^rs]. A
-  source that cannot be slowed — the spec names clock ticks and mouse movement —
-  must buffer or drop to stay within demand[^rs]: the three answers again.
+  more elements. The publisher may never deliver more than the total requested,
+  so at most requested-minus-processed can be in flight[^rs]. Some sources
+  cannot slow down, and the spec names clock ticks and mouse movement. Such a
+  source must buffer or drop to stay within demand[^rs], which brings back the
+  three answers.
 - **Credits between machines.** Flink's receivers announce free network buffers
-  to their senders as credits, one buffer per credit, and a sender forwards a
-  buffer only while it holds credit[^flink-net]. How that drives a whole Flink
-  job is in [Flink](../core-technologies/flink.md#back-pressure).
+  to their senders as credits, one buffer per credit. A sender forwards a buffer
+  only while it holds credit[^flink-net].
+  [Flink](../core-technologies/flink.md#back-pressure) explains how that drives
+  a whole Flink job.
 - **Pull.** A Kafka consumer fetches from its own position in the log. Kafka's
   designers chose pull because a push system overwhelms a consumer that is
-  slower than its producers, while with pull the consumer "simply falls behind
-  and catches up when it can"[^kafka]. Falling behind is the back-pressure; the
-  [lag](../core-technologies/kafka.md#the-consumer) is where it is stored.
+  slower than its producers. With pull, the consumer "simply falls behind and
+  catches up when it can"[^kafka]. Falling behind is the back-pressure, and the
+  system stores it as [lag](../core-technologies/kafka.md#the-consumer).
 
 ### Bounded queues and blocking puts
 
 Inside one process, the same choice is a _bounded queue_ between threads. Java's
-blocking queues offer both answers on one object: `put` waits for space, and
-`offer` returns `false` at once when the queue is full[^jdk-lbq]. `put` is
-back-pressure; `offer` hands the caller the decision to drop or refuse.
+blocking queues offer both answers on one object. `put` waits for space, and
+`offer` returns `false` at once when the queue is full[^jdk-lbq]. So `put` is
+back-pressure, while `offer` lets the caller decide to drop or refuse.
 
-The trap is the default. `LinkedBlockingQueue` created without a capacity is
-bounded at `Integer.MAX_VALUE` elements[^jdk-lbq] — bounded in name only. Size
-it from the burst to absorb and the wait to accept, not from spare memory.
+The trap is the default. If you create a `LinkedBlockingQueue` without a
+capacity, its bound is `Integer.MAX_VALUE` elements[^jdk-lbq], so it is bounded
+in name only. Size the queue from the burst that it must absorb and the wait
+that you can accept, not from spare memory.
 
 ### At the edge: refuse
 
-A client across the internet cannot be made to wait politely: blocking its
-request only holds a connection and a thread until it times out. At the edge,
-the fast signal is a refusal. `503 Service Unavailable` means the server is
-temporarily overloaded[^rfc9110]; `429 Too Many Requests` means this caller sent
-too many requests in a given time[^rfc6585] — "I am full" versus "you are over
-your share". Either may carry `Retry-After`, in seconds or as a
-date[^rfc9110][^rfc6585]. Choosing _which_ requests to refuse is
-[rate limiting and load shedding](./rate-limiting.md#load-shedding); how clients
-should retry is
+You cannot make a client across the internet wait politely. If you block its
+request, you only hold a connection and a thread until the request times out. At
+the edge, the fast signal is a refusal:
+
+- `503 Service Unavailable` means that the server is temporarily
+  overloaded[^rfc9110]. It says "I am full".
+- `429 Too Many Requests` means that this caller sent too many requests in a
+  given time[^rfc6585]. It says "you are over your share".
+
+Either may carry `Retry-After`, in seconds or as a date[^rfc9110][^rfc6585]. To
+choose _which_ requests to refuse, see
+[rate limiting and load shedding](./rate-limiting.md#load-shedding). To decide
+how clients should retry, see
 [timeouts and retries](./timeouts-and-retries.md#which-failures-to-retry).
 
 ### Queue time, not queue length
 
-_Little's law_ ties the three numbers of any queue together: the average number
-of items in it, _L_, equals the arrival rate, _λ_, times the average time each
-item spends in it, _W_[^little]. It needs almost no assumptions — it holds even
-when arrivals vary over the day[^little]. Read backwards, it turns a latency
-budget into a capacity: a queue drained at 1,000 items a second and allowed a
-2-second wait should hold no more than 2,000 items.
+_Little's law_ ties together the three numbers of any queue. The average number
+of items in it, _L_, equals the arrival rate, _λ_, times the average time that
+each item spends in it, _W_[^little]. The law needs almost no assumptions, and
+it holds even when arrivals vary over the day[^little]. If you read it
+backwards, it turns a latency budget into a capacity. For example, take a queue
+that drains 1,000 items a second and allows a 2-second wait. It should hold no
+more than 2,000 items.
 
-Length alone is still a poor alarm. CoDel, the queue manager Nichols and
-Jacobson designed for network buffers, starts there: a length depends on when it
-is sampled and on the link's current rate[^codel]. CoDel instead measures each
-packet's _sojourn time_ — from entering the buffer to leaving it — and separates
-"good" queue, a burst that drains within about a round trip, from "bad" queue
-that stands and only adds delay. It acts when the _minimum_ sojourn time stays
-above a target, 5 ms, for an interval, 100 ms[^codel]. The lesson carries over:
-alarm on how long the oldest item has waited, not on depth.
+Length alone is still a poor alarm. Nichols and Jacobson designed CoDel, a queue
+manager for network buffers. They start from that point: a length depends on
+when you sample it and on the link's current rate[^codel]. CoDel instead
+measures each packet's _sojourn time_, from entering the buffer to leaving it.
+This separates "good" queue from "bad" queue. Good queue is a burst that drains
+within about a round trip, while bad queue stands and only adds delay. CoDel
+acts when the _minimum_ sojourn time stays above a target, 5 ms, for an
+interval, 100 ms[^codel]. The lesson carries over: alarm on the time that the
+oldest item has waited, not on depth.
 
 ## Trade-offs
 
 - **Blocking keeps every item but couples the producer to the slowest
   consumer.** A blocked producer holds its threads and connections while it
-  waits, so the slowdown spreads to anything sharing them — the reason to
+  waits, so the slowdown spreads to anything that shares them. That is why you
   isolate pools with a [bulkhead](./bulkhead.md#one-pool-per-dependency).
 - **Dropping keeps the system responsive and loses data.** Drop the newest when
-  every accepted item must be processed; drop the oldest when only the latest
+  you must process every accepted item. Drop the oldest when only the latest
   state matters, such as positions or metrics. Either way, count the drops.
 - **A bigger buffer absorbs a bigger burst and adds a longer worst-case wait**,
-  about capacity ÷ drain rate. One smaller than ordinary bursts refuses or
+  about capacity ÷ drain rate. A buffer smaller than ordinary bursts refuses or
   blocks during normal traffic.
-- **The alternatives treat causes.** Adding consumers fixes too little capacity;
-  back-pressure buys the time to add them. A
+- **The alternatives treat causes.** Adding consumers fixes too little capacity,
+  and back-pressure buys the time to add them. A
   [circuit breaker](./circuit-breaker.md) stops calls to a dependency that is
   failing rather than slow.
 
 ## Failure modes
 
-- **An unbounded queue hides overload until the process dies.** Requests are
-  accepted and latency climbs quietly; then memory runs out and every queued
-  item is lost. Bound it, and alarm on the age of the oldest item.
+- **An unbounded queue hides overload until the process dies.** The service
+  accepts requests and latency climbs quietly. Then memory runs out, and every
+  queued item is lost. Bound the queue, and alarm on the age of the oldest item.
 - **Back-pressure stops at a boundary.** A broker accepts everything, so the
   producer never slows while consumer lag grows toward retention (see
   [message queues](../core-concepts/message-queues.md#failure-modes)). HTTP/2
-  flow control likewise ends at each hop[^h2]; a proxy that
+  flow control likewise ends at each hop[^h2]. A proxy that
   [buffers freely](../networking-and-security/buffering-vs-streaming.md#where-buffering-hides)
   between its two sides breaks the chain.
 - **Head-of-line blocking on a shared connection.** Before Flink 1.5, a subtask
-  that ran out of buffers stopped reading its multiplexed TCP channel, which
-  held back every sender on it and starved a neighbor that still had
-  room[^flink-net]. Per-stream windows exist so that streams sharing a
+  that ran out of buffers stopped reading its multiplexed TCP channel. That held
+  back every sender on the channel and starved a neighbor that still had
+  room[^flink-net]. Per-stream windows exist so that streams on a shared
   connection do not stall each other[^h2].
 - **Deadlock from circular back-pressure.** If A waits for room in B while B
   waits for room in A, both wait forever. HTTP/2 warns of one form: an endpoint
@@ -250,32 +267,34 @@ alarm on how long the oldest item has waited, not on depth.
   unblock it[^h2]. A cycle needs one edge that can drop, spill, or read out of
   turn.
 - **Bufferbloat.** _Bufferbloat_ is latency from equipment that buffers too
-  much[^bloat]; it grew as cheaper memory let buffer pools grow, and CoDel was
-  built to fight it[^codel]. A service chain where every hop holds seconds of
-  work "just in case" has the same disease: more delay, no more throughput.
+  much[^bloat]. It grew as cheaper memory let buffer pools grow, and engineers
+  built CoDel to fight it[^codel]. A service chain where every hop holds seconds
+  of work "just in case" has the same disease: more delay, no more throughput.
 
 ## In practice
 
 - **TCP and HTTP/2** apply flow control on every connection[^tcp][^h2].
-- **Kafka consumers pull**, so a slow one lags instead of being flooded[^kafka];
-  **Flink** has used credit-based flow control between tasks since version
+- **Kafka consumers pull**, so a slow consumer lags, and no producer can flood
+  it[^kafka].
+- **Flink** has used credit-based flow control between tasks since version
   1.5[^flink-net].
 
 ## Worked example
 
 **The situation.** An ingestion API takes events from devices over HTTP and puts
-them on an in-process queue; workers drain it into a database at 1,000 events a
-second. During a daily peak, devices send 1,200 events a second for 10 minutes;
-after it, 600. Events are 2,000 bytes. Product wants every accepted event in the
-database within 2 seconds. These are givens of the exercise, not a real system.
-The job: decide what the queue does at the peak.
+them on an in-process queue. Workers drain the queue into a database at 1,000
+events a second. During a daily peak, devices send 1,200 events a second for 10
+minutes, and after the peak they send 600. Events are 2,000 bytes. Product wants
+every accepted event in the database within 2 seconds. These are givens of the
+exercise, not a real system. Your job is to decide what the queue does at the
+peak.
 
 **Step 1 — See what an unbounded queue does.** The backlog grows by 200 events a
-second. At the end of the peak it holds 120,000 events — 240 MB of memory — and
-an event arriving then waits 120,000 ÷ 1,000 = 120 seconds, sixty times the
-budget. After the peak the backlog drains at 1,000 − 600 = 400 a second, so it
-takes another 300 seconds to empty. A restart at minute 10 loses two minutes of
-events that were all acknowledged.
+second. At the end of the peak it holds 120,000 events, which is 240 MB of
+memory. An event that arrives then waits 120,000 ÷ 1,000 = 120 seconds, sixty
+times the budget. After the peak the backlog drains at 1,000 − 600 = 400 a
+second, so it takes another 300 seconds to empty. A restart at minute 10 loses
+two minutes of events, and the API acknowledged all of them.
 
 **Step 2 — Bound the queue with Little's law.** A 2-second wait at a drain rate
 of 1,000 a second allows 1,000 × 2 = 2,000 events. The queue fills after 10
@@ -285,7 +304,7 @@ seconds of peak (2,000 ÷ 200), and from then on every accepted event waits abou
 ```chart
 type: line
 title: Wait of an event arriving at each moment
-subtitle: Seconds; 10-minute peak at 1,200/s, then 600/s; drain 1,000/s
+subtitle: Seconds. A 10-minute peak at 1,200/s, then 600/s, with a drain of 1,000/s
 labels: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20]
 xLabel: Minutes
 yLabel: Seconds
@@ -298,47 +317,50 @@ source: Fluid model, `scripts/experiments/backpressure.mjs`.
 ```
 
 _Figure: The unbounded queue's wait climbs for the whole peak and takes five
-more minutes to come down; the bounded queue never exceeds its 2 seconds._
+more minutes to come down. The bounded queue never exceeds its 2 seconds._
 
-**Step 3 — Choose the policy when full.** The workers can block on the queue —
-that is back-pressure from the database to the API. The HTTP handler must not: a
-blocked handler holds a connection and a thread per waiting device. So it calls
-`offer`, and when that fails it answers `503` with `Retry-After`. At the peak
-that refuses 200 of every 1,200 events (16.7%), 118,000 in all: the 120,000 the
-unbounded queue held, less the 2,000 the bounded one keeps. Same excess — but
-now the devices know, and still have their copies.
+**Step 3 — Choose the policy when full.** The workers can block on the queue,
+which is back-pressure from the database to the API. The HTTP handler must not
+block, because a blocked handler holds a connection and a thread per waiting
+device. So it calls `offer`, and when that fails it answers `503` with
+`Retry-After`. At the peak that refuses 200 of every 1,200 events (16.7%),
+118,000 in all. That is the 120,000 that the unbounded queue held, less the
+2,000 that the bounded one keeps. The excess is the same, but now the devices
+know about it and still have their copies.
 
 **Step 4 — Check the signal and the chain.**
 [Alarm](../operations/observability.md#alerting-on-symptoms) when the oldest
-event in the queue is older than 2 seconds, not on depth: 2,000 queued events is
-normal at the peak, and the same depth with half the workers down is a 4-second
-wait. Check that nothing between the devices and the queue buffers without limit
-— a [load balancer](../networking-and-security/load-balancing.md) that queues
+event in the queue is older than 2 seconds, not on depth. At the peak, 2,000
+queued events is normal, but the same depth with half the workers down is a
+4-second wait. Check that nothing between the devices and the queue buffers
+without limit. For example, a
+[load balancer](../networking-and-security/load-balancing.md) that queues
 requests would hide the refusal.
 
-**Step 5 — Name what it did not solve.** Refused events still have to arrive; if
+**Step 5 — Name what it did not solve.** Refused events still have to arrive. If
 every device retries the moment `Retry-After` expires, the retries form a
 [new peak](./thundering-herd.md#synchronized-clients). And if the peak grows
-every month, the fix is more workers — back-pressure only decides who waits
-while capacity catches up.
+every month, the fix is more workers, because back-pressure only decides who
+waits while capacity catches up.
 
 **The result.** A 2,000-event queue that refuses with `503` when full keeps
-every accepted event within 2 seconds and hands the excess back to devices that
-still hold it, instead of building a 120,000-event backlog a restart would
-erase.
+every accepted event within 2 seconds. It hands the excess back to devices that
+still hold it. Without the bound, the queue builds a 120,000-event backlog that
+a restart would erase.
 
 ## In an interview
 
-**Bring it up when** one stage can be slower than the stage feeding it — an
-ingestion pipeline, workers behind a queue, a stream processor — and especially
-when someone draws a queue and says "it will buffer".
+**Bring it up when** one stage can be slower than the stage that feeds it.
+Examples are an ingestion pipeline, workers behind a queue, or a stream
+processor. Bring it up especially when someone draws a queue and says "it will
+buffer".
 
-**Say it in one breath:** "Every queue here is bounded by the wait we can
-afford; when one fills, the stage before it slows down, and at the edge we
-return 503 with Retry-After rather than accept work we can't finish in time."
+**Say it in one breath:** "The wait we can afford bounds every queue here. When
+one fills, the stage before it slows down. At the edge we return 503 with
+Retry-After rather than accept work we can't finish in time."
 
-**Then name the cost you are accepting:** blocking couples the producer to the
-slowest consumer, and refusing pushes the work back to callers who must retry
+**Then name the cost that you accept:** blocking couples the producer to the
+slowest consumer. Refusing pushes the work back to callers, who must retry
 sensibly.
 
 **Expect these follow-ups:**
@@ -353,37 +375,38 @@ sensibly.
 <details>
 <summary>Why is an unbounded queue not a fourth answer to a fast producer?</summary>
 
-It is buffering with no limit, so the choice is only postponed. Memory and the
-wait of each new item grow for as long as the producer is faster, and a crash
-discards everything held — work the producer believes was accepted.
+It is buffering with no limit, so it only postpones the choice. Memory and the
+wait of each new item grow for as long as the producer is faster. A crash also
+discards everything that the queue holds, which is work that the producer
+believes was accepted.
 
 </details>
 
 <details>
-<summary>A queue is drained at 500 items/s and the latency budget is 3 s. What capacity, and what happens at 600 items/s?</summary>
+<summary>A queue drains at 500 items/s and the latency budget is 3 s. What capacity, and what happens at 600 items/s?</summary>
 
 By Little's law, 500 × 3 = 1,500 items. At 600 a second the queue fills in 15
-seconds (1,500 ÷ 100), and from then on 100 items a second must be blocked or
-refused, while accepted items wait about 3 seconds.
+seconds (1,500 ÷ 100). From then on, you must block or refuse 100 items a
+second, while accepted items wait about 3 seconds.
 
 </details>
 
 <details>
 <summary>Your producer writes to Kafka and the consumer is slow. Does the producer slow down?</summary>
 
-No. The consumer pulls and falls behind while the broker keeps accepting writes:
-back-pressure stops at the broker, and lag past retention loses unread records.
-Slowing the producer takes a signal of your own, such as a lag limit.
+No. The consumer pulls and falls behind while the broker keeps accepting writes.
+Back-pressure stops at the broker, and lag past retention loses unread records.
+To slow the producer, you need a signal of your own, such as a lag limit.
 
 </details>
 
 <details>
 <summary>Drop newest or drop oldest — when is each right?</summary>
 
-Drop the newest when the items already accepted must all be processed in order,
-such as orders or payments, and the sender can be told to retry. Drop the oldest
-when only recent data is useful, such as live positions or metrics; it also
-keeps the oldest remaining item younger.
+Drop the newest when you must process all the accepted items in order, such as
+orders or payments. You must also be able to tell the sender to retry. Drop the
+oldest when only recent data is useful, such as live positions or metrics. That
+policy also keeps the oldest remaining item younger.
 
 </details>
 

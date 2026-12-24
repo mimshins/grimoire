@@ -18,15 +18,16 @@ requires:
 
 ## TL;DR
 
-- Keys and nodes are hashed onto the same circle. A key belongs to the first
-  node found clockwise from its position.
-- Adding or removing one node out of _n_ moves about 1/_n_ of the keys — only
+- You hash keys and nodes onto the same circle. A key belongs to the first node
+  you find clockwise from its position.
+- Adding or removing one node out of _n_ moves about 1/_n_ of the keys, and only
   the ones next to that node. `hash(key) % n` moves nearly all of them.
-- One position per node gives lumpy load. **Virtual nodes** — many positions per
-  machine — even it out and let a bigger machine take a bigger share.
+- One position per node gives lumpy load. **Virtual nodes**, which are many
+  positions per machine, even it out and let a bigger machine take a bigger
+  share.
 - It balances _keys_, not _traffic_. One hot key still lands on one node.
-- Reach for it when nodes join and leave while the system is serving: cache
-  clusters, partitioned stores, sticky load balancing.
+- Reach for it when nodes join and leave while the system is serving. Typical
+  cases are cache clusters, partitioned stores and sticky load balancing.
 
 ## Why it matters
 
@@ -34,11 +35,11 @@ A partitioned system needs a rule that answers "which node owns this key?" Every
 client and every node must compute the same answer, without asking a central
 service on each request.
 
-The obvious rule is `node = hash(key) % n`. It is fast, even, and needs no
-state. It also breaks the moment `n` changes: almost every key now maps to a
-different node. For a cache, that is a cluster-wide
+The obvious rule is `node = hash(key) % n`. It is fast and even, and it needs no
+state. It also breaks the moment `n` changes, because almost every key now maps
+to a different node. For a cache, that is a cluster-wide
 [miss storm](../reliability/cache-stampede.md) that lands on the database. For a
-store, it is a migration of nearly all the data.
+store, you have to migrate nearly all the data.
 
 ```chart
 type: bar
@@ -56,11 +57,11 @@ source:
   200 virtual nodes per node).
 ```
 
-_Figure: Modulo placement gets worse as the cluster grows; a ring gets better.
-The ring tracks the ideal, 1/(n+1)._
+_Figure: Modulo placement gets worse as the cluster grows, and a ring gets
+better. The ring tracks the ideal, 1/(n+1)._
 
-Consistent hashing was introduced for exactly this problem: web caches whose
-membership keeps changing[^karger].
+Karger and colleagues introduced consistent hashing for exactly this problem,
+which was web caches whose membership keeps changing[^karger].
 
 ## How it works
 
@@ -69,15 +70,15 @@ membership keeps changing[^karger].
 1. Treat the output range of a hash function as a circle: the largest value
    wraps around to zero.
 2. Hash each node's identifier to a position on the circle.
-3. Hash each key with the same function. Walk clockwise from the key's position;
-   the first node you meet owns the key. That node is the key's _successor_.
+3. Hash each key with the same function. Walk clockwise from the key's position,
+   and the first node you meet owns the key. That node is the key's _successor_.
 
 ```figure
 name: hash-ring
 alt:
-  A hash ring with three nodes and twenty-four keys; each key is colored by the
-  node that owns it, and adding or removing a node recolors only the keys in
-  one arc.
+  A hash ring with three nodes and twenty-four keys. Each key is colored by the
+  node that owns it, and adding or removing a node recolors only the keys in one
+  arc.
 nodes: 3
 keys: 24
 guide:
@@ -88,20 +89,20 @@ guide:
   - "**Each colored arc** is the range one node owns: every key under the arc is
     its key."
   - "**An outlined key** changed owner in the last step. Add a node and the
-    outlined keys all sit in one arc — the one the new node took over."
-  - "**Virtual nodes** give every node eight positions instead of one. The
-    small squares on the ring are the extra positions; watch the arcs, and the
-    counts on the right, even out."
+    outlined keys all sit in one arc, the one the new node took over."
+  - "**Virtual nodes** give every node eight positions instead of one. The small
+    squares on the ring are the extra positions. Watch the arcs, and the counts
+    on the right, even out."
 ```
 
 _Figure: Add a node and watch what moves. Only the keys between the new node and
-its predecessor change owner — everything else stays put._
+its predecessor change owner. Everything else stays put._
 
 ### Lookup
 
 Keep the positions in a sorted array. To find an owner, binary-search for the
 first position at or after the key's hash, and wrap to the start if there is
-none. That is `O(log P)` for `P` positions.
+none. That costs `O(log P)` for `P` positions.
 
 ```ts
 type Position = { at: number; node: string };
@@ -143,17 +144,18 @@ sequenceDiagram
     Note over S: E drops (C, D] once D serves it
 ```
 
-_Figure: One common shape for a join. Systems differ in how membership is agreed
-— Dynamo-style stores gossip it between nodes[^dynamo]; others use a
-coordinator._
+_Figure: One common shape for a join. Systems differ in how the nodes agree on
+membership. Dynamo-style stores gossip it between nodes[^dynamo], and others use
+a coordinator._
 
 ### Virtual nodes
 
-With one position per node, the arcs are random, and random arcs are uneven: a
-few nodes own several times their fair share. The fix is to give each physical
-node many positions on the ring — _virtual nodes_, also called _tokens_. The
-original construction already hashes each node to several points for this
-reason[^karger], and Dynamo adopted virtual nodes for three effects[^dynamo]:
+With one position per node, the arcs are random, and random arcs are uneven, so
+a few nodes own several times their fair share. The fix is to give each physical
+node many positions on the ring. These are _virtual nodes_, also called
+_tokens_. The original construction already hashes each node to several points
+for this reason[^karger], and Dynamo adopted virtual nodes for three
+effects[^dynamo]:
 
 - Load averages out over many small arcs instead of one large one.
 - A departing node's load spreads across many nodes rather than landing on a
@@ -163,7 +165,7 @@ reason[^karger], and Dynamo adopted virtual nodes for three effects[^dynamo]:
 ```chart
 type: line
 title: Load on the busiest node, relative to the mean
-subtitle: 10 nodes, 100,000 keys — 1.0 is a perfect balance
+subtitle: 10 nodes, 100,000 keys. 1.0 is a perfect balance
 labels: [1, 2, 5, 10, 20, 50, 100, 200, 500]
 xLabel: Positions per node (steps are not evenly spaced)
 zero: false
@@ -175,65 +177,65 @@ source:
 ```
 
 _Figure: The first few positions buy the most. Ten per node removes most of the
-skew; hundreds are needed to get within ten percent of even._
+skew, but you need hundreds to get within ten percent of even._
 
-More positions are not free: the ring's metadata grows, and each node now holds
-many small ranges that have to be tracked, streamed, and repaired separately.
+More positions are not free. The ring's metadata grows, and each node now holds
+many small ranges, which the system has to track, stream and repair separately.
 
 ### Replication on the ring
 
 The ring also answers "where do the
 [copies](./replication.md#leaderless-replication-and-quorums) go?" Store a key
 on its owner and on the next _N − 1_ nodes clockwise. With virtual nodes, skip
-positions that belong to a machine already chosen, so the copies land on _N_
+positions that belong to a machine you already chose, so the copies land on _N_
 distinct machines. Dynamo calls this list of nodes the key's _preference
 list_[^dynamo].
 
 ## Trade-offs
 
-The ring is one member of a family. The others trade its flexibility for speed,
-memory, or tighter balance.
+The ring is one member of a family. The other members trade its flexibility for
+speed, memory, or tighter balance.
 
 | Scheme                  | Lookup             | State                 | Remove any node?                  | Best at                                             |
 | ----------------------- | ------------------ | --------------------- | --------------------------------- | --------------------------------------------------- |
-| Ring with virtual nodes | `O(log P)`         | `P` positions         | Yes                               | General use; weights via position count             |
-| Rendezvous (HRW)[^hrw]  | `O(n)`             | The node list         | Yes                               | Small clusters; no ring to maintain                 |
-| Jump hash[^jump]        | `O(log n)`         | None                  | No — only the last one            | Numbered shards that only grow or shrink at the end |
+| Ring with virtual nodes | `O(log P)`         | `P` positions         | Yes                               | General use, with weights via position count        |
+| Rendezvous (HRW)[^hrw]  | `O(n)`             | The node list         | Yes                               | Small clusters, with no ring to maintain            |
+| Jump hash[^jump]        | `O(log n)`         | None                  | No, only the last one             | Numbered shards that only grow or shrink at the end |
 | Maglev[^maglev]         | `O(1)`             | A lookup table        | Yes, with a little extra movement | Load balancers picking a backend per connection     |
 | Bounded loads[^bounded] | Ring, then walk on | Ring plus load counts | Yes                               | Capping every node near the average load            |
 
-Against schemes outside the family:
+Two schemes outside the family compete with it:
 
 - **[Range partitioning](./sharding.md#three-ways-to-map-a-key-to-a-shard)**
-  keeps keys in order, so range scans work. Hashing destroys order; a ring
+  keeps keys in order, so range scans work. Hashing destroys order, so a ring
   cannot serve "all keys from A to F" without asking every node.
-- **A fixed number of slots** mapped to nodes by a directory moves whole slots
-  instead of rehashing keys.
+- **A fixed number of slots**, mapped to nodes by a directory, lets you move
+  whole slots instead of rehashing keys.
   [Redis Cluster](../core-technologies/redis.md#redis-cluster) does this with
   16,384 hash slots[^redis]. It is simpler to operate when you control
-  placement, at the cost of maintaining the directory.
+  placement, but you have to maintain the directory.
 
 > [!TIP]
-> If your database or cache already shards for you, say so and move on. Reach
+> If your database or cache already shards for you, say so and continue. Reach
 > for a ring when _you_ own the placement rule and membership changes while you
 > are serving.
 
 ## Failure modes
 
-- **Hot keys.** Consistent hashing spreads keys evenly, not requests. A key that
-  takes ten percent of traffic puts ten percent of traffic on one node, however
-  good the ring is.
+- **[Hot keys](../interview-problems/hot-key.md).** Consistent hashing spreads
+  keys evenly, not requests. A key that takes ten percent of traffic puts ten
+  percent of traffic on one node, however good the ring is.
 - **Cascading overload.** Without virtual nodes, a failed node hands its entire
   load to one successor, which may then fail too. Virtual nodes spread that load
-  out; bounded loads cap it[^bounded].
+  out, and bounded loads cap it[^bounded].
 - **Disagreeing rings.** Two clients with different views of membership send the
   same key to different nodes. In a cache that means stale or duplicated
-  entries; in a store it means writes that some readers cannot find. Membership
-  has to be versioned and
-  [spread quickly](../distributed-coordination/gossip-protocols.md).
-- **Unstable node identity.** If a node's position comes from something that
-  changes on restart, such as an address, a restart looks like one node leaving
-  and another joining, and keys move for no reason.
+  entries. In a store it means writes that some readers cannot find. So you have
+  to version membership and
+  [spread it quickly](../distributed-coordination/gossip-protocols.md).
+- **Unstable node identity.** A node's position may come from something that
+  changes on restart, such as an address. A restart then looks like one node
+  leaving and another joining, and keys move for no reason.
 - **Returning cache nodes.** A cache node that drops out and comes back still
   holds what it had before it left. Those entries may be stale by now, and the
   ring routes requests straight back to them.
@@ -251,24 +253,25 @@ Against schemes outside the family:
 ## Worked example
 
 **The situation.** A product-page cache of 12 nodes sits in front of a database.
-Traffic has grown and the tier needs 16 nodes. The database can absorb the
-misses of about a tenth of the keys at once; beyond that it falls over. These
-are the givens of the exercise, not measurements of a real system. The job: grow
-the tier without a miss storm, and keep it safe when a node dies.
+Traffic grew, and the tier needs 16 nodes. The database can absorb the misses of
+about a tenth of the keys at once, and beyond that it falls over. These are the
+givens of the exercise, not measurements of a real system. Your job is to grow
+the tier without a miss storm, and to keep it safe when a node dies.
 
 **Step 1 — Rule out modulo.** With `hash(key) % n`, going from 12 to 16 nodes
 changes the owner of 75% of the keys in one moment. Three quarters of the cache
-goes cold at once: seven times the budget.
+goes cold at once, which is seven times the budget.
 
 **Step 2 — Use a ring, and grow one node at a time.** On a ring, the four new
-nodes take about a quarter of the keys between them. Added together, that is
-still 25% — over budget. Added one at a time, each join moves between 6% and 8%
-of the keys, and the cache warms up again before the next node joins.
+nodes take about a quarter of the keys between them. If you add them together,
+that is still 25%, which is over budget. If you add them one at a time, each
+join moves between 6% and 8% of the keys. The cache then warms up again before
+the next node joins.
 
 ```chart
 type: bar
 title: Keys that go cold at each step
-subtitle: Share of 100,000 keys; the database's budget is 10%
+subtitle: Share of 100,000 keys. The database's budget is 10%
 unit: "%"
 labels:
   - "Modulo: 12 to 16 at once"
@@ -290,40 +293,41 @@ budget at every step._
 
 **Step 3 — Choose the number of positions.** With 150 positions per node, the
 busiest of the 16 nodes carries 1.11 times the mean load. Size every node for
-that — about 11% above an even share — not for the average.
+that load, about 11% above an even share, and not for the average.
 
 **Step 4 — Check a failure.** A node dies. It held about one sixteenth of the
-keys — 5.5% in this run, inside the budget. With 150 positions per node those
-keys spread across all 15 survivors, and no survivor receives more than 11.6% of
-them. With one position per node, every one of the dead node's keys lands on a
-single neighbor: the cascading overload described under
+keys, 5.5% in this run, which is inside the budget. With 150 positions per node
+those keys spread across all 15 survivors, and no survivor receives more than
+11.6% of them. With one position per node, every one of the dead node's keys
+lands on a single neighbor. That is the cascading overload from
 [Failure modes](#failure-modes).
 
 **Step 5 — Name what the ring did not solve.**
 
 - A sale makes one product page far hotter than the rest. That key lives on one
-  node however the ring is drawn, so it needs its own answer — for example a
-  short-lived copy in each application server's memory, so most reads never
+  node however you draw the ring, so it needs its own answer. For example, each
+  application server can keep a short-lived copy in memory, so most reads never
   reach the cache tier.
 - Every client has to move to the new ring at about the same time. Ship the ring
   as versioned configuration, so two clients can tell when their views differ.
 
-**The result.** One ring, 150 positions per node, grown one node at a time: no
-step chills more than 8% of the cache, the busiest node runs 11% above an even
-share, and a failure spreads its load fifteen ways.
+**The result.** You have one ring with 150 positions per node, and you grow it
+one node at a time. No step chills more than 8% of the cache. The busiest node
+runs 11% above an even share, and a failure spreads its load fifteen ways.
 
 ## In an interview
 
-**Bring it up when** the design has a set of stateful nodes addressed by key — a
-cache cluster, a partitioned store, connection or session affinity — and nodes
-join or leave while traffic flows.
+**Bring it up when** the design has a set of stateful nodes that you address by
+key, and nodes join or leave while traffic flows. Examples are a cache cluster,
+a partitioned store, and connection or session affinity.
 
 **Say it in one breath:** "I'll place the nodes on a hash ring with virtual
-nodes, so a membership change moves about one _n_-th of the keys instead of
-nearly all of them, and clients route locally from a shared view of the ring."
+nodes. A membership change then moves about one _n_-th of the keys instead of
+nearly all of them. Clients route locally from a shared view of the ring."
 
-**Then name the cost you are accepting:** it balances keys rather than traffic,
-so hot keys need their own answer, and every client has to agree on membership.
+**Then name the cost you are accepting.** The ring balances keys rather than
+traffic, so hot keys need their own answer. Every client also has to agree on
+membership.
 
 **Expect these follow-ups:**
 
@@ -332,7 +336,7 @@ so hot keys need their own answer, and every client has to agree on membership.
   them?
 - One key is a thousand times hotter than the rest. What now?
 - Why not `hash % n` with a fixed, large `n`? (That is the fixed-slots design —
-  a fair alternative; know when you would choose it.)
+  a fair alternative, so know when you would choose it.)
 
 ## Self-check
 
@@ -341,18 +345,18 @@ so hot keys need their own answer, and every client has to agree on membership.
 
 About 90% under modulo and about 10% under a ring. Modulo keeps a key in place
 only when `h % 9` equals `h % 10`, which is true for roughly one key in ten. The
-ring moves only the keys in the new node's arc: about 1/10 of them.
+ring moves only the keys in the new node's arc, which is about 1/10 of them.
 
 </details>
 
 <details>
 <summary>Why are virtual nodes needed if the hash function is already uniform?</summary>
 
-A uniform hash makes _positions_ uniform on average, but with one position per
-node the arcs between them still vary a lot — a few nodes get several times
-their fair share. Many positions per node average those arcs out. They also
-spread a failed node's load across many nodes and let you weight machines by
-capacity.
+A uniform hash makes _positions_ uniform on average. With one position per node,
+though, the arcs between them still vary a lot, and a few nodes get several
+times their fair share. Many positions per node average those arcs out. They
+also spread a failed node's load across many nodes and let you weight machines
+by capacity.
 
 </details>
 
@@ -361,7 +365,7 @@ capacity.
 
 Skewed traffic. It balances the number of keys per node, not the requests per
 key, so a hot key still overloads the one node that owns it. It also does
-nothing about clients that disagree on membership.
+nothing for clients that disagree on membership.
 
 </details>
 
@@ -369,7 +373,7 @@ nothing about clients that disagree on membership.
 <summary>When is jump hash a poor fit?</summary>
 
 When any node can disappear. Jump hash numbers its buckets 0 to _n_ − 1 and can
-only add or remove the last one, so it suits shards whose count changes at the
+only add or remove the last one. So it suits shards whose count changes at the
 end, not cache nodes that fail at random.
 
 </details>
@@ -377,9 +381,9 @@ end, not cache nodes that fail at random.
 <details>
 <summary>How does a ring decide where replicas go?</summary>
 
-The key's owner plus the next _N_ − 1 nodes clockwise, skipping positions that
-belong to a machine already in the list, so the copies sit on _N_ distinct
-machines.
+It takes the key's owner plus the next _N_ − 1 nodes clockwise. It skips
+positions that belong to a machine already in the list, so the copies sit on _N_
+distinct machines.
 
 </details>
 
@@ -395,6 +399,8 @@ machines.
   the other hashing schemes that keep a connection on one backend.
 - [Cassandra](../core-technologies/cassandra.md) — a Dynamo-style store that
   puts each node's tokens on a ring.
+- [Design a Web Crawler](../interview-problems/web-crawler.md) — a ring assigns
+  hosts to crawler machines, so few hosts move when a machine joins or leaves.
 - [Gossip Protocols](../distributed-coordination/gossip-protocols.md) — how
   nodes learn the ring's membership without a coordinator.
 

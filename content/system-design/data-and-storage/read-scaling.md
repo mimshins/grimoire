@@ -1,8 +1,8 @@
 ---
 title: Read-Scaling Architecture
 summary:
-  How to grow read capacity apart from write capacity — fix queries, cache, add
-  read replicas, precompute — and what each step costs in staleness.
+  How to grow read capacity apart from write capacity. You fix queries, cache,
+  add read replicas, and precompute, and each step has a cost in staleness.
 type: concept
 status: draft
 tags: [databases, replication, caching, performance]
@@ -22,65 +22,67 @@ requires:
 
 ## TL;DR
 
-- Most systems read far more than they write, so read capacity is grown on its
-  own: make each read cheaper, answer it from a copy, or spread it over more
+- Most systems read far more than they write, so you grow read capacity on its
+  own. Make each read cheaper, answer it from a copy, or spread it over more
   machines.
-- Climb a ladder and stop at the first rung that is enough: fix queries, pool
-  connections, cache, add **read replicas**, precompute, push public content to
-  a CDN — and shard only when writes outgrow one node.
+- Climb a ladder and stop at the first rung that is enough. You fix queries,
+  pool connections, cache, add **read replicas**, precompute, and push public
+  content to a CDN. You shard only when writes outgrow one node.
 - A replica is a full copy that must apply **every** write. Replicas absorb
-  reads until applying writes fills them; past that, more replicas buy nothing.
-- Every copy is behind the leader. Route each read by how fresh it must be, and
-  give users **read-your-writes** — read the leader after a write, or wait for
+  reads until applying writes fills them. Past that point, more replicas buy
+  nothing.
+- Every copy is behind the leader, so route each read by how fresh it must be.
+  Give users **read-your-writes**: after a write, read the leader, or wait for
   the replica to reach the write's position.
-- Size it with arithmetic: reads, writes, hit rate, and the share of reads that
+- Size it with arithmetic. Reads, writes, hit rate, and the share of reads that
   must be fresh decide the replica count.
 
 ## Why it matters
 
-Workloads lean toward reads further than intuition suggests: in a sample of 6.5
+Workloads lean toward reads further than intuition suggests. In a sample of 6.5
 million requests to Facebook's social-graph store over 40 days, 99.8% were reads
 and 0.2% writes[^tao].
 
 One database node has a fixed budget of CPU, memory, and disk. When reads fill
-it, every request slows, the writes included. A bigger machine runs out, and
-[sharding](../core-concepts/sharding.md) solves the wrong problem: it splits the
-writes too, at the price of cross-shard queries and resharding. Reads have
-cheaper answers, because a read changes nothing: it can be served from a copy.
-The catch is that every copy is behind its source, and every technique below is
-a choice of how far behind is acceptable for which reads.
+it, every request slows, the writes included. A bigger machine eventually runs
+out too. [Sharding](../core-concepts/sharding.md) solves the wrong problem,
+because it splits the writes as well, at the price of cross-shard queries and
+resharding. Reads have cheaper answers: a read changes nothing, so a copy can
+serve it. The catch is that every copy is behind its source. With every
+technique below, you choose how far behind is acceptable for which reads.
 
 ## How it works
 
 ### The ladder
 
-Reach for these in order; each rung is cheaper to run than the next, and the
+Reach for these in order. Each rung is cheaper to run than the next, and the
 early ones often make the later ones unnecessary.
 
-1. **Fix the queries** — a missing
-   [index](../core-concepts/database-indexing.md), or
+1. **Fix the queries**, such as a missing
+   [index](../core-concepts/database-indexing.md) or
    [one query per row](./n-plus-one.md). Buys a large factor for profiling time.
-2. **Pool connections**, so many clients share a few server connections — see
-   [PostgreSQL](../core-technologies/postgresql.md#limits-and-failure-modes).
-   Buys headroom, not throughput; costs per-session state.
-3. **Cache** in front of the database, which then sees only the misses — see
-   [Caching](../core-concepts/caching.md). Buys the most capacity for skewed
-   reads; costs invalidation, and a
+2. **Pool connections**, so many clients share a few server connections (see
+   [PostgreSQL](../core-technologies/postgresql.md#limits-and-failure-modes)).
+   Buys headroom, not throughput. Costs per-session state.
+3. **Cache** in front of the database, which then sees only the misses (see
+   [Caching](../core-concepts/caching.md)). Buys the most capacity for skewed
+   reads. Costs
+   [invalidation](../interview-problems/cache-database-consistency.md), and a
    [cliff when the cache empties](../reliability/thundering-herd.md#cold-starts).
-4. **Add read replicas.** Buys capacity for any query, the long tail included;
-   costs staleness, routing, and every write paid again on every copy.
-5. **Precompute** expensive answers. Buys cheap reads of costly questions; costs
+4. **Add read replicas.** Buys capacity for any query, the long tail included.
+   Costs staleness, routing, and every write paid again on every copy.
+5. **Precompute** expensive answers. Buys cheap reads of costly questions. Costs
    a refresh pipeline and its delay.
 6. **Serve public content from a [CDN](../networking-and-security/cdn.md).**
-   Buys requests that never arrive; costs purging.
-7. **Shard** when _writes_ outgrow one node — no read technique helps then. See
-   [Sharding](../core-concepts/sharding.md).
+   Buys requests that never arrive. Costs purging.
+7. **Shard** when _writes_ outgrow one node, because no read technique helps
+   then. See [Sharding](../core-concepts/sharding.md).
 
 ### Read replicas and routing
 
 A _read replica_ is a follower in
 [single-leader replication](../core-concepts/replication.md#single-leader-replication)
-that serves queries: the leader takes every write and ships its log; each
+that serves queries. The leader takes every write and ships its log, and each
 replica replays the log and answers read-only queries. PostgreSQL calls such a
 server a _hot standby_[^pg-hot]. Aurora spreads read-only connections over its
 replicas behind one reader endpoint[^aurora].
@@ -90,37 +92,37 @@ places for that decision:
 
 - **In the application**, which holds two connection pools. Rails sends `POST`,
   `PUT`, `DELETE`, and `PATCH` requests to the writer and others to a
-  replica[^rails]. Only the application knows which reads must be fresh; the
+  replica[^rails]. Only the application knows which reads must be fresh. The
   cost is that every code path must choose correctly.
 - **In a proxy**, which keeps the topology. ProxySQL sorts servers into writer
   and reader groups by polling each one's `read_only` flag[^proxysql], so a
-  promoted replica changes group without a deploy — but the proxy cannot tell
-  which reads must be fresh.
+  promoted replica changes group without a deploy. However, the proxy cannot
+  tell which reads must be fresh.
 - **In the driver**, by a _read preference_. MongoDB's drivers read the primary
-  by default; `secondaryPreferred` sends reads to secondaries, which may return
+  by default. `secondaryPreferred` sends reads to secondaries, which may return
   stale data[^mongo-readpref].
 
 ### Reading your own writes
 
 Replicas are behind by their
-[replication lag](../core-concepts/replication.md#replication-lag). The reader
-who notices is the one who just wrote: they save, the next page reads a replica,
-and their change is gone. They expect _read-your-writes_ — a session's reads
-reflect its own earlier writes — one of the
+[replication lag](../core-concepts/replication.md#replication-lag). The person
+who notices is the one who just wrote. They save, the next page reads a replica,
+and their change is gone. They expect _read-your-writes_, which means that a
+session's reads reflect its own earlier writes. It is one of the
 [session guarantees](../core-concepts/cap-and-consistency.md#the-models-between-always-the-latest-and-eventually).
-Three ways to provide it, cheapest first:
+You can provide it in three ways, listed cheapest first:
 
 - **Read the leader for a window after a write.** Remember when this user last
-  wrote; for a fixed time afterwards, send their reads to the leader. Rails does
-  exactly this, with a default window of 2 seconds, and promises nothing to
+  wrote, and for a fixed time afterwards send their reads to the leader. Rails
+  does exactly this, with a default window of 2 seconds, and promises nothing to
   other users[^rails]. It costs leader capacity for every recent writer, and a
   replica lagging past the window breaks it.
 - **Track the replication position and wait for it.** After a write, record the
-  leader's log position and send it with the next read; the replica answers once
-  it has replayed that far. In PostgreSQL the leader reports
-  `pg_current_wal_lsn()` and a standby `pg_last_wal_replay_lsn()`, the last
-  position it replayed[^pg-admin]. It is exact, but the position has to travel
-  with the user, in a cookie or a session.
+  leader's log position and send it with the next read. The replica answers once
+  it replayed that far. In PostgreSQL the leader reports `pg_current_wal_lsn()`
+  and a standby reports `pg_last_wal_replay_lsn()`, the last position it
+  replayed[^pg-admin]. It is exact, but the position has to travel with the
+  user, in a cookie or a session.
 - **Pin the session to one replica.** A user who always reads one replica never
   sees time go backwards, but can still miss a write that replica has not
   applied. Stickiness gives monotonic reads, not read-your-writes, and it ends
@@ -142,28 +144,29 @@ sequenceDiagram
 ```
 
 _Figure: The read carries the write's position, so the replica knows whether it
-is fresh enough instead of guessing._
+is fresh enough and does not have to guess._
 
 ### How many replicas a leader can feed
 
 A replica is a full copy, and it applies every write the leader takes.
-PostgreSQL's documentation says so directly: a heavy data load on the primary
+PostgreSQL's documentation says so directly. A heavy data load on the primary
 generates a similar stream of log records on the standby, whose queries may then
-contend for I/O[^pg-hot]. So every replica spends part of its capacity — about
-the same part on each — on writes before it serves a read. Adding replicas
-divides the read work, never the write work; once applying writes fills a
-replica, more replicas add nothing.
+contend for I/O[^pg-hot]. So every replica spends part of its capacity on writes
+before it serves a read, and that part is about the same on each one. Adding
+replicas divides the read work, never the write work. Once applying writes fills
+a replica, more replicas add nothing.
 
-The leader also pays per replica, a connection and a stream each. PostgreSQL
-lets a standby relay the log to other standbys — _cascading replication_ — to
-cut the connections to the primary and the traffic between sites[^pg-standby].
-Managed services set a cap: an Aurora cluster holds up to 15 replicas[^aurora].
+The leader also pays for each replica with a connection and a stream. PostgreSQL
+lets a standby relay the log to other standbys, which is called _cascading
+replication_. It cuts the connections to the primary and the traffic between
+sites[^pg-standby]. Managed services set a cap: an Aurora cluster holds up to 15
+replicas[^aurora].
 
 ```figure
 name: replica-load
 alt:
   A leader and up to four replicas, each with a load bar against a fixed
-  capacity. Writes fill the same share of every bar; reads that miss the cache
+  capacity. Writes fill the same share of every bar. Reads that miss the cache
   are split between the leader and the replicas. A readout names the busiest
   node and the share of reads that may be stale at the chosen lag.
 reads: 60000
@@ -172,12 +175,12 @@ replicas: 2
 hit: 85
 lag: 1
 guide:
-  - "**Each bar** is one node's work per second, counted in reads; the **tick**
+  - "**Each bar** is one node's work per second, counted in reads. The **tick**
     is its capacity, 10,000 reads/s. A bar past it is outlined and marked
-    _over_; a dashed bar is a replica not in rotation."
+    _over_, and a dashed bar is a replica not in rotation."
   - "**Amber** is applying writes, 2 reads' worth each, on every node. **Green**
-    is reads: 10% of database reads stay on the leader, the rest split over the
-    replicas. **Replica lag** sets how many may be stale (writes spread over
+    is reads: 10% of database reads stay on the leader, and the replicas split
+    the rest. **Replica lag** sets how many may be stale (writes spread over
     1,000,000 items)."
   - "Try this: set replicas to 4, then raise writes/s. The amber part grows on
     every bar at once, and at 5,000 writes/s it fills them all."
@@ -188,74 +191,85 @@ volume, not replica count, sets the ceiling._
 
 ### Materialized views and precomputed aggregates
 
-Some reads are expensive because of what they compute — a dashboard summing a
-year of orders, a leaderboard. A replica runs the same query on another machine;
-storing the answer makes it cheap.
+Some reads are expensive because of what they compute, for example a leaderboard
+or a dashboard that sums a year of orders. A replica only runs the same query on
+another machine, but storing the answer makes the read cheap.
 
 A _materialized view_ stores the result of a query as a table. Reading it is
-often much faster than running the query, but the data is only as current as the
-last `REFRESH MATERIALIZED VIEW`, which reruns the query — PostgreSQL's own
-example refreshes a sales summary nightly[^pg-matview]. Kept current by the
-application or [a stream of changes](./change-data-capture.md) instead, the same
-idea is a precomputed aggregate: a counter updated on each write, a per-user
-summary row. Each write does a little more work so each read does far less — the
-trade in [denormalization](../core-concepts/data-modeling.md#denormalization). A
-separate store of such read models is the read side of
+often much faster than running the query. However, the data is only as current
+as the last `REFRESH MATERIALIZED VIEW`, which reruns the query. PostgreSQL's
+own example refreshes a sales summary nightly[^pg-matview].
+
+The application or [a stream of changes](./change-data-capture.md) can keep the
+result current instead. Then the same idea is called a precomputed aggregate,
+such as a counter updated on each write or a per-user summary row. Each write
+does a little more work so that each read does far less, which is the trade in
+[denormalization](../core-concepts/data-modeling.md#denormalization). A separate
+store of such read models is the read side of
 [CQRS](./cqrs-and-event-sourcing.md#cqrs-separate-models-for-writes-and-reads).
 
 ### Sizing it
 
-Start from the _read/write ratio_ — reads per second over writes per second at
-peak — and price both in units of one node's capacity. With _R_ reads and _W_
-writes per second, hit rate _h_, write cost _c_, a fresh share _f_ of database
-reads that must go to the leader, and _n_ replicas:
+Start from the _read/write ratio_, which is reads per second over writes per
+second at peak. Then price both in units of one node's capacity. Use these
+symbols:
 
-- the **leader** carries _W_·_c_ + _R_(1 − _h_)·_f_;
+- _R_ reads and _W_ writes per second
+- hit rate _h_ and write cost _c_
+- a fresh share _f_ of database reads that must go to the leader
+- _n_ replicas
+
+The load on each node is then:
+
+- the **leader** carries _W_·_c_ + _R_(1 − _h_)·_f_
 - **each replica** carries _W_·_c_ + _R_(1 − _h_)(1 − _f_) / _n_.
 
-Solve for the _n_ that keeps each node under a target, then add one so losing a
-replica stays under it. Two terms dominate. Each point of hit rate is 1% of all
-reads, so a cache sliding from 95% to 90% doubles the database's read load. And
-_W_·_c_ sits on every node, so it decides how far replicas can go.
+Solve for the _n_ that keeps each node under a target. Then add one, so that the
+nodes stay under it when you lose a replica. Two terms dominate. Each point of
+hit rate is 1% of all reads, so a cache sliding from 95% to 90% doubles the
+database's read load. And _W_·_c_ sits on every node, so it decides how far
+replicas can go.
 
 ## Trade-offs
 
-Every rung trades freshness for capacity: a cache is stale until invalidated, a
-replica by its lag, a view until its refresh, a CDN until it is purged.
+Every rung trades freshness for capacity. A cache is stale until you invalidate
+it, and a replica is stale by its lag. A view is stale until its next refresh,
+and a CDN is stale until you purge it.
 
 - **Cache or replicas first?** A cache wins when reads concentrate on a small
-  set of keys. Replicas win when they do not — search filters, reports, the long
-  tail — because a replica answers any query.
+  set of keys. Replicas win when they do not, as with search filters, reports,
+  and the long tail, because a replica answers any query.
 - **[Synchronous replicas](../core-concepts/replication.md#synchronous-and-asynchronous-followers)**
   remove staleness by making every commit wait. For read scaling, routing the
   few reads that need freshness is cheaper.
 - **Analytics on a replica** keeps reports off the leader, but a long query on a
-  PostgreSQL standby conflicts with replay: replay waits up to
-  `max_standby_streaming_delay`, then the query is cancelled[^pg-hot]. Heavy
-  analytics belong in another store — see [OLTP vs OLAP](./oltp-vs-olap.md).
+  PostgreSQL standby conflicts with replay. Replay waits up to
+  `max_standby_streaming_delay`, and then PostgreSQL cancels the query[^pg-hot].
+  Heavy analytics belong in another store (see
+  [OLTP vs OLAP](./oltp-vs-olap.md)).
 
 ## Failure modes
 
 - **Staleness that looks like data loss.** A user saves, reloads, and the save
-  is gone. Nothing was lost — the reload hit a replica. Apply a
+  is gone. Nothing was lost, because the reload only hit a replica. Apply a
   [read-your-writes](#reading-your-own-writes) fix before anyone restores a
   backup.
 - **A replica far behind, still in rotation.** Facebook measured TAO's replica
   databases under 1 second behind 85% of the time and under 10 seconds 99.8% of
-  the time[^tao]: the tail is real, and a router that ignores lag keeps sending
-  reads into it. ProxySQL shuns a server whose reported lag exceeds
-  `max_replication_lag` until it catches up[^proxysql]; MongoDB's drivers skip a
+  the time[^tao]. So the tail is real, and a router that ignores lag keeps
+  sending reads into it. ProxySQL shuns a server whose reported lag exceeds
+  `max_replication_lag` until it catches up[^proxysql]. MongoDB's drivers skip a
   secondary past `maxStalenessSeconds`, which must be at least 90 seconds
   because their estimate is coarse[^mongo-staleness].
 - **A cache or replicas hiding a bad query.** An unindexed query behind a warm
   cache, or spread over four replicas, looks fine on every dashboard. When the
-  cache restarts empty or a replica dies, its full cost lands at once — see
-  [cold starts](../reliability/thundering-herd.md#cold-starts). Rank queries by
+  cache restarts empty or a replica dies, its full cost lands at once (see
+  [cold starts](../reliability/thundering-herd.md#cold-starts)). Rank queries by
   cost per call, not by the load they cause today.
 - **Failover promotes a replica that was serving reads.** Aurora promotes a
   reader automatically when the writer fails[^aurora]. The new leader now takes
-  every write, the remaining replicas absorb its reads, and a fleet sized with
-  no spare overloads on both sides. Size for one replica fewer — and see
+  every write, and the remaining replicas absorb its reads. A fleet sized with
+  no spare then overloads on both sides, so size for one replica fewer. See
   [Failover](../distributed-coordination/failover.md).
 
 ## In practice
@@ -268,26 +282,30 @@ replica by its lag, a view until its refresh, a CDN until it is purged.
 ## Worked example
 
 **The situation.** A marketplace's listing service peaks at 60,000 reads/s and
-1,500 writes/s on one PostgreSQL leader. These are givens of the exercise, as is
-the cost model: a node serves 10,000 reads/s of the read mix, a write costs as
-much as 2 reads on the leader and again on every replica, 10% of database reads
-must be fresh, and writes land evenly on 1,000,000 listings. The goal: every
-node under 75% at peak, and under 100% with one node lost.
+1,500 writes/s on one PostgreSQL leader. These numbers are givens of the
+exercise, and so is the cost model:
+
+- a node serves 10,000 reads/s of the read mix
+- a write costs as much as 2 reads, on the leader and again on every replica
+- 10% of database reads must be fresh
+- writes land evenly on 1,000,000 listings.
+
+The goal is every node under 75% at peak, and under 100% with one node lost.
 
 **Step 1 — Read the ratio, then fix queries.** 60,000 ÷ 1,500 is 40 reads per
-write: a read problem. Suppose an unindexed search query holds a node to 4,000
-reads/s of the mix — 60,000 ÷ 4,000 = 15 machines' worth. Indexing it brings a
-node to the 10,000 reads/s above. One node would still carry 60,000 + 1,500 ×
-2 = 63,000: 630% of its capacity.
+write, so this is a read problem. Suppose an unindexed search query holds a node
+to 4,000 reads/s of the mix, which means 60,000 ÷ 4,000 = 15 machines' worth.
+Indexing it brings a node to the 10,000 reads/s above. One node would still
+carry 60,000 + 1,500 × 2 = 63,000, or 630% of its capacity.
 
 **Step 2 — Cache the listing pages.** At an 85% hit rate, 9,000 reads/s reach
 the database. The leader alone would carry 9,000 + 3,000 = 12,000: 120%.
 
-**Step 3 — Add replicas.** 10% of the 9,000 — 900 reads/s — stay on the leader,
-which now carries 3,900: 39%. The other 8,100 split over the replicas, each of
-which also applies 3,000 of writes. With 2 replicas, each carries 7,050 (70.5%),
-but losing one puts the survivor at 111%. With 3, each carries 5,700 (57%), and
-70.5% with one lost. Choose three.
+**Step 3 — Add replicas.** 10% of the 9,000, which is 900 reads/s, stay on the
+leader. It now carries 3,900: 39%. The other 8,100 split over the replicas, and
+each replica also applies 3,000 of writes. With 2 replicas, each carries 7,050
+(70.5%), but losing one puts the survivor at 111%. With 3, each carries 5,700
+(57%), and 70.5% with one lost. Choose three.
 
 ```chart
 type: line
@@ -310,28 +328,29 @@ the share writes take — 30% at 1,500 writes/s, 70% at 3,500._
 
 **Step 4 — Check the failures.**
 
-- **The cache restarts empty.** All 60,000 reads reach the database: the leader
-  carries 9,000 (90%) and each replica 21,000 (210%). The cache must be warmed,
-  or refilled one request per key, before it takes traffic.
+- **The cache restarts empty.** All 60,000 reads reach the database, so the
+  leader carries 9,000 (90%) and each replica 21,000 (210%). Before the cache
+  takes traffic, you must warm it, or refill it with one request per key.
 - **A replica falls behind.** At 1 second of lag, about 0.02% of all reads may
-  return a listing older than its last edit; at 5 minutes, 4.89%. A replica more
-  than a few seconds behind leaves rotation.
+  return a listing older than its last edit. At 5 minutes, it is 4.89%. A
+  replica more than a few seconds behind leaves rotation.
 - **A seller edits a listing and reloads.** That read is in the fresh 10%: it
   carries the edit's log position, or goes to the leader for 2 seconds.
 
-**Step 5 — Find the ceiling.** At 3,000 writes/s each replica carries 2,700 +
+**Step 5 — Find the ceiling.** At 3,000 writes/s, each replica carries 2,700 +
 6,000 = 8,700 (87%), and the chart's 3,500 line shows how little more replicas
 help. Past 7,500 ÷ 2 = 3,750 writes/s, writes alone exceed the 75% target.
 
-**The result.** An index, an 85% cache, and three replicas with fresh reads
-routed to the leader keep every node at or under 57% at peak and 70.5% with a
-replica lost. Not solved: a cold cache still overloads the replicas, and writes
-past 3,750/s need [sharding](../core-concepts/sharding.md).
+**The result.** You have an index, an 85% cache, and three replicas, with fresh
+reads routed to the leader. Every node stays at or under 57% at peak and 70.5%
+with a replica lost. Two problems are not solved. A cold cache still overloads
+the replicas, and writes past 3,750/s need
+[sharding](../core-concepts/sharding.md).
 
 ## In an interview
 
-**Bring it up when** reads dominate — a feed, a catalog, a profile page — or the
-interviewer asks what happens at ten times the traffic.
+**Bring it up when** reads dominate, as in a feed, a catalog, or a profile page.
+Bring it up too when the interviewer asks what happens at ten times the traffic.
 
 **Say it in one breath:** "Reads outnumber writes, so I'll scale them
 separately: cache the hot pages, put read replicas behind the cache for the
@@ -354,9 +373,9 @@ write, so replicas do not help when writes grow.
 <details>
 <summary>Why do read replicas stop helping as writes grow, even with room to add more?</summary>
 
-Every replica applies every write, so the write cost is the same on each and
-does not shrink as replicas are added; only the read share does. Once applying
-writes fills a node, no replica count leaves room for reads.
+Every replica applies every write, so the write cost is the same on each one.
+Adding replicas does not shrink it and only shrinks the read share. Once
+applying writes fills a node, no replica count leaves room for reads.
 
 </details>
 
@@ -372,8 +391,8 @@ for the miss rate, and treat each point of hit rate as 1% of total reads.
 <summary>Why does pinning a user to one replica not give read-your-writes?</summary>
 
 The write went to the leader. The pinned replica gets it only after its lag, so
-a read in between misses it. Pinning stops time going backwards — monotonic
-reads — not missing your own write.
+a read in between misses it. Pinning stops time from going backwards, which is
+monotonic reads. It does not stop you from missing your own write.
 
 </details>
 
@@ -381,7 +400,7 @@ reads — not missing your own write.
 <summary>When does a materialized view beat a read replica?</summary>
 
 When a read is expensive because of what it computes, such as an aggregate over
-a year of rows. A replica runs the same query on another machine; a view stores
+a year of rows. A replica runs the same query on another machine. A view stores
 the answer, at the cost of being only as current as its last refresh.
 
 </details>
