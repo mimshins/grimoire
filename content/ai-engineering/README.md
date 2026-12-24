@@ -20,3 +20,4 @@ entry teaches the mechanism first and gives a date for what may change.
 - [Model Foundations](./model-foundations/README.md)
 - [Building with Models](./building-with-models/README.md)
 - [Retrieval](./retrieval/README.md)
+- [Agents](./agents/README.md)
