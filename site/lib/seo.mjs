@@ -32,7 +32,7 @@ const absolute = url => SITE_URL + url;
 const above = page => ancestors(page).filter(node => node.kind !== "home");
 
 /** Pages about one reader say nothing to a search engine. */
-export const isPersonal = page => page.special === "progress";
+export const isPersonal = page => ["notes", "progress"].includes(page.special);
 
 export function documentTitle(page) {
   if (page.kind === "home") {

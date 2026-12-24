@@ -3,10 +3,10 @@
  * forgives a typo, links straight to the section that defines a term, and
  * offers somewhere to go before anything is typed.
  */
-const version = new URL(import.meta.url).search;
-const store = await import(`./store.js${version}`);
-const { el } = await import(`./dom.js${version}`);
-const { sigilSvg } = await import(`./sigil.js${version}`);
+
+import { el } from "./dom.js";
+import { sigilSvg } from "./sigil.js";
+import * as store from "./store.js";
 
 const dialog = document.getElementById("search");
 const input = dialog.querySelector(".search__input");
@@ -50,10 +50,10 @@ function rank(page, terms, words) {
   let mentions = false;
   let anchor = null;
   let bestAnchor = 0;
-  const consider = (score, item) => {
+  const consider = (score, place) => {
     if (score > bestAnchor) {
       bestAnchor = score;
-      anchor = item.slug ? item : null;
+      anchor = place.slug ? place : null;
     }
     return score;
   };
@@ -98,8 +98,8 @@ function select(next) {
   const items = [...results.children];
   if (items.length === 0) return;
   selected = (next + items.length) % items.length;
-  items.forEach((item, i) =>
-    item.setAttribute("aria-selected", String(i === selected)),
+  items.forEach((option, i) =>
+    option.setAttribute("aria-selected", String(i === selected)),
   );
   input.setAttribute("aria-activedescendant", items[selected].id);
   items[selected].scrollIntoView({ block: "nearest" });
@@ -149,7 +149,7 @@ async function render() {
     ? pages
         .map(page => rank(page, terms, words))
         .filter(Boolean)
-        .sort((a, b) => b.score - a.score)
+        .toSorted((a, b) => b.score - a.score)
         .slice(0, 14)
     : await suggestions(pages);
   results.replaceChildren(...matches.map(item));

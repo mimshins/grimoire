@@ -18,14 +18,16 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
   search engines and holds the site's one absolute address. `share-card.mjs`
   draws each page's sharing picture; `pnpm dev` skips that step.
 - **Browser modules:** `app.js` loads the module of the page. `store.js` is the
-  only owner of progress; `progress-model.js` holds its rules and is pure.
-  Imports carry the version query, so import siblings the way they do, or a page
-  gets two copies of the store.
+  only owner of progress, and `notes-store.js` the only owner of notes and the
+  only file that knows TanStack DB. Their rules are pure and tested, in
+  `progress-model.js` and `notes-model.js`. esbuild bundles these scripts, so
+  they import each other normally
+  ([ADR-012](../../decisions/ADR-012-notes-and-bundling.md)).
 - **Sigils and hues** come from an entry's address and its section's order
   ([ADR-009](../../decisions/ADR-009-reader-progress-and-sigils.md)).
 - **Keep:** a strict build, relative URLs only, nothing fetched from third
-  parties, content readable without JavaScript, no framework or bundler, no
-  reads from `.ai/`.
+  parties, content readable without JavaScript, no framework, no reads from
+  `.ai/`.
 - **Contracts live in three places at once:** the doc, the code, and the check
   (`scripts/lib/contract.mjs`, `scripts/lib/rules.mjs`). Change them together.
 - **`pnpm dev` loads the engine once.** Restart it after editing `site/lib/`.

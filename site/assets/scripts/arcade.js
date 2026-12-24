@@ -2,9 +2,9 @@
  * The arcade: loads one interactive figure at a time into the cabinet. Without
  * scripts the same list links to each figure inside its entry.
  */
-const version = new URL(import.meta.url).search;
-const store = await import(`./store.js${version}`);
-const { el, rebase } = await import(`./dom.js${version}`);
+
+import { el, rebase } from "./dom.js";
+import * as store from "./store.js";
 
 const stage = document.querySelector("[data-stage]");
 const links = [...document.querySelectorAll("[data-figure]")];
@@ -22,7 +22,7 @@ async function play(id, { scroll = true } = {}) {
   const page = byUrl.get(figure.url);
   await import(
     new URL(
-      `${root}assets/figures/${figure.name}.js${version}`,
+      `${root}assets/figures/${figure.name}.js${store.version}`,
       document.baseURI,
     ).href
   );
@@ -98,7 +98,7 @@ for (const link of links) {
 }
 const wanted = new URLSearchParams(location.search).get("play");
 await Promise.all([
-  import(`./figure-tools.js${version}`),
-  import(`./figure-controls.js${version}`),
+  import("./figure-tools.js"),
+  import("./figure-controls.js"),
 ]);
 play(byId.has(wanted) ? wanted : random(), { scroll: false });

@@ -1,11 +1,12 @@
 /**
- * The progress page: rank, marks, the last twelve weeks, and the reader's data,
- * which can be saved to a file, loaded on another device, or erased.
+ * The progress page: rank, marks, the last twelve weeks, and the controls for
+ * the reader's data.
  */
-const version = new URL(import.meta.url).search;
-const store = await import(`./store.js${version}`);
-const model = await import(`./progress-model.js${version}`);
-const { el } = await import(`./dom.js${version}`);
+
+import { dataSection } from "./backup.js";
+import { el } from "./dom.js";
+import * as model from "./progress-model.js";
+import * as store from "./store.js";
 
 const host = document.querySelector("[data-progress]");
 const pages = await store.pages();
@@ -43,50 +44,10 @@ function calendar() {
   );
 }
 
-function download() {
-  const text = JSON.stringify({
-    app: "grimoire",
-    saved: store.today(),
-    state: store.state,
-  });
-  const link = el("a", {
-    href: URL.createObjectURL(new Blob([text], { type: "application/json" })),
-    download: `grimoire-progress-${store.today()}.json`,
-  });
-  link.click();
-  URL.revokeObjectURL(link.href);
-}
-
-async function restore(event) {
-  const [file] = event.target.files;
-  if (!file) return;
-  try {
-    const next = model.parseBackup(await file.text());
-    const have = Object.keys(store.state.read).length;
-    if (
-      have &&
-      !confirm(
-        `Replace your current progress (${have} entries read) with this file?`,
-      )
-    )
-      return;
-    store.replace(next);
-    store.say("Progress loaded.");
-  } catch (error) {
-    store.say(
-      error instanceof SyntaxError
-        ? "This is not a Grimoire progress file."
-        : error.message,
-    );
-  } finally {
-    event.target.value = "";
-  }
-}
-
 function erase() {
   if (
     !confirm(
-      "Erase all progress in this browser? Save a copy first if you may want it back.",
+      "Erase all progress in this browser? Your notes stay. Save a file first if you may want it back.",
     )
   )
     return;
@@ -104,11 +65,6 @@ function show() {
   const known = seen.filter(card => state.cards[card.id].known).length;
   const fact = (value, label) =>
     el("li", {}, el("b", {}, String(value)), ` ${label}`);
-  const upload = el("input", {
-    type: "file",
-    accept: "application/json,.json",
-    onchange: restore,
-  });
   host.replaceChildren(
     el(
       "section",
@@ -182,36 +138,10 @@ function show() {
       ),
     ),
   );
-  document
-    .querySelector("[data-yours]")
-    .replaceChildren(
-      el(
-        "section",
-        {},
-        el("h2", {}, "Your data"),
-        el(
-          "p",
-          { class: "quiet" },
-          "Progress stays in this browser. Nothing is sent anywhere. Save it to a file to move it or to keep it safe.",
-        ),
-        el(
-          "p",
-          { class: "actions" },
-          el(
-            "button",
-            { type: "button", class: "button", onclick: download },
-            "Save to a file",
-          ),
-          el("label", { class: "button" }, "Load a file", upload),
-          el(
-            "button",
-            { type: "button", class: "button", onclick: erase },
-            "Erase",
-          ),
-        ),
-      ),
-    );
 }
 
+document
+  .querySelector("[data-yours]")
+  .replaceChildren(dataSection("Erase progress", erase));
 document.addEventListener("grimoire:progress", show);
 show();

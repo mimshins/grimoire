@@ -2,8 +2,8 @@
  * The library's filters. The state of the filters is in the address, so a
  * filtered library can be linked to and survives the back button.
  */
-const version = new URL(import.meta.url).search;
-const store = await import(`./store.js${version}`);
+
+import * as store from "./store.js";
 
 const form = document.querySelector("[data-filters]");
 const shelves = [...document.querySelectorAll(".shelf")];

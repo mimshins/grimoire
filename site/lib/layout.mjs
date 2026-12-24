@@ -21,7 +21,7 @@ const PRELOAD = [
 const BOOT =
   '(function(d){d.classList.add("js");try{var g=function(k){return localStorage.getItem("grimoire-"+k)},t=g("theme"),s=g("size"),m=g("measure");if(t==="light"||t==="dark")d.dataset.theme=t;if(s)d.dataset.size=s;if(m)d.dataset.measure=m}catch(e){}})(document.documentElement)';
 
-const TOP_LINKS = ["map", "library", "paths", "practice", "arcade"];
+const TOP_LINKS = ["map", "library", "paths", "practice", "arcade", "notes"];
 const COLOPHON = `<footer class="colophon">© 2026 <a href="${AUTHOR.url}">${AUTHOR.name}</a>. Text and diagrams are under <a href="${LICENSE_URL}" rel="license">CC BY 4.0</a>, and code is under <a href="https://github.com/mimshins/grimoire/blob/main/LICENSE">MIT</a>.</footer>`;
 
 const hueOf = realm => (realm ? ` style="--hue:${realm.hue}"` : "");
@@ -183,7 +183,7 @@ const SETTINGS = `<div class="settings" id="settings" popover aria-label="Readin
 <fieldset><legend>Theme</legend><label><input type="radio" name="theme" value=""><span>Auto</span></label><label><input type="radio" name="theme" value="light"><span>Light</span></label><label><input type="radio" name="theme" value="dark"><span>Dark</span></label></fieldset>
 <fieldset><legend>Text size</legend><label><input type="radio" name="size" value="s"><span>S</span></label><label><input type="radio" name="size" value=""><span>M</span></label><label><input type="radio" name="size" value="l"><span>L</span></label><label><input type="radio" name="size" value="xl"><span>XL</span></label></fieldset>
 <fieldset class="settings__measure"><legend>Column</legend><label><input type="radio" name="measure" value="narrow"><span>Narrow</span></label><label><input type="radio" name="measure" value=""><span>Normal</span></label><label><input type="radio" name="measure" value="wide"><span>Wide</span></label></fieldset>
-<p><kbd>/</kbd> search <kbd>[</kbd> <kbd>]</kbd> previous, next <kbd>r</kbd> review <kbd>?</kbd> this panel</p>
+<p><kbd>/</kbd> search <kbd>[</kbd> <kbd>]</kbd> previous, next <kbd>r</kbd> review <kbd>h</kbd> <kbd>n</kbd> highlight or note on selected text <kbd>?</kbd> this panel</p>
 </div>`;
 
 /**
@@ -215,6 +215,7 @@ export function renderPage({ page, rendered, site, version, dev }) {
     .join("");
   const bodyData = [
     `data-root="${link("")}"`,
+    `data-build="${version}"`,
     `data-url="${escapeHtml(page.url)}"`,
     `data-page="${page.special ?? page.kind}"`,
     isEntry ? `data-type="${escapeHtml(page.data.type ?? "concept")}"` : "",

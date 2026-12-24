@@ -8,6 +8,7 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { build as bundle } from "esbuild";
 import { bundledLanguages, createHighlighter } from "shiki";
 
 import {
@@ -137,22 +138,28 @@ export async function build({ dev = false } = {}) {
   const styles = (await readAll(path.join(ASSETS_DIR, "styles"), STYLES)).join(
     "\n",
   );
-  const scriptFiles = (await readdir(path.join(ASSETS_DIR, "scripts"))).sort();
-  const scripts = await readAll(path.join(ASSETS_DIR, "scripts"), scriptFiles);
+  await rm(DIST_DIR, { recursive: true, force: true });
+  const scripts = path.join(DIST_DIR, "assets/scripts");
+  await bundle({
+    entryPoints: [path.join(ASSETS_DIR, "scripts/app.js")],
+    outdir: scripts,
+    bundle: true,
+    splitting: true,
+    minify: !dev,
+    format: "esm",
+    target: "es2022",
+  });
+  await cp(
+    path.join(ROOT, "node_modules/@tanstack/db/LICENSE"),
+    path.join(scripts, "tanstack-db.LICENSE"),
+  );
   const version = createHash("sha1")
     .update(styles)
-    .update(scripts.join(""))
+    .update(await readFile(path.join(scripts, "app.js")))
     .digest("hex")
     .slice(0, 8);
 
-  await rm(DIST_DIR, { recursive: true, force: true });
-  await mkdir(path.join(DIST_DIR, "assets"), { recursive: true });
   await writeFile(path.join(DIST_DIR, "assets/grimoire.css"), styles);
-  await cp(
-    path.join(ASSETS_DIR, "scripts"),
-    path.join(DIST_DIR, "assets/scripts"),
-    { recursive: true },
-  );
   await cp(
     path.join(ASSETS_DIR, "figures"),
     path.join(DIST_DIR, "assets/figures"),
@@ -194,7 +201,7 @@ export async function build({ dev = false } = {}) {
     }
   }
 
-  for (const file of content.assets.filter(file => !isBuildInput(file))) {
+  for (const file of content.assets.filter(asset => !isBuildInput(asset))) {
     const target = path.join(DIST_DIR, file);
     await mkdir(path.dirname(target), { recursive: true });
     await cp(path.join(CONTENT_DIR, file), target);

@@ -2,11 +2,11 @@
  * Reading tools on an entry: resume, the review and try-it-first views, graded
  * self-check answers, link previews, and inking the sigil at the end.
  */
-const version = new URL(import.meta.url).search;
-const store = await import(`./store.js${version}`);
-const { grade } = await import(`./progress-model.js${version}`);
-const { el } = await import(`./dom.js${version}`);
-const { sigilRows, sigilSvg } = await import(`./sigil.js${version}`);
+
+import { el } from "./dom.js";
+import { grade } from "./progress-model.js";
+import { sigilRows, sigilSvg } from "./sigil.js";
+import * as store from "./store.js";
 
 const root = document.documentElement;
 const { url, type } = document.body.dataset;

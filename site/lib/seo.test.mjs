@@ -61,7 +61,8 @@ test("a title says which domain the page belongs to", () => {
 
 test("a reader's own page stays out of search and out of the sitemap", () => {
   assert.equal(headMeta(progress), '<meta name="robots" content="noindex">');
-  const xml = sitemap([home, domain, entry, progress]);
+  const notes = { ...progress, special: "notes", url: "notes/" };
+  const xml = sitemap([home, domain, entry, progress, notes]);
   assert.equal(xml.match(/<loc>/g).length, 3);
-  assert.ok(!xml.includes("progress"));
+  assert.ok(!/progress|notes/.test(xml));
 });

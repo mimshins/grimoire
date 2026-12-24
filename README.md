@@ -98,9 +98,9 @@ Agents never stage, commit, or push on their own, and never mark an entry
   samples inside the entries.
 
 Parts made by others keep their own licenses. Quotations belong to their
-authors. Mermaid and the two writing skills in `.ai/skills/` (`asd-ste100` and
-`humanizer`) are under the MIT license. The typefaces — undefined medium, Geist,
-and Geist Mono — are under the SIL Open Font License 1.1 and ship unmodified
-with their license files. The sharing pictures use bitmaps sampled from
-undefined medium (`site/lib/share-glyphs.json`), which are under the same
-license.
+authors. Mermaid, TanStack DB, and the two writing skills in `.ai/skills/`
+(`asd-ste100` and `humanizer`) are under the MIT license. The typefaces —
+undefined medium, Geist, and Geist Mono — are under the SIL Open Font License
+1.1 and ship unmodified with their license files. The sharing pictures use
+bitmaps sampled from undefined medium (`site/lib/share-glyphs.json`), which are
+under the same license.

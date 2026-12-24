@@ -21,7 +21,7 @@ description: Use when the site engine, the styles, the browser scripts, or the c
 
 ## Boundaries
 
-- Never adds a framework, a bundler, or a dependency that ships to readers
+- Never adds a framework or a dependency that ships to readers
   without an ADR ([ADR-002](../../decisions/ADR-002-static-site-engine.md)).
 - Never weakens a check, a test, or the strict build to go green.
 - Never makes runtime code read from `.ai/`.

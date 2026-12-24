@@ -5,7 +5,6 @@
  */
 const root = document.documentElement;
 const body = document.body;
-const version = new URL(import.meta.url).search;
 
 function initSettings() {
   const panel = document.getElementById("settings");
@@ -133,7 +132,7 @@ function initCopy() {
 }
 
 function initSearch() {
-  const load = () => import(`./search.js${version}`);
+  const load = () => import("./search.js");
   for (const button of document.querySelectorAll("[data-search-open]")) {
     button.addEventListener("click", async () => (await load()).open());
   }
@@ -145,7 +144,7 @@ function initKeys() {
     const { key, target } = event;
     if (key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      (await import(`./search.js${version}`)).open();
+      (await import("./search.js")).open();
       return;
     }
     if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -153,7 +152,7 @@ function initKeys() {
     if (document.querySelector("dialog[open]")) return;
     if (key === "/") {
       event.preventDefault();
-      (await import(`./search.js${version}`)).open();
+      (await import("./search.js")).open();
     } else if (key === "?") panel?.togglePopover();
     else if (key === "[") document.querySelector(".pager__link--prev")?.click();
     else if (key === "]") document.querySelector(".pager__link--next")?.click();
@@ -182,23 +181,25 @@ initSearch();
 initKeys();
 initPrint();
 
-if (document.querySelector(".figure")) import(`./figure-tools.js${version}`);
-if (document.querySelector(".interactive"))
-  import(`./figure-controls.js${version}`);
-if ("charts" in body.dataset) import(`./charts.js${version}`);
-if (body.dataset.mermaid) import(`./diagrams.js${version}`);
+if (document.querySelector(".figure")) import("./figure-tools.js");
+if (document.querySelector(".interactive")) import("./figure-controls.js");
+if ("charts" in body.dataset) import("./charts.js");
+if (body.dataset.mermaid) import("./diagrams.js");
 
 const MODULES = {
-  home: ["map", "paths", "home"],
-  entry: ["reader"],
-  map: ["map"],
-  library: ["library"],
-  paths: ["paths"],
-  practice: ["practice"],
-  arcade: ["arcade"],
-  progress: ["progress"],
+  home: [
+    () => import("./map.js"),
+    () => import("./paths.js"),
+    () => import("./home.js"),
+  ],
+  entry: [() => import("./reader.js"), () => import("./annotate.js")],
+  map: [() => import("./map.js")],
+  library: [() => import("./library.js")],
+  paths: [() => import("./paths.js")],
+  practice: [() => import("./practice.js")],
+  arcade: [() => import("./arcade.js")],
+  notes: [() => import("./notes.js")],
+  progress: [() => import("./progress.js")],
 };
-import(`./store.js${version}`);
-for (const name of MODULES[body.dataset.page] ?? []) {
-  import(`./${name}.js${version}`);
-}
+import("./store.js");
+for (const load of MODULES[body.dataset.page] ?? []) load();

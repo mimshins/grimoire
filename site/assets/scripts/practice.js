@@ -2,11 +2,11 @@
  * Practice: a hand of ten questions. Due ones come first, then new ones. The
  * answer sorts the card into a box, and the box decides when it comes back.
  */
-const version = new URL(import.meta.url).search;
-const store = await import(`./store.js${version}`);
-const model = await import(`./progress-model.js${version}`);
-const { el, rebase } = await import(`./dom.js${version}`);
-const { sigilSvg } = await import(`./sigil.js${version}`);
+
+import { el, rebase } from "./dom.js";
+import * as model from "./progress-model.js";
+import { sigilSvg } from "./sigil.js";
+import * as store from "./store.js";
 
 const HAND = 10;
 const deck = document.querySelector("[data-deck]");

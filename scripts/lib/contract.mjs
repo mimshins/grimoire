@@ -70,6 +70,7 @@ export const RESERVED_FILES = [
   "paths.md",
   "practice.md",
   "arcade.md",
+  "notes.md",
   "progress.md",
 ];
 

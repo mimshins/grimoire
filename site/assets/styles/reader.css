@@ -17,6 +17,10 @@
   cursor: pointer;
 }
 
+.button[hidden] {
+  display: none;
+}
+
 .button:hover {
   border-color: var(--text);
 }
@@ -182,6 +186,174 @@
 .prose .self-score {
   color: var(--text-2);
   font: 500 var(--text-xs) / 1.5 var(--font-mono);
+}
+
+/* Notes: the passage, the choice on selected text, the editor, the list. */
+::highlight(grimoire-mark) {
+  background-color: var(--mark);
+}
+
+::highlight(grimoire-note) {
+  background-color: var(--mark);
+  text-decoration: underline 2px var(--attention);
+}
+
+.pick {
+  position: absolute;
+  z-index: 34;
+  display: flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 0 10px 30px var(--shadow);
+}
+
+.pick[hidden] {
+  display: none;
+}
+
+.pick button {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.pick button + button {
+  border-left: 1px solid var(--border);
+}
+
+.pick button:hover {
+  color: var(--accent);
+}
+
+@media (hover: none) {
+  .pick kbd {
+    display: none;
+  }
+}
+
+.editor {
+  box-sizing: border-box;
+  width: min(34rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 16px 48px var(--shadow);
+}
+
+.editor::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.editor blockquote,
+.annot blockquote {
+  margin: 0 0 0.75rem;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.editor blockquote {
+  max-height: 9rem;
+  overflow-y: auto;
+}
+
+:is(.editor, .annot) blockquote::before {
+  content: "“";
+}
+
+:is(.editor, .annot) blockquote::after {
+  content: "”";
+}
+
+.editor textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: 400 1rem / 1.5 var(--font-sans);
+  resize: vertical;
+}
+
+.editor__problem {
+  margin: 0.75rem 0 0;
+  color: var(--critical);
+  font-size: var(--text-xs);
+}
+
+.editor__problem:empty {
+  display: none;
+}
+
+.editor .actions {
+  margin: 1rem 0 0;
+}
+
+.mine {
+  margin-top: 3rem;
+  font-size: var(--text-sm);
+}
+
+.mine .quiet:empty {
+  display: none;
+}
+
+.annots {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+}
+
+.annot {
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.annot blockquote a {
+  color: inherit;
+}
+
+.annot__text {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.annot__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.annot__meta span {
+  color: var(--attention);
+}
+
+.annot__meta button {
+  padding: 0.4rem 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .finish {

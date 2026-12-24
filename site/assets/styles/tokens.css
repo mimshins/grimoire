@@ -28,6 +28,9 @@
   /* Amber: the second voice — attention. */
   --attention: light-dark(#8f5c00, #ffb000);
 
+  /* A passage the reader highlighted. */
+  --mark: color-mix(in oklab, var(--attention) 26%, transparent);
+
   /* A realm is a section. Its hue colors sigils and the chrome of its pages,
      never a chart. The hue is set by the build (site/lib/atlas.mjs). */
   --hue: 150;

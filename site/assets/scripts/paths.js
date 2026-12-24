@@ -1,6 +1,6 @@
 /** Paths: how much of each is done, and the entry to read next. */
-const version = new URL(import.meta.url).search;
-const store = await import(`./store.js${version}`);
+
+import * as store from "./store.js";
 
 function show() {
   for (const path of document.querySelectorAll("[data-path]")) {

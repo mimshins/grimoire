@@ -147,9 +147,9 @@ silently rewrite it: check the source, then report.
 
 **Site and design**
 
-- No framework, no bundler, no third-party requests at run time; every URL
-  relative, except the metadata in `site/lib/seo.mjs`; content readable without
-  JavaScript.
+- No framework, no third-party requests at run time; esbuild bundles the browser
+  scripts and nothing else; every URL relative, except the metadata in
+  `site/lib/seo.mjs`; content readable without JavaScript.
 - Colors, fonts, and sizes come from `tokens.css`. The display face only at 20,
   30, or 40px, and 60px for the home headline and the rank.
 - Monospace is the default face; the reading face is only for the article body

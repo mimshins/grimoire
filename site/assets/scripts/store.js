@@ -2,10 +2,12 @@
  * The reader's progress, kept in this browser only. Every page reads and writes
  * it here; `paint` shows it on any element that names an entry or a section.
  */
-const version = new URL(import.meta.url).search;
-const model = await import(`./progress-model.js${version}`);
+
+import * as model from "./progress-model.js";
 const KEY = "grimoire-progress";
 const base = document.body.dataset.root ?? "./";
+/** Added to the address of a file the build writes, so a new build is seen. */
+export const version = `?v=${document.body.dataset.build}`;
 
 function load() {
   try {

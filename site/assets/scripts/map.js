@@ -2,8 +2,8 @@
  * The map: pointing at a sigil, or moving the focus to it, lights the entries it
  * builds on and leads to, and names them in the line below.
  */
-const version = new URL(import.meta.url).search;
-const store = await import(`./store.js${version}`);
+
+import * as store from "./store.js";
 
 for (const map of document.querySelectorAll("[data-map]")) {
   const svg = map.querySelector("svg");

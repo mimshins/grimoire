@@ -34,16 +34,17 @@ ADR's "Options considered".
 
 ## Index
 
-| ADR                                                         | Title                                             | Status   |
-| ----------------------------------------------------------- | ------------------------------------------------- | -------- |
-| [001](./ADR-001-knowledge-layout-and-agent-layer.md)        | Standalone knowledge with an agent-agnostic layer | Accepted |
-| [002](./ADR-002-static-site-engine.md)                      | A self-owned static site engine                   | Accepted |
-| [003](./ADR-003-visual-identity.md)                         | Visual identity: pixel display, Geist, phosphor   | Accepted |
-| [004](./ADR-004-entry-contract.md)                          | The entry contract and figures as text            | Accepted |
-| [005](./ADR-005-worked-examples-and-interactive-figures.md) | Worked examples and interactive-first figures     | Accepted |
-| [006](./ADR-006-handbook-map-and-technology-entries.md)     | The handbook map and technology entries           | Accepted |
-| [007](./ADR-007-cross-references.md)                        | Cross-references: one home per topic              | Accepted |
-| [008](./ADR-008-software-engineering-and-problems.md)       | The Software Engineering domain and problems      | Accepted |
-| [009](./ADR-009-reader-progress-and-sigils.md)              | Sigils, generated pages, and local progress       | Accepted |
-| [010](./ADR-010-github-pages.md)                            | A public repository, published on GitHub Pages    | Accepted |
-| [011](./ADR-011-licenses.md)                                | CC BY 4.0 for the handbook, MIT for the code      | Accepted |
+| ADR                                                         | Title                                                    | Status   |
+| ----------------------------------------------------------- | -------------------------------------------------------- | -------- |
+| [001](./ADR-001-knowledge-layout-and-agent-layer.md)        | Standalone knowledge with an agent-agnostic layer        | Accepted |
+| [002](./ADR-002-static-site-engine.md)                      | A self-owned static site engine                          | Accepted |
+| [003](./ADR-003-visual-identity.md)                         | Visual identity: pixel display, Geist, phosphor          | Accepted |
+| [004](./ADR-004-entry-contract.md)                          | The entry contract and figures as text                   | Accepted |
+| [005](./ADR-005-worked-examples-and-interactive-figures.md) | Worked examples and interactive-first figures            | Accepted |
+| [006](./ADR-006-handbook-map-and-technology-entries.md)     | The handbook map and technology entries                  | Accepted |
+| [007](./ADR-007-cross-references.md)                        | Cross-references: one home per topic                     | Accepted |
+| [008](./ADR-008-software-engineering-and-problems.md)       | The Software Engineering domain and problems             | Accepted |
+| [009](./ADR-009-reader-progress-and-sigils.md)              | Sigils, generated pages, and local progress              | Accepted |
+| [010](./ADR-010-github-pages.md)                            | A public repository, published on GitHub Pages           | Accepted |
+| [011](./ADR-011-licenses.md)                                | CC BY 4.0 for the handbook, MIT for the code             | Accepted |
+| [012](./ADR-012-notes-and-bundling.md)                      | Notes in the browser, TanStack DB, and one bundling step | Accepted |

@@ -1,6 +1,6 @@
 import { bitmap, sigilRows } from "../assets/scripts/sigil.js";
 /**
- * The generated pages: home, map, library, paths, practice, arcade, progress.
+ * The generated pages: home, map, library, paths, practice, arcade, notes, progress.
  * Each is a plain HTML body that works as a set of links without scripts; the
  * module of the same name in `site/assets/scripts/` makes it interactive.
  */
@@ -31,6 +31,7 @@ const SPECIALS = {
     "Arcade",
     "Every interactive figure in one place. Break a cache, trip a breaker, lose a leader.",
   ],
+  notes: ["Notes", "What you highlighted and what you wrote, entry by entry."],
   progress: [
     "Progress",
     "What you have read, what you know, and what is left.",
@@ -138,6 +139,10 @@ function arcade({ atlas, link }) {
     .join("");
   return `<div class="cabinet"><div class="cabinet__stage" data-stage hidden></div><div class="cabinet__list">${groups}</div></div>`;
 }
+
+const notes =
+  () => `<form class="filters" data-note-filter hidden><label class="filters__text"><span>Filter</span><input type="search" name="text" placeholder="a word, an entry" autocomplete="off"></label><button class="button" type="button" data-markdown>Save as Markdown</button><output></output></form>
+<div data-notes></div><noscript><p>Notes are kept in your browser, so they need JavaScript.</p></noscript><div data-yours></div>`;
 
 const progress = ({ atlas }) =>
   `<div data-progress></div><noscript><p>Progress is kept in your browser, so it needs JavaScript.</p></noscript>
@@ -247,7 +252,7 @@ function home({ atlas, link, body }) {
 <section class="band prose about">${body}</section>`;
 }
 
-const BODIES = { map, library, paths, practice, arcade, progress };
+const BODIES = { map, library, paths, practice, arcade, notes, progress };
 
 /** The body of the home page or of a generated page. */
 export function pageBody(page, { atlas, body = "" }) {

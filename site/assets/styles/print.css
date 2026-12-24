@@ -46,12 +46,23 @@
   .self-score,
   .toast,
   .preview,
+  .mine,
+  .pick,
+  .editor,
+  .page--notes [data-yours],
+  .annot__meta button,
   .hero .actions,
   .desk,
   .filters,
   .read-line,
   .chart__table > summary {
     display: none !important;
+  }
+
+  ::highlight(grimoire-mark),
+  ::highlight(grimoire-note) {
+    background-color: transparent;
+    text-decoration: none;
   }
 
   .shell {

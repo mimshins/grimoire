@@ -57,7 +57,7 @@ Every directory has a `README.md`, and that file is the directory's **index**:
 - Some pages are generated, not written: the **Index of Terms** at `/terms/`,
   built from every entry's title, `aliases`, and `terms`
   ([cross-references](./authoring.md#cross-references)), and the Map, Library,
-  Paths, Practice, Arcade, and Progress pages
+  Paths, Practice, Arcade, Notes, and Progress pages
   ([the atlas](./design.md#the-atlas)). No content file at the top level may
   take their names.
 - `paths.yaml` lists the **learning paths**. Each has a `name`, a `slug`, a

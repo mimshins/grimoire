@@ -2,11 +2,11 @@
  * The desk on the home page: where the reader stopped, one question for today,
  * and the state of the collection.
  */
-const version = new URL(import.meta.url).search;
-const store = await import(`./store.js${version}`);
-const model = await import(`./progress-model.js${version}`);
-const { el, rebase } = await import(`./dom.js${version}`);
-const { sigilSvg } = await import(`./sigil.js${version}`);
+
+import { el, rebase } from "./dom.js";
+import * as model from "./progress-model.js";
+import { sigilSvg } from "./sigil.js";
+import * as store from "./store.js";
 
 const desk = document.querySelector("[data-desk]");
 const [pages, cards] = await Promise.all([store.pages(), store.data("cards")]);

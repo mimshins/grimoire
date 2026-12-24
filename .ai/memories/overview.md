@@ -37,9 +37,10 @@ is [README.md](../../README.md); do not restate it.
   "Referenced by" and the Index of Terms are generated
   ([ADR-007](../../decisions/ADR-007-cross-references.md)).
 - The site is more than the entries: a map, a library, learning paths
-  (`content/paths.yaml`), practice cards, an arcade of figures, and progress
-  kept in the browser
-  ([ADR-009](../../decisions/ADR-009-reader-progress-and-sigils.md)).
+  (`content/paths.yaml`), practice cards, an arcade of figures, and progress and
+  notes kept in the browser
+  ([ADR-009](../../decisions/ADR-009-reader-progress-and-sigils.md),
+  [ADR-012](../../decisions/ADR-012-notes-and-bundling.md)).
 - `site/` — a small unified-based static build with plain CSS and browser
   modules; `scripts/` — the contract checks and chart experiments.
 
