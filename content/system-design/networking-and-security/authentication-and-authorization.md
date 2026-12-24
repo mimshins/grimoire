@@ -85,12 +85,14 @@ are still open to guessing, reuse, and fake sign-in pages.
 
 **Multi-factor authentication** asks for a second, independent proof, such as
 possession of a device. **Passkeys**, from the W3C Web Authentication standard,
-do both at once. The device creates a key pair, and the server stores only the
-public key. To sign in, you prove that you hold the private key and pass a PIN
-or biometric check. That makes two factors, with no password shared with the
-server[^webauthn]. Each credential belongs to one site, and only that site's
-origins can use it. The standard calls this phishing-resistant
-sign-in[^webauthn].
+can do both at once. The device creates a key pair, and the server stores only
+the public key. To sign in, you prove that you hold the private key. If the site
+requires it, you also pass a PIN or biometric check. Together they make two
+factors, with no password shared with the server[^webauthn].
+
+Each credential belongs to one site. Only that site's origins can use it, plus
+any related origins that the site lists. The standard calls this
+phishing-resistant sign-in[^webauthn].
 
 ### Sessions and self-contained tokens
 
@@ -425,8 +427,9 @@ app.
     IETF, 2022. <https://www.rfc-editor.org/rfc/rfc9110>
 
 [^webauthn]:
-    Cappalli, Kumar, Lundberg, Miller (eds.). "Web Authentication, Level 3." W3C
-    Recommendation, 2026. <https://www.w3.org/TR/webauthn-3/>
+    Cappalli, Kumar, Lundberg, Miller, Pascoe, Satragno (eds.). "Web
+    Authentication, Level 3." W3C Recommendation, 2026.
+    <https://www.w3.org/TR/webauthn-3/>
 
 [^cookies]:
     Bingler, West, Wilander (eds.). "Cookies: HTTP State Management Mechanism."

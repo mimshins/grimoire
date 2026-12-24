@@ -194,13 +194,13 @@ to finding frequent items and quantiles in a
 
 ## Trade-offs
 
-| Structure        | Answers               | Wrong in which direction                        | Deletes      |
-| ---------------- | --------------------- | ----------------------------------------------- | ------------ |
-| Bloom filter     | Membership            | Yes to some non-members[^survey]                | No[^survey]  |
-| Counting Bloom   | Membership            | The same, at 4 bits per counter[^survey]        | Yes[^survey] |
-| Cuckoo filter    | Membership            | The same, an insert can fail when full[^cuckoo] | Yes[^cuckoo] |
-| HyperLogLog      | Distinct count        | Either way, about 1.04/√_m_[^hll]               | No           |
-| Count-Min sketch | Frequency of one item | Only over, by a share of the total[^countmin]   | No           |
+| Structure        | Answers               | Wrong in which direction                        | Deletes                                              |
+| ---------------- | --------------------- | ----------------------------------------------- | ---------------------------------------------------- |
+| Bloom filter     | Membership            | Yes to some non-members[^survey]                | No[^survey]                                          |
+| Counting Bloom   | Membership            | The same, at 4 bits per counter[^survey]        | Yes[^survey]                                         |
+| Cuckoo filter    | Membership            | The same, an insert can fail when full[^cuckoo] | Yes[^cuckoo]                                         |
+| HyperLogLog      | Distinct count        | Either way, about 1.04/√_m_[^hll]               | No                                                   |
+| Count-Min sketch | Frequency of one item | Only over, by a share of the total[^countmin]   | Yes, while no true count falls below zero[^countmin] |
 
 The alternative is the exact structure, such as a set, a hash table, or a
 `COUNT(DISTINCT)`. It is right and you can delete from it, but its memory grows

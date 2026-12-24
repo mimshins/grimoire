@@ -154,8 +154,9 @@ abort, and the isolation level decides which._
 The SQL standard names four levels and defines them by which of three anomalies
 each one forbids: dirty read, non-repeatable read and
 phantom[^berenson][^pg-iso]. In 1995 Berenson and his co-authors showed that
-this definition leaves out two anomalies and a level that was by then common.
-They drew the fuller table[^berenson]:
+this definition leaves out several anomalies, and a level that was by then
+common. Lost update and write skew are two of them. They drew a fuller
+table[^berenson]:
 
 | Level                   | Dirty read | Non-repeatable read | Phantom   | Lost update | Write skew |
 | ----------------------- | ---------- | ------------------- | --------- | ----------- | ---------- |

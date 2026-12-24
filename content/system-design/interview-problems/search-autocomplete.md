@@ -234,11 +234,11 @@ memory[^fst].
    the eight highest-weighted entries below that point.
 
 **Updating.** The counting job writes each query as a document with its new
-weight. The engine builds an FST for each _segment_, a batch of documents that
-never changes once written[^es-blog]. New and deleted entries take effect at the
-engine's next _refresh_, a periodic step that makes recent writes
-searchable[^es-suggest]. A rewrite of all 10 million every five minutes would be
-33,000 writes a second, so rewrite only scores that moved noticeably.
+weight. The engine builds an FST for each _segment_[^es-blog], a batch of
+documents that never changes once written[^es-merge]. New and deleted entries
+take effect at the engine's next _refresh_, a periodic step that makes recent
+writes searchable[^es-suggest]. A rewrite of all 10 million every five minutes
+would be 33,000 writes a second, so rewrite only scores that moved noticeably.
 
 **Typos.** A _fuzzy_ query also accepts prefixes a few edits away, an edit being
 a character added, removed, changed, or swapped with its neighbor[^es-suggest].
@@ -525,6 +525,10 @@ and merge it into the answer.
 [^es-blog]:
     Reelsen. "You Complete Me." Elastic Blog, 2013.
     <https://www.elastic.co/blog/you-complete-me>
+
+[^es-merge]:
+    Elastic. "Merge settings." Elasticsearch Reference, 2026.
+    <https://www.elastic.co/docs/reference/elasticsearch/index-settings/merge>
 
 [^es-ngram]:
     Elastic. "Edge n-gram tokenizer." Elasticsearch Reference.

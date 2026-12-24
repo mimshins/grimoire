@@ -311,11 +311,12 @@ may grow[^aip180].
 When a change has to break, versions let callers choose when to take it. A major
 version in the path (`/v1/orders`) is the blunt form, because every caller
 migrates to a new API. The finer form is dated versions. Stripe names each
-version by its release date. It pins an account to the version that was current
-when the account first called, and a `Stripe-Version` header can override that
-for one request[^stripe-versioning]. GitHub's REST API selects a dated version
-with a header. It supports the previous version for at least 24 months after a
-new one appears[^github-versions].
+version by its release date, and since 2024 adds a release name[^stripe-api]. It
+pins an account to the version that was current when the account first called,
+and a `Stripe-Version` header can override that for one
+request[^stripe-versioning]. GitHub's REST API selects a dated version with a
+header. It supports the previous version for at least 24 months after a new one
+appears[^github-versions].
 
 ### Errors and rate limits
 
@@ -762,6 +763,10 @@ do not know, which the contract should state.
 [^stripe-versioning]:
     Leach. "APIs as infrastructure: future-proofing Stripe with versioning."
     Stripe blog, 2017. <https://stripe.com/blog/api-versioning>
+
+[^stripe-api]:
+    Stripe. "Versioning." Stripe API Reference, 2026.
+    <https://docs.stripe.com/api/versioning>
 
 [^postgres-limit]:
     PostgreSQL Global Development Group. "LIMIT and OFFSET." PostgreSQL 18

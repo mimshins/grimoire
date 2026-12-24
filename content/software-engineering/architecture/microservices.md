@@ -299,9 +299,10 @@ Each split also turns function calls into problems of their own:
 
 ## In practice
 
-**Uber** kept microservices but grouped about 2,200 of them into 70 domains.
-Each domain has a gateway as its single entry point, so other teams depend on
-the domain and not on the services inside it[^uber].
+**Uber** kept microservices but sorted about 2,200 of them into 70 domains. Each
+domain gets a gateway as its single entry point, so other teams depend on the
+domain and not on the services inside it. About half of the domains were in
+place when it described this in 2020[^uber].
 
 **Segment** went the other way for one system, the part that forwards events to
 partner APIs. A service and queue per destination had stopped one slow partner

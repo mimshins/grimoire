@@ -143,11 +143,13 @@ choice is _when_ the fan-in happens[^feeding-frenzy]:
   fetches the recent posts of every followed account and merges them.
 
 Twitter's 2012 slides put it as _O(n)_ write and _O(1)_ read against _O(1)_
-write and _O(n)_ read[^krikorian]. Which one wins depends on rates. You can make
-the cheapest choice per producer and consumer pair, by comparing how often the
-consumer reads with how often the producer posts. Push when the consumer looks
-often, and pull when the producer posts faster. These local choices minimize the
-global cost[^feeding-frenzy].
+write and _O(n)_ read[^krikorian]. Which one wins depends on rates. Push when
+the consumer looks often, and pull when new posts arrive faster than that.
+
+What you compare depends on the feed. If it shows recent posts from each author,
+decide per producer and consumer pair. If it is strictly newest first, decide
+once per consumer, against the combined rate of everyone they follow. Either
+way, these local choices minimize the global cost[^feeding-frenzy].
 
 ```figure
 name: feed-fan-out
@@ -186,7 +188,7 @@ The _hybrid_ pushes posts from ordinary accounts. For accounts above a follower
 threshold, it stores each post once and pulls it at read time into the reader's
 precomputed timeline. Twitter's slides sketch such a read as one query: a home
 timeline OR one large account's own timeline[^krikorian]. The threshold is a
-knob, and the per-pair rule above is the principled version[^feeding-frenzy].
+knob, and the rate comparison above is the principled version[^feeding-frenzy].
 
 ### What fan-out costs
 

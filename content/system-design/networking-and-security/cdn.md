@@ -64,8 +64,8 @@ than one user. A browser keeps a _private cache_ for one user[^rfc9111].
 
 Everything in [Caching](../core-concepts/caching.md) applies, so this entry
 covers only what is particular to the edge. The edge forwards what it cannot
-keep. For example, a shared cache cannot serve a page built for one user, so
-that page comes from the origin each time[^akamai].
+keep. For example, a shared cache must not store a response marked as private to
+one user[^rfc9111]. So that page comes from the origin each time.
 
 ### Reaching an edge
 
@@ -452,7 +452,7 @@ gets it at once, and each version can keep a long TTL.
 
 [^steam]:
     Valve. "Update on Christmas Issues." Steam News, 30 December 2015.
-    <https://store.steampowered.com/news/19852/>
+    <https://store.steampowered.com/oldnews/19852>
 
 [^workers]:
     Cloudflare. "How Workers works." Cloudflare Workers documentation.

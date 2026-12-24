@@ -167,8 +167,8 @@ are meant to run together[^otel-instr].
 
 Recording every request is expensive. Dapper first kept one trace in 1,024
 everywhere. It then began to move to a target number of traces per second, and
-recorded the probability with each trace[^dapper]. Even so, it stored more than
-a terabyte of traces a day[^dapper].
+recorded the probability with each trace[^dapper]. Even so, it generated more
+than a terabyte of traces a day[^dapper].
 
 **Head-based sampling** decides at the start, usually from the trace ID and a
 target percentage, so it keeps whole traces with no missing

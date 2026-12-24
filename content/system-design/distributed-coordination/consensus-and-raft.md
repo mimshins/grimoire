@@ -208,11 +208,16 @@ When you replace a server, the meaning of "majority" changes, and the servers
 cannot all switch at once. So for a moment, an old majority and a new one could
 each elect a leader[^raft]. Raft stores the configuration as log entries. The
 paper's algorithm passes through a stage called _joint consensus_. In it, every
-decision needs a majority of the old set and a majority of the new one[^raft].
-Ongaro's dissertation gives a simpler rule: change one server at a time. This is
-safe because any majority before a single-server change overlaps any majority
-after it[^thesis]. A new server first catches up as a non-voting member, so that
-its empty log does not stall commits[^raft].
+decision needs a majority of the old set and a majority of the new one[^raft]. A
+new server first catches up as a non-voting member, so that its empty log does
+not stall commits[^raft].
+
+Ongaro's dissertation gives a simpler rule: change one server at a time. Any
+majority before a single-server change overlaps any majority after it[^thesis].
+That rule alone is not safe. In 2015 Ongaro announced a bug in it: competing
+changes from different terms can produce two majorities that do not overlap, and
+the cluster can split. The fix is one more rule. A new leader first commits an
+entry from its own term, and only then starts a change[^raft-bug].
 
 ### Paxos and its relatives
 
@@ -441,6 +446,10 @@ election. The cost is one needless election, which Pre-Vote avoids.
     Ongaro, Ousterhout. "In Search of an Understandable Consensus Algorithm
     (Extended Version)." Stanford University, 2014.
     <https://raft.github.io/raft.pdf>
+
+[^raft-bug]:
+    Ongaro. "Bug in single-server membership changes." raft-dev mailing list, 10
+    July 2015. <https://groups.google.com/g/raft-dev/c/t4xj6dJTP6E>
 
 [^thesis]:
     Ongaro. "Consensus: Bridging Theory and Practice." PhD dissertation,

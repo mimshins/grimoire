@@ -273,9 +273,10 @@ original run should have computed.
 - **Google's MillWheel** used a low watermark. It told a real dip in search
   queries apart from queries delayed on the wire. It also made processing
   exactly-once because its revenue-processing users required it[^millwheel].
-- **The Dataflow model** grew from MillWheel billing pipelines that had used the
-  watermark as a completion signal with ad hoc late-data logic. One team left to
-  build its own system, and that motivated triggers and retractions[^dataflow].
+- **The Dataflow model** owes parts of its design to two MillWheel billing
+  pipelines. They had used the watermark as a completion signal, with ad hoc
+  late-data logic. One team left to build its own system, and that motivated
+  triggers and retractions[^dataflow].
 - **LinkedIn** built its real-time processing on Kafka and Samza, the experience
   Kreps drew on[^kreps]. Event-sourced
   [projections](./cqrs-and-event-sourcing.md#projections-and-read-models) are
@@ -445,7 +446,7 @@ time.
 
 [^marz]:
     Marz. "How to beat the CAP theorem." Blog post, 2011.
-    <http://nathanmarz.com/blog/how-to-beat-the-cap-theorem.html>
+    <https://nathanmarz.com/blog/how-to-beat-the-cap-theorem.html>
 
 [^kreps]:
     Kreps. "Questioning the Lambda Architecture." O'Reilly Radar, 2014.

@@ -427,7 +427,7 @@ never has to be rewritten.
 
 [^young-cqrs]:
     Young, Greg. "CQRS Documents." 2010.
-    <https://cqrs.files.wordpress.com/2010/11/cqrs_documents.pdf>
+    <https://cqrs.wordpress.com/wp-content/uploads/2010/11/cqrs_documents.pdf>
 
 [^fowler-es]:
     Fowler, Martin. "Event Sourcing." martinfowler.com, 2005.

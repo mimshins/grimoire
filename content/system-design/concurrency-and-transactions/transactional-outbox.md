@@ -202,7 +202,9 @@ deletes it in the same transaction, because the connector reads the insert from
 the log[^morling]. Its router then drops the delete events[^dbz-router].
 
 The inbox grows too. A consumer can drop ids older than the broker offset it
-committed, since those messages will not arrive again[^morling].
+committed, since those messages will not arrive again[^morling]. But a relay
+that restarts can publish an event a second time, and that copy gets a new
+offset. So keep the ids for longer than a relay could take to repeat itself.
 
 ## Trade-offs
 

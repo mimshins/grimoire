@@ -188,8 +188,8 @@ The ring also answers "where do the
 [copies](./replication.md#leaderless-replication-and-quorums) go?" Store a key
 on its owner and on the next _N − 1_ nodes clockwise. With virtual nodes, skip
 positions that belong to a machine you already chose, so the copies land on _N_
-distinct machines. Dynamo calls this list of nodes the key's _preference
-list_[^dynamo].
+distinct machines. Dynamo keeps these nodes in the key's _preference list_, with
+a few extra ones for when some fail[^dynamo].
 
 ## Trade-offs
 

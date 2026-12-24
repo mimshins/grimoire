@@ -80,14 +80,14 @@ seconds. 1,000,000,000 ÷ 2,592,000 ≈ **386 pages a second**. We build for 800
 about double, so that an outage can be caught up.
 
 **How much traffic and disk?** _Common Crawl_ is a non-profit that publishes its
-crawls. Its December 2026 crawl held 2.36 billion pages: 434.23 TiB uncompressed
-and 122.57 TiB compressed[^cc]. Per page that is about 200 KB and 57 KB. (A TiB
-is 1,024⁴ bytes, and a KB here is 1,000.)
+crawls. Its December 2026 crawl held 2.36 billion pages. They are 434.23 TiB
+uncompressed, and the compressed page files take 97.05 TiB[^cc]. Per page that
+is about 200 KB and 45 KB. (A TiB is 1,024⁴ bytes, and a KB here is 1,000.)
 
 - Download at 386 a second × 200 KB ≈ 77 MB a second, about 620 megabits a
   second, or 1.3 gigabits at 800. Servers that compress send less, but we size
   for the ones that do not.
-- Storage: 1 billion × 57 KB = **57 TB a month**.
+- Storage: 1 billion × 45 KB = **45 TB a month**.
 
 _Decides:_ bandwidth is modest. In a 2008 experiment called IRLbot, a single
 server crawled 6.3 billion pages in 41 days, about 1,790 a second[^irlbot]. So

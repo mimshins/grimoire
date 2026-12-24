@@ -51,10 +51,10 @@ the writes atomic. However, every participant must speak the protocol and hold
 its locks until a coordinator decides, and a payment provider's public API will
 not. Garcia-Molina and Salem met a version of this problem in one database
 in 1987. Their _long-lived transactions_ held resources for hours and delayed
-every short transaction. So they cut such a transaction into ordinary
-transactions that may interleave with others. They guaranteed that either all of
-them complete or compensating transactions amend the partial run[^sagas]. The
-same idea now coordinates services[^richardson].
+the short transactions that needed the same data. So they cut such a transaction
+into ordinary transactions that may interleave with others. They guaranteed that
+either all of them complete or compensating transactions amend the partial
+run[^sagas]. The same idea now coordinates services[^richardson].
 
 ## How it works
 
@@ -239,9 +239,9 @@ with the bookkeeping built in.
   so draw boundaries that few operations cross.
 - **Hidden costs.** Sagas get harder to debug as you add services, and they need
   [monitoring](../operations/observability.md#observability-and-monitoring) of
-  every instance[^azure-saga]. The client waits too. Either the service holds
-  the response until the saga ends, or the client gets an id and
-  polls[^richardson].
+  every instance[^azure-saga]. The client waits too. The service can hold the
+  response until the saga ends, or return an id at once. After that, the client
+  polls or the service sends it an event[^richardson].
 
 ## Failure modes
 

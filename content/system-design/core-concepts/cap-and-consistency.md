@@ -51,9 +51,10 @@ hears from the others, and the user sees an error. In a ticket shop, that means
 selling the last seat twice or selling nothing. Someone has to choose, and it
 should be the designer rather than a database default.
 
-You cannot wave this away as a corner case. Brewer recounts that the lock
-service Chubby recorded nine outages of 30 seconds or more in 700 days, six of
-them network-related[^brewer-spanner].
+You cannot wave this away as a corner case. The authors of Chubby, Google's lock
+service, watched a sample of its clusters for a few weeks, 700 cluster-days in
+all. They recorded nine outages of 30 seconds or more, six of them
+network-related[^chubby].
 
 To choose well, you need three things. You need what the CAP theorem actually
 proves, what it leaves out, and the guarantees that lie between the two
@@ -163,8 +164,9 @@ The slogan suggests a menu of three equal items. Brewer himself later called the
    partitions will not happen. When one does, the system still has to choose C
    or A[^brewer-2012]. So the choice is between two letters, not three.
 2. **The choice exists only during a partition.** While every message arrives, a
-   system can be both consistent and available[^gilbert-lynch], and there is
-   little reason to give up either[^brewer-2012].
+   system can be both consistent and available, as long as its nodes have clocks
+   to time out lost messages[^gilbert-lynch]. So there is little reason to give
+   up either[^brewer-2012].
 3. **It is not one choice per system.** The decision can differ by subsystem, by
    operation, and even by the data or the user involved[^brewer-2012].
 4. **Nobody is owed two, and none of the three is all-or-nothing.** Many systems
@@ -613,6 +615,10 @@ last wrote or saw, and read only from replicas that have reached it.
     Brewer. "CAP Twelve Years Later: How the 'Rules' Have Changed." IEEE
     Computer 45(2), 2012.
     <https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed/>
+
+[^chubby]:
+    Burrows. "The Chubby lock service for loosely-coupled distributed systems."
+    OSDI, 2006. <https://research.google.com/archive/chubby-osdi06.pdf>
 
 [^brewer-spanner]:
     Brewer. "Spanner, TrueTime and the CAP Theorem." Google, 2017.

@@ -382,8 +382,9 @@ can spread the load.
   single key can account for 20% of a server's requests[^memcache]. Spreading
   keys across nodes does not spread one key. Hold such keys briefly in
   application memory, or keep copies on several nodes and let each client pick
-  one. Facebook replicates a whole pool this way when its request rate exceeds
-  what one server can answer[^memcache].
+  one. Facebook replicates a group of keys this way under three conditions.
+  Clients fetch many of them at once, they fit on one or two servers, and the
+  requests exceed what one server can answer[^memcache].
 - **Cold cache.** A restart, a flush, or a lost node sends that share of traffic
   to the source at once. Facebook does not rehash a dead node's keys onto its
   neighbors, because that risks overloading them in turn. Instead, clients retry
@@ -648,7 +649,7 @@ TTL long as a backstop.
     <https://www.usenix.org/conference/osdi20/presentation/yang>
 
 [^aws-builders]:
-    Chhabra. "Caching challenges and strategies." Amazon Builders'
+    Brinkley, Chhabra. "Caching challenges and strategies." Amazon Builders'
     Library, 2019.
     <https://builder.aws.com/content/3K9TeXp6strMiJ4vhakpRD7BQWO/caching-challenges-and-strategies>
 

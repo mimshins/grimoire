@@ -78,7 +78,8 @@ Each relationship has a _cardinality_: one-to-one, one-to-many, or many-to-many.
 
 A _primary key_ is the attribute, or combination of attributes, whose value
 identifies exactly one row. A _foreign key_ is an attribute whose values are
-primary-key values of another table. It is how one row refers to another[^codd].
+primary-key values of some table, often another one. It is how one row refers to
+another[^codd].
 
 Choose keys that never change. Every row that refers to a record holds a copy of
 its key. So when a key changes, as an email address or a username can, you have

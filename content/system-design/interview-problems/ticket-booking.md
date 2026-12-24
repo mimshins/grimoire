@@ -296,8 +296,9 @@ in front of the shop that lets people through at a chosen rate.
    (CDN). A CDN is a set of servers near the visitor that hand out copies, so
    500,000 waiting pages cost us little.
 2. At opening time the queue service gives everyone present a place number in
-   **random** order. Later arrivals join at the end. Without the shuffle, the
-   fastest program is always first[^tm-queue].
+   **random** order. Later arrivals join at the end. The shuffle is this
+   design's choice. Ticketmaster says only that without a waiting room, the
+   queue would be a race that bots always win[^tm-queue].
 3. A _serving number_ rises by 14 every second. Each page asks for it now and
    then and compares it with its own place.
 4. When the number reaches a buyer's place, the queue service issues a _token_.

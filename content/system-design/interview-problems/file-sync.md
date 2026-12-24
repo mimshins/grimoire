@@ -137,10 +137,10 @@ This is a list that is only ever added to, one row per change, numbered 1, 2, 3
 and so on. A row says which file, which version, its path, and where its
 contents are (or that it was deleted). Each device remembers the last number it
 has applied, its _cursor_, and asks for "everything after 812". Dropbox
-describes this design: a Server File Journal with numbers that only increase,
-and a cursor per client[^sfj]. Asking "what changed since 14:05?" instead goes
-wrong: clocks differ, and a change stamped 14:04 but saved at 14:06 is never
-seen.
+described this design in 2014: a Server File Journal with numbers that only
+increase, and a cursor per client[^sfj]. Asking "what changed since 14:05?"
+instead goes wrong: clocks differ, and a change stamped 14:04 but saved at 14:06
+is never seen.
 
 Each file has a permanent ID, so a rename is one journal row and moves no bytes.
 
@@ -179,10 +179,10 @@ file and leaves the merging to the user[^conflict].
 812". The notification server keeps the request open until it does, or for 60
 seconds, then the client asks again. This is
 [long polling](../networking-and-security/realtime-delivery.md#polling-long-polling-and-push),
-as Dropbox's idle clients do[^sfj]. Idle, it costs about 5 million ÷ 60 ≈ 83,000
-requests a second, a sixth of asking every 10 seconds, and news arrives at once.
-The message carries no data: the client then reads the journal, so a lost
-notification only delays a change.
+as Dropbox's idle clients did in 2014[^sfj]. Idle, it costs about 5 million ÷ 60
+≈ 83,000 requests a second, a sixth of asking every 10 seconds, and news arrives
+at once. The message carries no data: the client then reads the journal, so a
+lost notification only delays a change.
 
 **Applying a change.** The client builds the file under a temporary name, checks
 it, and renames it into place, so no program sees half a file. If the local file
@@ -515,8 +515,8 @@ only leave unused bytes, which a job cleans up later.
     National University, 1998. <https://rsync.samba.org/tech_report/node2.html>
 
 [^harnik]:
-    Harnik, Pinkas, Shulman-Peleg. "Side channels in cloud services, the case of
-    deduplication in cloud storage." IEEE Security & Privacy, 2010.
+    Harnik, Pinkas, Shulman-Peleg. "Side Channels in Cloud Services:
+    Deduplication in Cloud Storage." IEEE Security & Privacy, 2010. Preprint.
     <https://www.pinkas.net/PAPERS/hps.pdf>
 
 [^presign]:

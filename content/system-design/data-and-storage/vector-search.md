@@ -464,7 +464,7 @@ item and switch the query model and index together.
 [^rrf]:
     Cormack, Clarke, Büttcher. "Reciprocal Rank Fusion outperforms Condorcet and
     individual Rank Learning Methods." SIGIR 2009.
-    <https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf>
+    <https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf>
 
 [^pgvector]:
     pgvector contributors. "pgvector." Project README, version 1.0.

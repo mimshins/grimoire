@@ -109,7 +109,7 @@ Three checklists answer "what should I measure first?"
   slower than promised, as an error[^sre-monitoring].
 - **RED** is rate, errors, and duration, for every service. Tom Wilkie built it
   because USE fits hardware, not services. With the same three numbers
-  everywhere, on-call engineers can read code they did not write[^red].
+  everywhere, engineers can be on call for code they did not write[^red].
 - **USE** applies to every resource: check _utilization_ (time busy),
   _saturation_ (work queued that it cannot yet serve), and _errors_. Brendan
   Gregg reports that, as a first pass, it solves about 80% of server issues with
@@ -450,7 +450,7 @@ bucket, so it links metric to trace without creating series.
 [^red]:
     Dam, J. "The RED Method: How to Instrument Your Services." Grafana Labs
     blog, 2018. Reports Tom Wilkie's GrafanaCon EU talk.
-    <https://grafana.com/blog/2018/08/02/the-red-method-how-to-instrument-your-services/>
+    <https://grafana.com/blog/the-red-method-how-to-instrument-your-services/>
 
 [^prom-hist]:
     Prometheus Authors. "Histograms and summaries." Prometheus documentation.

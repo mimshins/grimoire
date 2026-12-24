@@ -50,8 +50,9 @@ storage, because every replica still applies every write and stores every row.
 
 A bigger machine raises the ceilings until the largest machine on offer is the
 one you already run[^mongo-sharding]. Figma reached that point on the largest
-instance its cloud provider offered. Notion reached it when routine vacuums
-began to stall[^figma][^notion].
+instance its cloud provider offered[^figma]. The trouble can start earlier.
+Notion sharded when routine vacuums began to stall, before it ran out of bigger
+machines[^notion].
 
 Sharding removes the ceiling by removing the assumption behind it, which is that
 all the data is in one place. That assumption is also what made joins,
@@ -323,8 +324,9 @@ systems show it:
 - MongoDB runs a background balancer that migrates ranges between
   shards[^mongo-sharding].
 
-A new table starts on one node, though, and a split by size divides rows, not
-necessarily load. The busy keys can all end up in one half[^ddb-paper].
+A new table may start with very few partitions, though, and a split by size
+divides rows, not necessarily load. The busy keys can all end up in one
+half[^ddb-paper].
 
 **A hash ring.** Let each node own arcs of the hash space, so that a node
 joining takes a small slice from its neighbors.

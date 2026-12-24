@@ -238,8 +238,8 @@ records[^notion].
 4. Hold writes, drain the outbox, and flip. The new database becomes the truth
    and feeds its own outbox back to the old one.
 
-Stripe describes a similar staged move between tables, where one transaction
-could write both[^stripe].
+Stripe describes a similar staged move between two tables, in which the
+application writes both for a while[^stripe].
 
 - **Good at:** changing the shape, since the relay is our code. Reads move
   gradually.

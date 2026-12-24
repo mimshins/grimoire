@@ -88,11 +88,11 @@ commit[^bhg]. The coordinator's record is the commit point. From that write on,
 the transaction is committed, even if no participant has heard yet.
 
 Recovery reads these records. A coordinator that restarts and finds a commit
-record sends commit again. One that finds no record may decide abort, because no
-participant can have been told to commit[^bhg]. That rule is why the record must
-come before the messages. XA makes it the default, _presumed rollback_: the
-coordinator records commit decisions and the list of participants, and records
-nothing for an abort[^xa].
+record knows that it decided commit, and can tell any participant that asks. One
+that finds no record may decide abort, because no participant can have been told
+to commit[^bhg]. That rule is why the record must come before the messages. XA
+makes it the default, _presumed rollback_: the coordinator records commit
+decisions and the list of participants, and records nothing for an abort[^xa].
 
 ### The in-doubt window
 
@@ -200,8 +200,8 @@ Databases expose the participant side as a _prepared transaction_:
 - **Coupling.** Every participant must support prepare, speak the same protocol,
   and trust the same coordinator.
   [Message brokers](../core-concepts/message-queues.md) and third-party APIs
-  often cannot. It is also usually undesirable to tie one service's commit to
-  another's uptime[^outbox].
+  often cannot. It is also often undesirable to tie a service to both its
+  database and a message broker[^outbox].
 
 [Microservices](../../software-engineering/architecture/microservices.md#database-per-service)
 therefore tend to avoid 2PC. A [saga](./saga.md) runs a sequence of local
@@ -220,9 +220,8 @@ in exchange for independence.
 - **A participant never answers.** Before it votes, the coordinator
   [times out](../reliability/timeouts-and-retries.md#timeouts) and
   aborts[^gray-lamport]. Now suppose it voted yes and the decision was commit.
-  The others commit, and the silent one must hear of it later. The coordinator
-  keeps retrying, and the participant, on restart, finds its yes record and
-  asks[^bhg].
+  The others commit, and the silent one must hear of it later. When it restarts,
+  it finds its yes record and asks[^bhg].
 - **Heuristic decisions.** A resource manager, or an operator acting by hand,
   commits or rolls back a prepared branch on its own and releases the locks. If
   the coordinator decided the other way, the transaction is now half committed.
@@ -239,12 +238,12 @@ in exchange for independence.
 
 - **Spanner** runs two-phase commit between
   [Paxos](../distributed-coordination/consensus-and-raft.md#paxos-and-its-relatives)
-  groups. One participant group's leader acts as coordinator. Each participant
-  logs its prepare record through Paxos, and the coordinator logs the commit
-  record the same way. The coordinator's state therefore survives a machine
-  failure. The designers note that running two-phase commit over Paxos mitigates
-  its availability problems[^spanner]. Its commit timestamps come from TrueTime,
-  which
+  groups. One participant group's leader acts as coordinator. Every other
+  participant logs its prepare record through Paxos. The coordinator skips that
+  record and logs the commit record the same way. Its state therefore survives a
+  machine failure. The designers note that running two-phase commit over Paxos
+  mitigates its availability problems[^spanner]. Its commit timestamps come from
+  TrueTime, which
   [Time and Clocks](../distributed-coordination/time-and-clocks.md#bounded-uncertainty-truetime-and-commit-wait)
   covers.
 - **CockroachDB** keeps a transaction record in the range of the transaction's

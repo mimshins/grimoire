@@ -430,6 +430,6 @@ on the writer surviving.
     <https://www.postgresql.org/docs/current/logicaldecoding-explanation.html>
 
 [^aws]:
-    Chhabra. "Caching challenges and strategies." Amazon Builders'
+    Brinkley, Chhabra. "Caching challenges and strategies." Amazon Builders'
     Library, 2019.
     <https://builder.aws.com/content/3K9TeXp6strMiJ4vhakpRD7BQWO/caching-challenges-and-strategies>

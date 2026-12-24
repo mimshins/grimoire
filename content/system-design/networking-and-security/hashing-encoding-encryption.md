@@ -89,9 +89,9 @@ provides no confidentiality[^rfc4648].
 
 ### Cryptographic hash functions
 
-A _hash function_ maps an input of any length to a fixed-length _digest_. It
-loses information on the way, so there is no inverse[^fips202]. Hash tables,
-[consistent hashing](../core-concepts/consistent-hashing.md), and
+A _hash function_ maps an input of any length to a fixed-length
+_digest_[^fips202]. It loses information on the way, so there is no inverse.
+Hash tables, [consistent hashing](../core-concepts/consistent-hashing.md), and
 [Bloom filters](../data-and-storage/probabilistic-data-structures.md) use fast
 _non-cryptographic_ hashes, which only need an even spread.
 

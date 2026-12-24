@@ -175,9 +175,9 @@ while something still writes to it breaks the second.
 ### Stragglers and speculative execution
 
 A _straggler_ is a machine that takes unusually long on one of the last tasks.
-MapReduce's authors saw a disk with correctable errors drop from 30 MB/s to 1
-MB/s. They also saw a bug that disabled processor caches and slowed work over a
-hundred times[^mapreduce].
+MapReduce's authors give the example of a bad disk whose correctable errors slow
+reads from 30 MB/s to 1 MB/s. They also hit a bug that disabled processor caches
+and slowed work over a hundred times[^mapreduce].
 
 The fix is _speculative execution_: near the end of a phase, start
 [backup copies](../reliability/request-hedging.md) of the tasks still running,

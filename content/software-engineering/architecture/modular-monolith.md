@@ -440,11 +440,11 @@ local transactions.
 [^parnas]:
     Parnas, D. L. "On the Criteria To Be Used in Decomposing Systems into
     Modules." Communications of the ACM 15(12), 1972.
-    <https://www.win.tue.nl/~wstomv/edu/2ip30/references/criteria_for_modularization.pdf>
+    <https://wstomv.win.tue.nl/edu/2ip30/references/criteria_for_modularization.pdf>
 
 [^mud]:
     Foote, Yoder. "Big Ball of Mud." PLoP 1997; in Pattern Languages of Program
-    Design 4, 2000. <http://www.laputan.org/mud/>
+    Design 4, 2000. <https://www.laputan.org/mud/>
 
 [^modulith-fund]:
     Spring. "Spring Modulith Reference: Fundamentals."

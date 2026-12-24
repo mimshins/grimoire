@@ -40,7 +40,7 @@ is waiting for the analytics row.
 
 A **command** asks a named receiver to do something, such as "charge this card",
 and the sender cares how it ends. An **event** states that something happened,
-such as "order placed", and the sender does not know who listens[^fowler].
+such as "order placed", and the sender usually expects no answer[^fowler].
 
 ## Requirements
 

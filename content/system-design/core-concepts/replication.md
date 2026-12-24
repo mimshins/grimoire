@@ -419,8 +419,9 @@ write.
   data loss.
 - **Acknowledged writes lost in a failover.** In GitHub's 2018 incident, a
   43-second network partition triggered an automated failover to another region.
-  Each side then held writes the other lacked, with 954 in one busy cluster. The
-  service ran degraded for 24 hours and 11 minutes[^github].
+  Each side then held writes the other lacked. In one busy cluster, 954 had
+  never reached the new primary. The service ran degraded for 24 hours and 11
+  minutes[^github].
 - **Split brain.** Two leaders accept writes after a partition or a long pause.
   Without fencing, both histories look valid.
 - **Writes stall behind a synchronous follower.** One crashed synchronous

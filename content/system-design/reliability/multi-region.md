@@ -440,8 +440,8 @@ that the staged binary rollout never ran. So they need staged rollouts too.
     <https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html>
 
 [^static]:
-    Furr, Mike. "Static stability using Availability Zones." Amazon Builders'
-    Library, 2019.
+    Weiss, Becky and Mike Furr. "Static stability using Availability Zones."
+    Amazon Builders' Library, 2019.
     <https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones>
 
 [^ddb]:

@@ -457,7 +457,7 @@ lease longer than the slowest rebuild that you expect.
     <https://nginx.org/en/docs/http/ngx_http_proxy_module.html>
 
 [^aws-builders]:
-    Chhabra. "Caching challenges and strategies." Amazon Builders'
+    Brinkley, Chhabra. "Caching challenges and strategies." Amazon Builders'
     Library, 2019.
     <https://builder.aws.com/content/3K9TeXp6strMiJ4vhakpRD7BQWO/caching-challenges-and-strategies>
 

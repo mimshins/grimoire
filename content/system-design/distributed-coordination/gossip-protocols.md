@@ -94,11 +94,11 @@ where the last few nodes wait to be picked by chance._
 While few nodes know, almost every message lands on a node that does not. So at
 fanout 1, the informed set doubles each round and reaches half the cluster in
 about log₂ _n_ rounds. Then the odds flip. Most messages land on nodes that
-already know, and each remaining node waits for somebody to pick it. For one
-peer per round, the whole spread takes log₂ _n_ + ln _n_ + O(1) rounds[^demers].
-In a simulation of 1,024 nodes it takes 18.1 rounds on average. It takes 7.0
-rounds to reach the first tenth, 6.0 to go from a tenth to nine tenths, and 5.1
-for the last tenth.
+already know, and each remaining node waits for somebody to pick it. When each
+informed node tells one peer per round, the whole spread takes log₂ _n_ + ln
+_n_ + O(1) rounds[^demers]. In a simulation of 1,024 nodes it takes 18.1 rounds
+on average. It takes 7.0 rounds to reach the first tenth, 6.0 to go from a tenth
+to nine tenths, and 5.1 for the last tenth.
 
 ```chart
 type: line

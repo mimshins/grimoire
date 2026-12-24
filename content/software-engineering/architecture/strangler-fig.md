@@ -38,8 +38,8 @@ requires:
 The tempting plan for an aging system is to build a new one that does the same
 thing and switch over when you finish. Fowler reports that he has seen this plan
 fail most of the time. It takes long to replace a serious system, and users
-cannot wait for new features meanwhile. The old behavior is also hard to
-specify, partly because nobody wants much of it any longer[^fowler-sf].
+cannot wait for new features meanwhile. The old behavior is also hard to work
+out in detail, and nobody wants much of it any longer[^fowler-sf].
 
 Those failures share a shape:
 

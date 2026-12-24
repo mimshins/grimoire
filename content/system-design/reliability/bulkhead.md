@@ -164,7 +164,7 @@ AWS Builders' Library explains it with eight workers[^shuffle]:
   possible pairs. A customer that kills both of its workers takes out only the
   customers with the same pair, which is 1/28, about 3.6%.
 
-With shuffle shards, everyone else shares at most one worker with that customer.
+Every customer on a different pair shares at most one worker with that customer.
 They keep working if the client retries on its other worker[^shuffle]. Of the 28
 pairs, 12 share exactly one worker with a given pair and 15 share none.
 

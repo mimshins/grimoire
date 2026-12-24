@@ -80,8 +80,8 @@ deliveries. To 100,000 it is 200,000, a different design.
   bytes. Every design here treats the message body as opaque, a blob that the
   server never looks inside. We leave encryption out because it is a design of
   its own. You must manage each device's keys and check that the server did not
-  slip in an extra device. WhatsApp, for example, has the sending app encrypt a
-  separate copy for each device[^wa].
+  slip in an extra device. In a one-to-one chat, for example, WhatsApp has the
+  sending app encrypt a separate copy for each device[^wa].
 
 **Assumptions,** each worth saying aloud:
 

@@ -85,8 +85,9 @@ changes[^rfc1071]. For the same reason, it cannot see two words trade places.
 
 It catches every burst of 15 bits or fewer. It also catches every 16-bit burst
 except all ones turned to all zeros or the reverse, since both are zero in ones'
-complement. On random data it misses about 1 error in 2<sup>16</sup>. On real
-data, one study measured 1 in 2<sup>10</sup>[^stone].
+complement. On random data it misses about 1 error in 2<sup>16</sup>. Real data
+can be worse. One simulation sent real files over a network that lost parts of
+packets, and the checksum missed about 1 in 2<sup>10</sup>[^stone].
 
 ### Cyclic redundancy checks
 
@@ -279,10 +280,10 @@ segment without saying so.
 **Step 1 — Count the damage, then choose the width.** One in 100,000 of
 2,000,000 a day is 20 segments a day, 7,300 a year. The 16-bit Internet checksum
 misses about 1 in 2<sup>16</sup> of random damage: 7,300 ÷ 65,536 ≈ 0.11 a year.
-At the 1 in 2<sup>10</sup> measured on real data, it is 7,300 ÷ 1,024 ≈ 7.1 a
-year[^stone]. CRC-32C misses 7,300 ÷ 2<sup>32</sup>, which is one segment in
-about 588,000 years, and it has a hardware instruction. The archive uses
-CRC-32C.
+If all the damage were as bad as in that simulation, 1 in 2<sup>10</sup>, it
+would be 7,300 ÷ 1,024 ≈ 7.1 a year[^stone]. CRC-32C misses 7,300 ÷
+2<sup>32</sup>, which is one segment in about 588,000 years, and it has a
+hardware instruction. The archive uses CRC-32C.
 
 **Step 2 — Compute it once, at the source.** The producer computes CRC-32C over
 the sealed segment's exact bytes and sends it with the segment's id and length.
