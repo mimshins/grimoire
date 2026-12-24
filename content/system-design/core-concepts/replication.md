@@ -308,16 +308,17 @@ For example, a
 has a replica per Region and copies a write to the others, typically within a
 second[^ddb-global].
 
-The price is the _write conflict_: two leaders accept different writes to the
-same record, and neither knows until they exchange changes. Something has to
-decide the outcome.
+The price is the
+[_write conflict_](../distributed-coordination/conflict-resolution.md#when-two-copies-change-at-once):
+two leaders accept different writes to the same record, and neither knows until
+they exchange changes. Something has to decide the outcome.
 
-| Strategy               | How it decides                                                                                                                                                                    | What it costs                                                                                                                      |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Last write wins        | Keep the write with the latest timestamp[^ddb-global][^cassandra]                                                                                                                 | The other write vanishes silently, and correctness depends on [clocks](../distributed-coordination/time-and-clocks.md)[^cassandra] |
-| Keep both, merge later | Store the versions side by side, and the application merges them on a read[^dynamo]                                                                                               | Every reader handles conflicts, and a merged cart can bring back deleted items[^dynamo]                                            |
-| Convergent data types  | Use types ([CRDTs](../distributed-coordination/conflict-resolution.md#data-types-that-always-agree)) built so replicas that received the same updates reach the same state[^crdt] | Only the operations those types support                                                                                            |
-| Avoid the conflict     | Send all writes for one record to the same leader                                                                                                                                 | Breaks when that leader fails or the user moves                                                                                    |
+| Strategy                                                                               | How it decides                                                                                                                                                                    | What it costs                                                                                                                      |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [Last write wins](../distributed-coordination/conflict-resolution.md#last-writer-wins) | Keep the write with the latest timestamp[^ddb-global][^cassandra]                                                                                                                 | The other write vanishes silently, and correctness depends on [clocks](../distributed-coordination/time-and-clocks.md)[^cassandra] |
+| Keep both, merge later                                                                 | Store the versions side by side, and the application merges them on a read[^dynamo]                                                                                               | Every reader handles conflicts, and a merged cart can bring back deleted items[^dynamo]                                            |
+| Convergent data types                                                                  | Use types ([CRDTs](../distributed-coordination/conflict-resolution.md#data-types-that-always-agree)) built so replicas that received the same updates reach the same state[^crdt] | Only the operations those types support                                                                                            |
+| Avoid the conflict                                                                     | Send all writes for one record to the same leader                                                                                                                                 | Breaks when that leader fails or the user moves                                                                                    |
 
 ### Leaderless replication and quorums
 
@@ -408,9 +409,9 @@ You can turn these dials inside each design:
 
 Replication does not do two things. First, it does not add write capacity. Every
 replica applies every write, so more replicas mean more work per write, not
-less. To split the data, you need [sharding](./sharding.md). Second, it is not a
-backup, because it replicates a mistaken delete as faithfully as any other
-write.
+less. To split the data, you need [sharding](./sharding.md). Second, it is
+[not a backup](../reliability/backups.md#replication-is-not-a-backup), because
+it replicates a mistaken delete as faithfully as any other write.
 
 ## Failure modes
 

@@ -80,10 +80,11 @@ Four cheap choices[^design]:
 - **Zero-copy.** The bytes on disk are the bytes on the wire, so the broker
   hands a file range to the socket with `sendfile`. TLS turns this path off.
 
-The price is that Kafka does not `fsync` each write, so durability comes from
-replication, not from the disk[^design]. A replica that loses power can lose its
-unflushed tail. The protocol keeps that replica out of the ISR until it catches
-up again[^kip-966].
+The price is that Kafka does not
+[`fsync`](../data-and-storage/storage-engines.md#pages-buffers-and-the-log) each
+write, so durability comes from replication, not from the disk[^design]. A
+replica that loses power can lose its unflushed tail. The protocol keeps that
+replica out of the ISR until it catches up again[^kip-966].
 
 ### Replication and the in-sync set
 
@@ -281,7 +282,7 @@ per key matters, or someone will need to read the events again.
 | Instead of it                | When                                                                                                                                                                                                                                                    |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A managed queue (Amazon SQS) | One application consumes and nobody replays. AWS hosts it. Each message stays hidden while one consumer works on it, and the consumer deletes messages one by one. A queue can delay delivery. Messages live 14 days at most[^sqs].                     |
-| RabbitMQ                     | Routing is the problem. Producers publish to exchanges, which route each message into queues by binding rules, and the broker removes a message when that message is acknowledged[^rabbitmq].                                                           |
+| [RabbitMQ](./rabbitmq.md)    | Routing is the problem. Producers publish to exchanges, which route each message into queues by binding rules, and the broker removes a message when that message is acknowledged[^rabbitmq].                                                           |
 | Redis Streams                | [Redis](./redis.md) is already there and the stream is small. A stream is an append-only log in one key, with consumer groups that track each unacknowledged entry. It is not partitioned, and it replicates asynchronously by default[^redis-streams]. |
 
 ## Worked example

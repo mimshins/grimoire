@@ -440,11 +440,13 @@ needs two lookups. Solution 1 cannot look up an order or act.
 
 **Before launch,** build a
 [test set](../../ai-engineering/evaluation-and-safety/llm-evaluation.md#the-dataset)
-of 400 real past questions with personal details removed. For each, a person
-writes the expected behavior: answer from which passage, decline, propose which
-action, or hand over. Add attacks that try to read another order, exceed a
-limit, refund twice, or plant instructions in an article. Those must pass every
-time. Run multi-message cases several times, with a
+of 400 real past questions with
+[personal details](../security/personal-data.md#what-counts-as-personal)
+removed. For each, a person writes the expected behavior: answer from which
+passage, decline, propose which action, or hand over. Add attacks that try to
+read another order, exceed a limit, refund twice, or plant instructions in an
+article. Those must pass every time. Run multi-message cases several times, with
+a
 [simulated customer](../../ai-engineering/evaluation-and-safety/agent-evaluation.md#simulated-users).
 
 A set this size cannot prove much. If 400 answers contain no wrong one, the true
@@ -546,6 +548,8 @@ showing where.
   — why the limits live in code.
 - [Hallucination](../../ai-engineering/model-foundations/hallucination.md#letting-the-model-abstain)
   — when a model should decline.
+- [Guardrails](../../ai-engineering/evaluation-and-safety/guardrails.md) — what
+  to check before and after each model call.
 
 ## Sources
 

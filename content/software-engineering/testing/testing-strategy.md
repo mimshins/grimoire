@@ -161,8 +161,9 @@ test of each kind runs.
 A _brittle_ test fails after a change that introduced no bug. The usual reason
 is that it checks how the code works inside. Google's advice is that a test
 should need editing only when the required behavior changes, so a refactoring
-should leave it alone[^unit-book]. A _refactoring_ changes the structure of code
-and keeps what it does.
+should leave it alone[^unit-book]. A
+_[refactoring](../code-design/refactoring.md)_ changes the structure of code and
+keeps what it does.
 
 ```ts
 // Tied to how the code works: breaks if the function is split or renamed.
@@ -394,8 +395,9 @@ system fails. Large tests catch that, but they are slow and flaky more often.
 - **Do you practice TDD?** Say what you do and why. Mention that industrial case
   studies saw fewer defects[^nagappan], while controlled studies of test order
   saw little difference[^santos][^fucci].
-- **How do you test code that has no tests?** First write tests that record what
-  it does today, then change it in small steps.
+- **How do you test code that has no tests?** First write
+  [tests that record what it does today](../code-design/refactoring.md#code-without-tests),
+  then change it in small steps.
 
 ## Self-check
 

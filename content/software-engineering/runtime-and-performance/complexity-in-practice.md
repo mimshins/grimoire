@@ -281,9 +281,9 @@ writers keep the term for exponential time, and slower growth can do damage too.
 In 2016 Stack Exchange was down for 34 minutes. A pattern that trims spaces from
 the ends of a line met a post with about 20,000 spaces in a row. The run was not
 at the end. The engine retried from each space in turn, about 200 million
-checks. The company's postmortem calls this quadratic, not exponential[^stack].
-The home page timed out, the load balancer used that page as its health check,
-and so it removed every server.
+checks. The company's [postmortem](../working-in-a-team/postmortems.md) calls
+this quadratic, not exponential[^stack]. The home page timed out, the load
+balancer used that page as its health check, and so it removed every server.
 
 In 2019 Cloudflare deployed a firewall rule whose pattern contained `.*.*=.*` in
 essence. Several wildcards compete for the same characters, so the engine tries

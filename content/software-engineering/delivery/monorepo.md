@@ -286,9 +286,10 @@ The two studies use different methods and samples, so you cannot compare their
 percentages. In both, breaks hit a minority, and a version number is still not a
 test.
 
-So a project records the exact versions it tested in a _lock file_. npm's
-`package-lock.json` describes the exact tree of installed packages. Once you
-commit it, teammates and CI install the same versions[^npm-lock]. A version
+So a project records the exact versions it tested in a
+_[lock file](../../system-design/security/software-supply-chain.md#pinning-and-updating)_.
+npm's `package-lock.json` describes the exact tree of installed packages. Once
+you commit it, teammates and CI install the same versions[^npm-lock]. A version
 range says what you would accept, and the lock file says what you got. npm does
 not publish a library's lock file with it, so the library's users resolve
 versions again[^npm-lock].
@@ -352,8 +353,9 @@ not seen any tool do this particularly smoothly[^swe16].
 `ui` are libraries that use it. `jobs`, `api`, and `web` are programs: `jobs`
 uses `core`, `api` uses `http`, and `web` uses `http` and `ui`. A function in
 `core` must change in a way that breaks its callers. As givens of the exercise,
-each pull request waits 60 minutes for review. CI takes 4, 6, 8, 7, 10, and 14
-minutes for `core`, `http`, `ui`, `jobs`, `api`, and `web`.
+each pull request waits 60 minutes for
+[review](../working-in-a-team/code-review.md#waiting). CI takes 4, 6, 8, 7, 10,
+and 14 minutes for `core`, `http`, `ui`, `jobs`, `api`, and `web`.
 
 **Step 1 — Find what is affected.** Walk the graph backwards from `core`. All
 five other packages depend on it, directly or through another, so all six need a

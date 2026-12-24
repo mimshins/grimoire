@@ -237,8 +237,9 @@ gateway that aggregates for every client becomes every team's bottleneck[^bff].
   request in flight, and all routes draw on the same gateway. Envoy caps each
   cluster separately, at 1,024 connections by default[^envoy-cb]. That is a
   [bulkhead](../reliability/bulkhead.md#one-pool-per-dependency) with a
-  [circuit breaker](../reliability/circuit-breaker.md). Tenants share too. One
-  Amazon API Gateway throttle covers every API in an account and
+  [circuit breaker](../reliability/circuit-breaker.md).
+  [Tenants](../security/multi-tenancy.md#one-loud-tenant) share too. One Amazon
+  API Gateway throttle covers every API in an account and
   Region[^aws-throttling], so a busy API can spend the others' allowance.
 - **Fixed limits surprise long requests.** An Amazon API Gateway REST API waits
   29 s for its backend by default. It also caps payloads at 10 MB, and you
@@ -439,6 +440,8 @@ frontend.
   versions, and the layer 4 and layer 7 proxies a gateway is built from.
 - [Rate Limiting and Load Shedding](../reliability/rate-limiting.md) — the
   algorithms behind the `429`.
+- [Design a Rate Limiter](../interview-problems/rate-limiter.md) — where the
+  counters live when many gateway instances enforce one limit.
 - [Timeouts, Retries, and Jitter](../reliability/timeouts-and-retries.md) —
   choosing the numbers the upstream call runs under.
 - [Choosing and Routing Models](../../ai-engineering/building-with-models/model-selection-and-routing.md#the-gateway)

@@ -41,15 +41,16 @@ requires:
 ## What it is
 
 Most databases get slower as they grow, and somebody has to run them. DynamoDB
-is Amazon's answer to both. It is a fully managed, multi-tenant service: your
-application creates a table, calls an API, and never sees a server. Its promise
-is predictability. The design goal is to complete every request in low
-single-digit milliseconds. It should hold that as a table grows from a few
-megabytes to hundreds of terabytes[^ddb-paper]. During the 66-hour Prime Day
-event of 2021, Amazon's own systems peaked at 89.2 million requests per second
-against it[^ddb-paper]. It keeps the promise by narrowing what you can ask. A
-few questions, chosen in advance, are cheap and fast, and any other question is
-slow and costly[^ddb-design].
+is Amazon's answer to both. It is a fully managed,
+[multi-tenant](../security/multi-tenancy.md) service: your application creates a
+table, calls an API, and never sees a server. Its promise is predictability. The
+design goal is to complete every request in low single-digit milliseconds. It
+should hold that as a table grows from a few megabytes to hundreds of
+terabytes[^ddb-paper]. During the 66-hour Prime Day event of 2021, Amazon's own
+systems peaked at 89.2 million requests per second against it[^ddb-paper]. It
+keeps the promise by narrowing what you can ask. A few questions, chosen in
+advance, are cheap and fast, and any other question is slow and
+costly[^ddb-design].
 
 It is not Dynamo. The 2007 Dynamo paper describes a decentralized,
 [leaderless](../core-concepts/replication.md#leaderless-replication-and-quorums)
@@ -244,9 +245,9 @@ one, the question reads the whole table and pays for all of it._
 - **One-to-many reads in one request.** DynamoDB stores an item collection
   together and in sorted order. So "this customer's newest twenty orders" is one
   Query with no sort step[^ddb-partitions].
-- **Traffic nobody forecast.** An on-demand table needs no capacity plan.
-  DynamoDB splits partitions as load grows and replaces failed
-  replicas[^ddb-paper].
+- **Traffic nobody forecast.** An on-demand table needs no
+  [capacity plan](../operations/autoscaling.md). DynamoDB splits partitions as
+  load grows and replaces failed replicas[^ddb-paper].
 
 ## Limits and failure modes
 
@@ -272,7 +273,7 @@ one, the question reads the whole table and pays for all of it._
   one that cannot absorb its writes throttles writes to the table[^ddb-gsi].
 - **Global tables can drop a write.** By default, DynamoDB settles two writes to
   one item in different Regions by
-  [last writer wins](../distributed-coordination/time-and-clocks.md#why-it-matters).
+  [last writer wins](../distributed-coordination/conflict-resolution.md#last-writer-wins).
   The later timestamp survives and the other write vanishes[^ddb-global].
 
 ## Operating it

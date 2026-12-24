@@ -225,10 +225,11 @@ production token and open internet can still delete the database.
 
 ### Keeping secrets away
 
-A limit on files is weak if the secret sits in the project or in an environment
-variable. The better design keeps the real secret outside and lets the sandbox
-use it without seeing it. A _proxy_, a program that sits between the sandbox and
-the service, does this.
+A limit on files is weak if the
+[secret](../../system-design/security/secrets-management.md#storing-and-delivering)
+sits in the project or in an environment variable. The better design keeps the
+real secret outside and lets the sandbox use it without seeing it. A _proxy_, a
+program that sits between the sandbox and the service, does this.
 
 Anthropic describes this for its web version of Claude Code. The Git client in
 the sandbox holds a scoped key that only the proxy accepts. The proxy checks the
@@ -262,8 +263,9 @@ that says "run cleanup script?" asks the person to approve what they cannot see.
 
 ### Approval fatigue
 
-_Approval fatigue_ is what happens when prompts are so frequent that people stop
-reading them. Anthropic reports that Claude Code users approve 97% of permission
+[_Approval fatigue_](../building-with-models/ai-interfaces.md#undo-before-confirm)
+is what happens when prompts are so frequent that people stop reading them.
+Anthropic reports that Claude Code users approve 97% of permission
 prompts[^study]. A high rate alone proves little, because most requests are
 fine. The concern is that the habit of clicking yes does not switch off for the
 bad one.
@@ -341,10 +343,10 @@ Some actions will get through. Plan the way back before the run:
 - Work in a branch or a
   [separate worktree](../agentic-coding/parallel-coding-agents.md#one-worktree-each),
   and commit before the agent starts. Git restores only what was committed.
-- For data, use soft delete, delayed delete and backups that the agent's
-  credentials cannot reach. The PocketOS backups sat in the deleted volume, and
-  the provider has since added delayed deletion to the call the agent
-  used[^pocket].
+- For data, use soft delete, delayed delete and
+  [backups that the agent's credentials cannot reach](../../system-design/reliability/backups.md#where-copies-live).
+  The PocketOS backups sat in the deleted volume, and the provider has since
+  added delayed deletion to the call the agent used[^pocket].
 - Prefer actions with a preview, such as a dry run. For effects that cannot be
   undone, such as a sent email, require approval.
 

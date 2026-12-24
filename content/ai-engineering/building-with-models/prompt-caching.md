@@ -271,8 +271,9 @@ Research shows why this needed saying:
   the victim's[^routeleak].
 
 Isolation between organizations does not separate _your_ users from each other.
-A _tenant_ is one of your customers. If tenants can send prompts and see timing
-or cached token counts, give each a separate salt or cache key. OpenAI says that
+A [_tenant_](../../system-design/security/multi-tenancy.md#what-a-tenant-is) is
+one of your customers. If tenants can send prompts and see timing or cached
+token counts, give each a separate salt or cache key. OpenAI says that
 per-customer cache keys help prevent this kind of probing[^openai].
 
 ## Trade-offs

@@ -225,10 +225,10 @@ top key stays in a key management service. AWS KMS, for example, keeps it in
 hardware security modules, and every use is an API call. To move data under a
 new key, you then re-encrypt the small data keys and leave the data alone[^kms].
 
-**Rotation** replaces key material on a schedule, yearly by default in AWS KMS.
-Old ciphertexts still decrypt because KMS keeps the earlier material. Rotation
-does not re-encrypt data, rotate issued data keys, or repair a compromised
-one[^kms-rotate].
+**[Rotation](../security/secrets-management.md#rotation)** replaces key material
+on a schedule, yearly by default in AWS KMS. Old ciphertexts still decrypt
+because KMS keeps the earlier material. Rotation does not re-encrypt data,
+rotate issued data keys, or repair a compromised one[^kms-rotate].
 
 ## Trade-offs
 
@@ -349,7 +349,8 @@ pseudonymous row can still identify a person through the rest of its data.
 ## In an interview
 
 **Bring it up when** a design stores credentials, signs requests, handles
-personal data, or someone says "we encrypt it" about a hash or Base64.
+[personal data](../security/personal-data.md#what-counts-as-personal), or
+someone says "we encrypt it" about a hash or Base64.
 
 **Say it in one breath:** "Encoding is for transport and anyone reverses it.
 Hashing is one-way, with HMAC when it must resist forgery and Argon2id for

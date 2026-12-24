@@ -355,7 +355,9 @@ advise running each experiment in many randomized setups[^wrongdata].
 
 **The wrong question.** A function can be twice as fast in a benchmark and
 invisible in the service. Check the share in a profile first, then confirm the
-gain with a load test of the whole system. A load test has its own trap, called
+gain with a
+[load test](../../system-design/operations/autoscaling.md#load-tests) of the
+whole system. A load test has its own trap, called
 [coordinated omission](../../system-design/reliability/tail-latency.md#coordinated-omission).
 
 ## Trade-offs

@@ -340,11 +340,12 @@ incident within 3 minutes, and reverting the change ended it after about 25
 minutes[^cf-dec].
 
 **Google Cloud, 12 June 2025.** A policy record with blank fields reached code
-that had no error handling and no feature flag. The service that checks API
-requests crashed in every region. Engineers found the cause within 10 minutes
-and finished rolling out a switch that disabled the faulty path within 40. In
-some large regions, restarting tasks then overloaded a database they all depend
-on. The worst case, one US region, took up to about 2 hours 40 minutes[^gcp].
+that had no [error handling](../code-design/error-handling.md) and no feature
+flag. The service that checks API requests crashed in every region. Engineers
+found the cause within 10 minutes and finished rolling out a switch that
+disabled the faulty path within 40. In some large regions, restarting tasks then
+overloaded a database they all depend on. The worst case, one US region, took up
+to about 2 hours 40 minutes[^gcp].
 
 Two studies of many incidents show that the action that stops the harm is often
 not a code fix. Ghosh and colleagues classified 152 high-severity incidents in

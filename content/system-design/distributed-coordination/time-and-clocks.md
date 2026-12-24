@@ -45,7 +45,8 @@ requires:
 
 A store that accepts writes on more than one node must decide which of two
 writes to the same key is newer. The obvious rule stamps each write with the
-local time and keeps the highest stamp. This is last write wins, one of the
+local time and keeps the highest stamp. This is
+[last write wins](./conflict-resolution.md#last-writer-wins), one of the
 conflict rules of
 [multi-leader replication](../core-concepts/replication.md#multi-leader-replication).
 It is correct only if all clocks agree, and they do not.
@@ -247,9 +248,9 @@ Choose by the question you must answer:
 - **"Did this finish before that started, in real time?"** Bounded clocks with a
   wait, or a single node that sequences everything.
 
-Detecting a conflict is half the job. The rules for resolving one, including
-data types built to merge concurrent updates
-([CRDTs](./conflict-resolution.md#data-types-that-always-agree)), are listed
+Detecting a conflict is half the job.
+[Conflicts and CRDTs](./conflict-resolution.md) covers the rules for resolving
+one, including data types built to merge concurrent updates. A short list is
 under
 [multi-leader replication](../core-concepts/replication.md#multi-leader-replication).
 

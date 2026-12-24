@@ -163,8 +163,9 @@ background knowledge.
 - **Counting.** The same benchmark found that counting and ordering stayed weak
   even at sizes where the model could recognize each item[^finesight]. Anthropic
   and OpenAI both say their models give approximate counts[^claude][^openai].
-- **Coordinates.** Anthropic calls Claude's boxes and points approximate, and
-  OpenAI lists precise localization as a weakness[^claude][^openai].
+- **[Coordinates](../agents/computer-use.md#clicking-the-right-thing).**
+  Anthropic calls Claude's boxes and points approximate, and OpenAI lists
+  precise localization as a weakness[^claude][^openai].
 
 Newer models still show gaps. A late-2026 preprint from ByteDance researchers
 asked eight models 2,876 visual questions that ordinary people can solve. The
@@ -204,9 +205,10 @@ pixels, at a size the provider chooses.
 
 _Speech input_ can reach a model in two ways.
 
-The first is a _cascade_. A transcription model turns speech into text, the
-language model answers in text, and a speech synthesis model reads the answer
-aloud. The first step is also called _automatic speech recognition_ (ASR).
+The first is a [_cascade_](../agents/voice-agents.md#the-cascade). A
+transcription model turns speech into text, the language model answers in text,
+and a speech synthesis model reads the answer aloud. The first step is also
+called _automatic speech recognition_ (ASR).
 
 The second is _native audio_. One model takes the sound itself as tokens and can
 answer with sound. Moshi, an open research system, encodes audio with a neural
@@ -254,8 +256,8 @@ stage without touching the others. With one model, those checks need a separate
 transcript. This follows from the design and is a good reason to choose the
 cascade.
 
-A live voice session also needs a connection that stays open in both directions,
-such as a
+A [live voice session](../agents/voice-agents.md#getting-the-audio-there) also
+needs a connection that stays open in both directions, such as a
 [WebSocket](../../system-design/core-concepts/networking-essentials.md#long-lived-connections).
 
 ### Video and generated media

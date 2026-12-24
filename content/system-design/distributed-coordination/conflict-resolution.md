@@ -486,6 +486,8 @@ covers only the tags A observed, so B's tag is still live after the merge.
   — the counter CRDTs, step by step.
 - [Consensus and Raft](./consensus-and-raft.md) — the tool for rules that no
   merge can keep.
+- [Design a Collaborative Editor](../interview-problems/collaborative-editor.md)
+  — these merge methods applied to text that several people type into.
 
 ## Sources
 

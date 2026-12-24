@@ -275,7 +275,9 @@ Four rules keep the cost down:
 - **Go**'s toolchain includes a race detector (`go build -race`) that reports a
   data race and halts the program[^go-mem].
 - **Java** ships the read-write lock as a library interface. Its documentation
-  says only profiling shows whether it helps[^java-rwlock].
+  says only
+  [profiling](../../software-engineering/runtime-and-performance/profiling.md#time-spent-waiting)
+  shows whether it helps[^java-rwlock].
 
 ## Worked example
 

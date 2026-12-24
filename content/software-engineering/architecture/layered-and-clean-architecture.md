@@ -59,8 +59,9 @@ are[^fowler]:
 
 The test of a layer is what it hides. David Parnas argued in 1972 that modules
 should not follow the steps of a flowchart. Start from a list of difficult or
-likely-to-change design decisions, and give each module one to hide[^parnas]. He
-also noted that a hierarchy of modules and a clean split between them are
+likely-to-change design decisions, and
+[give each module one to hide](../code-design/coupling-and-cohesion.md#hiding-decisions)[^parnas].
+He also noted that a hierarchy of modules and a clean split between them are
 separate properties[^parnas]. Arrows that all point one way do not prove that
 anything is hidden: if a column rename edits all three layers, the schema
 leaked.
@@ -281,15 +282,17 @@ testing alone. A screen that shows rows from a table has none.
   package breaks the rule, and the program still runs. Check it in the build,
   with separate packages or an import lint, as for
   [any module boundary](./modular-monolith.md#enforcing-the-boundaries).
-- **The lying fake.** A fake store passes tests while the real query is wrong.
-  The adapter still needs tests against a real database.
+- **[The lying fake](../testing/test-doubles.md#when-a-double-lies).** A fake
+  store passes tests while the real query is wrong. The adapter still needs
+  tests against a real database.
 
 ## In practice
 
 - Microsoft's guidance for ASP.NET Core applications recommends clean
   architecture for non-trivial monoliths. It puts entities and interfaces in an
   _Application Core_ project and implementations in an _Infrastructure_ project.
-  Dependency injection connects them at run time[^msweb].
+  [Dependency injection](../code-design/solid-principles.md#depending-on-abstractions)
+  connects them at run time[^msweb].
 - The same guidance notes that the user interface project may still reference
   Infrastructure to do the wiring[^msweb]. Some module has to know both sides.
 - In cloud deployments, the N-tier style maps layers onto separately scaled

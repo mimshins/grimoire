@@ -171,8 +171,10 @@ of nested calls, shows the whole path.
 
 - **Good at:** being obvious. The flow is in one function, and you know every
   result before you answer.
-- **Costs:** _temporal coupling_, which means the caller works only while each
-  callee is up at that moment. The order service also knows every receiver.
+- **Costs:**
+  [_temporal coupling_](../../software-engineering/code-design/coupling-and-cohesion.md#kinds-of-coupling),
+  which means the caller works only while each callee is up at that moment. The
+  order service also knows every receiver.
 - **Breaks when:** any of the four is down or slow.
 
 ### Solution 2 — Publish "order placed" and let services react

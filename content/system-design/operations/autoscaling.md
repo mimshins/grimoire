@@ -135,10 +135,11 @@ as databases cannot simply be copied, so they need
 [sharding](../core-concepts/sharding.md).
 
 Vertical scaling needs no change to the design, but it stops at the largest
-machine you can get. Changing size may also restart the process. In Kubernetes,
-a separately installed Vertical Pod Autoscaler can evict a Pod (one running
-group of containers) and create it again with new sizes. Where the cluster
-supports it, it can instead resize the Pod in place[^vpa].
+machine you can get. Changing size may also restart the process. In
+[Kubernetes](../core-technologies/kubernetes.md), a separately installed
+Vertical Pod Autoscaler can evict a Pod (one running group of containers) and
+create it again with new sizes. Where the cluster supports it, it can instead
+resize the Pod in place[^vpa].
 
 ### What to scale on
 

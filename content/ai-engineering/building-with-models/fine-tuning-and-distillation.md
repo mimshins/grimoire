@@ -450,6 +450,7 @@ your data on the new base, and run the same test set.
   training.
 - [Choosing and Routing Models](./model-selection-and-routing.md) — where a
   small tuned model fits beside a large one.
+- [Synthetic Data](./synthetic-data.md) — making training examples with a model.
 
 ## Sources
 

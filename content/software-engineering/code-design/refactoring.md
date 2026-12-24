@@ -80,10 +80,12 @@ that you wear one of two hats[^prep]:
 
 The reason is diagnosis. When a test fails under the first hat, your last edit
 is wrong. When it fails after a mixed edit, you first have to work out whether
-the difference was intended. Review has the same problem. Google's guide for
-engineers says it is usually best to put refactorings in a separate change from
-features and fixes[^small]. It allows small cleanups, such as fixing a local
-variable name, inside a feature change[^small].
+the difference was intended.
+[Review](../working-in-a-team/code-review.md#the-size-of-a-change) has the same
+problem. Google's guide for engineers says it is usually best to put
+refactorings in a separate change from features and fixes[^small]. It allows
+small cleanups, such as fixing a local variable name, inside a feature
+change[^small].
 
 ### Small steps
 
@@ -311,8 +313,9 @@ nobody can say what the old system does.
 ## Trade-offs
 
 Refactoring spends time now on a saving that arrives only if the code changes
-again. It also costs review time, causes merge conflicts for people working
-nearby, and can break things.
+again. It also costs review time, causes
+[merge conflicts](../delivery/trunk-based-development.md#why-long-branches-hurt)
+for people working nearby, and can break things.
 
 | Approach                 | When it fits                             | What it costs                         |
 | ------------------------ | ---------------------------------------- | ------------------------------------- |
@@ -465,6 +468,8 @@ safer.
   you change code with confidence.
 - [Strangler Fig Migration](../architecture/strangler-fig.md) — the same
   step-by-step idea for a whole system.
+- [One Repository or Many](../delivery/monorepo.md) — where one change can reach
+  every caller, and where it cannot.
 
 ## Sources
 

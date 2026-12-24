@@ -39,9 +39,10 @@ You change a sentence in a
 and the answers look better. You ship it. A week later, users report that refund
 questions now get wrong answers, which none of your three questions covered.
 
-Ordinary software tests do not catch this well. A _unit test_ gives a function
-one input and compares the output with one expected value. A language model
-breaks both halves of that idea:
+Ordinary software tests do not catch this well. A
+[_unit test_](../../software-engineering/testing/testing-strategy.md#levels-and-sizes)
+gives a function one input and compares the output with one expected value. A
+language model breaks both halves of that idea:
 
 - Many different texts are correct answers, so "equals the expected string"
   fails good outputs.
@@ -95,9 +96,10 @@ which a small set can show[^anthropic]. Good places to find cases are bug
 reports, support tickets, and the checks you already do by hand. Remove personal
 data before you store them[^openai].
 
-If you have no users yet, write cases or have a model generate them. Such cases
-cannot tell you how common a failure is in real use. So compare them with real
-inputs as soon as you have some[^faq].
+If you have no users yet, write cases or
+[have a model generate them](../building-with-models/synthetic-data.md#test-sets-from-a-model).
+Such cases cannot tell you how common a failure is in real use. So compare them
+with real inputs as soon as you have some[^faq].
 
 Include cases where the behavior should _not_ happen. If every case asks the
 assistant to search, then a version that always searches gets a perfect

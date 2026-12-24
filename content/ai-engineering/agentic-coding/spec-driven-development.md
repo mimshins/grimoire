@@ -203,7 +203,8 @@ A _living spec_ is the one you keep current, as the description of intended
 behavior today. Three habits help it survive:
 
 - Change the spec in the same pull request as the code, so a reviewer sees both.
-- Keep file and class names out of the durable part, because refactoring changes
+- Keep file and class names out of the durable part, because
+  [refactoring](../../software-engineering/code-design/refactoring.md) changes
   them while the behavior stays[^agarwal].
 - Turn each acceptance criterion into a test. A failing test is noticed, and a
   stale paragraph is not.

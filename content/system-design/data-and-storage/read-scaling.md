@@ -60,7 +60,9 @@ early ones often make the later ones unnecessary.
 
 1. **Fix the queries**, such as a missing
    [index](../core-concepts/database-indexing.md) or
-   [one query per row](./n-plus-one.md). Buys a large factor for profiling time.
+   [one query per row](./n-plus-one.md). Buys a large factor for
+   [profiling](../../software-engineering/runtime-and-performance/profiling.md)
+   time.
 2. **Pool connections**, so many clients share a few server connections (see
    [PostgreSQL](../core-technologies/postgresql.md#limits-and-failure-modes)).
    Buys headroom, not throughput. Costs per-session state.

@@ -180,8 +180,9 @@ searchable a moment later._
 
 1. **Buffer and translog.** The operation goes into Lucene's in-memory indexing
    buffer[^es-nrt] and into the shard's _translog_. By default, Elasticsearch
-   fsyncs the translog on the primary and on every replica before the client
-   hears success[^es-translog]. The translog plays the part of a
+   [fsyncs](../data-and-storage/storage-engines.md#pages-buffers-and-the-log)
+   the translog on the primary and on every replica before the client hears
+   success[^es-translog]. The translog plays the part of a
    [write-ahead log](../core-concepts/transactions.md#durability-and-the-log).
 2. **Refresh.** A _refresh_ writes the buffer out as a new _segment_ and opens
    it for search. This is cheap, because the segment goes into the filesystem
@@ -262,7 +263,8 @@ retrieval by distance, not by matching terms.
   node[^es-size-shards].
 - **Heavy aggregations.** A search with complex aggregations is real CPU
   work[^es-read-write] on one thread per shard. Searching many shards at once
-  can exhaust a node's search thread pool[^es-size-shards].
+  can exhaust a node's search
+  [thread pool](../../software-engineering/runtime-and-performance/event-loops-and-thread-pools.md#sizing-a-pool)[^es-size-shards].
 
 ## Operating it
 

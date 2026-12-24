@@ -115,7 +115,8 @@ it over.
 OWASP advises against environment variables where you can avoid them, for the
 reasons in the first row[^owasp]. They are still common, because every language
 reads them without a library. A file has a second advantage: the platform can
-replace it while the program runs. Kubernetes, for example, updates a mounted
+replace it while the program runs.
+[Kubernetes](../core-technologies/kubernetes.md), for example, updates a mounted
 Secret after a change, with some delay, although not through a `subPath`
 mount[^k8ssecret]. The program must still reload the file, along with any
 connection that holds the old value[^owasp].
@@ -164,7 +165,7 @@ enough[^sealed].
 
 _Encryption at rest_ means the stored bytes are encrypted, on a disk or in a
 database. It helps when someone gets the bytes without the key, for example from
-a stolen backup.
+a stolen [backup](../reliability/backups.md).
 
 It does not help against a caller who is allowed to read, because the system
 decrypts for them. It also depends on where the key lives. Kubernetes can
@@ -336,7 +337,8 @@ Work in this order.
 5. **Close the path.** Add the scan or the narrower permission that would have
    prevented it.
 
-If the harm is under way, run it as an incident.
+If the harm is under way, run it as an
+[incident](../../software-engineering/working-in-a-team/incident-response.md).
 
 ## Trade-offs
 

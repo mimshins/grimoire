@@ -63,11 +63,12 @@ about the next[^fowler-sf].
 
 ### The routing facade
 
-Put a _facade_, usually a reverse proxy or API gateway, between the clients and
-the old system. At first it forwards everything to the old system. As you
-rebuild each capability, the facade sends that capability's requests to the new
-one. Clients keep one address and do not learn that a migration is
-happening[^azure-sf].
+Put a
+[_facade_](../code-design/design-patterns.md#adapter-facade-and-decorator),
+usually a reverse proxy or API gateway, between the clients and the old system.
+At first it forwards everything to the old system. As you rebuild each
+capability, the facade sends that capability's requests to the new one. Clients
+keep one address and do not learn that a migration is happening[^azure-sf].
 
 ```mermaid
 flowchart TD
@@ -162,9 +163,11 @@ _Figure: Both implementations live on the main branch, and every commit can go
 to production._
 
 The name refers to what it replaces, a long-lived version-control branch. The
-change stays on the trunk and the build compiles both implementations, so it
-stays cheap to pause or abandon the work[^hammant]. Until step 4, rollback is
-nothing at all. After it, rollback is the flag, until step 5.
+change stays on the
+[trunk](../delivery/trunk-based-development.md#unfinished-work-on-the-trunk) and
+the build compiles both implementations, so it stays cheap to pause or abandon
+the work[^hammant]. Until step 4, rollback is nothing at all. After it, rollback
+is the flag, until step 5.
 
 ### Parallel run
 
@@ -271,12 +274,12 @@ really receives nothing.
 
 ## Trade-offs
 
-| Approach              | Risk arrives            | Way back                   | Costs                            | Fits                                                     |
-| --------------------- | ----------------------- | -------------------------- | -------------------------------- | -------------------------------------------------------- |
-| Big-bang rewrite      | All at cutover          | Hard once new data exists  | No coexistence work              | Small systems that can be specified and replaced at once |
-| Strangler fig         | One slice at a time     | Route back, until deletion | Facade, data copies, two systems | Large live systems with seams at the edge                |
-| Branch by abstraction | One call site at a time | Flag, until deletion       | An interface and two versions    | Components inside one code base                          |
-| Refactor in place     | With each release       | Roll back the release      | Little new infrastructure        | A design that is sound enough to improve                 |
+| Approach                                                               | Risk arrives            | Way back                   | Costs                            | Fits                                                     |
+| ---------------------------------------------------------------------- | ----------------------- | -------------------------- | -------------------------------- | -------------------------------------------------------- |
+| Big-bang rewrite                                                       | All at cutover          | Hard once new data exists  | No coexistence work              | Small systems that can be specified and replaced at once |
+| Strangler fig                                                          | One slice at a time     | Route back, until deletion | Facade, data copies, two systems | Large live systems with seams at the edge                |
+| Branch by abstraction                                                  | One call site at a time | Flag, until deletion       | An interface and two versions    | Components inside one code base                          |
+| [Refactor in place](../code-design/refactoring.md#rewrite-or-refactor) | With each release       | Roll back the release      | Little new infrastructure        | A design that is sound enough to improve                 |
 
 ## Failure modes
 

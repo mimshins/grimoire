@@ -440,6 +440,8 @@ When measured accuracy is above `(20 − 5) / (20 − 0) = 75%`.
   well a model uses it.
 - [Structured Outputs](../building-with-models/structured-outputs.md) — why a
   reply in the right shape can still hold false values.
+- [Guardrails](../evaluation-and-safety/guardrails.md#after-the-call) — where a
+  check on the reply sits in a live system.
 
 ## Sources
 

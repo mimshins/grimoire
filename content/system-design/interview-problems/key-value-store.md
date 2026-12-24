@@ -99,8 +99,10 @@ TB = **30 nodes**. The data must be split, and moving 1 TB is a routine event.
 
 - Writes: 50,000 × 3 copies ÷ 30 nodes = 5,000 a second per node, which is only
   5 MB of new data a second.
-- A storage engine rewrites data several times as it merges files. We assume 20
-  times, so each disk writes about 100 MB a second.
+- A storage engine
+  [rewrites data several times](../data-and-storage/storage-engines.md#three-kinds-of-amplification)
+  as it merges files. We assume 20 times, so each disk writes about 100 MB a
+  second.
 - Reads: if one copy serves a read, 200,000 ÷ 30 ≈ 6,700 a second per node.
   Asking two copies makes it 13,300, and asking all three makes it 20,000.
 
@@ -471,9 +473,10 @@ breaks:**
   `put` retried late can overwrite a newer value.
 - **A full disk.** A node that cannot append to its log cannot confirm a write.
   The three copies of a shard hold the same data, so they can fill together. A
-  delete frees space only after compaction. So alarm early, move shards away,
-  and refuse new writes while space remains. etcd, past its space quota, accepts
-  only reads and deletes[^quota].
+  delete frees space only after
+  [compaction](../data-and-storage/storage-engines.md#compaction). So alarm
+  early, move shards away, and refuse new writes while space remains. etcd, past
+  its space quota, accepts only reads and deletes[^quota].
 - **The shard map store is down.** Elections still work, and followers tell
   routers who leads now[^raft]. No shard can move. This is
   [static stability](../distributed-coordination/service-discovery.md#when-the-registry-fails).

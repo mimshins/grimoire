@@ -441,7 +441,8 @@ risk remains.
 - What if the check on one layer fails? (Defense in depth and least privilege.)
 - When do you redo the model? (New flow, store, outside party or user type.)
 - How do you know you found everything? (You do not. Testing, review and
-  incident findings feed back into the model.)
+  [incident findings](../../software-engineering/working-in-a-team/postmortems.md)
+  feed back into the model.)
 
 ## Self-check
 

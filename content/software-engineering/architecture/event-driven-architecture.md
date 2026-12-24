@@ -149,10 +149,11 @@ fields that most consumers share, and check compatibility as you go[^aws-guide].
 
 ### Event contracts
 
-The schema of an event and the meaning of its fields are the only coupling
-between a producer and its consumers. So the producer owns both and runs the
-process for changing them. An _event contract_ is that agreement written where a
-machine can check it.
+The schema of an event and the meaning of its fields are the only
+[coupling](../code-design/coupling-and-cohesion.md#kinds-of-coupling) between a
+producer and its consumers. So the producer owns both and runs the process for
+changing them. An _event contract_ is that agreement written where a machine can
+check it.
 
 Consumers deploy on their own schedules, and old events may still sit in the
 broker. So a change has two directions to survive. A _schema registry_ stores

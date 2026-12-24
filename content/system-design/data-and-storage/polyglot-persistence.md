@@ -82,8 +82,9 @@ rests on:
   way round.
 - **It decides the write path.** The application writes to the system of record
   only. Whatever keeps the derived stores in sync writes to them.
-- **It decides what needs a backup.** You must be able to restore the system of
-  record. A derived store needs only to be rebuildable in an acceptable time.
+- **It decides what needs a [backup](../reliability/backups.md).** You must be
+  able to restore the system of record. A derived store needs only to be
+  rebuildable in an acceptable time.
 - **It decides who can read what.** Reads that must see the latest value, such
   as a balance or the price at checkout, go to the system of record. Reads that
   can tolerate a lag go to the derived store.
@@ -151,15 +152,15 @@ A store fits an access pattern when its data layout makes that pattern cheap.
 Each product's internals and limits belong to its own entry, and most systems
 need only a few rows of this table.
 
-| Access pattern                      | What makes it cheap                                              | Examples                                                                                                              |
-| ----------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Key lookup at high rate             | The key alone locates one item                                   | [Redis](../core-technologies/redis.md), [DynamoDB](../core-technologies/dynamodb.md)                                  |
-| Relational queries and transactions | Joins, constraints, and multi-row atomic commits in one engine   | [PostgreSQL](../core-technologies/postgresql.md)                                                                      |
-| Full-text search                    | An inverted index from words to documents, with ranking          | [Elasticsearch](../core-technologies/elasticsearch.md)                                                                |
-| Time series                         | Rows clustered by series and time, so a window is one range      | [Cassandra](../core-technologies/cassandra.md#what-it-is-good-at), TimescaleDB[^timescale]                            |
-| Graph traversal                     | Relationships stored as links between nodes, followed hop by hop | Neo4j, which stores nodes and relationships and uses no joins[^neo4j]                                                 |
-| Large blobs                         | Whole objects addressed by key and moved over HTTP               | [Amazon S3](../core-technologies/amazon-s3.md)                                                                        |
-| Analytics over many rows            | Column storage: a query reads only the columns it needs          | ClickHouse, a column-oriented database for analytical processing[^clickhouse] (see [OLTP vs OLAP](./oltp-vs-olap.md)) |
+| Access pattern                      | What makes it cheap                                              | Examples                                                                                                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Key lookup at high rate             | The key alone locates one item                                   | [Redis](../core-technologies/redis.md), [DynamoDB](../core-technologies/dynamodb.md)                                                                        |
+| Relational queries and transactions | Joins, constraints, and multi-row atomic commits in one engine   | [PostgreSQL](../core-technologies/postgresql.md)                                                                                                            |
+| Full-text search                    | An inverted index from words to documents, with ranking          | [Elasticsearch](../core-technologies/elasticsearch.md)                                                                                                      |
+| Time series                         | Rows clustered by series and time, so a window is one range      | [Cassandra](../core-technologies/cassandra.md#what-it-is-good-at), TimescaleDB[^timescale]                                                                  |
+| Graph traversal                     | Relationships stored as links between nodes, followed hop by hop | Neo4j, which stores nodes and relationships and uses no joins[^neo4j]                                                                                       |
+| Large blobs                         | Whole objects addressed by key and moved over HTTP               | [Amazon S3](../core-technologies/amazon-s3.md)                                                                                                              |
+| Analytics over many rows            | Column storage: a query reads only the columns it needs          | [ClickHouse](../core-technologies/clickhouse.md), a column-oriented database for analytical processing[^clickhouse] (see [OLTP vs OLAP](./oltp-vs-olap.md)) |
 
 ### Microservices that own their data
 

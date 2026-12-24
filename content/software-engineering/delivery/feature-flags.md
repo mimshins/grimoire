@@ -336,10 +336,11 @@ deciding. The SDK keeps trying to reconnect. You lose the ability to _change_
 flags until it does[^ld-sdk].
 
 A new process is the weak spot. It may start during the outage, after an
-autoscaling event or a crash, and have no rules at all. Then each check returns
-the default from your code. OpenFeature, an open standard for flag APIs,
-requires exactly that: an evaluation never throws, and returns the caller's
-default when anything goes wrong[^openfeature].
+[autoscaling](../../system-design/operations/autoscaling.md) event or a crash,
+and have no rules at all. Then each check returns the default from your code.
+OpenFeature, an open standard for flag APIs, requires exactly that: an
+evaluation never throws, and returns the caller's default when anything goes
+wrong[^openfeature].
 
 So the default is a production decision:
 
@@ -500,6 +501,8 @@ advance. Each extra look gives chance another opportunity to cross the line.
   pipeline that deploys the code a flag later releases.
 - [Technical Debt](../code-design/technical-debt.md) — how to weigh the cost of
   flags that stay.
+- [Incident Response](../working-in-a-team/incident-response.md) — when turning
+  a flag off is the fastest way to stop the harm.
 
 ## Sources
 

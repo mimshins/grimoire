@@ -319,8 +319,9 @@ later, and reads have several places to look._
 
 Three ratios describe what an LSM tree costs[^rocksdb-tuning]:
 
-- _Write amplification_: bytes written to storage per byte written to the
-  database. Compaction rewrites the same data several times.
+- [_Write amplification_](../data-and-storage/storage-engines.md#three-kinds-of-amplification):
+  bytes written to storage per byte written to the database. Compaction rewrites
+  the same data several times.
 - _Read amplification_: disk reads per query. More files to check means more
   reads.
 - _Space amplification_: bytes on disk per byte of live data. Overwritten and

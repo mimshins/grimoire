@@ -151,8 +151,9 @@ loses exactly one thing: answers, or their correctness._
 The figure simplifies two things. First, it fixes which side keeps working,
 whereas real systems usually let the side holding a majority of replicas
 continue ([Replication](./replication.md)). Second, it settles a conflict by
-keeping the later write, as [Cassandra](../core-technologies/cassandra.md) does
-with timestamps[^cassandra]. Dynamo can instead return both versions for the
+[keeping the later write](../distributed-coordination/conflict-resolution.md#last-writer-wins),
+as [Cassandra](../core-technologies/cassandra.md) does with
+timestamps[^cassandra]. Dynamo can instead return both versions for the
 application to merge[^dynamo].
 
 ### Why "pick two" misleads

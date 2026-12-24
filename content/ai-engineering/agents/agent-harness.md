@@ -293,8 +293,9 @@ makes those rarer and not impossible.
 A harness is software, so test it like software, with one difference: the model
 may behave differently on each run.
 
-- **Unit tests** cover the deterministic code. Feed your hook the JSON for a
-  forbidden command and assert that it exits with 2.
+- **[Unit tests](../../software-engineering/testing/testing-strategy.md#levels-and-sizes)**
+  cover the deterministic code. Feed your hook the JSON for a forbidden command
+  and assert that it exits with 2.
 - **Behavior checks** assert what the agent did, such as "ran the tests before
   finishing". Google's engineers suggest starting from one real mistake and
   tracking pass rates over many runs[^google].

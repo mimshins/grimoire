@@ -445,15 +445,15 @@ viewer protects nothing, because anyone can send messages without the app.
 
 - **Check at connect and on every update.** An open connection is not a standing
   permission[^owasp]. The server checks against the role it holds in memory.
-- **Push removals to the owner.** When access changes, tell the document server,
-  which closes the connection. A re-check every ten seconds covers a lost
-  notice.
+- **Push removals to the owner.** On an access change, tell the document server,
+  which closes the connection. A ten-second re-check covers a lost notice.
 - **Refuse offline edits after removal.** When a removed person reconnects, take
   none of their pending updates, and leave their local text with them. Refuse
   all of them, because later updates can depend on earlier ones.
 - **Check where the connection comes from.** A browser can attach your cookies
-  to a WebSocket request that another website starts. So verify the `Origin`
-  header against a list of your own sites[^owasp].
+  to a WebSocket request that another website starts. So
+  [verify the `Origin` header](../security/cross-origin-requests.md#fetch-metadata-and-origin)
+  against a list of your own sites[^owasp].
 
 This is where the central server pays off. With no server, a removed person's
 device can claim that it made an edit before the removal. Ink & Switch's Keyhive

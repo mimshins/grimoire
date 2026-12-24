@@ -44,9 +44,11 @@ finds the documents that contain the query's words and ranks them. That is
 exactly right for a product code. It is useless when the reader writes "my
 laptop will not wake up" and the article that answers it is titled "Resume from
 sleep fails". Vector search matches by meaning, even when the wording differs.
-The same operation serves recommendations and near-duplicate detection[^es-knn].
-The question becomes "which of my ten million points are closest to this one?"
-The structures that answer ordinary queries fast do not help with it.
+The same operation serves
+[recommendations](../../ai-engineering/machine-learning-systems/recommender-systems.md)
+and near-duplicate detection[^es-knn]. The question becomes "which of my ten
+million points are closest to this one?" The structures that answer ordinary
+queries fast do not help with it.
 
 ## How it works
 

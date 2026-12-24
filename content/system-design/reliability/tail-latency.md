@@ -89,8 +89,9 @@ ones[^tail]:
   memory bandwidth, and network. A cluster also shares switches and file
   systems.
 - **Background work.** A daemon that is cheap on average stalls requests for
-  milliseconds when the machine schedules it. Log compaction and garbage
-  collection cause periodic spikes.
+  milliseconds when the machine schedules it. Log compaction and
+  [garbage collection](../../software-engineering/runtime-and-performance/garbage-collection.md#pauses)
+  cause periodic spikes.
 - **Queueing.** Each layer of queues in servers and switches amplifies the
   variation it receives.
 - **Hardware.** CPUs throttle when they run hot, and SSD garbage collection can
@@ -266,9 +267,10 @@ percentile[^dynamo].
 - **Per-host percentiles under fan-out.** Every host meets a 100 ms p99, and
   every host is green. Yet a request that touches 50 of them exceeds 100 ms
   39.5% of the time. Measure at the caller, end to end.
-- **Load tests with coordinated omission.** A closed-loop tester reports a calm
-  p99 while real users, who do not wait politely, see seconds. Test at a fixed
-  rate and time each request from its intended send[^wrk2].
+- **[Load tests](../operations/autoscaling.md#load-tests) with coordinated
+  omission.** A closed-loop tester reports a calm p99 while real users, who do
+  not wait politely, see seconds. Test at a fixed rate and time each request
+  from its intended send[^wrk2].
 - **Fixing the mean, worsening the tail.** Batching amortizes overhead per item,
   but an item that waits for its batch pays the wait.
   [Kafka](../core-technologies/kafka.md#the-producer)'s `linger.ms` makes the

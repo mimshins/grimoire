@@ -274,13 +274,14 @@ rows, keep them current, switch the catalog entry, and check. It is far easier
 if every table has `tenant_id`, including child tables that could reach it
 through a join.
 
-Restoring one tenant is the part people forget. A backup of a shared database
-restores everyone, so one tenant's rows have to be extracted and merged back. In
-April 2022, a maintenance script at Atlassian deleted 883 customer sites
-belonging to 775 customers[^atlassian]. The data stores also held other
-customers' data, so Atlassian could not simply roll them back. It had not
-automated restoring a large set of customers into the running environment, and
-some waited up to 14 days[^atlassian].
+Restoring one tenant is the part people forget. A
+[backup](../reliability/backups.md) of a shared database restores everyone, so
+one tenant's rows have to be extracted and merged back. In April 2022, a
+maintenance script at Atlassian deleted 883 customer sites belonging to 775
+customers[^atlassian]. The data stores also held other customers' data, so
+Atlassian could not simply roll them back. It had not automated restoring a
+large set of customers into the running environment, and some waited up to 14
+days[^atlassian].
 
 Deleting a tenant has the same shape. Dropping a siloed database is one step,
 while pooled data needs a delete in every table, cache, index, and bucket. Old

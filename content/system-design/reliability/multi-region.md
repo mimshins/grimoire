@@ -47,8 +47,9 @@ but there are three things they cannot do:
   it needs. A faster server does not remove that time, but a nearer one does.
 - **Survive the region.** A disaster, or a fault in a regional service, can take
   every zone at once[^dr].
-- **Obey the law.** Rules on personal data can require records to stay in one
-  area: [data residency](#data-residency).
+- **Obey the law.** Rules on
+  [personal data](../security/personal-data.md#what-counts-as-personal) can
+  require records to stay in one area: [data residency](#data-residency).
 
 The price is that data now lives far apart, so every write waits for distance,
 or copies sometimes disagree. You also pay for duplicate infrastructure.
@@ -100,9 +101,10 @@ remain. AWS names the variants as follows[^dr].
 | Hot standby (static) | A full-size copy that takes no traffic         | Redirect. No capacity has to be created during the emergency. |
 
 Replication to the standby is usually asynchronous, so a failover misses the
-last writes. It also copies mistakes, so every variant still needs point-in-time
-backups. A false alarm costs downtime and data. So teams often leave the
-decision to fail over to a person and script the steps behind one action[^dr].
+last writes. It also copies mistakes, so every variant still needs
+[point-in-time backups](./backups.md#full-incremental-and-the-log). A false
+alarm costs downtime and data. So teams often leave the decision to fail over to
+a person and script the steps behind one action[^dr].
 
 ### Active-active regions
 
@@ -112,10 +114,10 @@ question is the data. If every region may also write any record, you have
 [multi-leader replication](../core-concepts/replication.md#multi-leader-replication).
 Writes are fast everywhere, but two regions can accept different writes to one
 record. A DynamoDB global table in its default mode settles such conflicts by
-last writer wins[^ddb], so one write silently disappears. Netflix's 2013
-active-active design kept services stateless, forbade cross-region calls on the
-user's request path, and replicated data asynchronously with
-Cassandra[^netflix-aa].
+[last writer wins](../distributed-coordination/conflict-resolution.md#last-writer-wins)[^ddb],
+so one write silently disappears. Netflix's 2013 active-active design kept
+services stateless, forbade cross-region calls on the user's request path, and
+replicated data asynchronously with Cassandra[^netflix-aa].
 
 Three ways avoid conflicts, or make them harmless:
 

@@ -182,9 +182,11 @@ function hotspots(log: string, lines: Map<string, number>) {
 ```
 
 The score only orders your reading list, so ask the people who work in the top
-files what slows them. Leave out lock files and generated files, which can rank
-high although nobody edits them by hand. A renamed file also starts again from
-zero here, because `--no-renames` counts its old name separately.
+files what slows them. Leave out
+[lock files](../../system-design/security/software-supply-chain.md#pinning-and-updating)
+and generated files, which can rank high although nobody edits them by hand. A
+renamed file also starts again from zero here, because `--no-renames` counts its
+old name separately.
 
 #### What the studies support
 
@@ -286,7 +288,8 @@ People who do not read code can still judge a trade, if you give them one. State
 it in their terms:
 
 - **What it slows:** "every change to pricing"
-- **By how much:** "about three extra hours each, by our estimate"
+- **By how much:** "about three extra hours each, by our
+  [estimate](../working-in-a-team/estimation.md)"
 - **How often:** "we changed pricing 20 times last year"
 - **The cost to fix:** "about one week"
 - **What else is at risk:** "two of those changes caused wrong prices"
@@ -462,6 +465,8 @@ estimate the cost per change for those.
   that repayment needs.
 - [Strangler Fig Migration](../architecture/strangler-fig.md) — repaying a
   system-sized debt in slices.
+- [Code Review](../working-in-a-team/code-review.md) — the point where a team
+  can catch new debt before it merges.
 
 ## Sources
 

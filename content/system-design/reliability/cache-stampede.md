@@ -252,8 +252,9 @@ one needs none of this.
 ## Failure modes
 
 - **One recompute per instance.** Singleflight alone looks fine on eight
-  instances, but it sends forty recomputes once an autoscaler grows the fleet to
-  forty. Coordinate in the shared cache when the fleet size is not fixed.
+  instances, but it sends forty recomputes once an
+  [autoscaler](../operations/autoscaling.md) grows the fleet to forty.
+  Coordinate in the shared cache when the fleet size is not fixed.
 - **A lost lock holder.** Nobody refreshes the key until the lock
   expires[^xfetch]. With no stale copy, requests wait or fail until then. A lock
   that expires mid-recompute lets a second recompute start. A slow store makes

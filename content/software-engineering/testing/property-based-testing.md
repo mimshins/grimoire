@@ -455,7 +455,8 @@ the store. Failures shrink to small cases that I pin as regression tests."
 **Expect these follow-ups:**
 
 - You do not know the right output. What do you assert?
-- How do you reproduce a failure that CI found last night?
+- How do you reproduce a failure that
+  [CI](../delivery/continuous-integration.md) found last night?
 - How is this different from fuzzing?
 - The property tests pass. How confident are you?
 

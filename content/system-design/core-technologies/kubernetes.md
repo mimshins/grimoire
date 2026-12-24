@@ -283,9 +283,9 @@ replication, [failover](../distributed-coordination/failover.md), or
 That gap is what operators fill. A _custom resource_ is a new object type that
 you add to the API. An **operator** is a controller for such a type, which
 encodes what a human operator of that software would do[^controller-op]. For a
-database, it can create the StatefulSet, take backups, and run version
-upgrades[^controller-op]. An operator has power over your data, so review its
-permissions and upgrades.
+database, it can create the StatefulSet, take
+[backups](../reliability/backups.md), and run version upgrades[^controller-op].
+An operator has power over your data, so review its permissions and upgrades.
 
 ## What it is good at
 
@@ -352,7 +352,7 @@ in its file only obscures the value and can be reversed by anyone[^secrets].
 
 Anyone who may create a pod in a namespace can also read any Secret there. So
 turn on encryption at rest, grant access narrowly, or keep the values in an
-external secret store[^secrets].
+external [secret store](../security/secrets-management.md)[^secrets].
 
 ### Upgrades and version skew
 

@@ -243,7 +243,8 @@ in HDFS or S3[^airflow-bp]. In practice:
   `sales/day=2026-11-18/`.
 - Then write the partition to a staging location unique to the attempt.
 - Last, publish it in one atomic step: a rename on a file system, or a swap of
-  the partition's location in a table catalog.
+  the partition's location in a
+  [table catalog](./data-lakes.md#a-table-format-on-top).
 
 Readers then see the old partition or the new one, never a mix.
 
@@ -375,7 +376,9 @@ after the usage, and a spend alert within minutes needs a
 
 **Bring it up when** the question needs something computed over all the data,
 and no one needs it within seconds. Typical cases are a daily report, a nightly
-leaderboard, an index, recommendations, and billing.
+leaderboard, an index,
+[recommendations](../../ai-engineering/machine-learning-systems/recommender-systems.md),
+and billing.
 
 **Say it in one breath:** "I'd run a daily batch job over the day's files:
 partition by key, combine before the shuffle, write the day's partition to

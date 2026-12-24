@@ -228,7 +228,9 @@ and gateway each try three times, one call becomes
 
 Put the common code in a **library** that each application includes. A **config
 service** hands every copy the alias table, limits, and provider keys. It reads
-the keys from a _secrets manager_, a store built for secrets.
+the keys from a
+[_secrets manager_](../security/secrets-management.md#storing-and-delivering), a
+store built for secrets.
 
 **One call:**
 
@@ -398,8 +400,9 @@ of a 50-unit day. So shrink the slice to the smaller of 1 unit and what remains
 is left.
 
 If the control plane fails, each data plane serves with its last settings, a
-property AWS (Amazon Web Services) calls _static stability_[^static]. Leases are
-what runs out, so each instance needs a rule for that moment.
+property AWS (Amazon Web Services) calls
+[_static stability_](../distributed-coordination/service-discovery.md#when-the-registry-fails)[^static].
+Leases are what runs out, so each instance needs a rule for that moment.
 
 - **Good at:** short paths for far callers, and other regions keep working when
   one is lost. Prompts can stay in their region, if the provider processes them
@@ -483,9 +486,10 @@ answer can hold private data. Matching merely similar questions can return a
 - **The backup is overloaded too.** All traffic arrives at once. Arrange quota
   beforehand, and
   [drop low-priority work first](../reliability/rate-limiting.md#load-shedding).
-- **The gateway is compromised.** It holds every key and sees every prompt. Pin
-  dependency versions, restrict where it can connect, and alert on provider
-  spend that no record explains.
+- **The gateway is compromised.** It holds every key and sees every prompt.
+  [Pin dependency versions](../security/software-supply-chain.md#pinning-and-updating),
+  restrict where it can connect, and alert on provider spend that no record
+  explains.
 
 ## In an interview
 
@@ -529,6 +533,8 @@ application decides whether to start again.
   — why a switch of model is expensive.
 - [LLM Observability](../../ai-engineering/evaluation-and-safety/llm-observability.md)
   — what to record for a call, and how to guard it.
+- [Design a Rate Limiter](./rate-limiter.md) — how many gateway instances share
+  one limit.
 
 ## Sources
 

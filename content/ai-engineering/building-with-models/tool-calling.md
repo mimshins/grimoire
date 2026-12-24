@@ -420,6 +420,8 @@ says so.
   repeats, and how it stops.
 - [Model Context Protocol](../agents/model-context-protocol.md) — how to offer
   one set of tools to many applications.
+- [Computer and Browser Use](../agents/computer-use.md) — for software that has
+  no function to call.
 
 ## Sources
 

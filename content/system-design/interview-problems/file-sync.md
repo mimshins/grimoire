@@ -171,9 +171,10 @@ device. A repeat is therefore harmless, which is called
 write only if nothing changed since you looked. So when the laptop and the
 desktop both edit version 7, the first to commit makes version 8. The server
 refuses the second one. That device saves its own file as a new "conflicted
-copy" and downloads version 8. Letting the last writer win is simpler, and some
-file systems do it[^lbfs], but it throws away work. Dropbox too keeps a second
-file and leaves the merging to the user[^conflict].
+copy" and downloads version 8. Letting the
+[last writer win](../distributed-coordination/conflict-resolution.md#last-writer-wins)
+is simpler, and some file systems do it[^lbfs], but it throws away work. Dropbox
+too keeps a second file and leaves the merging to the user[^conflict].
 
 **Hearing about changes.** An idle client sends "tell me when the journal passes
 812". The notification server keeps the request open until it does, or for 60
@@ -490,6 +491,8 @@ only leave unused bytes, which a job cleans up later.
   uploads, and what the object store guarantees.
 - [Real-Time Delivery](../networking-and-security/realtime-delivery.md) — long
   polling and push compared.
+- [Design a Collaborative Editor](./collaborative-editor.md) — merging edits
+  inside one document instead of keeping two copies.
 
 ## Sources
 

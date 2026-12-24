@@ -190,15 +190,15 @@ The words _upstream_ and _downstream_ describe direction. The upstream team's
 actions affect the downstream team's success, and not much the reverse[^ref].
 The named relations are these[^ref]:
 
-| Relation           | The arrangement                                                                 | What it costs                                                                             |
-| ------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Partnership        | Two teams that succeed or fail together plan and integrate jointly              | Coordinated planning and releases, shared integration tests                               |
-| Shared kernel      | Two teams share a small, explicit subset of the model, code, or database design | Neither team changes it without consulting the other, and it needs continuous integration |
-| Customer-supplier  | The upstream team plans and budgets downstream needs into its work              | The upstream team gives up capacity, and both teams maintain acceptance tests             |
-| Conformist         | Downstream adopts the upstream model as it is                                   | No translation to write, but someone else shapes the downstream model                     |
-| Open host service  | Upstream offers one protocol that every consumer uses                           | The protocol must stay coherent and serve many clients, so one-off needs stay outside     |
-| Published language | A well-documented shared format carries information between contexts            | Both sides translate, and the format has to be documented and maintained                  |
-| Separate ways      | No integration at all                                                           | Some duplicated effort, and no data flows between them                                    |
+| Relation           | The arrangement                                                                 | What it costs                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Partnership        | Two teams that succeed or fail together plan and integrate jointly              | Coordinated planning and releases, shared [integration tests](../testing/testing-strategy.md#levels-and-sizes)                     |
+| Shared kernel      | Two teams share a small, explicit subset of the model, code, or database design | Neither team changes it without consulting the other, and it needs [continuous integration](../delivery/continuous-integration.md) |
+| Customer-supplier  | The upstream team plans and budgets downstream needs into its work              | The upstream team gives up capacity, and both teams maintain acceptance tests                                                      |
+| Conformist         | Downstream adopts the upstream model as it is                                   | No translation to write, but someone else shapes the downstream model                                                              |
+| Open host service  | Upstream offers one protocol that every consumer uses                           | The protocol must stay coherent and serve many clients, so one-off needs stay outside                                              |
+| Published language | A well-documented shared format carries information between contexts            | Both sides translate, and the format has to be documented and maintained                                                           |
+| Separate ways      | No integration at all                                                           | Some duplicated effort, and no data flows between them                                                                             |
 
 The last row is a real option, because integration is always expensive and
 sometimes the benefit is small[^ref]. Teams often use an open host service and a

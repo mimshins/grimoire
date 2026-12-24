@@ -42,9 +42,10 @@ request, checkout needs an IP address and a port.
 
 With one server, you write its address in a config file and you are done. That
 stops working when instances are replaced on every deploy, added when traffic
-grows, and lost when a machine fails. In Kubernetes, a common platform for
-running containers, each replica is a _pod_ with its own IP address, and pods
-are not durable[^k8s-service]. A file edited by hand is wrong within hours.
+grows, and lost when a machine fails. In
+[Kubernetes](../core-technologies/kubernetes.md), a common platform for running
+containers, each replica is a _pod_ with its own IP address, and pods are not
+durable[^k8s-service]. A file edited by hand is wrong within hours.
 
 So the caller needs a way to ask "where is `pricing` right now?" Answering that
 is _service discovery_. A wrong answer has a direct cost, because requests sent

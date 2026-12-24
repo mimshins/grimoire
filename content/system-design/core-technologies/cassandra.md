@@ -44,7 +44,8 @@ Facebook built Cassandra for Inbox Search. It had to take billions of writes per
 day, grow with the user count, and replicate across data centers to keep latency
 down[^lakshman]. It joins the partitioning, replication, and gossip membership
 of Amazon's Dynamo[^dynamo-arch] to a log-structured storage engine. The authors
-compare that engine's merge process to Bigtable's compaction[^lakshman].
+compare that engine's merge process to Bigtable's
+[compaction](../data-and-storage/storage-engines.md#compaction)[^lakshman].
 
 The promise is that every replica accepts writes for the keys it owns. So the
 cluster keeps taking writes while nodes or data centers are unreachable, and
@@ -254,9 +255,10 @@ cost[^dml].
   which slows it and can exhaust the heap. The shipped thresholds warn at 1,000
   tombstones in one query and fail at 100,000, and the file's comment points to
   queue-like datasets as the anti-pattern[^yaml].
-- **Last write wins, by clock.** Every column carries a timestamp from the
-  client or the coordinator, and the higher one wins. The documentation says
-  correctness depends on synchronized clocks[^dynamo-arch]. Under
+- **[Last write wins](../distributed-coordination/conflict-resolution.md#last-writer-wins),
+  by clock.** Every column carries a timestamp from the client or the
+  coordinator, and the higher one wins. The documentation says correctness
+  depends on synchronized clocks[^dynamo-arch]. Under
   [clock skew](../distributed-coordination/time-and-clocks.md#drift-skew-and-what-ntp-can-promise)
   a later write loses to an earlier one, and nothing reports it.
 - **Repair is a job someone must schedule.** It is heavy on disk and network, so

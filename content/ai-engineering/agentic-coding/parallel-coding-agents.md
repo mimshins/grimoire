@@ -236,18 +236,20 @@ triple your reading. Agents can also
 ### One integrating branch
 
 Finished work needs one place to meet. Let every agent branch from the main
-branch, keep changes small, and merge often. A shared task list stops two agents
-from doing the same job. It can be an issue tracker or simple files. In the
-compiler experiment, an agent claimed a task by committing a lock file, so git
-rejected a second claim[^compiler]. Keep such locks light. Cursor reports that
-with one shared coordination file, 20 agents slowed to the throughput of one to
-three[^cursor].
+branch, keep changes small, and
+[merge often](../../software-engineering/delivery/continuous-integration.md#integrating-often).
+A shared task list stops two agents from doing the same job. It can be an issue
+tracker or simple files. In the compiler experiment, an agent claimed a task by
+committing a lock file, so git rejected a second claim[^compiler]. Keep such
+locks light. Cursor reports that with one shared coordination file, 20 agents
+slowed to the throughput of one to three[^cursor].
 
 A _merge queue_ guards the main branch. It tests each pull request together with
 the latest main branch and the requests ahead of it, in first-in, first-out
 order. When a request fails, GitHub's merge queue removes it and tests the ones
-behind it again without it. One setting relaxes this rule to tolerate flaky
-tests. It lets a failed request merge if the last request in its group
+behind it again without it. One setting relaxes this rule to
+[tolerate flaky tests](../../software-engineering/testing/flaky-tests.md#retries-and-quarantine).
+It lets a failed request merge if the last request in its group
 passes[^mergequeue].
 
 ```mermaid

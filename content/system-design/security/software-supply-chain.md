@@ -42,8 +42,10 @@ requires:
 ## Why it matters
 
 Your service may have a few dozen libraries that you chose, and each of those
-chose more. You review your own code, but you rarely read theirs, and their code
-runs with the same rights as yours.
+chose more. You
+[review](../../software-engineering/working-in-a-team/code-review.md) your own
+code, but you rarely read theirs, and their code runs with the same rights as
+yours.
 
 Four incidents show four different ways that this goes wrong.
 

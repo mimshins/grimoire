@@ -233,10 +233,8 @@ The usual remedies give the model something besides history:
 - **Item features**, such as a video's channel and topics, help a two-tower
   model place an item that has little history[^yi].
 - **Context**, such as region and device, describes a new user a little[^yt].
-- **Asking** for three interests during sign-up trades effort for a first row of
-  data.
-- **Deliberate trials** show a new item to some people and learn from their
-  reaction.
+- **Asking** for three interests at sign-up trades effort for some first data.
+- **Deliberate trials** show a new item to some people and learn from them.
 
 Freshness needs help too, because a model trained on the past favors old items.
 YouTube fed the age of each training example to its model, and set it to zero
@@ -447,8 +445,9 @@ Follow-ups to expect:
   per request in the time budget, unless it generates identifiers, which has its
   own costs.
 - **"Offline recall went up and clicks went down. Why?"** History came from the
-  old system, the split may leak the future, or the model favors items people
-  would have found anyway.
+  old system, the split may
+  [leak the future](./ml-in-production.md#the-training-pipeline), or the model
+  favors items people would have found anyway.
 - **"Where do you start with no data?"** Most popular by context, with logging
   from day one.
 
@@ -463,8 +462,7 @@ works through.
 <summary>What is position bias, and what does one remedy do?</summary>
 
 People click higher items more because of where they are. A side network learns
-the effect of position during training, and the position is left out when
-serving.
+that effect in training, and serving leaves position out.
 
 </details>
 
@@ -494,6 +492,8 @@ low estimate forever.
   with ranking metrics.
 - [Design a News Feed](../../system-design/interview-problems/news-feed.md) —
   the storage and delivery side of a feed.
+- [Design a Recommendation Feed](../../system-design/interview-problems/recommendation-feed.md)
+  — this funnel as a full system design.
 
 ## Sources
 

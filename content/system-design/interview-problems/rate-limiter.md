@@ -63,10 +63,11 @@ time[^drl].
 | Before anyone logs in | Network address  | 10 a second                             |
 
 The **account** is the paying customer. A customer can create many **API keys**,
-the secret strings that identify its programs. If each key had its own limit,
-anyone could multiply a plan by creating keys, so all keys share the account's
-count. Anonymous requests have no account, so the only handle is the network
-address. That is a poor one, because many people can share an address
+the [secret strings](../security/secrets-management.md) that identify its
+programs. If each key had its own limit, anyone could multiply a plan by
+creating keys, so all keys share the account's count. Anonymous requests have no
+account, so the only handle is the network address. That is a poor one, because
+many people can share an address
 ([what to count by](../reliability/rate-limiting.md#what-to-count-by)).
 
 **How well.** Also givens:
@@ -150,8 +151,7 @@ Give each gateway a share of every limit and let it count alone. The customer's
 
 1. The request arrives at, say, gateway 7.
 2. Gateway 7 reads the API key and finds the account.
-3. It looks up that account's bucket in its own memory, refills it, and takes a
-   token.
+3. It finds that account's bucket in memory, refills it, and takes a token.
 4. With a token, it forwards the request. Without one, it refuses at once.
 
 ```mermaid

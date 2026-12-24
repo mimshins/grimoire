@@ -46,10 +46,11 @@ requires:
 ## Why it matters
 
 A service runs as a fleet of identical instances behind a balancer. One goes
-bad, for example with a full disk or a deadlocked thread pool, and keeps getting
-its share of requests. With ten servers, one bad one caps availability at about
-90%. It can be worse, because a server that fails fast looks idle, and a "least
-requests" balancer sends it more work[^yanacek].
+bad, for example with a full disk or a
+[deadlocked thread pool](../../software-engineering/runtime-and-performance/event-loops-and-thread-pools.md#pool-deadlock),
+and keeps getting its share of requests. With ten servers, one bad one caps
+availability at about 90%. It can be worse, because a server that fails fast
+looks idle, and a "least requests" balancer sends it more work[^yanacek].
 
 So the platform asks each instance, every few seconds, whether it is healthy.
 But its actions differ in cost:
@@ -67,9 +68,9 @@ away[^yanacek].
 
 ### Liveness, readiness, and startup
 
-In Kubernetes, the _kubelet_ is the agent on each node. It runs _probes_ against
-each container and reacts to the results. A probe that you did not configure
-counts as passing[^k8s-probes].
+In [Kubernetes](../core-technologies/kubernetes.md), the _kubelet_ is the agent
+on each node. It runs _probes_ against each container and reacts to the results.
+A probe that you did not configure counts as passing[^k8s-probes].
 
 - A _liveness probe_ decides when to restart a container. It catches a process
   that runs but cannot make progress, such as a deadlock. After
@@ -240,9 +241,10 @@ how a balancer picks among healthy members, see
 
 **Speed against false alarms.** Detection takes about
 `failureThreshold × periodSeconds`. Shorter settings catch a hung process
-sooner. But they also act on a slow moment, such as a long garbage-collection
-pause or a burst of load. Restart is the expensive action, so give liveness the
-slower trigger.
+sooner. But they also act on a slow moment, such as a long
+[garbage-collection pause](../../software-engineering/runtime-and-performance/garbage-collection.md#pauses)
+or a burst of load. Restart is the expensive action, so give liveness the slower
+trigger.
 
 **Depth against blast radius.** A deeper check catches more, but the deeper it
 reaches, the more instances share what it tests and fail it together[^yanacek].

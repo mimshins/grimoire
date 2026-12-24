@@ -493,6 +493,8 @@ and merge it into the answer.
   lifetime.
 - [Stream Processing](../data-and-storage/stream-processing.md) — windows and
   late events behind the trending layer.
+- [Design a Top-K Leaderboard](./top-k.md) — counting the most popular items as
+  events stream in.
 
 ## Sources
 

@@ -107,10 +107,11 @@ tracestate: congo=t61rcWkgMzE
 span ID as the _parent ID_, and flags. All-zero IDs are invalid. The only flag
 is _sampled_, which means that the caller may have recorded the request[^w3c].
 `tracestate` carries up to 32 vendor key-value pairs and must not contain
-personal data[^w3c]. A service that receives `traceparent` must send it on its
-outgoing requests, and may replace the parent ID with its own. A service that
-receives none starts a new trace[^w3c]. OpenTelemetry's default propagator uses
-these headers[^otel-propagation].
+[personal data](../security/personal-data.md#what-counts-as-personal)[^w3c]. A
+service that receives `traceparent` must send it on its outgoing requests, and
+may replace the parent ID with its own. A service that receives none starts a
+new trace[^w3c]. OpenTelemetry's default propagator uses these
+headers[^otel-propagation].
 
 ```mermaid
 sequenceDiagram
@@ -136,7 +137,9 @@ Propagation breaks wherever something does not carry the context:
 - a communication library that nobody instrumented (Dapper names raw TCP
   sockets),
 - control flow that the tracer cannot follow[^dapper],
-- a thread pool that does not copy the context to its workers,
+- a
+  [thread pool](../../software-engineering/runtime-and-performance/event-loops-and-thread-pools.md)
+  that does not copy the context to its workers,
 - a hop that drops unknown headers.
 
 A [service mesh](./sidecar.md#the-service-mesh) does not remove the duty. Its
@@ -342,7 +345,8 @@ server spans catches the break.
 
 **The result.** Tail sampling keeps the slow and failed traces plus 10% of the
 rest, and it fits the budget at 42.6 GB a day. It does not say _why_ a span was
-slow (a lock, a pause, or a queue). So traces must lead into logs and profiles
+slow (a lock, a pause, or a queue). So traces must lead into logs and
+[profiles](../../software-engineering/runtime-and-performance/profiling.md#profiling-in-production)
 by ID. The 90% of normal requests that it drops also still have no trace when
 someone asks.
 

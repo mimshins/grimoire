@@ -135,7 +135,9 @@ schema changes. Keep only the primary key, and build the other indexes after the
 copy. Figma's copy of terabytes could have taken days or weeks if each row had
 to update the indexes. Without them it took hours[^figma]. The built-in copy
 also runs like one bulk load[^pg-arch], so you cannot pace it in batches.
-Rehearse on a restored backup to measure how much load it adds.
+Rehearse on a
+[restored backup](../reliability/backups.md#a-backup-you-have-restored) to
+measure how much load it adds.
 
 **Switching.** Servers reach the database through a _connection pooler_. This is
 a small proxy, such as PgBouncer, that shares database connections among many
@@ -265,9 +267,11 @@ avoids the race without locking the table[^dblog]. It works like this:
 4. It drops any chunk row that changed between the two markers, because the
    stream has the newer value of that row.
 
-Here you switch one _tenant_ at a time. A tenant is a slice of data that the
-application uses together, here the orders of one shop. We assume almost no
-query spans shops. A _routing table_ says which database owns each shop.
+Here you switch one
+[_tenant_](../security/multi-tenancy.md#moving-and-deleting-a-tenant) at a time.
+A tenant is a slice of data that the application uses together, here the orders
+of one shop. We assume almost no query spans shops. A _routing table_ says which
+database owns each shop.
 
 ```mermaid
 flowchart TD

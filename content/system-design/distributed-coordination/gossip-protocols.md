@@ -41,9 +41,10 @@ The two obvious designs both stop scaling:
 - **Everyone tells everyone.** Each node sends a heartbeat to every other node:
   _n_(_n_ − 1) messages per interval, 999,000 for 1,000 nodes. The load grows
   with the square of the cluster[^swim].
-- **Everyone tells one registry.** The cost per node is constant, but the
-  registry is a hot spot[^swim] and a single point of failure. To replicate it
-  safely, you have to solve a [consensus](./consensus-and-raft.md) problem.
+- **Everyone tells one [registry](./service-discovery.md#the-registry).** The
+  cost per node is constant, but the registry is a hot spot[^swim] and a single
+  point of failure. To replicate it safely, you have to solve a
+  [consensus](./consensus-and-raft.md) problem.
 
 A _gossip protocol_ is the third design: each node periodically tells a few
 peers that it picks at random, and they tell a few more. The classic study comes

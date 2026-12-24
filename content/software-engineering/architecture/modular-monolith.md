@@ -61,15 +61,16 @@ That gives you four things:
   together[^modulith-ev].
 - **One deploy.** Modules are always at the same version. The price is that
   every change redeploys everything[^fowler-ms].
-- **Cheaper refactoring.** Moving a responsibility is much harder across
-  services[^monofirst].
+- **Cheaper [refactoring](../code-design/refactoring.md).** Moving a
+  responsibility is much harder across services[^monofirst].
 
 _Modular_ adds the discipline. The idea is old. Parnas proposed in 1972 that
-each module should hide a design decision that is difficult or likely to change.
-In his proposal, a module is not one step of a flowchart[^parnas]. In a business
-system the modules are usually business capabilities, such as orders, billing
-and inventory, and not technical layers. That way, one feature change mostly
-lands in one module.
+each module should
+[hide a design decision](../code-design/coupling-and-cohesion.md#hiding-decisions)
+that is difficult or likely to change. In his proposal, a module is not one step
+of a flowchart[^parnas]. In a business system the modules are usually business
+capabilities, such as orders, billing and inventory, and not technical layers.
+That way, one feature change mostly lands in one module.
 [Domain-Driven Design](./domain-driven-design.md#bounded-contexts) is the usual
 tool for finding them.
 
@@ -155,8 +156,9 @@ public for the module's own use is public to everyone else too[^modulith-fund].
 
 **Dependency tools.** Shopify built Packwerk, which statically checks Ruby
 constant references against each package's declared dependencies and runs in
-CI[^packwerk]. Ruby is dynamic, so it cannot see everything, and a package with
-no violations may still fail to run alone[^retro].
+[CI](../delivery/continuous-integration.md)[^packwerk]. Ruby is dynamic, so it
+cannot see everything, and a package with no violations may still fail to run
+alone[^retro].
 
 **Architecture tests.** A test can load the compiled code and assert its shape.
 ArchUnit does this for Java bytecode[^archunit]:
@@ -277,9 +279,11 @@ and [Strangler Fig Migration](./strangler-fig.md).
   runs. Shopify's Packwerk team found this led to large violation lists and
   awkward fixes[^retro]. Merge or move modules when most changes cross a
   boundary.
-- **One process, one fate.** A memory leak, an exhausted thread pool or a crash
-  in the reporting module takes checkout down with it. Replicas cover a single
-  crashed instance. They do not cover a bug that every replica runs.
+- **One process, one fate.** A
+  [memory leak](../runtime-and-performance/garbage-collection.md#leaks-in-a-managed-language),
+  an exhausted thread pool or a crash in the reporting module takes checkout
+  down with it. Replicas cover a single crashed instance. They do not cover a
+  bug that every replica runs.
   [Bulkheads](../../system-design/reliability/bulkhead.md) limit what one module
   can consume.
 

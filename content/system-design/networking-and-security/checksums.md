@@ -334,8 +334,9 @@ and its CRC.
 ## In an interview
 
 **Bring it up when** data crosses machines or sits on disk for a long time. A
-blob store, a replication stream, a backup, and a message log all qualify. The
-design must then say how it knows the bytes are still right.
+blob store, a replication stream, a [backup](../reliability/backups.md), and a
+message log all qualify. The design must then say how it knows the bytes are
+still right.
 
 **Say it in one breath:** "I'd compute a CRC-32C where the data is produced and
 store it apart from the data. I'd verify it on write, on read, and in a

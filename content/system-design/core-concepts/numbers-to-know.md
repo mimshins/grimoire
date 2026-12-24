@@ -101,7 +101,7 @@ dividing rows of the table above.
 - **A datacenter round trip to a disk seek: 20×.** A seek-bound disk does 100
   random reads a second, while it reads 50 MB sequentially in the same second.
   How storage engines arrange data around that gap belongs to
-  [Database Indexing](./database-indexing.md).
+  [Storage Engines](../data-and-storage/storage-engines.md).
 - **A datacenter round trip to a cross-continent one: 300×.** One hop across an
   ocean outweighs every call made inside the building. Why the network costs
   this much is the subject of
@@ -267,7 +267,8 @@ Before trusting a result, run four checks.
 The fourth check answers how wrong an estimate may be. **It may be wrong by any
 factor that does not carry it across a threshold.** If the estimate is 20× under
 what one node can take, a 3× error changes nothing. If it is within 2× of the
-line, stop estimating and measure. Dean's advice is to write microbenchmarks,
+line, stop estimating and measure. Dean's advice is to write
+[microbenchmarks](../../software-engineering/runtime-and-performance/profiling.md#a-benchmark-you-can-trust),
 which also sharpen the next estimate[^dean].
 
 Errors compound when you multiply inputs, but less than the worst case suggests.

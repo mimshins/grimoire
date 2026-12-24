@@ -39,9 +39,9 @@ the person on duty, when a number looks wrong.
 This page designs the machine that carries the numbers.
 
 The hard part is that three needs pull apart. Writes never stop and far
-outnumber reads. Alerts need data seconds old, while capacity planning needs
-last year's. And the system must work during an outage, when everything it
-watches is misbehaving.
+outnumber reads. Alerts need data seconds old, while
+[capacity planning](../operations/autoscaling.md) needs last year's. And the
+system must work during an outage, when everything it watches is misbehaving.
 
 ### What a time series is
 
@@ -369,8 +369,9 @@ local disk, but blocks never change, so it suits them well.
 **A sample's path:**
 
 1. Agents send batches to distributors, which apply limits as before.
-2. _Ingesters_ keep recent samples in memory and a write-ahead log, three copies
-   of each series.
+2. _Ingesters_ keep recent samples in memory and a
+   [write-ahead log](../data-and-storage/storage-engines.md#pages-buffers-and-the-log),
+   three copies of each series.
 3. Every two hours each ingester uploads its block to object storage.
 4. A _compactor_, a background job, merges small blocks, removes the duplicate
    copies, builds rollups, and deletes expired data.
@@ -449,8 +450,9 @@ sample is over the 2% threshold. Take the worst wait at each step:
    fires and sends the alert to the router.
 4. **03:02:30.** The router has waited 30 seconds for related alerts, so it
    sends one message to the paging service.
-5. **By 03:03:00.** The phone of the person on call rings, if delivery takes no
-   more than 30 seconds.
+5. **By 03:03:00.** The phone of the person
+   [on call](../../software-engineering/working-in-a-team/incident-response.md#being-on-call)
+   rings, if delivery takes no more than 30 seconds.
 
 A longer `for` would break the 3-minute target. Also, a later alert that joins
 the same group can wait 5 minutes, while somebody is already on the case.
@@ -460,8 +462,7 @@ the same group can wait 5 minutes, while somebody is already on the case.
 - **A series explosion.** The cap rejects a team's new series. Alert on the
   rejection count, or nobody learns why data is missing.
 - **A zone is lost.** Spread the three copies of each series, the routers, and
-  the evaluators over three zones[^zones]. The survivors need spare room for the
-  extra work.
+  the evaluators over three zones[^zones]. Survivors need spare capacity.
 - **Agents cannot reach the store.** Agents keep unsent samples on disk and
   retry. A Prometheus sender loses what is still unsent after 2 hours[^remote].
   Rules see nothing meanwhile, so "most servers stopped reporting" must page.
@@ -509,9 +510,8 @@ condition clears.
 <details>
 <summary>Your hourly rollup stores only the average. What can you no longer see?</summary>
 
-A short spike. One minute at 100% inside an idle hour averages under 2%. Keeping
-the maximum and minimum preserves it, at the cost of a few more numbers per
-interval.
+A short spike. One minute at 100% in an idle hour averages under 2%. Keeping the
+maximum and minimum preserves it, for a few more numbers per interval.
 
 </details>
 

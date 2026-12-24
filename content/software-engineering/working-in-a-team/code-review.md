@@ -280,7 +280,9 @@ waits for it. Run these before anyone is asked to look, as part of the
 - **A formatter**, which ends arguments about layout.
 - **A linter** and a type checker. A _linter_ is a tool that scans source code
   for likely mistakes and broken conventions.
-- **The tests**, and scans for secrets and known vulnerable dependencies.
+- **The tests**, and scans for
+  [secrets](../../system-design/security/secrets-management.md#how-secrets-leak)
+  and known vulnerable dependencies.
 
 In Mäntylä and Lassenius's data, about 10% of the maintainability defects
 concerned layout, and a formatter could fix most of those types[^mantyla]. At

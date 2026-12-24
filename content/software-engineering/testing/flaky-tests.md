@@ -344,11 +344,11 @@ most impact[^github]. A team with a small suite may reasonably fix every one.
 
 ## Worked example
 
-**The situation.** A team's merge build runs 2,000 tests. History shows that 30
-of them fail about 2% of the time each on correct code, and the rest are stable.
-A developer's change adds a race that fails its new test in 10% of runs. These
-are givens of the exercise. The team wants builds it can believe without letting
-the race in.
+**The situation.** A team's [merge build](../delivery/continuous-integration.md)
+runs 2,000 tests. History shows that 30 of them fail about 2% of the time each
+on correct code, and the rest are stable. A developer's change adds a race that
+fails its new test in 10% of runs. These are givens of the exercise. The team
+wants builds it can believe without letting the race in.
 
 **Step 1 — Measure the damage.** Only the 30 tests matter, so the chance of a
 false red build is 1 − 0.98<sup>30</sup>, which is 45.5%. Nearly every second

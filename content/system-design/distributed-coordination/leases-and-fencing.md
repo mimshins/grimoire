@@ -93,9 +93,10 @@ A lease says "this is yours until time T". To act on it, the holder reads a
 clock and then does something, and three things can come between those two
 steps:
 
-- **A process pause.** The cause can be a garbage-collection stop, a page fault,
-  or a starved CPU. The process resumes in the middle of its work and still
-  believes what it believed before[^kleppmann].
+- **A process pause.** The cause can be a
+  [garbage-collection stop](../../software-engineering/runtime-and-performance/garbage-collection.md#pauses),
+  a page fault, or a starved CPU. The process resumes in the middle of its work
+  and still believes what it believed before[^kleppmann].
 - **A slow network.** The write leaves in time and arrives after the lease has
   ended[^kleppmann].
 - **A wrong clock.** The holder's clock may run slow, or the grantor's clock

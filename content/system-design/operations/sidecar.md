@@ -48,8 +48,8 @@ ships only when forty teams rebuild and redeploy.
 The sidecar moves the capability out of the application's process but keeps it
 on the application's machine. Burns and Oppenheimer named it the first and most
 common pattern for containers that are co-scheduled as one unit, such as a
-Kubernetes Pod. It is a helper that "extends and enhances" the main
-container[^burns].
+Kubernetes [Pod](../core-technologies/kubernetes.md#objects-and-desired-state).
+It is a helper that "extends and enhances" the main container[^burns].
 
 ## How it works
 
@@ -172,8 +172,9 @@ connections do not loop back to it.
 A _service mesh_ is a proxy sidecar on every instance plus a control plane that
 configures them. In Istio, the Envoy sidecars are the data plane. istiod, the
 control plane, turns routing rules into proxy configuration, pushes it to the
-running sidecars, and provides service discovery and certificates[^istio-arch].
-This is the
+running sidecars, and provides
+[service discovery](../distributed-coordination/service-discovery.md) and
+certificates[^istio-arch]. This is the
 [split an API gateway makes](../core-technologies/api-gateway.md#control-plane-and-data-plane),
 applied to traffic between services.
 

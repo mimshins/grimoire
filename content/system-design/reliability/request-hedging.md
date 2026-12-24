@@ -39,7 +39,8 @@ requires:
 
 ## Why it matters
 
-Suppose a read lands on a replica in the middle of a garbage-collection pause.
+Suppose a read lands on a replica in the middle of a
+[garbage-collection pause](../../software-engineering/runtime-and-performance/garbage-collection.md#pauses).
 It waits for the pause to end, though another replica with the same data would
 have answered in a few milliseconds. Such episodes are why every service has a
 [tail](./tail-latency.md#where-the-tail-comes-from). They are also why a request

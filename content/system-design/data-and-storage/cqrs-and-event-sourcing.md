@@ -197,14 +197,14 @@ not a substitute for the event store[^azure-es].
 
 ## Trade-offs
 
-| Aspect          | What you gain                                      | What you pay                                                                               |
-| --------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| History         | A complete audit trail, state at any past point    | Every event ever written must stay readable forever                                        |
-| Reads           | Views shaped per screen, scaled apart from writes  | Views lag the writes, so a user can act on a stale answer[^azure-cqrs]                     |
-| Current state   | New read models can be built from the full history | No ad hoc query over current state without a projection[^young-cqrs]                       |
-| Concurrency     | Append-only writes, conflicts caught per stream    | Rules that span aggregates need a process, not a transaction[^azure-es]                    |
-| Personal data   | —                                                  | An immutable log conflicts with the duty to erase personal data[^azure-es]                 |
-| Team and change | Business intent recorded, not just results         | A large mental leap[^fowler-cqrs], more to test: projections, replays, versions[^azure-es] |
+| Aspect          | What you gain                                      | What you pay                                                                                                                 |
+| --------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| History         | A complete audit trail, state at any past point    | Every event ever written must stay readable forever                                                                          |
+| Reads           | Views shaped per screen, scaled apart from writes  | Views lag the writes, so a user can act on a stale answer[^azure-cqrs]                                                       |
+| Current state   | New read models can be built from the full history | No ad hoc query over current state without a projection[^young-cqrs]                                                         |
+| Concurrency     | Append-only writes, conflicts caught per stream    | Rules that span aggregates need a process, not a transaction[^azure-es]                                                      |
+| Personal data   | —                                                  | An immutable log conflicts with the duty to [erase personal data](../security/personal-data.md#deleting-for-real)[^azure-es] |
+| Team and change | Business intent recorded, not just results         | A large mental leap[^fowler-cqrs], more to test: projections, replays, versions[^azure-es]                                   |
 
 ### Changing events
 

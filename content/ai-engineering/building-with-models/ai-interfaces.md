@@ -485,6 +485,8 @@ undos, and a sample that a person reads.
   background work.
 - [LLM Observability](../evaluation-and-safety/llm-observability.md) — where to
   record what people did with each output.
+- [Recommender Systems](../machine-learning-systems/recommender-systems.md) —
+  how products learn from what people do.
 
 ## Sources
 

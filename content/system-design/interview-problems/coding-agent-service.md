@@ -66,7 +66,8 @@ change, and enforces budgets per task and per customer.
 - A task takes about 40 turns. It holds a machine for about 20 minutes.
 - A task starts working within 15 seconds when there is free capacity.
 - A crash or a release of the service loses at most one turn of work.
-- One customer's code, secrets, and load never affect another's.
+- One customer's code, [secrets](../security/secrets-management.md), and load
+  never affect another's.
 - A stop takes effect within 5 seconds.
 - A task never spends more than 5 dollars or runs more than one hour, unless the
   customer raises the limit.
@@ -523,7 +524,8 @@ number stops the old worker from sending more commands.
 <summary>The customer now wants the agent to push straight to their branch after every turn, so they can watch. What changes?</summary>
 
 Every push now reaches their repository before any check runs. Their workflows
-may execute unreviewed code with their secrets, and a leaked key is already
+may execute unreviewed code with their secrets, and a
+[leaked key](../security/secrets-management.md#after-a-leak) is already
 published. You would need those workflows held, a secret scan before each push,
 and a merge step for the user's own commits.
 

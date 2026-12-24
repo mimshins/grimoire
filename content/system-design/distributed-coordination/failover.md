@@ -194,7 +194,7 @@ Clients still hold the old primary's address. Four mechanisms move them.
 | Virtual IP         | The new primary announces an address the clients keep using[^vrrp]                                                                     | One broadcast on the local network    | Both machines must share a network segment, and a holder that does not let go leaves two[^github-ha]                           |
 | DNS                | The name's record is changed                                                                                                           | Up to the record's TTL, in each cache | Some clients cache past the TTL: certain Java setups keep an address until the process restarts[^rds]                          |
 | Proxy              | Clients talk to a proxy, and its [health checks](../operations/health-checks.md#load-balancer-health-checks) or its configuration move | One health-check window or one push   | The proxy is now a role that needs its own failover                                                                            |
-| Client-side lookup | The client asks a registry, or the group, who the primary is                                                                           | The client's timeout, then one lookup | Every client library has to do it: Redis clients ask a Sentinel[^sentinel], MongoDB drivers detect the loss themselves[^mongo] |
+| Client-side lookup | The client asks a [registry](./service-discovery.md#the-registry), or the group, who the primary is                                    | The client's timeout, then one lookup | Every client library has to do it: Redis clients ask a Sentinel[^sentinel], MongoDB drivers detect the loss themselves[^mongo] |
 
 DNS reaches anywhere, but it is as slow as its
 [TTL](../core-concepts/networking-essentials.md#dns). A proxy's window is about
@@ -207,12 +207,12 @@ when the primary changes, so no client has to cooperate[^github-ha].
 How long promotion takes depends on what the standby was doing before. In an
 _active-passive_ design one site serves and the other waits[^aws-dr].
 
-| Kind          | What exists before the failure                     | What promotion still has to do             |
-| ------------- | -------------------------------------------------- | ------------------------------------------ |
-| Cold standby  | Backups, and the means to redeploy                 | Build the environment and restore the data |
-| Warm standby  | A running, smaller copy that receives the data     | Scale up to full load                      |
-| Hot standby   | A full-size, up-to-date copy that takes no traffic | Start serving                              |
-| Active-active | Every site already serves                          | Nothing                                    |
+| Kind          | What exists before the failure                                                            | What promotion still has to do             |
+| ------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Cold standby  | [Backups](../reliability/backups.md#recovering-a-whole-system), and the means to redeploy | Build the environment and restore the data |
+| Warm standby  | A running, smaller copy that receives the data                                            | Scale up to full load                      |
+| Hot standby   | A full-size, up-to-date copy that takes no traffic                                        | Start serving                              |
+| Active-active | Every site already serves                                                                 | Nothing                                    |
 
 Cost and complexity rise down the table as recovery time falls[^aws-dr]. An
 [_active-active_](../reliability/multi-region.md#active-active-regions) design
@@ -259,7 +259,8 @@ site from backups and bring it up to date[^github-incident].
   its incident GitHub set out to stop its tooling from promoting primaries
   across regions[^github-incident].
 - **Not failing over at all.** A leaderless store has no primary to replace. The
-  price is concurrent writes that conflict
+  price is
+  [concurrent writes that conflict](./conflict-resolution.md#when-two-copies-change-at-once)
   ([leaderless replication](../core-concepts/replication.md#leaderless-replication-and-quorums)).
 
 ## Failure modes

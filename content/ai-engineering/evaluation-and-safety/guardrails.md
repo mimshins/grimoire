@@ -321,8 +321,10 @@ in code.
   [Red Teaming](./red-teaming.md) finds new cases.
 - **Run a set of safe cases that look risky**, taken from your own traffic, to
   estimate false alarms.
-- **Try a new rule in shadow mode.** It records what it would block and blocks
-  nothing, until the numbers look right.
+- **Try a new rule in
+  [shadow mode](../machine-learning-systems/ml-in-production.md#releasing-a-model).**
+  It records what it would block and blocks nothing, until the numbers look
+  right.
 
 Keep the two sets large enough for the difference you care about, as
 [LLM Evaluation](./llm-evaluation.md#how-big-the-set-must-be) explains. Split

@@ -425,8 +425,9 @@ simulation.
 
 ## In an interview
 
-**Bring it up when** a design includes a model: ranking a feed, detecting fraud,
-predicting arrival times, or recommending items.
+**Bring it up when** a design includes a model:
+[ranking a feed](../../system-design/interview-problems/recommendation-feed.md),
+detecting fraud, predicting arrival times, or recommending items.
 
 **Say it in one breath:** "I'll start with a rule as the baseline. Training rows
 come from a point-in-time join and are split by time. I serve features through

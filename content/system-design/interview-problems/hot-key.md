@@ -58,7 +58,7 @@ yourself in one request out of a hundred (**sampling**). There may be too many
 distinct keys to count one by one. A
 [Count-Min sketch](../data-and-storage/probabilistic-data-structures.md#count-min-sketch),
 a small fixed grid of counters, then estimates each count and finds the few
-**heavy hitters**, the keys with the most requests.
+[**heavy hitters**](./top-k.md), the keys with the most requests.
 
 Check before blaming a key: in Twitter's caches, load spikes often came from hot
 keys, but not always[^twitter].

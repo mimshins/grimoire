@@ -219,8 +219,9 @@ Whether new IDs are close to each other decides where new rows land.
 **In one [B-tree](../core-concepts/database-indexing.md#the-b-tree)**, ordered
 keys all go to the rightmost leaf page. That page stays in memory, and pages
 fill up behind it. Random keys land anywhere. So once the index is larger than
-memory, an insert usually reads a page from disk first, and pages split in the
-middle. RFC 9562 names this poor locality as a reason for UUIDv7[^rfc9562].
+memory, an insert usually reads a page from disk first, and
+[pages split](./storage-engines.md#updating-in-place) in the middle. RFC 9562
+names this poor locality as a reason for UUIDv7[^rfc9562].
 
 ```chart
 type: line

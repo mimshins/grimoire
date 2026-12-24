@@ -431,10 +431,12 @@ then fill it with Solution 1's merge. Only that first page is slow.
 ### Ranking as an extension
 
 _Ranking_ orders posts by how likely the reader is to care. Keep the design,
-take a few hundred recent entries as _candidates_, score them, and return the
-best 20. Scores change between requests, so save the ranked IDs for a few
-minutes and let the cursor point into that list. If you store scores at write
-time instead, you must rescore stored feeds when the model changes[^followfeed].
+take a few hundred recent entries as
+[_candidates_](../../ai-engineering/machine-learning-systems/recommender-systems.md#from-millions-to-ten),
+score them, and return the best 20. Scores change between requests, so save the
+ranked IDs for a few minutes and let the cursor point into that list. If you
+store scores at write time instead, you must rescore stored feeds when the model
+changes[^followfeed].
 
 ## Failure modes
 
@@ -529,6 +531,8 @@ strictly older than the last post it returned.
   offsets.
 - [Message Queues](../core-concepts/message-queues.md) — redelivery, and why
   workers must tolerate it.
+- [Design a Recommendation Feed](./recommendation-feed.md) — a feed ranked from
+  posts by accounts you do not follow.
 
 ## Sources
 

@@ -222,7 +222,8 @@ Files work while the agent can find a line by name or word and a person can
 review the set. Expect trouble with:
 
 - **Volume.** Too much to load, and word search misses synonyms.
-- **Concurrent writers.** Two sessions can overwrite each other, the usual
+- **[Concurrent writers](../../system-design/distributed-coordination/conflict-resolution.md#when-two-copies-change-at-once).**
+  Two sessions can overwrite each other, the usual
   [read-modify-write](../../system-design/concurrency-and-transactions/atomic-operations.md#the-read-modify-write-cycle)
   problem.
 - **Structured questions.** "Whose plan changed in March" needs fields.
@@ -324,11 +325,13 @@ alone authorize an action.
 
 **Privacy and deletion.** Redact secrets before writing. Anthropic says Claude
 usually declines to write sensitive data, and it recommends your own check for
-stronger guarantees[^anthropic]. A deletion request must reach the fact, its
-source conversation, summaries, the search index, and backups on their schedule.
-As of December 2026, deleting a ChatGPT chat does not necessarily delete a
-memory saved from it. Its "Don't mention this again" control reduces later
-mentions of a detail and does not delete the source[^chatgpt].
+stronger guarantees[^anthropic]. A
+[deletion request](../../system-design/security/personal-data.md#deleting-for-real)
+must reach the fact, its source conversation, summaries, the search index, and
+backups on their schedule. As of December 2026, deleting a ChatGPT chat does not
+necessarily delete a memory saved from it. Its "Don't mention this again"
+control reduces later mentions of a detail and does not delete the
+source[^chatgpt].
 
 ## Worked example
 

@@ -459,6 +459,8 @@ a person who knows some inputs and outputs can recover it.
   used above.
 - [One Key Gets Most of the Traffic. What Do You Do?](./hot-key.md) — the viral
   link as a question of its own.
+- [Design a Key-Value Store](./key-value-store.md) — how the store behind the
+  codes spreads and copies data.
 
 ## Sources
 

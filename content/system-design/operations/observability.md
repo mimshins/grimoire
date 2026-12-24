@@ -96,8 +96,9 @@ A _trace_ follows one request through the services it touches, as a tree of
 _spans_. There is one span per unit of work, each with timings and attributes
 such as `http.request.method`[^otel-primer]. For propagation and sampling, see
 [Distributed Tracing](./distributed-tracing.md). A fourth signal, still under
-development in OpenTelemetry, is the _profile_: a recording of resource use at
-the level of code[^otel-signals].
+development in OpenTelemetry, is the
+[_profile_](../../software-engineering/runtime-and-performance/profiling.md#profiling-in-production):
+a recording of resource use at the level of code[^otel-signals].
 
 ### RED, USE, and the golden signals
 
@@ -251,10 +252,10 @@ open a ticket, see
 
 ## Failure modes
 
-- **Alert fatigue.** Pages on causes, such as CPU at 90% or one replica down,
-  fire when users feel nothing. Alerts that nobody reads or acts on become
-  noise, and a person answers only a few pages a day with real
-  urgency[^sre-monitoring].
+- **[Alert fatigue](../../software-engineering/working-in-a-team/incident-response.md#being-on-call).**
+  Pages on causes, such as CPU at 90% or one replica down, fire when users feel
+  nothing. Alerts that nobody reads or acts on become noise, and a person
+  answers only a few pages a day with real urgency[^sre-monitoring].
 - **Cardinality explosion.** A deploy adds a request ID or raw path as a label,
   and the series count jumps by orders of magnitude. Then the store runs out of
   memory, or the SDK quietly folds the label into overflow[^otel-metrics]. Cap
@@ -411,6 +412,8 @@ bucket, so it links metric to trace without creating series.
 - [SLOs and Error Budgets](./slos-and-error-budgets.md) — the targets behind
   burn-rate alerts.
 - [Health Checks](./health-checks.md) — the simplest outside-in probe.
+- [Design a Metrics and Alerting System](../interview-problems/metrics-system.md)
+  — how to store the metrics and run the alerts at scale.
 - [Tail Latency](../reliability/tail-latency.md) — why percentiles matter and
   how to measure them honestly.
 - [Kafka](../core-technologies/kafka.md) — consumer lag, the backlog metric of a

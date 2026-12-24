@@ -271,9 +271,9 @@ decrements, which need coordination[^bailis].
 
 ## In practice
 
-- **Kubernetes** gives every API object a `resourceVersion`. The API rejects an
-  update that carries a stale one with `409 Conflict`, and it expects the client
-  to handle the retry[^k8s].
+- **[Kubernetes](../core-technologies/kubernetes.md)** gives every API object a
+  `resourceVersion`. The API rejects an update that carries a stale one with
+  `409 Conflict`, and it expects the client to handle the retry[^k8s].
 - **Redis Active-Active** databases resolve concurrent string writes by last
   write wins. The exception is a string that you use with `INCR`. That counter
   accumulates every member's increments and decrements at each sync[^redis-aa].

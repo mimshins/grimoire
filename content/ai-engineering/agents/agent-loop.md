@@ -475,6 +475,8 @@ duplicate.
   and results inside each turn.
 - [Long-Running Agents](./long-running-agents.md) — runs that outlast one
   process or one context.
+- [Computer and Browser Use](./computer-use.md) — the loop when each tool call
+  is a click or a keystroke on a screen.
 
 ## Sources
 

@@ -230,9 +230,10 @@ encrypted message shows on the network even when its content does not[^rfc9110].
 - **CRIME** showed it against request headers compressed with DEFLATE, where
   cookies live[^rfc7541].
 - **BREACH** (2013) turns it on response bodies. A page is exposed when it is
-  compressed, reflects user input, and carries a secret such as a CSRF token.
-  This holds under any TLS version and cipher[^breach]. nginx's gzip page warns
-  of it[^nginx].
+  compressed, reflects user input, and carries a secret such as a
+  [CSRF token](../security/cross-origin-requests.md#csrf-tokens). This holds
+  under any TLS version and cipher[^breach]. nginx's gzip page warns of
+  it[^nginx].
 
 Each fix breaks one of these conditions. Do not compress responses that carry
 secrets. Keep secrets and attacker-controlled data out of the same compressed

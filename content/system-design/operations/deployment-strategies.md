@@ -58,9 +58,11 @@ So you judge a strategy on three numbers:
 ### Recreate and rolling update
 
 _Recreate_ stops every old instance before it starts new ones. Kubernetes's
-`Recreate` kills all existing Pods first[^k8s-deploy]. You get a brief outage,
-but only one version ever runs. Choose it when versions cannot coexist, for
-example because of an incompatible schema[^k8s-workloads].
+`Recreate` kills all existing
+[Pods](../core-technologies/kubernetes.md#objects-and-desired-state)
+first[^k8s-deploy]. You get a brief outage, but only one version ever runs.
+Choose it when versions cannot coexist, for example because of an incompatible
+schema[^k8s-workloads].
 
 A _rolling update_ replaces instances in batches, so old and new serve together
 throughout. It is the default for Kubernetes Deployments[^k8s-workloads]. It

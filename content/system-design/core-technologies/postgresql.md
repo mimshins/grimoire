@@ -154,7 +154,8 @@ times the table's row count, up to a cap[^pg-vacuum].
 3. Later, a _checkpoint_ writes every changed page to the data files. One starts
    every 5 minutes (`checkpoint_timeout`) or when the WAL is about to exceed 1
    GB (`max_wal_size`), whichever comes first. After a crash, recovery replays
-   the WAL from the latest checkpoint[^pg-wal].
+   the WAL from the latest
+   [checkpoint](../data-and-storage/storage-engines.md#crash-recovery)[^pg-wal].
 
 ### The read path
 

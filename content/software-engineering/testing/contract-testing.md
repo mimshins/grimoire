@@ -110,8 +110,8 @@ sequenceDiagram
 _Figure: The two builds never meet. They exchange a file and a verdict through
 the store, each on its own schedule._
 
-(_CI_, continuous integration, is the automated build and test run that follows
-each change.)
+(_CI_, [continuous integration](../delivery/continuous-integration.md), is the
+automated build and test run that follows each change.)
 
 The mechanism fits in a few lines. This sketch is not a tool's API. It shows
 type matching on a response, where every listed field must be there with the
@@ -286,7 +286,8 @@ the traffic to a dependency, and smaller tests replay it[^swe].
 The gains of consumer-driven contracts are speed and knowledge. The costs are a
 store to run and provider states to maintain. Teams also have to agree on shared
 conventions, which Robinson counts as added complexity[^robinson]. The pattern
-does not remove coupling, but it makes hidden coupling visible[^robinson].
+does not remove [coupling](../code-design/coupling-and-cohesion.md), but it
+makes hidden coupling visible[^robinson].
 
 The evidence is thin. A 2025 study reviewed 11 papers and added its own action
 research, meaning the authors changed a real project and recorded what happened.

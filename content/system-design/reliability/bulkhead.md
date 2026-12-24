@@ -113,7 +113,7 @@ resources. For example, many requests from one client can exhaust what the
 service has[^azure]. In that case, turn the wall around and partition the
 service's instances by consumer, so one client can overwhelm only its own. You
 can also give high-priority consumers a pool of their own. Each partition serves
-one tenant or several[^azure].
+one [tenant](../security/multi-tenancy.md#one-loud-tenant) or several[^azure].
 
 A per-tenant bulkhead caps how much capacity a tenant can _occupy_, while a
 [rate limit](./rate-limiting.md#rate-limits-and-quotas) caps how fast it can
@@ -237,7 +237,9 @@ resources is not acceptable, or when the added complexity buys nothing[^azure].
 The wider the wall, the more it contains and the more it costs:
 
 - A semaphore costs a counter.
-- A thread pool costs a handoff per call.
+- A
+  [thread pool](../../software-engineering/runtime-and-performance/event-loops-and-thread-pools.md#sizing-a-pool)
+  costs a handoff per call.
 - A container costs a deployment.
 - A cell costs a router and _N_ copies of the stack, including the data.
 

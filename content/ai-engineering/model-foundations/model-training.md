@@ -283,9 +283,10 @@ So as an engineer:
 **Refusal** is shaped by training. Anthropic reported that its earlier
 assistant, trained on human feedback, became evasive because crowdworkers
 rewarded evasion on harmful inputs[^cai]. Meta measures the opposite fault too,
-the _false refusal_ of a harmless request[^llama3]. Saying "I do not know" is
-also trained, and [Hallucination](./hallucination.md#letting-the-model-abstain)
-covers it.
+the
+[_false refusal_](../evaluation-and-safety/guardrails.md#the-cost-of-a-false-alarm)
+of a harmless request[^llama3]. Saying "I do not know" is also trained, and
+[Hallucination](./hallucination.md#letting-the-model-abstain) covers it.
 
 **Tone and length** follow what raters rewarded. InstructGPT's authors saw their
 model hedge on simple questions, and suspected this came partly from telling

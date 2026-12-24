@@ -47,8 +47,9 @@ engineers, two main monolithic services tied the fate of teams together. One
 regression could bring everything down. Deployments were risky and needed
 frequent rollbacks, and teams could not work autonomously[^uber].
 
-Splitting the application into services attacks that coupling. The price is paid
-in performance, since function calls become network calls, and in the
+Splitting the application into services attacks that
+[coupling](../code-design/coupling-and-cohesion.md). The price is paid in
+performance, since function calls become network calls, and in the
 infrastructure needed to run many things instead of one[^uber].
 
 ## How it works
@@ -81,8 +82,9 @@ other. So an interface changes in three releases, none of which needs a partner:
 3. The provider removes the old one once nothing calls it.
 
 Lewis and Fowler recommend two things. Design consumers to tolerate changes in
-their suppliers. Run consumer-driven contracts (tests written from what a
-consumer relies on) in the provider's build[^lf].
+their suppliers. Run
+[consumer-driven contracts](../testing/contract-testing.md#consumer-driven-contracts)
+(tests written from what a consumer relies on) in the provider's build[^lf].
 [API Design](../../system-design/core-concepts/api-design.md#changing-the-contract)
 covers which changes are safe.
 [Canary and Blue-Green Deployments](../../system-design/operations/deployment-strategies.md)
@@ -252,9 +254,10 @@ Fowler's baseline is that without these you should not use the style at all:
 - rapid and reversible deployment through a pipeline
 - developers and operations working closely, including on incidents[^prereq]
 
-Add an owning team that is on call for each service. Beyond a handful of
-services you also need to trace a request across them, automate delivery fully
-and organize teams around products[^prereq].
+Add an owning team that is
+[on call](../working-in-a-team/incident-response.md#being-on-call) for each
+service. Beyond a handful of services you also need to trace a request across
+them, automate delivery fully and organize teams around products[^prereq].
 
 Each split also turns function calls into problems of their own:
 
@@ -306,14 +309,15 @@ place when it described this in 2020[^uber].
 
 **Segment** went the other way for one system, the part that forwards events to
 partner APIs. A service and queue per destination had stopped one slow partner
-from delaying the others. But shared libraries drifted apart across
-repositories, and operations grew with every destination. Three full-time
-engineers were spending most of their time keeping it alive. They merged more
-than 140 services into one and made 46 improvements to the shared libraries in a
-year, against 32 before. They also name what they gave up. A crash in one
-destination can now take down all of them, and in-memory caches hit less
-often[^segment]. Their services shared their code and one team, which suggests
-the boundaries were never separating teams.
+from delaying the others. But
+[shared libraries drifted apart across repositories](../delivery/monorepo.md#versions-inside-and-outside),
+and operations grew with every destination. Three full-time engineers were
+spending most of their time keeping it alive. They merged more than 140 services
+into one and made 46 improvements to the shared libraries in a year, against 32
+before. They also name what they gave up. A crash in one destination can now
+take down all of them, and in-memory caches hit less often[^segment]. Their
+services shared their code and one team, which suggests the boundaries were
+never separating teams.
 
 ## Worked example
 

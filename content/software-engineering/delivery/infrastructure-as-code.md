@@ -172,11 +172,11 @@ Losing the state does not delete anything real. The tool forgets which objects
 are its own, so it offers to create them all again. Some creations fail on a
 name that is taken, and others succeed and leave you paying for two copies.
 
-The state file also needs protection. It can hold passwords and tokens, whether
-you wrote them in the configuration or the cloud returned them. Terraform writes
-them to the state and to saved plan files, and local state is plain
-text[^sensitive]. Marking a value `sensitive` hides it from the output but still
-stores it.
+The state file also needs protection. It can hold
+[passwords and tokens](../../system-design/security/secrets-management.md#storing-and-delivering),
+whether you wrote them or the cloud returned them. Terraform writes them to the
+state and to saved plan files, and local state is plain text[^sensitive].
+Marking a value `sensitive` hides it from the output but still stores it.
 
 Some values can be kept out of both files. Terraform 1.10 added _ephemeral_
 values, which exist only during a run. Terraform 1.11 added _write-only_
@@ -213,8 +213,9 @@ choices:
   `ignore_changes` for this[^lifecycle].
 
 The choice needs a person, because the tool cannot know which side is right. If
-two systems keep undoing each other, such as a tool and an autoscaler, give the
-setting one owner. Drift also accumulates while nobody plans, so run a plan on a
+two systems keep undoing each other, such as a tool and an
+[autoscaler](../../system-design/operations/autoscaling.md), give the setting
+one owner. Drift also accumulates while nobody plans, so run a plan on a
 schedule and alert on any difference.
 
 ### GitOps
@@ -435,9 +436,9 @@ and the servers in another. A routine image update then cannot plan a change to
 the orders.
 
 **What this did not solve.** Code and policy cannot prove that the data is
-correct after the switch. That needs a check on the data itself and a backup you
-have restored. **The result** is a change in which no step destroys the only
-copy of anything.
+correct after the switch. That needs a check on the data itself and a
+[backup you have restored](../../system-design/reliability/backups.md#a-backup-you-have-restored).
+**The result** is a change in which no step destroys the only copy of anything.
 
 ## In an interview
 

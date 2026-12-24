@@ -164,9 +164,10 @@ impacting its availability"[^spiffe-api].
 Certificate rotation replaces a workload's certificate before it expires. If you
 do it by hand once a year, it is an outage in waiting. If a machine does it, it
 can happen daily. In Linkerd's mesh, a CA in the control plane signs a
-certificate for each proxy, bound to the pod's Kubernetes service account. The
-proxy keeps its private key in memory, and the certificate expires after 24
-hours and renews automatically[^linkerd].
+certificate for each proxy, bound to the
+[pod's](../core-technologies/kubernetes.md#objects-and-desired-state) Kubernetes
+service account. The proxy keeps its private key in memory, and the certificate
+expires after 24 hours and renews automatically[^linkerd].
 
 The long-lived pieces remain. Linkerd's default trust anchor and issuer
 certificate expire after a year. Rotating the trust anchor by hand is, in its
@@ -235,7 +236,9 @@ own proxy's word for who called, so that word must never come from the caller._
 **Alternatives.** Firewalls and network policies are cheap but trust location,
 which zero trust rejects[^nist-zt]. They make a good second layer. Signed
 service tokens at the application layer carry richer claims and survive queues,
-but they are bearer credentials (see
+but they are
+[bearer credentials](../security/oauth-and-openid-connect.md#bearer-or-sender-constrained)
+(see
 [Authentication and Authorization](./authentication-and-authorization.md#service-to-service)).
 Within mTLS itself, a mesh applies it transparently to every service[^linkerd],
 at the price of a proxy per instance and a control plane. A library avoids both.

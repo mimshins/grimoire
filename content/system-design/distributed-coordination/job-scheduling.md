@@ -237,11 +237,12 @@ There are three honest answers:
 | Run once | runs one time now                       | Each run covers everything since the last |
 | Catch up | runs three times, one per missed slot   | Each slot has its own data                |
 
-For a CronJob without a starting deadline, Kubernetes starts one Job for the
-most recent missed time and drops the rest. `startingDeadlineSeconds` bounds how
-late a start may be[^k8s]. Temporal takes missed actions up to a _catchup
-window_, one year by default[^temporal]. A catch-up job must work from its
-scheduled slot, not from the current clock, as
+For a CronJob without a starting deadline,
+[Kubernetes](../core-technologies/kubernetes.md) starts one Job for the most
+recent missed time and drops the rest. `startingDeadlineSeconds` bounds how late
+a start may be[^k8s]. Temporal takes missed actions up to a _catchup window_,
+one year by default[^temporal]. A catch-up job must work from its scheduled
+slot, not from the current clock, as
 [partitioned batch runs](../data-and-storage/batch-processing.md#idempotent-jobs-and-backfills)
 do.
 

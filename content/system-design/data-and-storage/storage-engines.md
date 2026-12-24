@@ -351,7 +351,7 @@ That is a result from the team that built the engine, on its own workloads.
 - **A storage stack that lies.** A disk with a volatile write cache can report a
   flush done before the data is safe[^pg-rel]. No engine can repair that, so
   test your hardware and keep [replicas](../core-concepts/replication.md) and
-  backups.
+  [backups](../reliability/backups.md).
 
 ## In practice
 
@@ -503,6 +503,8 @@ second call then succeeds without writing them. Stop and recover from the log.
   compaction strategies and tombstone rules.
 - [Unique ID Generation](./unique-id-generation.md#sortable-or-random) — why key
   order changes what inserts cost.
+- [Design a Key-Value Store](../interview-problems/key-value-store.md) — an LSM
+  engine under replication, where deletes must reach every copy.
 
 ## Sources
 

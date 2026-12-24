@@ -344,7 +344,8 @@ agree on what CI is.
 CI is not free, and it does not fit everyone. Fowler says it suits a committed
 and skilled team with good tests. A classical open-source project, with one or
 two part-time maintainers and many contributors they barely know, is a poor fit.
-Such projects led to feature branches and pull requests[^fowler].
+Such projects led to feature branches and
+[pull requests](../working-in-a-team/code-review.md)[^fowler].
 
 ## Failure modes
 
@@ -353,9 +354,10 @@ Such projects led to feature branches and pull requests[^fowler].
   CI[^fowler].
 - **A mainline that stays red.** Once people expect it, they stop reading
   failures, and new faults hide behind old ones.
-- **A trusted pipeline, attacked.** The pipeline runs code from changes while it
-  holds the keys to production, so attackers increasingly target it[^owasp].
-  Give each job only the access it needs[^pbac].
+- **[A trusted pipeline, attacked](../../system-design/security/software-supply-chain.md#the-pipeline-is-a-target).**
+  The pipeline runs code from changes while it holds the keys to production, so
+  attackers increasingly target it[^owasp]. Give each job only the access it
+  needs[^pbac].
 
 ## Worked example
 

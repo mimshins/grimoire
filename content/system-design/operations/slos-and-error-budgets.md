@@ -157,8 +157,9 @@ budget runs out, and who acts. It may say, for example[^wb-slo]:
 - or production freezes until budget returns.
 
 The Workbook's example policy halts every change but urgent fixes and security
-patches while the last four weeks are over budget. It also requires a postmortem
-for any incident that consumes more than 20% of the budget. If another team's
+patches while the last four weeks are over budget. It also requires a
+[postmortem](../../software-engineering/working-in-a-team/postmortems.md) for
+any incident that consumes more than 20% of the budget. If another team's
 service caused the miss and that team has frozen, features may go
 on[^wb-policy].
 
@@ -275,8 +276,10 @@ requests[^wb-slo].
 - **A budget with no policy.** The budget runs out and features ship anyway, so
   the SLO is just one more reporting metric[^wb-slo].
 - **Paging on every dip.** A static threshold pages for blips that no user
-  remembers, and the on-call engineer learns to ignore it. Then they miss the
-  slow leak that drains the budget below the threshold.
+  remembers, and the
+  [on-call](../../software-engineering/working-in-a-team/incident-response.md#being-on-call)
+  engineer learns to ignore it. Then they miss the slow leak that drains the
+  budget below the threshold.
 - **Averaging latency.** The mean hides the slow tail that users feel, so a
   latency SLI counts requests over a threshold[^sre-slo].
 

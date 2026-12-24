@@ -75,7 +75,9 @@ people.
   Mbit/s.
 - An upload reported as finished is never lost.
 
-**Out of scope:** accounts, search, recommendations, and advertising. Also:
+**Out of scope:** accounts, search,
+[recommendations](../../ai-engineering/machine-learning-systems/recommender-systems.md),
+and advertising. Also:
 
 - _Live streaming._ While someone records, there is no finished file to split.
   Facebook reports that its upload pipeline was a mismatch for live video[^sve].

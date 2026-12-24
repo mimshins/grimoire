@@ -69,8 +69,9 @@ A test needs a double for one of these reasons[^meszaros]:
 - The real dependency is too slow to run often.
 
 The double has to go where the real thing was. The plain way is for your code to
-receive the dependency from outside instead of creating it. Some languages can
-also swap a function while a test runs[^swe]. In
+[receive the dependency from outside](../code-design/solid-principles.md#depending-on-abstractions)
+instead of creating it. Some languages can also swap a function while a test
+runs[^swe]. In
 [Hexagonal Architecture](../architecture/hexagonal-architecture.md) these plug
 points are the [ports](../architecture/hexagonal-architecture.md#ports):
 interfaces that the application defines for what it needs. Here are two ports
@@ -155,11 +156,11 @@ With the fake, you call `signUp` twice with one address and check that the
 second result is `"taken"`. With a mock, you state beforehand that `add` must be
 called once, and the test fails on any other call.
 
-The difference shows when you rewrite the code. Suppose `signUp` starts to call
-`has` before `add`, and behaves as before. The fake test still passes. A strict
-mock fails, because it saw a call that it did not expect. Changing how code
-calls its collaborators, the objects it works with, usually breaks mockist
-tests[^fowler].
+The difference shows when you [rewrite the code](../code-design/refactoring.md).
+Suppose `signUp` starts to call `has` before `add`, and behaves as before. The
+fake test still passes. A strict mock fails, because it saw a call that it did
+not expect. Changing how code calls its collaborators, the objects it works
+with, usually breaks mockist tests[^fowler].
 
 Google's authors report the same from a large codebase. Some people there
 jokingly call tests that overuse call checks _change-detector tests_. Such tests
@@ -296,9 +297,9 @@ A double is often a way to avoid an inconvenient dependency, and containers have
 removed much of the inconvenience. A _container_ is an isolated process that
 starts from a ready-made image of, say, a database or a message broker.
 Testcontainers is a library that starts Docker containers from your test code,
-so you need no shared test database[^testcontainers]. Parallel build pipelines
-each get their own instances, so they do not spoil each other's
-data[^testcontainers].
+so you need no shared test database[^testcontainers]. Parallel
+[build pipelines](../delivery/continuous-integration.md) each get their own
+instances, so they do not spoil each other's data[^testcontainers].
 
 This gives the contract suite a real side to run against. It does not remove the
 need for doubles:

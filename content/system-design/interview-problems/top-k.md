@@ -216,7 +216,7 @@ a member's score in O(log N) time, where N is the number of members[^zincrby].
    one set with `ZUNIONSTORE`[^zunion]. Then it reads the top 100.
 4. It does the same with 24 hour sets for the day. The all-time set is already
    ordered, and it reads the top 100 at once.
-5. It writes the three lists to the key-value store.
+5. It writes the three lists to the [key-value store](./key-value-store.md).
 
 ```mermaid
 flowchart TD

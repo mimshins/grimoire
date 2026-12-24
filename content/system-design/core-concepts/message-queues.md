@@ -119,8 +119,9 @@ knows. So the consumer says so with an _acknowledgement_ (ack), and until one
 arrives the broker keeps the message. When the broker decides that the consumer
 failed, it delivers the message again. Brokers decide that in one of two ways.
 
-- **The connection closes.** RabbitMQ puts every unacknowledged delivery back on
-  the queue when the consumer's channel or connection closes[^rabbitmq-acks].
+- **The connection closes.** [RabbitMQ](../core-technologies/rabbitmq.md) puts
+  every unacknowledged delivery back on the queue when the consumer's channel or
+  connection closes[^rabbitmq-acks].
 - **Time runs out.** Amazon SQS hides a received message from other consumers
   for a _visibility timeout_, 30 seconds by default. If no consumer deletes the
   message in that time, it becomes visible again, and any consumer may receive

@@ -102,8 +102,9 @@ Three cookie attributes matter[^cookies]:
 - `Secure`: the browser sends the cookie only over a secure channel such as TLS.
 - `HttpOnly`: page scripts cannot see it, so injected script cannot read it.
 - `SameSite=Lax` or `Strict`: the browser keeps it off most cross-site requests,
-  which blunts cross-site request forgery. The draft calls `Lax` defense in
-  depth, not a complete defense[^cookies].
+  which blunts
+  [cross-site request forgery](../security/cross-origin-requests.md#cross-site-request-forgery).
+  The draft calls `Lax` defense in depth, not a complete defense[^cookies].
 
 A **JSON Web Token (JWT)** is the self-contained kind. A signed one, the usual
 form, has a header, a set of _claims_, and a signature or MAC. Each is
@@ -137,19 +138,22 @@ _delegation_. An application gets limited access to an HTTP service, on a user's
 behalf or its own[^rfc6749]. Its roles are the user (resource owner), the app
 (client), the authorization server, and the API (resource server)[^rfc6749].
 
-**OpenID Connect** is the identity layer on top. The authorization server signs
-the user in. The client learns who the user is from an **ID token**, a JWT whose
-audience is the client itself[^oidc]. The classic mistake is to mix up the two
-tokens. The ID token tells the app who signed in. The access token says what the
-app may do at the API, and it is not a login.
+**[OpenID Connect](../security/oauth-and-openid-connect.md#logging-in-with-openid-connect)**
+is the identity layer on top. The authorization server signs the user in. The
+client learns who the user is from an **ID token**, a JWT whose audience is the
+client itself[^oidc]. The classic mistake is to mix up the two tokens. The ID
+token tells the app who signed in. The access token says what the app may do at
+the API, and it is not a login.
 
-Use the **authorization code** flow with **PKCE** (Proof Key for Code Exchange).
-The client makes a random _code verifier_ and sends only its hash with the
-sign-in request. To redeem the returned code, it sends the verifier, and the
-server checks that the hash matches[^pkce]. So a thief who intercepts the code
-cannot redeem it[^pkce]. Current best practice requires PKCE for public clients,
-which are mobile and browser apps. It also advises against the implicit grant
-and forbids the password grant[^oauth-bcp].
+Use the
+**[authorization code](../security/oauth-and-openid-connect.md#the-authorization-code-flow)**
+flow with **PKCE** (Proof Key for Code Exchange). The client makes a random
+_code verifier_ and sends only its hash with the sign-in request. To redeem the
+returned code, it sends the verifier, and the server checks that the hash
+matches[^pkce]. So a thief who intercepts the code cannot redeem it[^pkce].
+Current best practice requires PKCE for public clients, which are mobile and
+browser apps. It also advises against the implicit grant and forbids the
+password grant[^oauth-bcp].
 
 ```mermaid
 sequenceDiagram
@@ -290,8 +294,9 @@ service is fresh, but it is one more network call on every request.
   content. Zanzibar calls this the "new enemy" problem[^zanzibar]. Bound the age
   of cached decisions.
 - **Tokens in `localStorage`.** Every script on the page can read it, so one
-  cross-site scripting flaw steals them. OWASP advises keeping session
-  identifiers out of local storage and in `HttpOnly` cookies[^owasp-html5].
+  [cross-site scripting](../security/injection-attacks.md#cross-site-scripting)
+  flaw steals them. OWASP advises keeping session identifiers out of local
+  storage and in `HttpOnly` cookies[^owasp-html5].
 
 ## In practice
 

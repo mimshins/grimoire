@@ -142,9 +142,9 @@ There are two common ways to get a change in:
   tests pass on your machine. This suits small teams with a fast
   build[^straight]. As of December 2026, the trunkbaseddevelopment.com site puts
   the limit at about 15 people who write code without AI agents[^slfb].
-- **A short-lived branch.** You open a branch, ask for review through a _pull
-  request_ (a request to merge your branch), and merge. Then you delete the
-  branch.
+- **A short-lived branch.** You open a branch, ask for
+  [review](../working-in-a-team/code-review.md) through a _pull request_ (a
+  request to merge your branch), and merge. Then you delete the branch.
 
 A _short-lived branch_ belongs to one developer, or to a pair, and is not a
 place where a group builds a feature[^slfb]. Sources disagree on "short". The

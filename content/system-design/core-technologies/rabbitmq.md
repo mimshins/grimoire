@@ -233,9 +233,10 @@ like any queue[^streams].
 
 Streams and quorum queues differ in one guarantee that is easy to miss. Both
 confirm after a majority of replicas. A quorum queue also forces the data to
-disk first, with a call named `fsync`. A stream leaves that to the operating
-system. So servers that lose power together can lose confirmed stream
-data[^streams].
+disk first, with a call named
+[`fsync`](../data-and-storage/storage-engines.md#pages-buffers-and-the-log). A
+stream leaves that to the operating system. So servers that lose power together
+can lose confirmed stream data[^streams].
 
 ## What it is good at
 

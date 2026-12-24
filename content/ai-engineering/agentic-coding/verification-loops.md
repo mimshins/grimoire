@@ -86,14 +86,14 @@ to have the agent write tests, run checks and review the diff[^codex].
 
 Each check is blind to something, so a loop usually needs several.
 
-| Check        | What it is                                | It catches                          | It misses                    |
-| ------------ | ----------------------------------------- | ----------------------------------- | ---------------------------- |
-| Type checker | Compares value types without running code | A text passed where a number is due | Wrong logic with right types |
-| Linter       | Pattern rules over the source             | Forgotten `await`, unused code      | Behavior                     |
-| Unit test    | Runs one function and compares the result | Wrong results for the cases listed  | Cases nobody listed, wiring  |
-| Browser test | Clicks through the running application    | A button that does nothing          | Ugly or unreadable layout    |
-| Screenshot   | An image the model compares with a design | Overlap, clipped text               | Anything behind the pixels   |
-| Logs         | What the running program printed          | An error that the page hides        | Failures that log nothing    |
+| Check                                                                                | What it is                                | It catches                          | It misses                    |
+| ------------------------------------------------------------------------------------ | ----------------------------------------- | ----------------------------------- | ---------------------------- |
+| Type checker                                                                         | Compares value types without running code | A text passed where a number is due | Wrong logic with right types |
+| Linter                                                                               | Pattern rules over the source             | Forgotten `await`, unused code      | Behavior                     |
+| [Unit test](../../software-engineering/testing/testing-strategy.md#levels-and-sizes) | Runs one function and compares the result | Wrong results for the cases listed  | Cases nobody listed, wiring  |
+| Browser test                                                                         | Clicks through the running application    | A button that does nothing          | Ugly or unreadable layout    |
+| Screenshot                                                                           | An image the model compares with a design | Overlap, clipped text               | Anything behind the pixels   |
+| Logs                                                                                 | What the running program printed          | An error that the page hides        | Failures that log nothing    |
 
 A screenshot works only with a
 [model that reads images](../model-foundations/multimodal-models.md#how-an-image-becomes-tokens).
@@ -270,9 +270,11 @@ Studies have measured these defences:
 | A model that watches the run | Found 42% to 65% of cheats on repository tasks[^impossible]                                              | Misses cheats with a plausible explanation |
 
 Never rely on an instruction alone, because its effect varies this much. In
-practice, have the CI server run the tests from the main branch. Keep some cases
-that the agent never sees, and read every change to a test file. One line in the
-prompt can tell the agent to stop and report a wrong test.
+practice, have the
+[CI server](../../software-engineering/delivery/continuous-integration.md#the-pipeline)
+run the tests from the main branch. Keep some cases that the agent never sees,
+and read every change to a test file. One line in the prompt can tell the agent
+to stop and report a wrong test.
 [Reviewing Agent-Written Code](./reviewing-agent-code.md) covers the human side.
 
 ### When to stop and ask
@@ -328,8 +330,9 @@ too high[^swebench].
 | Person writes the tests  | The goal is yours                | Your time, up front                         |
 | Fresh reviewer           | Checks what tools cannot express | Extra model calls and false alarms          |
 
-A _flaky_ test passes and fails on the same code. An agent may "fix" correct
-code until such a test happens to pass, so repair or remove it first.
+A [_flaky_ test](../../software-engineering/testing/flaky-tests.md) passes and
+fails on the same code. An agent may "fix" correct code until such a test
+happens to pass, so repair or remove it first.
 
 ## Worked example
 

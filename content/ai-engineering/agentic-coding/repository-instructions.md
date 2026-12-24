@@ -382,9 +382,10 @@ evidence for higher success is weak, so you would measure on your own tasks.
 
 Questions that tend to follow:
 
-- **How do you roll this out to a monorepo?** A short root file for shared
-  rules, nested files or path rules per package, and a check of what each tool
-  loads.
+- **How do you roll this out to a
+  [monorepo](../../software-engineering/delivery/monorepo.md)?** A short root
+  file for shared rules, nested files or path rules per package, and a check of
+  what each tool loads.
 - **The agent ignores a rule. What now?** Confirm the file loaded, make the line
   concrete, and look for a conflict. If it must hold, write a check.
 - **Why not generate the file?** A generated file mostly repeats the code, and

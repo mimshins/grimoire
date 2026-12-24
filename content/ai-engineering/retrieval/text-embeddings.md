@@ -293,7 +293,8 @@ Once texts are vectors, other jobs become geometry[^openai].
   Pick the threshold on labelled pairs, because scores from different models are
   on different scales. A pair that differs by one "not" may pass, so review
   before deleting.
-- **Recommendation.** Suggest items near what a user just read.
+- **[Recommendation](../machine-learning-systems/recommender-systems.md).**
+  Suggest items near what a user just read.
 
 ### What a stored vector gives away
 

@@ -37,7 +37,8 @@ terms:
 
 An application that accepts files has to put the bytes somewhere. A server's own
 disk fills up, and you lose it with the machine. A database row can hold the
-bytes, but then every backup and replica carries them too.
+bytes, but then every [backup](../reliability/backups.md) and replica carries
+them too.
 
 Amazon S3 takes that job as a service. It is an object storage
 service[^s3-overview]: you hand it a blob and a name, and it keeps the blob and

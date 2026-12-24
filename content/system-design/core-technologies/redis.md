@@ -79,14 +79,14 @@ replies[^conf].
 A key names one value, and the value's type decides which commands
 apply[^types].
 
-| Type       | Holds                             | The job it does                                              |
-| ---------- | --------------------------------- | ------------------------------------------------------------ |
-| String     | A sequence of bytes               | A cached value, or a counter                                 |
-| Hash       | Field–value pairs                 | A record such as a session                                   |
-| List       | Strings in insertion order        | A queue                                                      |
-| Set        | Unique strings, unordered         | Membership: who is in a group                                |
-| Sorted set | Unique strings ordered by a score | A leaderboard, or a sliding-window rate limiter[^sortedsets] |
-| Stream     | An append-only log of entries     | An event feed read by consumer groups[^streams]              |
+| Type       | Holds                             | The job it does                                                                                                                         |
+| ---------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| String     | A sequence of bytes               | A cached value, or a counter                                                                                                            |
+| Hash       | Field–value pairs                 | A record such as a session                                                                                                              |
+| List       | Strings in insertion order        | A queue                                                                                                                                 |
+| Set        | Unique strings, unordered         | Membership: who is in a group                                                                                                           |
+| Sorted set | Unique strings ordered by a score | A [leaderboard](../interview-problems/top-k.md), or a sliding-window [rate limiter](../interview-problems/rate-limiter.md)[^sortedsets] |
+| Stream     | An append-only log of entries     | An event feed read by consumer groups[^streams]                                                                                         |
 
 A large _sorted set_ finds a member through a hash table and keeps score order
 in a second structure. That is why adding a member or asking for its rank costs
@@ -331,7 +331,9 @@ At this write rate, Redis reaches the 10,000-change save point in 2.5 s, so the
 rarely reached, because a primary sends a write to its replicas at about the
 time it replies[^cluster]. Choose AOF with `everysec`, one replica, three
 Sentinels, and `min-replicas-to-write 1`. The `always` setting would make every
-reply wait for an fsync and would leave the failover window as it is.
+reply wait for an
+[fsync](../data-and-storage/storage-engines.md#pages-buffers-and-the-log) and
+would leave the failover window as it is.
 
 ```figure
 name: redis-durability

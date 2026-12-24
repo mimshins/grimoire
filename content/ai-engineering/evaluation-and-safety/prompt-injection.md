@@ -83,9 +83,10 @@ that reads like a reasonable next step of the task may be followed. The UK's
 National Cyber Security Centre (NCSC) puts it this way: a model does not enforce
 any boundary between instructions and data inside a prompt[^ncsc].
 
-SQL injection looks like the same problem, because in both an outsider's data
-gets treated as a command. The difference is in the fix. A parameterized query
-sends the command and the value separately:
+[SQL injection](../../system-design/security/injection-attacks.md#sql-injection)
+looks like the same problem, because in both an outsider's data gets treated as
+a command. The difference is in the fix. A parameterized query sends the command
+and the value separately:
 
 ```sql
 SELECT * FROM orders WHERE customer_id = ?;  -- the value travels on its own
@@ -187,9 +188,9 @@ detector only changes the odds._
 
 ### Filters and guardrails
 
-A **guardrail model**, or injection detector, is a second model that reads text
-and labels it as an attack or not. It can check input before the main model sees
-it, or output before anyone acts on it.
+A **[guardrail model](./guardrails.md)**, or injection detector, is a second
+model that reads text and labels it as an attack or not. It can check input
+before the main model sees it, or output before anyone acts on it.
 
 Two related defenses work on the main model. **Marking untrusted text** wraps or
 transforms outside content and tells the model not to obey it. Microsoft
@@ -329,9 +330,9 @@ Test the whole agent, with its real tools, in a copy with fake data.
    the reply.** A polite final answer can hide a harmful step[^contest].
 4. **Measure useful work too**, because a defense that blocks everything scores
    well on attacks[^agentdojo].
-5. **Attack your own defense.** Give testers its full description, many
-   attempts, and human help[^nasr][^owasp]. Keep each success as a case in your
-   [evaluation set](./llm-evaluation.md#the-dataset).
+5. **[Attack your own defense](./red-teaming.md).** Give testers its full
+   description, many attempts, and human help[^nasr][^owasp]. Keep each success
+   as a case in your [evaluation set](./llm-evaluation.md#the-dataset).
 
 ## Trade-offs
 
@@ -477,6 +478,8 @@ and could adapt, and how much useful work the defense lost.
 - [How Coding Agents Work](../agentic-coding/coding-agents.md) — agents that
   read repositories and run commands.
 - [Agent Memory](../agents/agent-memory.md) — how planted text can persist.
+- [Threat Modeling](../../system-design/security/threat-modeling.md) — finding
+  such paths before you build.
 - [Design a Cloud Coding Agent](../../system-design/interview-problems/coding-agent-service.md)
   — running an agent on repository text you cannot trust.
 - [Design a Customer Support Assistant](../../system-design/interview-problems/support-assistant.md)

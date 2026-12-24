@@ -262,8 +262,9 @@ that is a [bulkhead](./bulkhead.md#one-pool-per-dependency).
   clients that return together are a
   [thundering herd](./thundering-herd.md#synchronized-clients).
 - **One tenant starves the rest.** One global limit is first come, first served,
-  so one tenant's surge spends it and everyone else gets `429`. Limit per
-  customer first, as Google does[^sre-overload].
+  so one [tenant's](../security/multi-tenancy.md#one-loud-tenant) surge spends
+  it and everyone else gets `429`. Limit per customer first, as Google
+  does[^sre-overload].
 
 ## In practice
 

@@ -330,10 +330,10 @@ them[^rca2]. Do that in advance, or people cannot tell what a postmortem may
 lead to.
 
 **More actions against simplicity.** Cook warns that remedies aimed at "human
-error" usually add coupling and complexity, which creates new ways to
-fail[^cook]. A short list that gets done beats a long one that does not, and
-removing something is often an action. So pick a few factors to act on, and say
-which ones you accept.
+error" usually add [coupling](../code-design/coupling-and-cohesion.md) and
+complexity, which creates new ways to fail[^cook]. A short list that gets done
+beats a long one that does not, and removing something is often an action. So
+pick a few factors to act on, and say which ones you accept.
 
 ## Worked example
 

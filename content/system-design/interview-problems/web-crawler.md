@@ -168,8 +168,9 @@ are valid, and run many lookups in parallel.
 **Refuse internal addresses.** A stranger's link can point at
 `http://169.254.169.254/`, where cloud providers serve a machine's own
 credentials, or at a name that resolves into your private network. Tricking a
-server into such a request is _server-side request forgery_ (SSRF)[^owasp]. To
-block it:
+server into such a request is
+[_server-side request forgery_](../security/injection-attacks.md#the-same-mistake-elsewhere)
+(SSRF)[^owasp]. To block it:
 
 1. Accept only `http` and `https`.
 2. Resolve the name and require **every** address to be public.

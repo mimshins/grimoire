@@ -203,8 +203,9 @@ const cards = new InMemoryGiftCards([
 process.exitCode = await runCli(new Redemption(cards), process.argv.slice(2));
 ```
 
-Constructor parameters are enough. If you use a dependency injection container,
-only the composition root should refer to it[^seemann].
+Constructor parameters are enough. If you use a
+[dependency injection](../code-design/solid-principles.md#depending-on-abstractions)
+container, only the composition root should refer to it[^seemann].
 
 ```figure
 name: port-swap
@@ -227,20 +228,23 @@ the line that names it. The core cannot tell._
 
 ### Testing through the ports
 
-The pattern's payoff is that a test is just another driving adapter. A _test
-double_, any stand-in for a production object, is just another driven
-one[^double]. The in-memory adapter above is a _fake_: it works, but takes a
-shortcut that rules it out for production[^double].
+The pattern's payoff is that a test is just another driving adapter. A
+[_test double_](../testing/test-doubles.md#five-kinds), any stand-in for a
+production object, is just another driven one[^double]. The in-memory adapter
+above is a _fake_: it works, but takes a shortcut that rules it out for
+production[^double].
 
 That gives three kinds of test:
 
 1. **Core tests** call the driving port, with fake or stub driven adapters.
 2. **Adapter tests** run one suite of expectations about a driven port against
    every implementation, the fake included, so the fake stays honest. This
-   borrows the idea of a _contract test_, which checks that calls against a
-   double return what the real service would[^contract].
-3. **A few end-to-end tests** catch a composition root that wires the wrong
-   things.
+   borrows the idea of a
+   [_contract test_](../testing/test-doubles.md#when-a-double-lies), which
+   checks that calls against a double return what the real service
+   would[^contract].
+3. **A few [end-to-end tests](../testing/testing-strategy.md#levels-and-sizes)**
+   catch a composition root that wires the wrong things.
 
 ## Trade-offs
 

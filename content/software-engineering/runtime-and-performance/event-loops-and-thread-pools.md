@@ -236,8 +236,9 @@ The right size follows from what the threads do.
 
 For mixed work, estimate the second number and then check the first. At 400
 requests a second and 0.2 s each, 80 requests are in flight, so a pool needs at
-least 80 threads. Real arrivals are uneven, so add headroom and confirm it with
-a load test.
+least 80 threads. Real arrivals are uneven, so add
+[headroom](../../system-design/operations/autoscaling.md#how-much-is-enough) and
+confirm it with a load test.
 
 **Pool saturation** means that every thread is busy and new tasks wait in the
 queue. The CPU can be idle at the same time, so CPU graphs look healthy. Watch

@@ -177,8 +177,9 @@ mean.
 The danger is that each one also has a written form. Suppose a user types
 `<|end|>`, followed by a fake system message. If your tokenizer maps those
 characters to the reserved ID, the model sees a real boundary, and the user's
-text now looks like your instructions. This is the same class of bug as SQL
-injection, where data is read as a command.
+text now looks like your instructions. This is the same class of bug as
+[SQL injection](../../system-design/security/injection-attacks.md#sql-injection),
+where data is read as a command.
 
 So the rule is to encode untrusted text as ordinary characters. By default, the
 `tiktoken` library raises an error when input contains the written form of a

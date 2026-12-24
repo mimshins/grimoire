@@ -189,7 +189,8 @@ partition, which spreads even a very popular ad evenly.
 Load every click into a _column store_, a database that keeps each column's
 values together, so a query reads only the columns it names. It is built for
 [analytical queries](../data-and-storage/oltp-vs-olap.md), ones that read
-millions of rows to produce a few numbers. ClickHouse is one.
+millions of rows to produce a few numbers.
+[ClickHouse](../core-technologies/clickhouse.md) is one.
 
 A _loader_ reads the log and inserts clicks in batches every few seconds. The
 store sorts the table by ad ID and time, so one ad's clicks sit together.
@@ -303,11 +304,11 @@ shuffle sends records over the network from one set of workers to another.
 
 **Top 100.** The job splits totals across machines by ad ID, so each ad's whole
 count is on one machine. Each machine picks its own top 100 and a coordinator
-merges those lists, which gives the exact answer. "Last hour" sums 60 minute
-rows per ad, about 12 million rows. Splitting by _time_ instead would break
-this, because an ad ranked 101st everywhere could be first overall. With far
-more keys than we have, such as every search phrase, you would keep an
-approximate
+[merges those lists](./top-k.md#why-top-lists-cannot-simply-be-merged), which
+gives the exact answer. "Last hour" sums 60 minute rows per ad, about 12 million
+rows. Splitting by _time_ instead would break this, because an ad ranked 101st
+everywhere could be first overall. With far more keys than we have, such as
+every search phrase, you would keep an approximate
 [Count-Min sketch](../data-and-storage/probabilistic-data-structures.md#count-min-sketch).
 It is a small table of counters in fixed memory, which may overcount but never
 undercounts. But 2 million counters fit easily, so we stay exact.

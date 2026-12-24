@@ -94,8 +94,9 @@ whether it is worse than human code.
 - **A vendor still finds many flaws.** Veracode, which sells security scanners,
   tested 18 models on tasks built around four kinds of flaw. In October 2026,
   the average model passed 62% of them with no security guidance in the prompt.
-  SQL injection passed 83.7% of the time, and log injection, where user text
-  forges log lines, only 12.6%[^veracode].
+  [SQL injection](../../system-design/security/injection-attacks.md#sql-injection)
+  passed 83.7% of the time, and log injection, where user text forges log lines,
+  only 12.6%[^veracode].
 - **One repository study finds fewer alerts in AI code.** Mao and colleagues
   compared code that developers had marked as AI-written, mostly by ChatGPT,
   with older human code from the same repositories. A static scanner raised
@@ -168,9 +169,10 @@ exists[^spracklen]. Attack it at several points:
   approves.
 - For a new name, look at who publishes it, how old it is, and whether the
   project's own documentation names it.
-- Build from a lock file, and let installs reach only an approved internal
-  registry. The lock file fixes what the build gets. The registry also stops an
-  install command that the agent runs itself.
+- [Build from a lock file](../../system-design/security/software-supply-chain.md#pinning-and-updating),
+  and let installs reach only an approved internal registry. The lock file fixes
+  what the build gets. The registry also stops an install command that the agent
+  runs itself.
 - At the model level, Spracklen's team lowered the rate in two open-weight
   models with retrieval and with fine-tuning. Fine-tuning also lowered code
   quality[^spracklen].
@@ -188,8 +190,8 @@ by risk instead:
 4. **Permissions.** Look for changed access rules, secrets, and configuration of
    the build pipeline. A check must still happen
    [where it is enforced](../../system-design/networking-and-security/authentication-and-authorization.md#where-to-enforce).
-5. **Error handling.** A broad `catch` that returns a default turns a failure
-   into wrong data.
+5. **[Error handling](../../software-engineering/code-design/error-handling.md#swallowed-errors).**
+   A broad `catch` that returns a default turns a failure into wrong data.
 6. **Deletions.** Ask why each removed check or branch existed.
 7. **The rest**, including copies of code that already exists.
 
@@ -268,8 +270,9 @@ skip all of its comments, including the good one.
 
 A reviewer who faces 2,000 lines approves them or gives up. Google's public
 review guide says that 100 lines is usually a reasonable size and 1,000 is
-usually too large. A reviewer may reject a change only for its size, and
-refactoring belongs in a separate change from behavior[^smallcls].
+usually too large. A reviewer may
+[reject a change only for its size](../../software-engineering/working-in-a-team/code-review.md#the-size-of-a-change),
+and refactoring belongs in a separate change from behavior[^smallcls].
 
 For an agent, apply the limit before the code is written. Ask for a
 [plan](./spec-driven-development.md#plan-before-code) that splits the work, and

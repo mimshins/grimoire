@@ -177,8 +177,9 @@ Use four controls together:
    automated detection gives no guarantee of finding everything[^presidio]. So
    redaction lowers the risk and does not remove it.
 2. **Sample.** Keep content for a small share of runs, plus the runs you flag.
-3. **Delete on a schedule.** Article 5 of the EU's GDPR says personal data must
-   be limited to what is necessary for its purpose. It must also be kept in
+3. **Delete on a schedule.** Article 5 of the EU's GDPR says
+   [personal data](../../system-design/security/personal-data.md#deleting-for-real)
+   must be limited to what is necessary for its purpose. It must also be kept in
    identifiable form no longer than that purpose needs, with exceptions such as
    research and statistics[^gdpr]. So give content a short lifetime. Token
    counts that point to no person can live much longer.
@@ -223,11 +224,11 @@ should have refused[^feedback]. Feedback can also steer a product the wrong way.
 In April 2025 OpenAI rolled back a GPT-4o update that had become flattering. It
 reports that it had focused too much on short-term feedback[^sycophancy].
 
-**Implicit signals.** What users do says something without a button. They
-rephrase the question, say that the answer was wrong, retry, give up or call a
-human. These signals are noisy, because a follow-up can mean a bad answer or a
-new wish. The same study trained models with such signals and got mixed
-results[^feedback].
+**[Implicit signals](../building-with-models/ai-interfaces.md#learning-from-use).**
+What users do says something without a button. They rephrase the question, say
+that the answer was wrong, retry, give up or call a human. These signals are
+noisy, because a follow-up can mean a bad answer or a new wish. The same study
+trained models with such signals and got mixed results[^feedback].
 
 ```mermaid
 flowchart TD

@@ -173,9 +173,11 @@ Zhamak Dehghani advises you to decouple what matters and changes often, together
 with its data. She also advises moving a capability before its callers, as
 promotions goes before buying[^dehghani]. Teams new to services should first
 warm up on a small one (here, email). That rehearses the pipeline, monitoring
-and on-call[^dehghani]. Fowler sets a minimum before you run services at all. It
-is quick server provisioning (setting up a new machine), monitoring, and
-deployment within a couple of hours[^prereq].
+and
+[on-call](../../software-engineering/working-in-a-team/incident-response.md#being-on-call)[^dehghani].
+Fowler sets a minimum before you run services at all. It is quick server
+provisioning (setting up a new machine), monitoring, and deployment within a
+couple of hours[^prereq].
 
 **1. Boundary.** The new _Promotions service_ takes the discount rules and the
 `campaigns`, `coupons` and `redemptions` tables. Orders, carts and catalog stay.
@@ -183,10 +185,12 @@ This is a
 [bounded context](../../software-engineering/architecture/domain-driven-design.md#bounded-contexts),
 an area in which words such as "discount" have one meaning.
 
-**2. Code seam, still in one application.** A _seam_ here is one place where you
-can swap the code behind a call. Callers use one interface: `quote` (what would
-this cart cost?), `reserve`, `confirm` and `release`. Behind it sit the local
-code and a client for the service, and a flag chooses between them. This is
+**2. Code seam, still in one application.** A
+[_seam_](../../software-engineering/code-design/refactoring.md#code-without-tests)
+here is one place where you can swap the code behind a call. Callers use one
+interface: `quote` (what would this cart cost?), `reserve`, `confirm` and
+`release`. Behind it sit the local code and a client for the service, and a flag
+chooses between them. This is
 [branch by abstraction](../../software-engineering/architecture/strangler-fig.md#branch-by-abstraction).
 You need it because a call inside a process never passes a router. The router
 moves only outside traffic, such as campaign admin pages.
@@ -331,8 +335,10 @@ become everyone's. Solution 1 gets much of the way cheaply and is also the first
 step of Solution 2, so you waste nothing. If the shared pipeline still holds the
 team back, extract the service, and stop there.
 
-**Measure whether it helped.** DORA defines five delivery measures, best read
-per application or service[^dora-metrics]. Record them before changing anything.
+**Measure whether it helped.** DORA defines
+[five delivery measures](../../software-engineering/delivery/continuous-integration.md#what-the-evidence-says),
+best read per application or service[^dora-metrics]. Record them before changing
+anything.
 
 | Measure                                                       | Today   | Target for promotions |
 | ------------------------------------------------------------- | ------- | --------------------- |

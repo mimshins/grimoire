@@ -329,7 +329,8 @@ planned deploy,
 [closing connections gradually](../operations/health-checks.md#graceful-shutdown)
 before the restart avoids most of that wait. Each connection also loads a
 session, so the session store now sees up to 727 loads a second. The store needs
-headroom of its own, or the herd has only moved down a layer.
+[headroom](../operations/autoscaling.md#how-much-is-enough) of its own, or the
+herd has only moved down a layer.
 
 **The result.** Full jitter over a 60-second first window brings all 40,000
 clients back in 60 seconds with no refused attempt, against 670,000 refusals for

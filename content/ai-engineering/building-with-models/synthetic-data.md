@@ -389,7 +389,8 @@ exercise, and so are all the pass rates below.
 
 **Step 1 — Split the real data first.** Hold out 10 of the 20 takeovers, with a
 large sample of other tickets, as the test set. The other 10 are seeds. If you
-generate from all 20, the test set leaks into training.
+generate from all 20, the test set
+[leaks into training](../machine-learning-systems/ml-in-production.md#the-training-pipeline).
 
 **Step 2 — Fix the gaps by attribute.** Combine 4 channels, 5 tones, 3 message
 lengths and 10 seeds, which gives 600 distinct prompts. Ask for one ticket per

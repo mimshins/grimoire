@@ -41,8 +41,8 @@ terms:
 ## Why it matters
 
 One database node has three ceilings: how much it can store, how many writes it
-can apply, and how long its housekeeping takes. Housekeeping means backups,
-restores, schema changes, and
+can apply, and how long its housekeeping takes. Housekeeping means
+[backups](../reliability/backups.md), restores, schema changes, and
 [vacuums](../core-technologies/postgresql.md#vacuum). You can spread reads over
 [replicas](../data-and-storage/read-scaling.md#read-replicas-and-routing) and
 absorb them in a [cache](./caching.md). You cannot do that with writes and
@@ -189,9 +189,10 @@ A _hot shard_ is one that carries more than its share. There are two kinds of
 skew, and they need different fixes.
 
 - **Data skew**: one shard stores more rows, usually because one key value is
-  large. In multi-tenant systems this is the normal case. Citus's maintainers
-  report that tenant sizes tend to follow a Zipf distribution, with a few very
-  large tenants and many small ones[^citus-tenant].
+  large. In [multi-tenant](../security/multi-tenancy.md) systems this is the
+  normal case. Citus's maintainers report that tenant sizes tend to follow a
+  Zipf distribution, with a few very large tenants and many small
+  ones[^citus-tenant].
 - **Traffic skew**: the rows are spread evenly but the requests are not.
   [DynamoDB](../core-technologies/dynamodb.md)'s team found that real workloads
   are uneven both across keys and over time. So a table could be throttled on
