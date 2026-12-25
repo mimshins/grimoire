@@ -420,10 +420,11 @@ The recommendation still needs these three. They work the same way in Solution
 - _read_: the app reported showing it
 
 Store delivered and read as two numbers per member and conversation, such as
-"read up to sequence 812". One report then covers twenty messages, whereas a row
-per message and reader would outnumber the messages themselves. Push changes to
-the sender when connected, and let a returning device fetch the current numbers.
-If one update is lost, the next one corrects it.
+"read up to sequence 812". Solution 2 has no such sequence, so it stores the ID
+of the last message instead. One report then covers twenty messages, whereas a
+row per message and reader would outnumber the messages themselves. Push changes
+to the sender when connected, and let a returning device fetch the current
+numbers. If one update is lost, the next one corrects it.
 
 **[Presence](../networking-and-security/realtime-delivery.md#presence)** is
 whether a user is online. A user is online while any device has a connection.
