@@ -129,14 +129,16 @@ system[^large].
 ### The pyramid and its critics
 
 The **test pyramid** says to have many low-level tests and few tests that run
-through the user interface. Between them sit tests that call the application
-just below that interface. Mike Cohn described it in a 2009 book. He first drew
-it in 2003 or 2004, in conversation with Lisa Crispin, and Jason Huggins reached
-the same idea on his own around 2006[^pyramid]. The argument is that broad tests
-are slow, brittle and expensive to write. A suite turned upside down, mostly
-browser tests, is often called an ice-cream cone[^pyramid]. The argument rests
-on those costs. Martin Fowler notes that if your broad tests are fast, reliable
-and cheap to change, you do not need the lower-level ones[^pyramid].
+through the
+[user interface](../../frontend-engineering/frontend-in-practice/testing-user-interfaces.md).
+Between them sit tests that call the application just below that interface. Mike
+Cohn described it in a 2009 book. He first drew it in 2003 or 2004, in
+conversation with Lisa Crispin, and Jason Huggins reached the same idea on his
+own around 2006[^pyramid]. The argument is that broad tests are slow, brittle
+and expensive to write. A suite turned upside down, mostly browser tests, is
+often called an ice-cream cone[^pyramid]. The argument rests on those costs.
+Martin Fowler notes that if your broad tests are fast, reliable and cheap to
+change, you do not need the lower-level ones[^pyramid].
 
 As one data point, Google's very rough aim is 80% unit, 15% integration and 5%
 end-to-end tests, a split by scope and not by size[^size]. Two other shapes put

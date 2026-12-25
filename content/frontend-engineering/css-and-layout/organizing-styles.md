@@ -164,12 +164,14 @@ CSS during the build. The average render time fell from 54.3 ms to 27.7 ms, for
 20 rows on an M1 Max processor. He noted that his code did the style conversion
 inside render, and that other code might gain much less[^magura].
 
-**Server rendering** made this harder. A server that renders the HTML must also
-send the matching CSS, or the page appears unstyled. When the server renders
-everything first, the library can collect the rules and put them in the page's
-head. A _streaming_ server sends HTML in pieces as it renders, so the full list
-of rules does not exist yet. The library has to inject each new batch of rules
-into the stream, ahead of the HTML that needs them[^react18].
+**[Server rendering](../rendering-and-architecture/where-to-render.md#rendering-on-each-request)**
+made this harder. A server that renders the HTML must also send the matching
+CSS, or the page appears unstyled. When the server renders everything first, the
+library can collect the rules and put them in the page's head. A
+[_streaming_ server](../rendering-and-architecture/streaming-and-server-components.md#sending-html-in-pieces)
+sends HTML in pieces as it renders, so the full list of rules does not exist
+yet. The library has to inject each new batch of rules into the stream, ahead of
+the HTML that needs them[^react18].
 
 React's _server components_, which run only on the server, added another limit.
 A component there cannot use React's context feature, which styled-components
@@ -187,9 +189,10 @@ that is known only in the browser cannot be written into a file in advance. It
 is set on the element instead, often as a
 [custom property](./css-cascade.md#custom-properties), which is a CSS variable.
 Facebook's 2020 rebuild uses this design: its authors write styles in
-JavaScript, and a build tool splits them into CSS bundles[^meta]. React's
-preferred setup is the same shape, with static stylesheets for fixed values and
-inline styles for dynamic ones[^react18].
+JavaScript, and a build tool splits them into
+[CSS bundles](../web-performance/bundling-and-code-splitting.md#chunks-and-caching)[^meta].
+React's preferred setup is the same shape, with static stylesheets for fixed
+values and inline styles for dynamic ones[^react18].
 
 ### Utility classes
 
@@ -325,15 +328,15 @@ and advises putting them in a component or template[^twutil]. Both positions are
 experience and opinion. Neither side cites a controlled study of which one costs
 less to maintain.
 
-**Shadow DOM** is the browser's own boundary. It is a private subtree attached
-to an element, often used by custom HTML elements. Page styles do not match the
-elements inside it, and its styles stay inside. One stylesheet object can be
-shared by many such subtrees, and the browser parses it once[^shadow]. A
-component can open chosen inner elements to page styles with `::part()`[^part].
-The boundary blocks selectors, not inheritance. Text direction, for example,
-still inherits from outside[^shadow].
-[Custom properties](./css-cascade.md#custom-properties) inherit too, so they are
-a common way to theme such a component.
+**[Shadow DOM](../components-and-state/component-design.md#web-components)** is
+the browser's own boundary. It is a private subtree attached to an element,
+often used by custom HTML elements. Page styles do not match the elements inside
+it, and its styles stay inside. One stylesheet object can be shared by many such
+subtrees, and the browser parses it once[^shadow]. A component can open chosen
+inner elements to page styles with `::part()`[^part]. The boundary blocks
+selectors, not inheritance. Text direction, for example, still inherits from
+outside[^shadow]. [Custom properties](./css-cascade.md#custom-properties)
+inherit too, so they are a common way to theme such a component.
 
 **Native layers and scope** solve part of the problem with no tool at all.
 [Cascade layers](./css-cascade.md#layers) let you declare that component rules
@@ -415,9 +418,10 @@ imports of the old library.
 
 **What this did not solve.** Modules do not remove an unused class inside a file
 that stays, and they do nothing about inconsistent colors. The second problem
-belongs to _design tokens_, the named design values that a team shares. The
-result is one static stylesheet per route or component group, which a streaming
-server can link before any HTML needs it.
+belongs to [_design tokens_](../frontend-in-practice/design-systems.md#tokens),
+the named design values that a team shares. The result is one static stylesheet
+per route or component group, which a streaming server can link before any HTML
+needs it.
 
 ## In an interview
 

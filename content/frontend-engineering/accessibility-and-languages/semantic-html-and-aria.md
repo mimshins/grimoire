@@ -335,7 +335,8 @@ expire, because it usually cuts off whatever they were hearing[^live].
 
 There is also a newer call that announces a string without any DOM change:
 `document.ariaNotify("3 results")`. It has been in the current versions of all
-major browsers since September 2026, which MDN calls _Baseline_ newly
+major browsers since September 2026, which MDN calls
+[_Baseline_](../frontend-in-practice/browser-support.md#baseline) newly
 available[^notify]. Older browsers lack it, so check for the method and keep a
 live region as the fallback. A screen reader normally speaks only the most
 recent message, so combine related messages into one call[^notify].
@@ -346,7 +347,8 @@ A native element gives you role, keyboard, focus, and states for free, but some
 are harder to restyle. A `div` with ARIA gives full control of the markup, and
 you write and test all the behavior. The discontinued "Using ARIA" accepts looks
 as a reason only when the native element cannot be styled as required[^using].
-Check current CSS before you decide that. A component library sits between the
+Check current CSS before you decide that. A
+[component library](../frontend-in-practice/design-systems.md) sits between the
 two, so test its widgets yourself.
 
 ### What the scans say about ARIA

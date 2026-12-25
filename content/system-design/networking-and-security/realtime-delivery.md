@@ -35,10 +35,12 @@ requires:
 
 ## Why it matters
 
-In HTTP the client asks and the server answers. A chat message, a driver's
-position, or a finished export arises on the server when nobody is asking. The
-client can keep asking, which wastes requests and still delivers late. The other
-option is for the server to keep a connection open and write to it[^rfc6202].
+In HTTP the client asks and the server answers. A
+[chat message](../../frontend-engineering/interview-problems/chat-client.md), a
+driver's position, or a finished export arises on the server when nobody is
+asking. The client can keep asking, which wastes requests and still delivers
+late. The other option is for the server to keep a connection open and write to
+it[^rfc6202].
 
 Keeping it open changes the shape of the system. A stateless fleet can send any
 request anywhere, but a held connection lives on one machine. So the publisher
@@ -289,8 +291,10 @@ the survivors can accept, not from habit.
 | Gateway tier        | Services deploy without disconnecting users                             | A stateful fleet to size, drain, and watch                       |
 | Numbered log behind | Loss, reconnects, and slow clients all reduce to "read from the cursor" | A durable write per message and a replay path under load         |
 
-Ask first how late is acceptable. If a dashboard may be 30 seconds old, polling
-is the whole design, and none of the machinery above is needed.
+Ask first how late is acceptable. If a
+[dashboard](../../frontend-engineering/interview-problems/live-dashboard.md) may
+be 30 seconds old, polling is the whole design, and none of the machinery above
+is needed.
 
 ## Failure modes
 

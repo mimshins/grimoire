@@ -286,11 +286,12 @@ travel or an interpreter, separately from the fee.
 Run a scanner in
 [continuous integration](../../software-engineering/delivery/continuous-integration.md#the-pipeline),
 the system that tests each change, so that mechanical faults stop before review.
-Playwright, a browser automation tool, documents how to run axe on a page this
-way[^playwright]. Axe is an open-source rule engine from Deque, the vendor in
-the table above[^deque]. Scan each important state, such as an open menu or a
-form with errors. A scan sees only the page as it is at that
-moment[^playwright].
+Playwright, a
+[browser automation](../frontend-in-practice/testing-user-interfaces.md#a-real-browser)
+tool, documents how to run axe on a page this way[^playwright]. Axe is an
+open-source rule engine from Deque, the vendor in the table above[^deque]. Scan
+each important state, such as an open menu or a form with errors. A scan sees
+only the page as it is at that moment[^playwright].
 
 An existing product usually fails on the first run. If the build fails on every
 old fault, people turn the check off. A **baseline** avoids that. It is a
@@ -373,7 +374,8 @@ where you operate and what you sell, so ask a lawyer.
   fired", so never report it as "accessible". An empty `alt` on a meaningful
   image can even silence a rule while making the page worse.
 - **Testing late is the costly order.** A dialog component fixed once repairs
-  every page that uses it. Test shared components first.
+  every page that uses it. Test
+  [shared components](../frontend-in-practice/design-systems.md) first.
 
 ## Worked example
 

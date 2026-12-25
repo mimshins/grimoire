@@ -278,8 +278,9 @@ system or browser. Other queries describe the input device.
 
 `pointer` and `hover` describe only the _primary_ device. A laptop can have a
 touchscreen too, and `any-pointer` checks every pointing device[^mq]. Neither
-query can detect a keyboard, so everything must work by keyboard whatever they
-say[^mq]. Never put an action behind hover alone.
+query can detect a keyboard, so everything must
+[work by keyboard](../accessibility-and-languages/keyboard-and-focus.md#everything-by-keyboard)
+whatever they say[^mq]. Never put an action behind hover alone.
 [Motion and Transitions](./motion-and-transitions.md#people-who-need-less-motion)
 covers what to do about motion.
 
@@ -288,14 +289,16 @@ user's choice it needs `color-scheme: light dark`, which tells the browser that
 the page supports both[^lightdark]. It has been in every major engine since May
 2024[^support].
 
-Writing direction is one more input: _logical properties_ such as
-`margin-inline-start` follow the direction of the text, where `margin-left` does
-not.
+Writing direction is one more input:
+[_logical properties_](../accessibility-and-languages/internationalization.md#right-to-left)
+such as `margin-inline-start` follow the direction of the text, where
+`margin-left` does not.
 
 ### Text and zoom
 
-Two criteria of WCAG, the Web Content Accessibility Guidelines, concern this
-topic:
+Two criteria of
+[WCAG](../accessibility-and-languages/testing-accessibility.md#what-the-standard-asks),
+the Web Content Accessibility Guidelines, concern this topic:
 
 - **1.4.4 Resize Text:** text can be resized to 200% without assistive
   technology, and nothing is lost. Captions and images of text are
@@ -400,15 +403,17 @@ and pad the sides with the left and right insets for landscape.
 default font, keyboard only, dark mode and reduced motion.
 
 **What this did not solve.** The phone still downloads full-size photos, which
-responsive images address. Only a real device proves cutouts and moving bars.
+[responsive images](../web-performance/images-and-fonts.md#pixels-you-do-not-need)
+address. Only a real device proves cutouts and moving bars.
 
 **The result.** One stylesheet serves both slots, the grid needs no breakpoints,
 and zoom makes the heading larger.
 
 ## In an interview
 
-**Bring it up when** you design a component library, a dashboard with resizable
-panels, or any page that must work on phones and desktops.
+**Bring it up when** you design a
+[component library](../frontend-in-practice/design-systems.md), a dashboard with
+resizable panels, or any page that must work on phones and desktops.
 
 **Say it in one breath:** "I size things fluidly first, use media queries for
 page layout and user settings, and use container queries for components that

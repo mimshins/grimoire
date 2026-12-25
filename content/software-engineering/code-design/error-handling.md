@@ -364,12 +364,14 @@ One failure has three audiences, and one text rarely serves them all.
 | Caller   | A stable code to branch on, and a fix          | `type: …/card-declined`, plus `detail`     |
 | Operator | What was attempted, on what, and why it failed | `charge card, order 81: timeout`           |
 
-The GOV.UK design system writes for people who fill in forms. It asks for a
-message that says what happened and how to fix it, without technical jargon such
-as error codes[^govuk]. For programs, RFC 9457 defines a JSON body for HTTP
-errors called _problem details_. Its `detail` text should help the client fix
-the problem rather than debug your server, and clients should not parse
-it[^rfc9457]. Give them a field with a fixed value to test instead.
+The GOV.UK design system writes for people who
+[fill in forms](../../frontend-engineering/components-and-state/forms.md#errors-people-can-fix).
+It asks for a message that says what happened and how to fix it, without
+technical jargon such as error codes[^govuk]. For programs, RFC 9457 defines a
+JSON body for HTTP errors called _problem details_. Its `detail` text should
+help the client fix the problem rather than debug your server, and clients
+should not parse it[^rfc9457]. Give them a field with a fixed value to test
+instead.
 
 ## Worked example
 
@@ -482,6 +484,8 @@ swallowed, even though there is a log line.
   undoing work that spans several services.
 - [API Design](../../system-design/core-concepts/api-design.md) — the shape of
   the errors your callers receive.
+- [Monitoring Real Users](../../frontend-engineering/frontend-in-practice/monitoring-real-users.md#errors-that-a-framework-catches)
+  — error boundaries in a UI framework, and how to report what they catch.
 
 ## Sources
 

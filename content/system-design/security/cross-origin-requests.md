@@ -42,9 +42,11 @@ requires:
 
 Your user is logged in to your shop in one tab. In another tab they open a page
 that somebody else controls. Both tabs run in the same browser, which holds the
-shop's session cookie. A _cookie_ is a small value that a server stores in the
-browser, and the browser sends it back with later requests. A _session cookie_
-is the one that says who is logged in (see
+shop's session cookie. A
+[_cookie_](../../frontend-engineering/browser/browser-storage.md#cookies) is a
+small value that a server stores in the browser, and the browser sends it back
+with later requests. A _session cookie_ is the one that says who is logged in
+(see
 [sessions](../networking-and-security/authentication-and-authorization.md#sessions-and-self-contained-tokens)).
 
 Two bad things could happen. The other page could read the user's orders, or it
@@ -508,6 +510,8 @@ for every website, with the user's cookie attached.
   — sessions, tokens, and the permission check CORS never does.
 - [OAuth and OpenID Connect](./oauth-and-openid-connect.md) — redirects between
   sites, where the `state` value plays the role of a CSRF token.
+- [Web Workers](../../frontend-engineering/browser/web-workers.md#shared-memory)
+  — the other isolation headers, which shared memory needs.
 
 ## Sources
 

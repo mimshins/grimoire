@@ -52,9 +52,10 @@ blank tab for 1,500 ms, although the title and the price were ready long before.
 One slow and unimportant part has set the speed of the whole page.
 
 The second problem is code. A component that formats a description may import a
-large library, and the browser then downloads it to produce text that the server
-already produced. Streaming addresses the first problem, and server components
-address the second. You can use either one alone.
+large library, and the browser then
+[downloads it](../web-performance/bundling-and-code-splitting.md#the-cost-after-download)
+to produce text that the server already produced. Streaming addresses the first
+problem, and server components address the second. You can use either one alone.
 
 ## How it works
 
@@ -154,8 +155,9 @@ since it goes into the page as markup. The swap needs JavaScript, and a strict
 blocks inline scripts unless each carries a _nonce_, a one-time token from the
 policy. React accepts one as an option[^react-stream]. A screen reader may not
 announce content that appears this way. If the user must know that it arrived,
-announce it in a live region. That is an element that stays on the page and
-reads out its changes.
+announce it in a
+[live region](../accessibility-and-languages/semantic-html-and-aria.md#changes-that-must-be-announced).
+That is an element that stays on the page and reads out its changes.
 
 HTML can also place late content without any script. _Declarative shadow DOM_
 lets a page describe a private subtree for an element, with _slots_ where the
@@ -369,7 +371,8 @@ Three rules follow from the figure:
 - **Group parts that make sense only together**, such as a price and its
   currency switch. One boundary each makes the page jump several times.
 - **Reserve the space.** A fallback that is smaller than its content pushes the
-  page down when it is replaced, which is a layout shift[^next-stream].
+  page down when it is replaced, which is a
+  [layout shift](../web-performance/core-web-vitals.md#staying-still)[^next-stream].
 
 **Waterfalls move to the server.** A _waterfall_ is a chain of requests in which
 each waits for the one before. Server components that fetch their own data can

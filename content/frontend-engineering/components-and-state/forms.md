@@ -93,9 +93,11 @@ JavaScript at all. The default method, `GET`, puts the data in the URL, and
 </form>
 ```
 
-Each `<label>` gives its input a visible name. Screen readers, which read the
-page aloud, announce that name. The `aria-describedby` attribute ties a second
-piece of text to the input, here the place where its error will appear.
+Each `<label>` gives its input a visible name.
+[Screen readers](../accessibility-and-languages/semantic-html-and-aria.md#labels-for-form-fields),
+which read the page aloud, announce that name. The `aria-describedby` attribute
+ties a second piece of text to the input, here the place where its error will
+appear.
 
 Only controls with a `name` attribute are sent. Disabled controls, unchecked
 boxes and buttons other than the one that submitted are left out[^html-forms].
@@ -129,10 +131,12 @@ round trip. The server check decides what is true, because a request can come
 from a script that never loaded your page. Writing the rules twice lets them
 drift, so that the page accepts what the server rejects.
 
-So write them once, as a _schema_. A schema takes unknown input and returns
-either clean data or a list of problems, each with its place. Libraries such as
-Zod, Valibot and ArkType share an interface for this, called Standard
-Schema[^standard-schema]. A plain function shows the idea:
+So write them once, as a
+[_schema_](../frontend-in-practice/types-at-the-edges.md#parsing-instead-of-trusting).
+A schema takes unknown input and returns either clean data or a list of
+problems, each with its place. Libraries such as Zod, Valibot and ArkType share
+an interface for this, called Standard Schema[^standard-schema]. A plain
+function shows the idea:
 
 ```ts
 // booking.ts, imported by the page and by the server
@@ -448,8 +452,9 @@ server key turns repeats into one booking.
 
 ## In an interview
 
-**Bring it up when** a design includes sign-up, checkout, settings, or any write
-a person types.
+**Bring it up when** a design includes sign-up,
+[checkout](../interview-problems/checkout-form.md), settings, or any write a
+person types.
 
 **Say it in one breath:** "I'd start with a real HTML form, validate with one
 schema on client and server. I'd show errors after the person leaves a field or

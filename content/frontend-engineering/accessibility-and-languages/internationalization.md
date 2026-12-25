@@ -216,7 +216,9 @@ const instant = local.toZonedDateTime(zone).toInstant(); // derive this
 
 It shipped in Firefox 139, Chrome and Edge 144, and Safari 27.3. Safari arrived
 last, on 14 December 2026[^temporal]. Older devices stay around, so check for it
-or load a polyfill, which is code that supplies a missing feature.
+or load a
+[polyfill](../frontend-in-practice/browser-support.md#syntax-and-missing-functions),
+which is code that supplies a missing feature.
 
 ### Longer, shorter, taller
 

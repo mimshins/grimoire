@@ -509,6 +509,8 @@ visible, every earlier entry is visible too.
   against gathering on read.
 - [Design a Notification System](./notification-system.md) — reaching a phone
   whose app is closed.
+- [Design a Chat Client](../../frontend-engineering/interview-problems/chat-client.md)
+  — the browser side of this system.
 
 ## Sources
 

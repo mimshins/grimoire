@@ -156,7 +156,8 @@ exposes everyone._
 
 ### Two versions at once
 
-Old and new code run together, and even blue-green shares the database:
+[Old and new code run together](../../frontend-engineering/frontend-in-practice/shipping-frontend-assets.md#tabs-from-last-week),
+and even blue-green shares the database:
 
 - **Schemas** change on their own, before the code that needs them, by
   [expand and contract](../core-concepts/data-modeling.md#schema-evolution)[^fowler-bg]:

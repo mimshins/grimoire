@@ -13,7 +13,9 @@ them. Then it recommends one and names the change in requirements that would
 pick another.
 
 Try the question before you read past **Requirements**. The numbers are givens
-of each exercise, not measurements of a real company's system.
+of each exercise, not measurements of a real company's system. Questions about
+what runs in the browser are in
+[Frontend Interview Problems](../../frontend-engineering/interview-problems/README.md).
 
 ## Design cases
 

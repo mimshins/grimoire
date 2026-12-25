@@ -49,7 +49,9 @@ between page loads.
 In a browser you choose a store for each piece of data, and the store sits on
 somebody else's machine. The user can clear it, the browser can evict it, and a
 second tab can change it while your code runs. A wrong choice shows up as a
-frozen page, a lost draft, or an app that crashes on start for one user.
+frozen page, a
+[lost draft](../components-and-state/forms.md#long-forms-and-drafts), or an app
+that crashes on start for one user.
 
 ## How it works
 
@@ -252,8 +254,9 @@ that data.
 Treat each stored value like input from a stranger. It may come from an old
 release, or from a person editing it in developer tools. It may also come from a
 [script injected into your page](../../system-design/security/injection-attacks.md#cross-site-scripting),
-which can write anything the page can write. A type annotation checks none of
-this at run time:
+which can write anything the page can write.
+[A type annotation checks none of this](../frontend-in-practice/types-at-the-edges.md#where-untyped-data-comes-in)
+at run time:
 
 ```ts
 type Draft = { v: 2; text: string; savedAt: number };
@@ -282,7 +285,8 @@ it.
 ### Files and responses
 
 The **Cache API** stores pairs of a request and its response. It ignores HTTP
-caching headers, and an entry stays until you delete it[^cache]. Service workers
+caching headers, and an entry stays until you delete it[^cache].
+[Service workers](../rendering-and-architecture/offline-first.md#a-proxy-inside-the-browser)
 use it to answer requests offline, and a page can call it too[^cache].
 
 The **origin private file system** is a file system that only your origin can
@@ -421,9 +425,10 @@ IndexedDB or files.
 **Step 2: place each item.**
 
 The login session goes in an HttpOnly cookie, the theme in localStorage, and the
-app files in the Cache API. New work goes in IndexedDB and then syncs to the
-server. The browser cannot evict the server's copy, so the device is a waiting
-room for new work.
+app files in the Cache API. New work goes in IndexedDB and then
+[syncs to the server](../rendering-and-architecture/offline-first.md#writing-while-offline).
+The browser cannot evict the server's copy, so the device is a waiting room for
+new work.
 
 Photos are stored as binary objects in IndexedDB beside their report. One
 transaction can then save a report and its photos together, or neither. The
@@ -512,6 +517,8 @@ the exceptions.
   — what a session or token is, before you decide where it lives.
 - [Caching](../../system-design/core-concepts/caching.md) — the rules of a copy
   that may be stale.
+- [Chat Client](../interview-problems/chat-client.md#solution-3--a-local-database-that-syncs)
+  — a design where a local database holds the data and syncs it.
 
 ## Sources
 

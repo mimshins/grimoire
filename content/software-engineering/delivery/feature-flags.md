@@ -503,6 +503,8 @@ advance. Each extra look gives chance another opportunity to cross the line.
   flags that stay.
 - [Incident Response](../working-in-a-team/incident-response.md) — when turning
   a flag off is the fastest way to stop the harm.
+- [Shipping Frontend Assets](../../frontend-engineering/frontend-in-practice/shipping-frontend-assets.md#tabs-from-last-week)
+  — browser tabs that still run old code after a release.
 
 ## Sources
 

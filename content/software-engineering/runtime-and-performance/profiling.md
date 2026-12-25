@@ -500,6 +500,8 @@ real input.
   finds the slow step across services before you profile inside one.
 - [N+1 Query Problem](../../system-design/data-and-storage/n-plus-one.md) — a
   common cause of waiting that a trace shows at once.
+- [Core Web Vitals](../../frontend-engineering/web-performance/core-web-vitals.md#finding-the-slow-part)
+  — finding the slow part of a web page as users see it.
 
 ## Sources
 

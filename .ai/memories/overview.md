@@ -7,29 +7,33 @@ last-verified: 2026-12-25
 
 # Overview
 
-Grimoire is the author's handbook of system design, software engineering, and AI
-engineering: Markdown entries in `content/`, published as a static site built by
-`site/`. The author uses it to learn concepts once and review them before
-interviews. Human orientation is [README.md](../../README.md); do not restate
-it.
+Grimoire is the author's handbook of system design, software engineering, AI
+engineering, and frontend engineering: Markdown entries in `content/`, published
+as a static site built by `site/`. The author uses it to learn concepts once and
+review them before interviews. Human orientation is
+[README.md](../../README.md); do not restate it.
 
 ## Shape
 
 - `content/<domain>/<section>/<entry>.md` — one concept per file. Each
   directory's `README.md` is its index, and link order is reading order
   ([structure](../../docs/structure.md)).
-- Three domains, in sections grouped by theme, not by entry type
+- Four domains, in sections grouped by theme, not by entry type
   ([ADR-006](../../decisions/ADR-006-handbook-map-and-technology-entries.md),
   [ADR-008](../../decisions/ADR-008-software-engineering-and-problems.md),
-  [ADR-014](../../decisions/ADR-014-ai-engineering-domain.md)):
+  [ADR-014](../../decisions/ADR-014-ai-engineering-domain.md),
+  [ADR-015](../../decisions/ADR-015-frontend-engineering-domain.md)):
   [`system-design`](../../content/system-design/README.md), ten sections
   including Security and Interview Problems,
   [`software-engineering`](../../content/software-engineering/README.md), six
-  sections from Architecture to Working in a Team, and
-  [`ai-engineering`](../../content/ai-engineering/README.md), seven sections.
-  The author accepted the first 100 entries on 2026-12-24, so they are
-  `reviewed`. Everything written after that is a draft, and the AI Engineering
-  facts age fastest. There is no frontend domain.
+  sections from Architecture to Working in a Team,
+  [`ai-engineering`](../../content/ai-engineering/README.md), seven sections,
+  and [`frontend-engineering`](../../content/frontend-engineering/README.md),
+  eight sections. The frontend entries name no preferred framework, and their
+  interview problems sit in their own section. The author accepted the first 100
+  entries on 2026-12-24, so they are `reviewed`. Everything written after that
+  is a draft, and the AI Engineering facts and the frontend entries' browser
+  support age fastest.
 - The repository is public, and every push to `main` publishes the site to
   GitHub Pages ([ADR-010](../../decisions/ADR-010-github-pages.md)). `content/`
   is under CC BY 4.0 and the rest under MIT

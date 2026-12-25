@@ -568,6 +568,8 @@ chunk.
   retrying encoding tasks.
 - [Design a File Storage and Sync Service](./file-sync.md) — large uploads where
   the file itself is the product.
+- [Design a File Uploader](../../frontend-engineering/interview-problems/file-uploader.md)
+  — the browser side of an upload in parts.
 
 ## Sources
 

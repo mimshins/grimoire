@@ -326,9 +326,10 @@ advice.
 
 An _icon font_ draws icons as letters of a font. In 2016 GitHub replaced its
 icon font with SVG. It listed poor rendering of small icons, a flash while the
-font loaded, broken boxes for readers who override fonts, and weaker text
-alternatives[^octicons]. Use SVG. Mark a decorative icon `aria-hidden="true"`,
-and give an icon-only button a name.
+font loaded, broken boxes for readers who override fonts, and weaker
+[text alternatives](../accessibility-and-languages/semantic-html-and-aria.md#alternative-text-by-purpose)[^octicons].
+Use SVG. Mark a decorative icon `aria-hidden="true"`, and give an icon-only
+button a name.
 
 ### Fonts that shift the page
 
@@ -438,10 +439,10 @@ extra line moves everything below it.
 **Step 7 — Trim the font.** Self-host WOFF2 subsets by script, use `swap`, and
 preload only the subset that the first screen needs.
 
-**What this did not solve.** A very long grid still needs list virtualization,
-and the letter widths in step 6 are estimates, so measure real text. In one
-sentence, the phone fetches and decodes about a tenth as much, and the text
-holds still.
+**What this did not solve.** A very long grid still needs
+[list virtualization](./list-virtualization.md), and the letter widths in step 6
+are estimates, so measure real text. In one sentence, the phone fetches and
+decodes about a tenth as much, and the text holds still.
 
 ## In an interview
 

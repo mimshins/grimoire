@@ -271,9 +271,9 @@ Each common cause has a matching repair: take control of the thing that varies.
 **Wait for the event, not for the clock.** A fixed pause guesses how long work
 takes, and a loaded build machine breaks the guess. In the Apache study, all 20
 fixes that added or lengthened a pause only made failure less likely. Of 42
-fixes that used a wait for a condition, 23 removed the flakiness[^luo]. Poll for
-the state you need, or await a signal from the code, with a generous upper
-limit.
+fixes that used a wait for a condition, 23 removed the flakiness[^luo].
+[Poll for the state you need](../../frontend-engineering/frontend-in-practice/testing-user-interfaces.md#waiting-without-sleeping),
+or await a signal from the code, with a generous upper limit.
 
 ```ts
 // Flaky: hopes that the worker finishes within 100 ms.

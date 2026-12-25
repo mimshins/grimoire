@@ -203,7 +203,9 @@ return to a hidden tab. When the IDs differ:
 - At the next navigation, load the new page from the server instead of switching
   views in the browser. The user asked to leave anyway.
 - If the user stays on one screen, show a real button to reload. Put the message
-  in a `role="status"` region, so that screen readers announce it.
+  in a
+  [`role="status"` region](../accessibility-and-languages/semantic-html-and-aria.md#changes-that-must-be-announced),
+  so that screen readers announce it.
 - Do not reload on your own while a form holds unsaved input. A full reload
   drops state that lives only in memory[^next-host].
 

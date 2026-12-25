@@ -92,11 +92,13 @@ reverses that, so a user who needs large text or high contrast can insist on it
 against the site[^c5]. A running animation beats every normal declaration, which
 explains why a normal rule can seem to do nothing while an element animates.
 
-**2. Context.** A _shadow tree_ is a private subtree of the page that a
-component attaches to an element, with its own styles. When rules from outside
-and inside compete, the outer context wins for normal declarations and the inner
-one wins for important ones[^c6]. So a component ships defaults the page can
-override, and keeps `!important` for what the page must not change.
+**2. Context.** A
+[_shadow tree_](../components-and-state/component-design.md#web-components) is a
+private subtree of the page that a component attaches to an element, with its
+own styles. When rules from outside and inside compete, the outer context wins
+for normal declarations and the inner one wins for important ones[^c6]. So a
+component ships defaults the page can override, and keeps `!important` for what
+the page must not change.
 
 **3. Style attribute.** A declaration in an element's `style` attribute beats
 any rule of the same importance that reaches the element through a
@@ -240,8 +242,9 @@ A scope limits matching, and it does not stop [inheritance](#inheritance). A
 
 As of December 2026, nesting works in Chromium, Firefox, and Safari and is
 widely available. `@scope` became available in all three in March 2026, with
-Chrome 143, Firefox 146, and Safari 26.4 counted as full support[^status]. Older
-browsers that are still in use ignore it.
+Chrome 143, Firefox 146, and Safari 26.4 counted as full support[^status].
+[Older browsers that are still in use](../frontend-in-practice/browser-support.md#working-without-it)
+ignore it.
 
 ### Inheritance
 
@@ -439,18 +442,21 @@ flowchart TD
 _Figure: One layer statement gives two orders, and the important one runs
 backward._
 
-**Step 4 — Make the theme value safe.** Someone later sets `--brand: purpel`.
-Without registration, `background` becomes `unset`, which is transparent, and
-the white day number disappears on a light page. Register `--brand` with
-`syntax: "<color>"`, as shown under [Custom properties](#custom-properties). A
-bad value now gives way to a real color.
+**Step 4 — Make the
+[theme value](../frontend-in-practice/design-systems.md#theming) safe.** Someone
+later sets `--brand: purpel`. Without registration, `background` becomes
+`unset`, which is transparent, and the white day number disappears on a light
+page. Register `--brand` with `syntax: "<color>"`, as shown under
+[Custom properties](#custom-properties). A bad value now gives way to a real
+color.
 
 **Step 5 — Check what the layers changed.** Every unlayered rule on the site now
 beats the library. A global `button { background: none }` would erase the
 selected day if days are buttons, although it is only `(0,0,1)`. Move such
 element rules into a layer that the statement names before `vendor`. An
 unlayered `outline: none` can also remove a layered focus outline, so tab
-through the picker and check that focus is visible.
+through the picker and check that
+[focus is visible](../accessibility-and-languages/keyboard-and-focus.md#showing-where-you-are).
 
 **The result.** Two single-class rules override the library, and the next one
 needs no stronger selector. The class names stay the library's private detail,

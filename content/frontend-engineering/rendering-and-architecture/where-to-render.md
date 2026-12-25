@@ -482,6 +482,10 @@ distance. Beside the database, each costs about a millisecond in the example.
   sending a per-request page before all its data is ready.
 - [CDNs and Edge Servers](../../system-design/networking-and-security/cdn.md) —
   the cache that serves HTML near users, with its keys and purging.
+- [Core Web Vitals](../web-performance/core-web-vitals.md) — the measures that
+  show whether a choice made pages faster for users.
+- [Bundling and Code Splitting](../web-performance/bundling-and-code-splitting.md)
+  — how to send less script in any of these designs.
 
 ## Sources
 

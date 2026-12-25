@@ -494,6 +494,8 @@ Each cycle marks almost the same live data and frees very little.
   pauses matter when one request fans out to many services.
 - [Caching](../../system-design/core-concepts/caching.md#eviction) — the bound
   that stops a cache from becoming a leak.
+- [Memory Leaks in the Browser](../../frontend-engineering/web-performance/browser-memory-leaks.md)
+  — what keeps objects alive in a web page, and how to find it.
 
 ## Sources
 

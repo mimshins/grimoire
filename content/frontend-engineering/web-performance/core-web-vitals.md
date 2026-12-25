@@ -306,8 +306,9 @@ Console tools[^vitals]. It reports over a 28-day window[^lab], so a fix shows up
 gradually. It includes only users who opted in through their settings, and only
 public sites with enough visitors. It leaves out Chrome on iOS, Android WebView,
 and other Chromium browsers such as Edge[^crux]. Collect your own field data as
-well, the subject of Monitoring Real Users, to learn which element or
-interaction is behind a number.
+well, the subject of
+[Monitoring Real Users](../frontend-in-practice/monitoring-real-users.md#speed-in-the-field),
+to learn which element or interaction is behind a number.
 
 #### What search ranking says
 

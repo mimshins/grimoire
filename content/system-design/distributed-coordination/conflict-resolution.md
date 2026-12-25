@@ -40,8 +40,9 @@ requires:
 Some systems accept a write on one copy of the data before the other copies hear
 of it. A database with
 [multi-leader replication](../core-concepts/replication.md#multi-leader-replication)
-does this across regions. A notes app does it on a phone with no signal. A
-shared editor does it on every keystroke, because it cannot wait for a server.
+does this across regions. A notes app does it on a
+[phone with no signal](../../frontend-engineering/rendering-and-architecture/offline-first.md#local-data-as-the-source).
+A shared editor does it on every keystroke, because it cannot wait for a server.
 
 The gain is that a write succeeds quickly, without waiting for the other copies.
 The price arrives later, when two copies meet and disagree. A customer adds
@@ -488,6 +489,8 @@ covers only the tags A observed, so B's tag is still live after the merge.
   merge can keep.
 - [Design a Collaborative Editor](../interview-problems/collaborative-editor.md)
   — these merge methods applied to text that several people type into.
+- [Optimistic Updates](../../frontend-engineering/components-and-state/optimistic-updates.md#rebasing-on-the-truth)
+  — how one page replays unconfirmed changes over the server's copy.
 
 ## Sources
 

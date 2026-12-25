@@ -155,9 +155,10 @@ Check the default before you trust it, because nginx's gzip uses level
 
 A compressor finds redundancy. JSON repeats its keys in every object, and HTML
 repeats its tags and class names. Formats that are already compressed, such as
-JPEG, PNG, video, and archives, have none left. Neither does encrypted data. So
-compression happens before [TLS](../core-concepts/networking-essentials.md#tls)
-encrypts, never after.
+[JPEG, PNG](../../frontend-engineering/web-performance/images-and-fonts.md#formats),
+video, and archives, have none left. Neither does encrypted data. So compression
+happens before [TLS](../core-concepts/networking-essentials.md#tls) encrypts,
+never after.
 
 ```chart
 type: bar

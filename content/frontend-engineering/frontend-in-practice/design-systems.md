@@ -63,7 +63,8 @@ A _component library_ is code you can import. A _design system_ is the library
 together with what a team needs to use it the same way:
 
 - **Tokens**, the named design values.
-- **Components** and larger patterns, such as how a form reports errors.
+- **Components** and larger patterns, such as how a
+  [form reports errors](../components-and-state/forms.md#errors-people-can-fix).
 - **Documentation**: when to use each component, its states and keyboard
   behavior, and what remains your job.
 - **A process** for proposing, changing, and retiring things.
@@ -400,9 +401,10 @@ computes these numbers, and the same check joins the build[^wcag].
 products and leave one out. Web components would serve all four, but forms and
 ID references across Shadow DOM need care. The team writes a small set as
 classes on native `<button>` and `<input>` elements, which all four can use. It
-adds React wrappers for the dialog and the combobox, built on one headless
-library. The HTML product uses the native `<dialog>` element and a plain
-`<select>` for now.
+adds React wrappers for the dialog and the
+[combobox](../interview-problems/autocomplete-box.md#a-component-other-teams-can-use),
+built on one headless library. The HTML product uses the native `<dialog>`
+element and a plain `<select>` for now.
 
 **Step 6 — Plan the first change.** Later, `color.text-muted` is renamed to
 `color.text-secondary`. The release keeps both names, with the old one pointing

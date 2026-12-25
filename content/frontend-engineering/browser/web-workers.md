@@ -66,12 +66,12 @@ const worker = new Worker("/search.worker.js", { type: "module" });
 The global object in there is not `window`, so much of what page code takes for
 granted is missing:
 
-| A worker can use[^available]                | A worker cannot use                           |
-| ------------------------------------------- | --------------------------------------------- |
-| `fetch`, WebSockets                         | The DOM, which is the page's tree of elements |
-| [IndexedDB](./browser-storage.md#indexeddb) | `window` and `document`                       |
-| Timers, streams, the Web Crypto API         | `localStorage` and `sessionStorage`[^html]    |
-| `requestAnimationFrame` (dedicated workers) | Variables and functions of the page's scripts |
+| A worker can use[^available]                | A worker cannot use                                                                       |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `fetch`, WebSockets                         | The [DOM](./html-to-pixels.md#from-bytes-to-a-tree), which is the page's tree of elements |
+| [IndexedDB](./browser-storage.md#indexeddb) | `window` and `document`                                                                   |
+| Timers, streams, the Web Crypto API         | `localStorage` and `sessionStorage`[^html]                                                |
+| `requestAnimationFrame` (dedicated workers) | Variables and functions of the page's scripts                                             |
 
 So a worker can compute, download and store, but only the page can change the
 DOM. All major engines support `type: "module"`, which lets the worker file use
@@ -330,7 +330,8 @@ work in all major engines. Paint worklets, which draw CSS backgrounds, are
 Chromium-only as of December 2026[^webstatus].
 
 A _service worker_ sits between the page and the network so that an application
-can work offline, and it belongs to Offline-First Web Apps.
+can work offline, and it belongs to
+[Offline-First Web Apps](../rendering-and-architecture/offline-first.md#a-proxy-inside-the-browser).
 
 #### Drawing from a worker
 
@@ -430,9 +431,10 @@ The script `scripts/experiments/web-workers.ts` gives these numbers:
 
 **Step 5 — Handle the next change.** A new filter makes the running job useless.
 Abort it, so the page ignores its late answers and the worker stops at its next
-pause. Send rows in pieces. Put a short status such as "214 results" in a live
-region, an element whose changes a screen reader announces, so a screen reader
-hears it once and not for every piece.
+pause. Send rows in pieces. Put a short status such as "214 results" in a
+[live region](../accessibility-and-languages/semantic-html-and-aria.md#changes-that-must-be-announced),
+an element whose changes a screen reader announces, so a screen reader hears it
+once and not for every piece.
 
 **What the worker did not solve.** Thousands of result rows still block the main
 thread while the page draws them. The held rows use memory in each open tab. And
@@ -502,6 +504,10 @@ that the worker owns the state.
   — origins and CORS, which decide what an isolated page may load.
 - [Back-pressure](../../system-design/reliability/backpressure.md) — what to do
   when the worker produces faster than the page can show.
+- [Data Grid](../interview-problems/data-grid.md#solution-3--a-canvas-grid-with-data-in-a-worker)
+  — a design where a worker holds the rows of a very large table.
+- [Live Dashboard](../interview-problems/live-dashboard.md#solution-3--a-worker-receives-and-draws)
+  — a design where a worker receives a stream and draws it.
 
 ## Sources
 

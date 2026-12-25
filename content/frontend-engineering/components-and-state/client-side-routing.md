@@ -127,7 +127,8 @@ navigation.addEventListener("navigate", event => {
 The early returns matter because `intercept()` turns a navigation into one
 inside the current document. A link to another origin cannot be intercepted, and
 downloads and posted forms should reach the server[^navguide]. A reload is left
-alone too, so that it fetches a fresh document, perhaps from a newer deploy.
+alone too, so that it fetches a fresh document, perhaps from a
+[newer deploy](../frontend-in-practice/shipping-frontend-assets.md#tabs-from-last-week).
 When only the query changes, as with a filter, focus stays put. Moving it on
 each keystroke would make a search box unusable.
 
@@ -222,9 +223,11 @@ The best evidence here is small. In 2019 Marcy Sutton and Fable Tech Labs tested
 prototypes with five users with different disabilities[^sutton]. Focus on the
 new heading worked best for screen reader users, and the one screen
 magnification user had trouble with some focus targets. The final advice was to
-focus a small skip link and announce the page through a _live region_. That is
-an element whose changes a screen reader speaks. Treat the heading in the code
-above as a reasonable default rather than a proven answer.
+focus a small
+[skip link](../accessibility-and-languages/keyboard-and-focus.md#when-the-page-changes)
+and announce the page through a _live region_. That is an element whose changes
+a screen reader speaks. Treat the heading in the code above as a reasonable
+default rather than a proven answer.
 
 **Scroll.** _Scroll restoration_ means returning to the old scroll position on
 Back. On a full page load the browser saves and restores it, as part of the
@@ -254,8 +257,10 @@ protection.
 
 ### Loading before you leave
 
-_Route prefetching_ fetches a route's code or data before the user asks for it.
-The router has to guess, and each trigger guesses differently:
+_Route prefetching_ fetches a
+[route's code](../web-performance/bundling-and-code-splitting.md#splitting-by-route-and-by-need)
+or data before the user asks for it. The router has to guess, and each trigger
+guesses differently:
 
 | Trigger            | When it fires                                | Waste and time gained     |
 | ------------------ | -------------------------------------------- | ------------------------- |
@@ -327,9 +332,11 @@ navigations on desktop and one in five on phones is Back or Forward[^bfcache].
 
 A page can lose this without knowing:
 
-- An `unload` listener, often added by a third-party script. Firefox keeps such
-  a page out, Safari may cache it but then skips the listener, and Chrome has
-  deprecated the event. Use `pagehide` instead[^bfcache].
+- An `unload` listener, often added by a
+  [third-party script](../web-performance/loading-priorities.md#other-peoples-scripts).
+  Firefox keeps such a page out, Safari may cache it but then skips the
+  listener, and Chrome has deprecated the event. Use `pagehide`
+  instead[^bfcache].
 - An open IndexedDB or WebRTC connection, or a `fetch` still in progress. Some
   browsers also block on an open WebSocket, though Safari and Chrome from 149 do
   not. Close connections on `pagehide`[^bfcache].
@@ -499,6 +506,8 @@ Whether something keeps it out of the back/forward cache: an `unload` listener,
   once, and the waterfalls that route loaders avoid.
 - [Forms](./forms.md) — drafts and validation for the work you are protecting
   from navigation.
+- [Design an Infinite Feed](../interview-problems/infinite-feed.md) — a long
+  list whose place must survive a move away and Back.
 - [CDNs and Edge Servers](../../system-design/networking-and-security/cdn.md) —
   caching the documents and data that navigation and prefetch ask for.
 

@@ -495,6 +495,8 @@ and merge it into the answer.
   late events behind the trending layer.
 - [Design a Top-K Leaderboard](./top-k.md) — counting the most popular items as
   events stream in.
+- [Design an Autocomplete Box](../../frontend-engineering/interview-problems/autocomplete-box.md)
+  — the browser side of this system.
 
 ## Sources
 

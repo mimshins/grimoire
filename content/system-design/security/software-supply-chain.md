@@ -473,6 +473,8 @@ cycle, and record why it can wait.
   — invented package names and the attack that uses them.
 - [Hashing, Encoding and Encryption](../networking-and-security/hashing-encoding-encryption.md)
   — the hashes and signatures behind lock files and provenance.
+- [Browser Support](../../frontend-engineering/frontend-in-practice/browser-support.md#syntax-and-missing-functions)
+  — a hijacked polyfill service, and why to serve polyfills yourself.
 
 ## Sources
 

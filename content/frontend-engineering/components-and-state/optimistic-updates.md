@@ -304,8 +304,9 @@ For a failed create, keeping the row with "not saved" and a retry button is
 often better than removing it. TanStack Query keeps the variables of a failed
 mutation, so its guide shows that pattern[^tanstack-optimistic].
 
-Screen reader users need to hear the message too. Put an empty _live region_ (an
-element whose changes assistive technology announces) in the page from the
+Screen reader users need to hear the message too. Put an empty
+[_live region_](../accessibility-and-languages/semantic-html-and-aria.md#changes-that-must-be-announced)
+(an element whose changes assistive technology announces) in the page from the
 start, and write the text into it later[^mdn-live]. Keep the message until the
 user acts, and do not move their focus.
 
@@ -381,7 +382,8 @@ in the background. The status below is as of December 2026.
 
 In Zero, the server's mutator need not compute what the client's did, so it can
 add permission checks[^zero]. Hours without a network raise further questions,
-which belong to offline-first design.
+which belong to
+[offline-first design](../rendering-and-architecture/offline-first.md#writing-while-offline).
 
 ## Worked example
 
@@ -442,7 +444,9 @@ change, and the plan change waits for the server.
 ## In an interview
 
 **Bring it up when** users make frequent small writes and watch the result.
-Examples are likes, checkboxes, chat messages, and a board of cards.
+Examples are likes, checkboxes,
+[chat messages](../interview-problems/chat-client.md), and a
+[board of cards](../interview-problems/kanban-board.md).
 
 **Say it in one breath:** "I'll keep server data and pending changes apart, and
 render one replayed on the other. A failure drops a change. Writes to one item

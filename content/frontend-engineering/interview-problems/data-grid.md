@@ -290,9 +290,10 @@ function[^html].
 - **Good at:** many cells and fast-changing values, with one paint instead of
   thousands of element updates, off the main thread.
 - **Costs:** you rebuild text clipping, selection highlights, hover, pinned
-  areas, right-to-left text, and sharp drawing on dense screens. Find in page
-  sees only the hidden copy. You keep two representations in step, and the
-  hidden one brings elements back.
+  areas,
+  [right-to-left text](../accessibility-and-languages/internationalization.md#right-to-left),
+  and sharp drawing on dense screens. Find in page sees only the hidden copy.
+  You keep two representations in step, and the hidden one brings elements back.
 - **Breaks when:** cells contain rich controls such as menus and pickers, since
   each needs an element laid over the picture. The drawing can also trail the
   scrollbar while messages cross to the worker.
@@ -531,6 +532,15 @@ the page. The defense belongs where the file is written. A browser check would
 also reject legitimate values without protecting the reader of the file.
 
 </details>
+
+## Related
+
+- [Long Lists and Virtualization](../web-performance/list-virtualization.md) —
+  what a window of rows takes away.
+- [Keyboard and Focus](../accessibility-and-languages/keyboard-and-focus.md#widgets-with-arrows)
+  — the arrow keys and single tab stop of a grid.
+- [Web Workers](../browser/web-workers.md) — what moving the data off the main
+  thread costs.
 
 ## Sources
 

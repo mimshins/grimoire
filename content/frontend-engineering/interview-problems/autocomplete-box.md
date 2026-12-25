@@ -145,11 +145,12 @@ long list by the typed text[^datalist]. So it can hide a suggestion that your
 server matched despite a typo. You cannot mark the matching letters or put
 "Loading" in the list, so any state must be written beside the box.
 
-As of December 2026, `<datalist>` is still not _Baseline_, the mark for features
-that work in all major browsers[^ws-datalist]. MDN also lists accessibility
-gaps. Zoom does not enlarge the options, and you can barely style them for high
-contrast. Some screen reader and browser pairs, such as NVDA with Firefox, do
-not announce the list[^mdn-datalist].
+As of December 2026, `<datalist>` is still not
+[_Baseline_](../frontend-in-practice/browser-support.md#baseline), the mark for
+features that work in all major browsers[^ws-datalist]. MDN also lists
+accessibility gaps. Zoom does not enlarge the options, and you can barely style
+them for high contrast. Some screen reader and browser pairs, such as NVDA with
+Firefox, do not announce the list[^mdn-datalist].
 
 - **Good at:** very little code, and keyboard behavior you did not write.
 - **Costs:** no control over the list's looks, and behavior that differs between

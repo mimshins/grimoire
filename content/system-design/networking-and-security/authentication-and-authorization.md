@@ -293,7 +293,9 @@ service is fresh, but it is one more network call on every request.
   document and then adds content. A check against a stale ACL shows Bob the new
   content. Zanzibar calls this the "new enemy" problem[^zanzibar]. Bound the age
   of cached decisions.
-- **Tokens in `localStorage`.** Every script on the page can read it, so one
+- **Tokens in
+  [`localStorage`](../../frontend-engineering/browser/browser-storage.md#five-places-to-keep-data).**
+  Every script on the page can read it, so one
   [cross-site scripting](../security/injection-attacks.md#cross-site-scripting)
   flaw steals them. OWASP advises keeping session identifiers out of local
   storage and in `HttpOnly` cookies[^owasp-html5].

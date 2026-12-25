@@ -277,8 +277,9 @@ content, or when the read sits on a latency-critical path:
 
 ## Worked example
 
-**The situation.** Customers upload screen recordings from their browsers. These
-are givens of the exercise, not measurements of a real system:
+**The situation.** Customers
+[upload screen recordings from their browsers](../../frontend-engineering/interview-problems/file-uploader.md).
+These are givens of the exercise, not measurements of a real system:
 
 - 3,000 uploads a day.
 - A typical recording of 2 GiB and a largest of 20 GiB.

@@ -257,8 +257,9 @@ covers how to make them in steps. Two examples of the tools:
 - **oasdiff** compares OpenAPI documents. It judges a change against what the
   document declares, even if your server happens to accept more[^oasdiff].
 - **`buf breaking`** compares Protobuf schemas. You choose how strict it is. A
-  renamed field keeps the binary format but breaks generated source code and the
-  JSON encoding[^buf].
+  renamed field keeps the binary format but breaks
+  [generated source code](../../frontend-engineering/frontend-in-practice/types-at-the-edges.md#types-from-one-source)
+  and the JSON encoding[^buf].
 
 The check reads documents, so it cannot see whether the server obeys them. Pair
 it with a test that runs the real provider against its own schema. Some products

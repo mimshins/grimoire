@@ -183,13 +183,15 @@ Give the person a stop button, and say what has already happened when they press
 it.
 
 **Screen readers.** A screen reader turns the page into speech or braille. It
-usually does not announce new text unless the page marks the place as a _live
-region_. WCAG 2.2 is the web accessibility standard. At level AA, it requires
-status messages such as "Searching" or "Done" to be marked in the code. Then a
-screen reader can present them without moving focus[^wcag]. ARIA, the standard
-for these HTML attributes, defines `role="status"` for a short advisory message,
-which is read as a whole on each change. It defines `role="log"` for a list that
-grows in order, like a chat[^aria].
+usually does not announce new text unless the page marks the place as a
+[_live region_](../../frontend-engineering/accessibility-and-languages/semantic-html-and-aria.md#changes-that-must-be-announced).
+[WCAG 2.2](../../frontend-engineering/accessibility-and-languages/testing-accessibility.md#what-the-standard-asks)
+is the web accessibility standard. At level AA, it requires status messages such
+as "Searching" or "Done" to be marked in the code. Then a screen reader can
+present them without moving focus[^wcag]. ARIA, the standard for these HTML
+attributes, defines `role="status"` for a short advisory message, which is read
+as a whole on each change. It defines `role="log"` for a list that grows in
+order, like a chat[^aria].
 
 Both roles announce changes politely by default. So do not stream _tokens_, the
 small pieces of text a model produces, into either one. A screen reader may then

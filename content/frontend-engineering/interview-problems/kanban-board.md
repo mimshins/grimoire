@@ -168,11 +168,12 @@ this. Other people's moves arrive at the next
 [refetch](../components-and-state/server-state.md#refreshing), on a timer or
 when you return to the tab.
 
-Each menu entry is a real button. WCAG 2.2, the web accessibility standard, asks
-at level AA that anything done by dragging can also be done with single clicks
-or taps. One of its examples is a task board with card menus[^wcag]. Atlassian,
-which publishes a drag-and-drop library, recommends buttons and menus over arrow
-keys[^atlassian-a11y].
+Each menu entry is a real button.
+[WCAG 2.2](../accessibility-and-languages/testing-accessibility.md#what-the-standard-asks),
+the web accessibility standard, asks at level AA that anything done by dragging
+can also be done with single clicks or taps. One of its examples is a task board
+with card menus[^wcag]. Atlassian, which publishes a drag-and-drop library,
+recommends buttons and menus over arrow keys[^atlassian-a11y].
 
 - **Good at:** being accessible with little code. The screen never guesses, so
   there is nothing to undo, although it can be out of date. It needs no live
@@ -384,9 +385,10 @@ is open, so handle a refusal like any other. See
 
 ### Solution 3 — A local-first board
 
-_Local-first_ software treats the copy on your device as the primary one, and
-servers hold secondary copies[^localfirst]. The board is read from and written
-to a database inside the browser, such as
+[_Local-first_](../rendering-and-architecture/offline-first.md#local-data-as-the-source)
+software treats the copy on your device as the primary one, and servers hold
+secondary copies[^localfirst]. The board is read from and written to a database
+inside the browser, such as
 [IndexedDB](../browser/browser-storage.md#indexeddb). A sync engine sends your
 changes when it can.
 

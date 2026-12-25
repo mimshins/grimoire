@@ -421,12 +421,14 @@ entry, so Back works. A change of filter also resets the page to 1.
 36-character strings and a user can tick 200. With one separator each, that is
 at least 200 × 37 = 7400 characters. It comes close to the 8000 bytes that HTTP
 recommends supporting, and nobody wants to share a half-made selection. Keep a
-set of identifiers in the closest shared parent of the table and the action bar.
+[set of identifiers](../interview-problems/data-grid.md#selection-as-rules) in
+the closest shared parent of the table and the action bar.
 
 **Step 5 — Model the bulk action.** "Sending", "failed" and "done" as three
 booleans would give eight combinations for four real states, counting idle. Use
 a union like the one in [Impossible states](#impossible-states). While the state
-is "sending", the button gets `aria-disabled` and ignores clicks. A live region,
+is "sending", the button gets `aria-disabled` and ignores clicks. A
+[live region](../accessibility-and-languages/semantic-html-and-aria.md#changes-that-must-be-announced),
 text that screen readers speak when it changes, announces the result.
 
 **Step 6 — Save the two things worth keeping.** The row density goes to

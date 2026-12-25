@@ -55,7 +55,8 @@ animation.
 Separate motion that explains from motion that decorates. The first shows a
 cause or a relation, as when a menu grows from the button that opened it. The
 second carries no information, like a background that drifts, so each use needs
-a reason. For durations, two large design systems publish scales:
+a reason. For durations, two large
+[design systems](../frontend-in-practice/design-systems.md) publish scales:
 
 | Use                  | Carbon (IBM)[^carbon] | Material (Google)[^material] |
 | -------------------- | --------------------- | ---------------------------- |
@@ -263,8 +264,10 @@ The capture has consequences that you should design for[^vtspec]:
   end, so rapid input causes jumps.
 - **A hidden document gets no animation**, although the update still runs[^mdn].
 
-For two separate pages on the same origin, no script is needed. Both pages opt
-in with CSS, and the browser animates the navigation[^mdn]:
+For
+[two separate pages](../components-and-state/client-side-routing.md#staying-a-multi-page-site)
+on the same origin, no script is needed. Both pages opt in with CSS, and the
+browser animates the navigation[^mdn]:
 
 ```css
 @media (prefers-reduced-motion: no-preference) {
@@ -366,8 +369,9 @@ can often replace a slide and still say that something arrived.
 The safest pattern puts movement inside
 `@media (prefers-reduced-motion: no-preference)`, as the view transition rule
 above does, so it reaches only people who have not asked for less. Script needs
-the same check. The Web Content Accessibility Guidelines (WCAG) add three
-rules[^wcag]:
+the same check. The
+[Web Content Accessibility Guidelines](../accessibility-and-languages/testing-accessibility.md#what-the-standard-asks)
+(WCAG) add three rules[^wcag]:
 
 | Criterion                         | Level | What it asks                                                                                             |
 | --------------------------------- | ----- | -------------------------------------------------------------------------------------------------------- |
@@ -441,8 +445,11 @@ change, so rows swap at once.
 
 **Step 6 — Name what this did not solve.** Velocity still changes abruptly on
 the second click, which is acceptable over 250 ms. A screen reader gets nothing
-from the animation, so announce the new sort order in text. Test that keyboard
-focus survives the move in your framework.
+from the animation, so
+[announce the new sort order](../accessibility-and-languages/semantic-html-and-aria.md#changes-that-must-be-announced)
+in text. Test that
+[keyboard focus](../accessibility-and-languages/keyboard-and-focus.md#everything-by-keyboard)
+survives the move in your framework.
 
 **The result.** A 250 ms FLIP that measures drawn positions follows the ticket
 through repeated sorts. People who asked for less motion see an instant swap.

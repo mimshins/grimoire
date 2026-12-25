@@ -493,6 +493,8 @@ only leave unused bytes, which a job cleans up later.
   polling and push compared.
 - [Design a Collaborative Editor](./collaborative-editor.md) — merging edits
   inside one document instead of keeping two copies.
+- [Design a File Uploader](../../frontend-engineering/interview-problems/file-uploader.md)
+  — resumable uploads from a web page.
 
 ## Sources
 

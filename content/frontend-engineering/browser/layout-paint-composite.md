@@ -244,11 +244,13 @@ causes[^zindex][^contain][^wc]:
 | An animation of `opacity`, `transform` and the like                            | While it waits, runs or holds its end value (`fill-mode: forwards`)[^anim] |
 
 One common list entry is out of date. MDN's list also names `container-type`,
-which marks an element that container queries measure[^zindex]. The current
-specification gives it style and size containment and a formatting context, with
-no layout containment, which was dropped in 2024[^conditional]. None of those
-creates a stacking context, although an older browser may still do it. Try it in
-the figure below, because your browser answers for itself.
+which marks an element that
+[container queries](../css-and-layout/responsive-design.md#container-queries)
+measure[^zindex]. The current specification gives it style and size containment
+and a formatting context, with no layout containment, which was dropped in
+2024[^conditional]. None of those creates a stacking context, although an older
+browser may still do it. Try it in the figure below, because your browser
+answers for itself.
 
 ```figure
 name: stacking-puzzle
@@ -298,11 +300,14 @@ no overflow. `layout` and `paint` also create a stacking context and become the
 reference box for absolute and fixed children[^contain]. A tooltip that pokes
 out of a `paint` box gets cut off.
 
-`content-visibility: auto` goes further. While an element is far from the
-screen, the browser skips the layout and paint of its contents[^contain][^cv].
-The contents stay available to find-in-page, tab order and screen
-readers[^contain][^cv]. A skipped element is sized as if it were empty, so give
-it a placeholder with `contain-intrinsic-size`, or the scrollbar jumps[^cv].
+[`content-visibility: auto`](../web-performance/list-virtualization.md#let-the-browser-skip-work)
+goes further. While an element is far from the screen, the browser skips the
+layout and paint of its contents[^contain][^cv]. The contents stay available to
+find-in-page and tab order, and normally to screen readers[^contain][^cv]. The
+specification lets a browser leave them out for screen readers in some
+cases[^contain], so test it. A skipped element is sized as if it were empty, so
+give it a placeholder with `contain-intrinsic-size`, or the scrollbar
+jumps[^cv].
 
 ```css
 .card {
@@ -329,8 +334,10 @@ you hoped to avoid[^cv].
 | Fewer elements                  | Every layout and style pass shrinks  | A long list then needs code to draw only visible rows   |
 
 Animating a `transform` changes only how a box looks, so text around it does not
-reflow. When the layout really has to change, the _FLIP_ technique changes it
-once and then animates a `transform` from the old place to the new one.
+reflow. When the layout really has to change, the
+[_FLIP_ technique](../css-and-layout/motion-and-transitions.md#moving-something-that-changed-layout)
+changes it once and then animates a `transform` from the old place to the new
+one.
 
 ## Failure modes
 
@@ -405,9 +412,10 @@ skipped cards[^contain]. So replace it with 8 pixels of CSS padding.
 movement of one card, so it needs no hint.
 
 **What this did not solve.** The page still holds 500 cards in memory and in the
-tree. If the list grows to 50,000, rendering only a window of rows is the next
-step. In one sentence: the freeze came from reading between writes, and the
-hidden menu came from a stacking context.
+tree. If the list grows to 50,000,
+[rendering only a window of rows](../web-performance/list-virtualization.md#rendering-a-window)
+is the next step. In one sentence: the freeze came from reading between writes,
+and the hidden menu came from a stacking context.
 
 ## In an interview
 

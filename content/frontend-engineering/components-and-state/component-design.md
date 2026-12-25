@@ -60,10 +60,11 @@ are functions the caller passes in, or through DOM
 props, and a child asks for a change by emitting an event[^vue].
 
 The promise is wider than the list of props. Callers also depend on the element
-it renders and its _accessible name_, the text a screen reader announces. They
-depend on where focus goes and which styles they may change. Renaming any of
-these breaks callers, just like a change to a
-[server API](../../system-design/core-concepts/api-design.md).
+it renders and its
+[_accessible name_](../accessibility-and-languages/semantic-html-and-aria.md#name-role-and-state),
+the text a screen reader announces. They depend on where focus goes and which
+styles they may change. Renaming any of these breaks callers, just like a change
+to a [server API](../../system-design/core-concepts/api-design.md).
 
 Boolean props are where this API usually degrades:
 
@@ -192,10 +193,12 @@ state[^react-effects].
 
 ### Behavior without looks
 
-A combobox or a menu needs arrow keys, focus handling, and ARIA attributes (HTML
-attributes that describe a widget to assistive technology). That work is long
-and easy to get wrong, and it has nothing to do with your colors. A _headless
-component_ supplies the behavior and state, and leaves the styles to you.
+A [combobox](../interview-problems/autocomplete-box.md) or a menu needs
+[arrow keys](../accessibility-and-languages/keyboard-and-focus.md#widgets-with-arrows),
+focus handling, and ARIA attributes (HTML attributes that describe a widget to
+assistive technology). That work is long and easy to get wrong, and it has
+nothing to do with your colors. A _headless component_ supplies the behavior and
+state, and leaves the styles to you.
 
 As of December 2026 you have several choices. Base UI offers unstyled React
 components, and its authors say they follow the WAI-ARIA design patterns[^base].
@@ -263,8 +266,9 @@ Effects are often used where they are not needed[^react-effects] [^svelte]:
 | Clear a form for another user       | A new instance, by its key | A reset effect runs after the old values were rendered |
 
 Every effect that starts something must stop it, or the old listener keeps
-running and keeps its data in memory. An `AbortController` removes many
-listeners with one call[^mdn]:
+running and
+[keeps its data in memory](../web-performance/browser-memory-leaks.md#registrations-that-nobody-undoes).
+An `AbortController` removes many listeners with one call[^mdn]:
 
 ```ts
 function watchNetwork(render: (online: boolean) => void) {
@@ -440,7 +444,7 @@ new name elsewhere before the server answers is an
 ## In an interview
 
 **Bring it up when** you are asked to design a reusable widget, a form, or a
-component library.
+[component library](../frontend-in-practice/design-systems.md#the-component-contract).
 
 **Say it in one breath:** "I'll start with the interface: a few named props,
 slots for content, and one owner for each value. I'll support controlled and

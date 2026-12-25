@@ -147,11 +147,11 @@ Past the limit, a list has to map scroll positions to rows with a scale factor,
 or split into pages. Check the behavior near the limit in your target browsers,
 because these are internal limits and not a promised API.
 
-A grid of many rows and many columns runs the same arithmetic twice, once on
-`scrollTop` and once on `scrollLeft`. A cell exists only if both its row and its
-column are in range. Columns that size to their content cause trouble, because
-only the rendered rows decide the width. It then changes while you scroll, so
-give columns fixed widths.
+A [grid of many rows and many columns](../interview-problems/data-grid.md) runs
+the same arithmetic twice, once on `scrollTop` and once on `scrollLeft`. A cell
+exists only if both its row and its column are in range. Columns that size to
+their content cause trouble, because only the rendered rows decide the width. It
+then changes while you scroll, so give columns fixed widths.
 
 A _canvas grid_ goes further and draws all cells as pixels on one `canvas`
 element. There are no cell elements to lay out, so you have to build hit
@@ -223,13 +223,14 @@ so that two mechanisms do not both move it. On iOS, writing `scrollTop` during a
 momentum scroll is its own problem, and TanStack's code holds corrections until
 the scroll settles[^tanstack].
 
-**Adding items at the start.** A chat loads older messages above the ones on
-screen, so every index shifts. Remember an identity and a distance, not a pixel
-position: the key of the first visible message and how far into it the viewport
-starts. After the insert, set `scrollTop` to that message's new offset plus the
-distance. This is why rows need stable identifiers. TanStack's `anchorTo: 'end'`
-option does this, and its documentation warns that index keys cannot tell a
-prepend from an append[^tanstack].
+**Adding items at the start.** A
+[chat loads older messages](../interview-problems/chat-client.md#loading-older-history-without-a-jump)
+above the ones on screen, so every index shifts. Remember an identity and a
+distance, not a pixel position: the key of the first visible message and how far
+into it the viewport starts. After the insert, set `scrollTop` to that message's
+new offset plus the distance. This is why rows need stable identifiers.
+TanStack's `anchorTo: 'end'` option does this, and its documentation warns that
+index keys cannot tell a prepend from an append[^tanstack].
 
 ### What virtualization breaks
 
@@ -246,18 +247,21 @@ The browser's own features work on elements. A row outside the window has none.
 | Row state      | Typed text in a removed row is gone                     | Keep state in the data, not in the element |
 
 _ARIA_ is a set of HTML attributes that describe an element to assistive
-software, such as a _screen reader_ that reads the page aloud. When only part of
-a set is in the DOM, the specification requires `aria-setsize` (the total) and
-`aria-posinset` (this item's place). If the total is unknown, use `-1`. Tables
-and grids use `aria-rowcount` on the table and `aria-rowindex` on each row. A
-grid that drops columns too uses `aria-colcount` and `aria-colindex`[^aria].
+software, such as a
+[_screen reader_](../accessibility-and-languages/semantic-html-and-aria.md#what-assistive-technology-receives)
+that reads the page aloud. When only part of a set is in the DOM, the
+specification requires `aria-setsize` (the total) and `aria-posinset` (this
+item's place). If the total is unknown, use `-1`. Tables and grids use
+`aria-rowcount` on the table and `aria-rowindex` on each row. A grid that drops
+columns too uses `aria-colcount` and `aria-colindex`[^aria].
 
 With `aria-posinset="9996"` and `aria-setsize="20000"`, a reader can hear "9996
 of 20000". They do not let the reader jump to a row that is not there.
 
-For focus, render the focused row even when it is outside the range, or move
-focus to the scrolling box before you remove it. The box needs `tabindex="0"`
-and a name, so that keyboard users can scroll it.
+For focus, render the focused row even when it is outside the range, or
+[move focus](../accessibility-and-languages/keyboard-and-focus.md#when-the-page-changes)
+to the scrolling box before you remove it. The box needs `tabindex="0"` and a
+name, so that keyboard users can scroll it.
 
 ### Let the browser skip work
 
@@ -297,10 +301,10 @@ from the server, which is
 [pagination](../../system-design/core-concepts/api-design.md#pagination). On
 screen you have three common choices.
 
-_Infinite scroll_ loads the next batch when the user nears the end. Detect that
-with an `IntersectionObserver`, which reports, asynchronously, when an element
-comes into view, so you need no work in every scroll event[^io]. Put a button
-after the last row and watch it.
+[_Infinite scroll_](../interview-problems/infinite-feed.md) loads the next batch
+when the user nears the end. Detect that with an `IntersectionObserver`, which
+reports, asynchronously, when an element comes into view, so you need no work in
+every scroll event[^io]. Put a button after the last row and watch it.
 
 ```ts
 declare function appendNextPage(): Promise<void>; // fetches and renders

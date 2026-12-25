@@ -500,6 +500,8 @@ finish the job.
   — how Solution 2 saves a change and its task together.
 - [API Design](../core-concepts/api-design.md#retries-and-idempotency-keys) —
   how a server stores and answers idempotency keys.
+- [Design a Checkout Form](../../frontend-engineering/interview-problems/checkout-form.md)
+  — the browser side of this system.
 
 ## Sources
 

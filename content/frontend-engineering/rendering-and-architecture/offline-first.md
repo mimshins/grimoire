@@ -121,9 +121,10 @@ handles their later requests. If that can break them, do not call
 it[^lifecycle].
 
 Suppose an old tab asks for a script that it loads only when the user opens a
-dialog. The new worker removed the old cache, and the server may no longer have
-the file. Bundler documentation describes this error after a deploy, when a host
-removes the previous assets[^vite].
+dialog. The new worker removed the old cache, and the server
+[may no longer have the file](../frontend-in-practice/shipping-frontend-assets.md#a-chunk-that-is-gone).
+Bundler documentation describes this error after a deploy, when a host removes
+the previous assets[^vite].
 
 A safer design lets the user choose:
 
@@ -303,8 +304,9 @@ proof.
 
 A user who sees "Saved" will close the laptop. Say which of three states each
 item is in: saved on this device, sent, or refused. Put the state in text next
-to the item, and announce changes in a status region. Keep each refused item
-until the user deals with it. An
+to the item, and announce changes in a
+[status region](../accessibility-and-languages/semantic-html-and-aria.md#changes-that-must-be-announced).
+Keep each refused item until the user deals with it. An
 [optimistic update](../components-and-state/optimistic-updates.md) that looks
 final while it sits in a queue misleads people.
 
@@ -501,6 +503,8 @@ It must have no `fetch` handler. It should also leave unsent user data alone.
   — the server's half of a safe retry.
 - [Conflicts and CRDTs](../../system-design/distributed-coordination/conflict-resolution.md)
   — what to do when two offline copies both changed.
+- [Design a Chat Client](../interview-problems/chat-client.md) — a local
+  database that syncs, inside a whole design.
 
 ## Sources
 

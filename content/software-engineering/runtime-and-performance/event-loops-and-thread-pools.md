@@ -469,6 +469,10 @@ or the free-threaded build.
   queue does, and Little's law.
 - [Profiling](./profiling.md#time-spent-waiting) — how to find the time that a
   program spends off the CPU.
+- [Tasks, Microtasks, and Frames](../../frontend-engineering/browser/tasks-microtasks-frames.md)
+  — the browser's event loop, which also has to draw.
+- [Web Workers](../../frontend-engineering/browser/web-workers.md) — moving
+  heavy work off the thread that runs a web page.
 
 ## Sources
 

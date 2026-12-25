@@ -148,9 +148,9 @@ not know its size, so the text below jumps when it does. Write the real `width`
 and `height` on the `<img>`, and set CSS `width: 100%; height: auto`. The
 browser then reserves a box of the right shape[^cls]. See
 [room before it arrives](../web-performance/images-and-fonts.md#room-before-it-arrives).
-Add `loading="lazy"` to images below the first screen, which delays the download
-until they are near. On the first image it would start the most important
-download late[^lazy].
+Add [`loading="lazy"`](../web-performance/loading-priorities.md#lazy-loading) to
+images below the first screen, which delays the download until they are near. On
+the first image it would start the most important download late[^lazy].
 
 ### Solution 1 — Server pages with a load more link
 

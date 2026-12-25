@@ -254,12 +254,14 @@ loads. The higher version wins, and the side with the lower one gets a
 warning[^mf]. So a team's code can run in production against a version that it
 never tested.
 
-An import map states the same choice openly. Its `scopes` key can give code
-under `/reviews/` version 4 of a library while everything else gets version 5,
-and the user then downloads both[^importmap]. Several import maps on one page
-merge in Chromium 133, Safari 18.4, and, since December 2026, Firefox
-162[^status]. A later rule never replaces an earlier one, and older versions
-accept only one map[^importmap].
+An
+[import map](../web-performance/bundling-and-code-splitting.md#without-a-bundler)
+states the same choice openly. Its `scopes` key can give code under `/reviews/`
+version 4 of a library while everything else gets version 5, and the user then
+downloads both[^importmap]. Several import maps on one page merge in Chromium
+133, Safari 18.4, and, since December 2026, Firefox 162[^status]. A later rule
+never replaces an earlier one, and older versions accept only one
+map[^importmap].
 
 ### When one part fails
 
@@ -269,8 +271,9 @@ checkout button cannot, so that part belongs in the page's primary application,
 or the page should show an honest error.
 
 Keep the fallback accessible, with readable text where the part was and no jump
-of focus. Route each part's errors to its owners, as Allegro does with its
-on-call engineers[^allegro].
+of focus.
+[Route each part's errors](../frontend-in-practice/monitoring-real-users.md#errors-in-the-browser)
+to its owners, as Allegro does with its on-call engineers[^allegro].
 
 ### Keeping it one product
 
@@ -279,12 +282,14 @@ wording, and keyboard behavior are what they notice. In the review above,
 consistency was the technical problem that sources raised most often, 10 of
 43[^peltonen].
 
-Share design decisions, such as colors and spacing, as named values. Share basic
+Share design decisions, such as colors and spacing, as
+[named values](../frontend-in-practice/design-systems.md#tokens). Share basic
 components as a library with a clear owner[^jackson]. That library is a shared
 dependency too, so decide how far behind a team may fall.
 
-Tests follow the same split. Each team tests its own part fully. A few tests run
-the assembled page, to check that the parts load and the main journeys work. A
+[Tests](../frontend-in-practice/testing-user-interfaces.md#what-to-test-in-an-interface)
+follow the same split. Each team tests its own part fully. A few tests run the
+assembled page, to check that the parts load and the main journeys work. A
 _consumer-driven contract_, a test in which the user of an interface states what
 it relies on, catches a broken event or URL before release[^jackson]. Without
 it, nobody's pipeline sees the assembled page until users do.

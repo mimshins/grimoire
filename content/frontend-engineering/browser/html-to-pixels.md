@@ -258,9 +258,12 @@ independent code such as analytics. Keep a blocking script only when the page
 would be wrong without it. A small inline script that picks the color theme
 before the first paint is a common case, because a late theme flashes.
 
-Bigger tools come after these. Splitting JavaScript into smaller files and
-telling the browser which downloads matter most are separate topics. So is
-measuring the result for real users.
+Bigger tools come after these.
+[Splitting JavaScript into smaller files](../web-performance/bundling-and-code-splitting.md#splitting-by-route-and-by-need)
+and
+[telling the browser which downloads matter most](../web-performance/loading-priorities.md#telling-it-early)
+are separate topics. So is
+[measuring the result for real users](../frontend-in-practice/monitoring-real-users.md#speed-in-the-field).
 
 ## Worked example
 
@@ -310,8 +313,9 @@ it sits in the head._
 
 **What this did not solve.** From 300 to 550 ms the button is visible and the
 script has not run. Make it work without the script, for example as a real
-submit button in a form, or people who click early get nothing. Rendering the
-content in HTML on the server is what lets it appear at all before JavaScript.
+submit button in a form, or people who click early get nothing.
+[Rendering the content in HTML on the server](../rendering-and-architecture/where-to-render.md#rendering-on-each-request)
+is what lets it appear at all before JavaScript.
 
 **The result.** Adding `defer` moves the first paint from 650 to 300 ms in the
 model. Confirm it with a real browser on a slow connection.

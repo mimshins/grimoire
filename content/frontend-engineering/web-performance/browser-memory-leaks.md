@@ -404,7 +404,8 @@ times, and fail it when detached dialogs remain. Seven rounds are cheap, and
 they catch the next listener that somebody adds without cleanup.
 
 **What this did not solve.** The test covers one view in one engine. Leaks in
-other views, or in a third-party widget, need their own scenario or field data.
+other views, or in a third-party widget, need their own scenario or
+[field data](../frontend-in-practice/monitoring-real-users.md).
 
 **Result.** Cutting three references removes 225 MB of growth per shift in this
 exercise, and a cache bound removes another 26 MB.
@@ -412,7 +413,8 @@ exercise, and a cache bound removes another 26 MB.
 ## In an interview
 
 Bring it up when a design has a page that stays open for hours, such as a
-dashboard, a chat, an editor, or a point-of-sale screen. Say it like this:
+[dashboard](../interview-problems/live-dashboard.md), a chat, an editor, or a
+point-of-sale screen. Say it like this:
 
 > "The page never reloads, so anything a closed view leaves referenced piles up.
 > I would give each view one abort handle for its listeners and timers, bound

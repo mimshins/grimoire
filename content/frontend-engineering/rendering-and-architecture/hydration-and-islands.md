@@ -132,8 +132,10 @@ The price has three parts:
 - **Bytes.** The browser downloads the code of every hydrated component, even
   one whose output never changes.
 - **CPU time.** It parses and runs that code, then runs the components. The same
-  _main thread_ also handles input, so long work there delays a click. This
-  hurts Interaction to Next Paint, a responsiveness metric[^webdev].
+  [_main thread_](../browser/tasks-microtasks-frames.md#one-thread-for-everything)
+  also handles input, so long work there delays a click. This hurts
+  [Interaction to Next Paint](../web-performance/core-web-vitals.md#responding),
+  a responsiveness metric[^webdev].
 - **State.** The embedded data adds to the HTML response.
 
 A faster network does nothing for the second part. So a slow phone on a good
@@ -158,8 +160,9 @@ it received. The usual causes are:
 
 - **Time and time zone.** "3 minutes ago" or a local date differs, because the
   server renders earlier and often in another zone[^vue].
-- **Locale.** The server formats a number or date with its own language
-  settings, and the browser uses the reader's.
+- **[Locale](../accessibility-and-languages/internationalization.md#dates-numbers-and-names).**
+  The server formats a number or date with its own language settings, and the
+  browser uses the reader's.
 - **Random values**, such as a generated ID or a shuffled list[^vue].
 - **Browser-only data.** A check such as `typeof window !== "undefined"`,
   `matchMedia`, or stored preferences gives a different answer on the
@@ -286,9 +289,10 @@ The costs come from the same design:
   ahead[^paper].
 - **The HTML grows**, because it carries the information that hydration would
   have rebuilt.
-- **You need the framework's compiler and habits.** You mark where code may be
-  split, and the same paper says existing frameworks could adopt the model only
-  through a major change[^paper].
+- **You need the framework's compiler and habits.** You mark where
+  [code may be split](../web-performance/bundling-and-code-splitting.md#splitting-by-route-and-by-need),
+  and the same paper says existing frameworks could adopt the model only through
+  a major change[^paper].
 
 ## Trade-offs
 

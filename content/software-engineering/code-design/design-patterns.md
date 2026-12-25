@@ -497,6 +497,10 @@ and two literature reviews found no general or comparable result.
   in small, safe steps.
 - [Hexagonal Architecture](../architecture/hexagonal-architecture.md) — adapters
   used as the structure of a whole application.
+- [How UI Frameworks Update the Page](../../frontend-engineering/components-and-state/ui-reactivity.md#track-what-was-read)
+  — subscriptions that the framework makes for you.
+- [Component Design](../../frontend-engineering/components-and-state/component-design.md)
+  — composing the pieces of a user interface.
 
 ## Sources
 

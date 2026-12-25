@@ -49,9 +49,11 @@ green.
 
 **It must** show twelve line charts over a chosen range, such as the last hour
 or day, and keep them updating. It must show clearly when data is missing or
-old. It must work by keyboard and with a _screen reader_, a program that reads
-the page aloud. An operator must be able to send a colleague a link to the same
-view. One failing chart must not stop the others.
+old. It must work
+[by keyboard](../accessibility-and-languages/keyboard-and-focus.md#everything-by-keyboard)
+and with a _screen reader_, a program that reads the page aloud. An operator
+must be able to send a colleague a link to the same view. One failing chart must
+not stop the others.
 
 **How well.** These are givens of the exercise:
 

@@ -180,9 +180,10 @@ tools remove it sooner:
   links. The CDN serves the new version at once, with nothing to invalidate. Set
   an expiration anyway[^cf-versioning].
 
-So give assets that a page references versioned names and very long TTLs. Pages
-and API responses have URLs that cannot change, so give them short TTLs and
-purges by tag.
+So give assets that a page references
+[versioned names](../../frontend-engineering/frontend-in-practice/shipping-frontend-assets.md#two-kinds-of-file)
+and very long TTLs. Pages and API responses have URLs that cannot change, so
+give them short TTLs and purges by tag.
 
 ### Dynamic content and edge compute
 
@@ -230,12 +231,13 @@ them (see [Replication](../core-concepts/replication.md)).
 
 ## Failure modes
 
-- **One user's page served to everyone.** The cache stores a personal response
-  without `private`, or keys it without the header that identifies the user. On
-  Christmas Day 2015, a caching configuration that went out during an attack on
-  the Steam Store cached traffic for signed-in users. Pages for about 34,000
-  users, with personal details, may have been shown to others. The store stayed
-  down until the edge caches were purged[^steam].
+- **[One user's page served to everyone](../../frontend-engineering/rendering-and-architecture/where-to-render.md#cache-keys-and-personal-pages).**
+  The cache stores a personal response without `private`, or keys it without the
+  header that identifies the user. On Christmas Day 2015, a caching
+  configuration that went out during an attack on the Steam Store cached traffic
+  for signed-in users. Pages for about 34,000 users, with personal details, may
+  have been shown to others. The store stayed down until the edge caches were
+  purged[^steam].
 - **A key that never repeats.** A cache-busting parameter, a session ID, or a
   timestamp in the URL makes every request unique. Nothing hits, and the CDN is
   a longer path to the origin.

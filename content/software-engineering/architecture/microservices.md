@@ -446,6 +446,8 @@ intended boundaries, but it does not by itself untangle an existing codebase.
   react to each other without waiting.
 - [Strangler Fig Migration](./strangler-fig.md) — getting from a monolith to
   services one piece at a time.
+- [Micro-Frontends](../../frontend-engineering/rendering-and-architecture/micro-frontends.md)
+  — the same split by team, applied to the user interface.
 
 ## Sources
 

@@ -181,8 +181,11 @@ January 2025[^baseline].
 
 A click listener on a `<div>` is also a trap of another kind. A `<button>` fires
 `click` for the Enter and Space keys as well as for a pointer. An element that
-you only made focusable with `tabindex` does not[^click]. Use a button for
-anything that acts.
+you only made focusable with
+[`tabindex`](../accessibility-and-languages/keyboard-and-focus.md#everything-by-keyboard)
+does not[^click].
+[Use a button](../accessibility-and-languages/semantic-html-and-aria.md#the-element-that-already-works)
+for anything that acts.
 
 ### One listener for many elements
 
@@ -273,8 +276,8 @@ gesture over to scroll[^pointer]. Canceling a pointer event cannot stop
 scrolling or zooming. The CSS property `touch-action` declares it in advance. A
 horizontal slider sets `touch-action: pan-y`, which leaves vertical scrolling to
 the browser and horizontal movement to you[^pointer]. A drag also needs a way to
-do the same job with single clicks or taps, and a way to do it from the
-keyboard[^wcag].
+do the same job with single clicks or taps, and a way to do it
+[from the keyboard](../interview-problems/kanban-board.md#dragging-with-a-keyboard)[^wcag].
 
 ### Scrolling must not wait
 
@@ -466,6 +469,8 @@ event.
   listener runs, and why a slow one delays the next frame.
 - [Garbage Collection](../../software-engineering/runtime-and-performance/garbage-collection.md)
   — why a forgotten listener keeps objects alive.
+- [Memory Leaks in the Browser](../web-performance/browser-memory-leaks.md) —
+  how to find the listeners that a long-lived page never removed.
 
 ## Sources
 

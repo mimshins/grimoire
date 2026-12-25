@@ -238,11 +238,13 @@ Some payment methods, such as bank debits, cannot be authorized
 first[^stripe-auth]. There the money has already moved, so the late case ends in
 a refund and an apology.
 
-**Confirming twice.** A buyer double-clicks, or a phone retries after losing
-signal. The server issues an order ID with the hold, the browser sends it with
-every attempt, and the order table allows each ID once. A repeat finds the order
-and gets the first answer back. Calls to the payment provider carry a key made
-from that ID, one per operation. That key is an
+**Confirming twice.** A buyer
+[double-clicks](../../frontend-engineering/components-and-state/forms.md#submitting-once),
+or a phone retries after losing signal. The server issues an order ID with the
+hold, the browser sends it with every attempt, and the order table allows each
+ID once. A repeat finds the order and gets the first answer back. Calls to the
+payment provider carry a key made from that ID, one per operation. That key is
+an
 [idempotency key](../core-concepts/api-design.md#retries-and-idempotency-keys).
 It makes a repeated request return the first result instead of paying
 again[^stripe-idem].

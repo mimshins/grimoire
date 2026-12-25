@@ -146,8 +146,9 @@ task still waits for its turn. Browsers also add delay on purpose:
   after a page is hidden for 5 minutes[^chrome-timers].
 
 So never count time by counting timer calls. Read a clock such as
-`performance.now()` and compute from it. For live updates in a background tab,
-let the server push them over an open connection.
+`performance.now()` and compute from it. For
+[live updates](../interview-problems/live-dashboard.md#solution-2--one-stream-and-canvas-once-a-frame)
+in a background tab, let the server push them over an open connection.
 
 ### Where a frame fits
 
@@ -194,8 +195,9 @@ requestAnimationFrame(frame);
 ```
 
 Move by elapsed time, as above. A fixed step per call runs twice as fast on a
-screen that calls twice as often[^mdn-raf]. Also honor the user's "reduce
-motion" setting before you animate anything large.
+screen that calls twice as often[^mdn-raf]. Also honor the user's
+["reduce motion" setting](../css-and-layout/motion-and-transitions.md#people-who-need-less-motion)
+before you animate anything large.
 
 Because drawing comes after the callbacks, reading a size there can force the
 browser to compute layout early. That is
@@ -241,8 +243,10 @@ perception. It is also far longer than a frame. A 40 ms task is not "long", yet
 it skips two frames of a 60 Hz animation.
 
 The time above 50 ms is the task's _blocking period_[^weblong], so a 300 ms task
-has 250 ms of it. The Interaction to Next Paint metric measures the delay that
-users see, and it has its own place in this handbook.
+has 250 ms of it. The
+[Interaction to Next Paint](../web-performance/core-web-vitals.md#responding)
+metric measures the delay that users see, and it has its own place in this
+handbook.
 
 ### Giving the thread back
 
@@ -423,7 +427,8 @@ ms, and the final list arrives sooner than with a debounce.
 ## In an interview
 
 **Bring it up when** the question is about a frozen page, about the printing
-order of promises and timers, or about an autocomplete box.
+order of promises and timers, or about an
+[autocomplete box](../interview-problems/autocomplete-box.md).
 
 **Say it in one breath:** "The page has one main thread. It runs a task, then
 all microtasks, and can draw only between tasks. So I keep tasks short, yield in

@@ -124,6 +124,9 @@ result and answers a repeat from that record
 [submitting once](../components-and-state/forms.md#submitting-once)). The key
 stays with the cart, so a reload or a second tab gets the same one. A new key
 comes only after a definite answer, such as a decline or a changed quote.
+[Design a Payment System](../../system-design/interview-problems/payment-system.md)
+makes the key when the buyer presses Pay. That stops a double click, and its
+rule of one open payment per order covers a reload.
 
 A key only recognizes copies of one request. So the server also allows **one
 live order for each cart**, which awaits payment, is confirming or is paid. A
@@ -132,9 +135,10 @@ unpaid order can be replaced, after its payment at the provider is closed.
 
 **Forms behave like forms.** Each input has a visible label, and errors appear
 [when the buyer leaves a field or submits](../components-and-state/forms.md#when-to-validate).
-WCAG 2.2, the accessibility standard, asks that errors are described in text.
-After a rejected submit, keep every value and put a message beside each wrong
-field, such as "Enter a postcode, for example 00100". Mark the field with
+[WCAG 2.2](../accessibility-and-languages/testing-accessibility.md#what-the-standard-asks),
+the accessibility standard, asks that errors are described in text. After a
+rejected submit, keep every value and put a message beside each wrong field,
+such as "Enter a postcode, for example 00100". Mark the field with
 `aria-invalid`, link the message to it with `aria-describedby`, and
 [move focus to the first one](../components-and-state/forms.md#errors-people-can-fix).
 A page from the server can do that with `autofocus`. Where a page commits money,

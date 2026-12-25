@@ -550,6 +550,10 @@ memory use differs widely.
   — keeping one owner per document, even when it freezes.
 - [Design a File Storage and Sync Service](./file-sync.md) — the same offline
   problem for whole files, which are not merged.
+- [Design a Kanban Board](../../frontend-engineering/interview-problems/kanban-board.md)
+  — live shared editing in the browser, with the server ordering moves.
+- [Offline-First](../../frontend-engineering/rendering-and-architecture/offline-first.md)
+  — how a web app keeps working without a network.
 
 ## Sources
 

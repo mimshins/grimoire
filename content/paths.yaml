@@ -129,3 +129,34 @@
     - ai-engineering/agentic-coding/parallel-coding-agents.md
     - ai-engineering/agentic-coding/reviewing-agent-code.md
     - system-design/interview-problems/coding-agent-service.md
+- name: How a page gets fast
+  slug: how-a-page-gets-fast
+  promise:
+    What the browser does with your page, and where the seconds go before
+    someone can use it.
+  entries:
+    - frontend-engineering/browser/html-to-pixels.md
+    - frontend-engineering/browser/layout-paint-composite.md
+    - frontend-engineering/browser/tasks-microtasks-frames.md
+    - frontend-engineering/web-performance/core-web-vitals.md
+    - frontend-engineering/rendering-and-architecture/where-to-render.md
+    - frontend-engineering/rendering-and-architecture/hydration-and-islands.md
+    - frontend-engineering/web-performance/bundling-and-code-splitting.md
+    - frontend-engineering/web-performance/loading-priorities.md
+    - frontend-engineering/web-performance/images-and-fonts.md
+    - frontend-engineering/frontend-in-practice/monitoring-real-users.md
+- name: Frontend interview week
+  slug: frontend-interview-week
+  promise:
+    State, data, and access for everyone, then three frontend design problems.
+  entries:
+    - frontend-engineering/components-and-state/ui-reactivity.md
+    - frontend-engineering/components-and-state/component-design.md
+    - frontend-engineering/components-and-state/client-state.md
+    - frontend-engineering/components-and-state/server-state.md
+    - frontend-engineering/components-and-state/optimistic-updates.md
+    - frontend-engineering/accessibility-and-languages/keyboard-and-focus.md
+    - frontend-engineering/web-performance/list-virtualization.md
+    - frontend-engineering/interview-problems/autocomplete-box.md
+    - frontend-engineering/interview-problems/infinite-feed.md
+    - frontend-engineering/interview-problems/chat-client.md

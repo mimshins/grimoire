@@ -491,6 +491,10 @@ public address and then point the name inward.
   — the same problem where no parameterized form exists.
 - [Design a Web Crawler](../interview-problems/web-crawler.md) — a system that
   fetches strangers' links must refuse internal addresses.
+- [Design a Data Grid](../../frontend-engineering/interview-problems/data-grid.md#export-and-formula-injection)
+  — formula injection, where an exported cell runs in a spreadsheet.
+- [Types at the Edges](../../frontend-engineering/frontend-in-practice/types-at-the-edges.md)
+  — checking the shape of untrusted data where it enters typed code.
 
 ## Sources
 

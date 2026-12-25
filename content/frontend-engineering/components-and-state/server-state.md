@@ -335,8 +335,9 @@ and the measurements behind the skeleton's reputation are thin:
 
 So pick a skeleton when it reserves the space the content will fill, which stops
 the page from jumping. Do not count on it to make the wait feel shorter. Either
-way, tell screen reader users that content is loading or has failed, in text
-that they can hear.
+way,
+[tell screen reader users](../accessibility-and-languages/semantic-html-and-aria.md#changes-that-must-be-announced)
+that content is loading or has failed, in text that they can hear.
 
 Retries follow the server's rules:
 [retry only what can succeed](../../system-design/reliability/timeouts-and-retries.md#which-failures-to-retry),
@@ -439,7 +440,8 @@ than 30 seconds.
 ## In an interview
 
 **Bring it up when** a frontend design reads data from a server: a feed, a
-search box, a dashboard, or a table with filters.
+[search box](../interview-problems/autocomplete-box.md), a dashboard, or a table
+with filters.
 
 **Say it in one breath:** "I treat server data as a cache keyed by the request's
 inputs. It serves the old answer while it refetches, shares requests in flight,

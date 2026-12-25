@@ -221,10 +221,12 @@ There are two ways to build this[^apg]:
   holds the `id` of the _active_ item, and assistive technology treats that item
   as focused. Your script draws the indicator and scrolls the item into view.
 
-The second suits a _combobox_, a text field with a list of suggestions. The
-cursor must stay in the field while the arrows move through the list. It only
-works on [roles](./semantic-html-and-aria.md#name-role-and-state) that support
-it. The active item must also be inside the focused element, or linked to it by
+The second suits a
+[_combobox_](../interview-problems/autocomplete-box.md#solution-2--a-cached-asynchronous-combobox),
+a text field with a list of suggestions. The cursor must stay in the field while
+the arrows move through the list. It only works on
+[roles](./semantic-html-and-aria.md#name-role-and-state) that support it. The
+active item must also be inside the focused element, or linked to it by
 ARIA[^apg]. Roving tabindex is the simpler choice elsewhere.
 
 ```ts
@@ -341,9 +343,11 @@ A shortcut is also an extra path, so the feature must still be reachable by
 Two related criteria, both level AA, protect pointer users who have limited
 movement[^wcag]:
 
-- **2.5.7 Dragging Movements.** Whatever you can drag must also work with single
-  clicks or taps, unless dragging is essential. Give a sortable list "Move up"
-  and "Move down" buttons, which serve the keyboard as well.
+- **2.5.7 Dragging Movements.** Whatever you can
+  [drag](../interview-problems/kanban-board.md#dragging-with-a-keyboard) must
+  also work with single clicks or taps, unless dragging is essential. Give a
+  sortable list "Move up" and "Move down" buttons, which serve the keyboard as
+  well.
 - **2.5.8 Target Size (Minimum).** A target is at least 24 by 24 CSS pixels.
   Exceptions include a smaller one with enough space around it, and a link
   inside a sentence.
@@ -385,11 +389,12 @@ the total is 104.
 
 **Step 5 — Deal with the rows.** They still cost 100 presses. A second skip
 link, "Skip issue list", is cheap and keeps plain links. The agent works inside
-the list all day, though, so this team builds the rows as a _grid_. It is one
-stop, with up and down between rows and left and right between a row's controls.
-The count is now 2 for the first skip link and 1 each for the toolbar, the grid,
-and "Load more". The total is 5. The price is that grid roles change how a
-screen reader presents the list, so it needs a
+the list all day, though, so this team builds the rows as a
+[_grid_](../interview-problems/data-grid.md#keyboard-and-screen-readers). It is
+one stop, with up and down between rows and left and right between a row's
+controls. The count is now 2 for the first skip link and 1 each for the toolbar,
+the grid, and "Load more". The total is 5. The price is that grid roles change
+how a screen reader presents the list, so it needs a
 [test by hand](./testing-accessibility.md#checks-by-hand).
 
 **Step 6 — Delete safely.** The delete button opens a `<dialog>` with focus on
@@ -443,7 +448,8 @@ code you have to test in several browsers and screen readers.
 
 - Roving tabindex or `aria-activedescendant` for an autocomplete, and why?
 - How would you test this? Unplug the mouse and complete each task. Then assert
-  on the focused element in automated interface tests.
+  on the focused element in
+  [automated interface tests](../frontend-in-practice/testing-user-interfaces.md).
 
 ## Self-check
 

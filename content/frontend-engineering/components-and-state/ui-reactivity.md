@@ -436,8 +436,9 @@ away[^transition]._
 **Step 5 — Measure again, and name what is left.**
 
 - Profile one keystroke in the browser. If layout and paint dominate, fewer
-  component calls will not help. Rendering only the visible rows (list
-  virtualization) will.
+  component calls will not help. Rendering only the visible rows
+  ([list virtualization](../web-performance/list-virtualization.md#rendering-a-window))
+  will.
 - A status change can move an order out of the filter while a user is about to
   click it. No rendering strategy decides what the user should see then.
 - If filtering needs the server, you also have to handle answers that arrive out

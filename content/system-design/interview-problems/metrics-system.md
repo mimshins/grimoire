@@ -523,6 +523,8 @@ maximum and minimum preserves it, for a few more numbers per interval.
   alerts deserve a page.
 - [Service Discovery](../distributed-coordination/service-discovery.md) — how a
   collector knows what should exist.
+- [Design a Live Dashboard](../../frontend-engineering/interview-problems/live-dashboard.md)
+  — the browser side of this system.
 
 ## Sources
 

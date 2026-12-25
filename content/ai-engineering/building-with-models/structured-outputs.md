@@ -256,9 +256,10 @@ verdict cannot inform it.
 Treat the reply as input from outside your system. Check the stop reason before
 you parse, because a cut-off or refused reply needs different handling.
 
-- **Validate** with a schema library, even when the API enforced the schema.
-  Then check what no schema can say: the order exists, the date is in the past,
-  the quoted text appears in the input.
+- **Validate** with a
+  [schema library](../../frontend-engineering/frontend-in-practice/types-at-the-edges.md#parsing-instead-of-trusting),
+  even when the API enforced the schema. Then check what no schema can say: the
+  order exists, the date is in the past, the quoted text appears in the input.
 - **Repair** only changes that cannot alter meaning, such as trimming spaces or
   matching `High` to `high`. Closing the brackets of a cut-off reply would
   present missing data as complete.

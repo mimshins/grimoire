@@ -104,14 +104,17 @@ that reads a function through `.toString()`[^esbuild]. The server or
 [CDN](../../system-design/networking-and-security/cdn.md) then
 [compresses](../../system-design/networking-and-security/compression.md) the
 result, which is a separate saving. The hashed name is a fingerprint of the
-content, and deploying such files safely belongs to shipping frontend assets.
+content, and deploying such files safely belongs to
+[shipping frontend assets](../frontend-in-practice/shipping-frontend-assets.md).
 
 The build also picks a _target_, the oldest browsers the output must run in. An
 older target forces the tool to rewrite new syntax into longer old forms. As of
 December 2026, Vite 8 targets Chrome and Edge 111, Firefox 114 and Safari 16.4
 by default. It rewrites syntax only, so a missing function needs a separate fill
-called a polyfill[^vite-build]. A newer target gives smaller output, but too new
-a target gives some visitors a syntax error, so choose it from your own traffic.
+called a
+[polyfill](../frontend-in-practice/browser-support.md#syntax-and-missing-functions)[^vite-build].
+A newer target gives smaller output, but too new a target gives some visitors a
+syntax error, so choose it from your own traffic.
 
 ### Dropping what nobody uses
 
@@ -201,10 +204,11 @@ button.addEventListener("click", async () => {
 ```
 
 The button is a real `<button>`, so keyboard users get the early fetch through
-`focus`. `#status` should be a live region, so that a screen reader announces
-the failure, for example with `role="status"`. A touch screen has no hover, so
-it gains only the short moment before the click. A router can do the same for
-links, which is
+`focus`. `#status` should be a
+[live region](../accessibility-and-languages/semantic-html-and-aria.md#changes-that-must-be-announced),
+so that a screen reader announces the failure, for example with `role="status"`.
+A touch screen has no hover, so it gains only the short moment before the click.
+A router can do the same for links, which is
 [route prefetching](../components-and-state/client-side-routing.md#loading-before-you-leave).
 
 ### Chunks and caching

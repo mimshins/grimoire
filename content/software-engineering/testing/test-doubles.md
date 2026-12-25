@@ -489,6 +489,8 @@ the old behavior until somebody edits them.
   services stay uncontrolled.
 - [Hexagonal Architecture](../architecture/hexagonal-architecture.md#testing-through-the-ports)
   — the structure that gives each double a place to plug in.
+- [Testing User Interfaces](../../frontend-engineering/frontend-in-practice/testing-user-interfaces.md#faking-the-network)
+  — faking the network under a page that runs in a browser.
 
 ## Sources
 

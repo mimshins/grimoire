@@ -533,6 +533,8 @@ strictly older than the last post it returned.
   workers must tolerate it.
 - [Design a Recommendation Feed](./recommendation-feed.md) — a feed ranked from
   posts by accounts you do not follow.
+- [Design an Infinite Feed](../../frontend-engineering/interview-problems/infinite-feed.md)
+  — the browser side of this system.
 
 ## Sources
 

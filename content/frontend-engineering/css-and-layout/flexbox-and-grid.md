@@ -318,14 +318,16 @@ later[^status].
 
 **Content-driven against container-driven.** Flexbox adapts to content without
 measuring anything yourself, but the result depends on what the content is. A
-translated label that is longer can move everything beside it. Grid with fixed
-or `minmax(0, …)` tracks is predictable, but long content must then wrap,
-scroll, or be cut.
+[translated label that is longer](../accessibility-and-languages/internationalization.md#longer-shorter-taller)
+can move everything beside it. Grid with fixed or `minmax(0, …)` tracks is
+predictable, but long content must then wrap, scroll, or be cut.
 
 **Source order against visual order.** `order`, `row-reverse`, `column-reverse`,
-and grid placement change where a box is drawn. They do not change what a screen
-reader announces or where the Tab key goes[^display][^flex][^grid]. The
-specifications say to use them only for visual changes, and to reorder the
+and grid placement change where a box is drawn. They do not change what a
+[screen reader](../accessibility-and-languages/semantic-html-and-aria.md#what-assistive-technology-receives)
+announces or
+[where the Tab key goes](../accessibility-and-languages/keyboard-and-focus.md#everything-by-keyboard)[^display][^flex][^grid].
+The specifications say to use them only for visual changes, and to reorder the
 source when the meaning changes[^display][^flex][^grid]. A keyboard user
 otherwise sees focus jump around the screen.
 
@@ -407,10 +409,12 @@ start at the same height.
 replies. That would draw a pinned card first while Tab still visits it in its
 old place. Sort the data before rendering instead.
 
-**What this did not solve.** Very long lists still create every row, and the
-panel widths where the whole page should change shape need their own rules. The
-result in one sentence is this. Give flexible items a minimum of zero, give
-repeated cards a readable minimum, and keep the source in reading order.
+**What this did not solve.**
+[Very long lists](../web-performance/list-virtualization.md#what-ten-thousand-rows-cost)
+still create every row, and the panel widths where the whole page should change
+shape need their own rules. The result in one sentence is this. Give flexible
+items a minimum of zero, give repeated cards a readable minimum, and keep the
+source in reading order.
 
 ## In an interview
 
