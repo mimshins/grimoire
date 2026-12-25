@@ -24,3 +24,4 @@ Angular, and others appear as examples, each with a version or a date.
 - [Rendering and App Architecture](./rendering-and-architecture/README.md)
 - [Web Performance](./web-performance/README.md)
 - [Accessibility and Languages](./accessibility-and-languages/README.md)
+- [Frontend in Practice](./frontend-in-practice/README.md)
