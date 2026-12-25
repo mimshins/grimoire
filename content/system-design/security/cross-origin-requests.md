@@ -17,7 +17,10 @@ terms:
   CSRF token: "#cookies-that-stay-home"
   CORS: "#cors"
   Preflight request: "#cors"
-  Clickjacking: "#isolation-headers"
+  Clickjacking: "#refusing-to-be-framed"
+  Cross-origin isolation: "#cross-origin-isolation"
+  COOP: "#cross-origin-isolation"
+  COEP: "#cross-origin-isolation"
 requires:
   - ./injection-attacks.md
 ---
@@ -352,6 +355,8 @@ rules and on your own check._
 
 ### Isolation headers
 
+#### Refusing to be framed
+
 _Clickjacking_ is a trick with frames. A hostile page puts your page in a frame,
 hides it under its own content, and gets the user to click your buttons. The
 click lands on your real page, so its CSRF token is correct. `SameSite` keeps
@@ -362,6 +367,38 @@ origins[^csp]. It works only as a response header, `default-src` does not cover
 it, and it overrides the older `X-Frame-Options` header[^csp]. The rest of the
 [Content Security Policy](./injection-attacks.md#a-second-line-of-defense)
 belongs to the injection entry.
+
+#### Cross-origin isolation
+
+A page may show another site's image without being able to read it. The image
+can still sit in the memory of the page's process. A _side-channel attack_ works
+out such memory indirectly, for example from precise timing. Two response
+headers let a page refuse that company[^iso]:
+
+- **`Cross-Origin-Opener-Policy: same-origin`** (COOP) cuts the link between
+  your page and a window of another origin that opened it, or that it opened.
+  Neither can reach the other afterwards.
+- **`Cross-Origin-Embedder-Policy: require-corp`** (COEP) blocks cross-origin
+  images, scripts, and frames whose server has not agreed. A server agrees
+  through CORS, or with a `Cross-Origin-Resource-Policy` header (CORP) that
+  covers your origin. A frame must also send a COEP header of its own.
+
+A page that sends both is _cross-origin isolated_, which a script can check in
+`crossOriginIsolated`. In return the browser gives it a more precise clock and
+[shared memory between threads](../../frontend-engineering/browser/web-workers.md#shared-memory)[^iso].
+
+Isolation breaks things that worked before. A login or payment popup on another
+origin can no longer report back through that link. The COOP value
+`same-origin-allow-popups` keeps such popups, but the page is then not isolated.
+Third-party images and widgets stop loading until their servers agree. The COEP
+value `credentialless` loads images and scripts without cookies instead of
+blocking them, but as of December 2026 Safari and Firefox for Android do not
+support it[^iso].
+
+So use COEP only when you need what isolation unlocks. The other two headers
+also work alone. COOP keeps a hostile page that opened yours from holding on to
+your window. `Cross-Origin-Resource-Policy: same-origin` on a private image
+stops other origins from embedding it[^iso].
 
 ## Trade-offs
 
@@ -511,7 +548,7 @@ for every website, with the user's cookie attached.
 - [OAuth and OpenID Connect](./oauth-and-openid-connect.md) — redirects between
   sites, where the `state` value plays the role of a CSRF token.
 - [Web Workers](../../frontend-engineering/browser/web-workers.md#shared-memory)
-  — the other isolation headers, which shared memory needs.
+  — shared memory, the main reason to isolate a page.
 
 ## Sources
 
@@ -578,6 +615,16 @@ for every website, with the user's cookie attached.
     Chen, Jiang, Duan, Wan, Chen, Paxson, Yang. "We Still Don't Have Secure
     Cross-Domain Requests: an Empirical Study of CORS." USENIX Security 2018.
     <https://www.usenix.org/conference/usenixsecurity18/presentation/chen-jianjun>
+
+[^iso]:
+    MDN. "Cross-Origin-Opener-Policy," "Cross-Origin-Embedder-Policy,"
+    "Cross-Origin-Resource-Policy," and "Window: crossOriginIsolated," with
+    browser-compat-data. Accessed December 2026.
+    <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy>,
+    <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Embedder-Policy>,
+    <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Resource-Policy>,
+    <https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated>,
+    <https://github.com/mdn/browser-compat-data/blob/main/http/headers/Cross-Origin-Embedder-Policy.json>
 
 [^csp]:
     W3C. "Content Security Policy Level 3," `frame-ancestors`. Accessed

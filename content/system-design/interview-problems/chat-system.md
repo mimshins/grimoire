@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [distributed-systems, messaging, queues, partitioning, capacity-planning]
-last-verified: 2026-12-24
+last-verified: 2026-12-25
 requires:
   - ../networking-and-security/realtime-delivery.md
   - ../core-concepts/message-queues.md
@@ -300,35 +300,54 @@ delivered. The gateways serve reads from the inboxes._
    entry[^kafka]. Configure it to require at least two, so that one dead machine
    cannot take the only copy. Alice sees "sent".
 3. The _conversation worker_, a program that processes the conversation log,
-   reads the partition. The message's offset is now its sequence number, and
-   every member will sort by it.
-4. The worker looks up Alice's client message ID. If it already recorded that ID
-   with an earlier number, this is a retry, so the worker drops it. Otherwise it
-   records the ID, saves the message, and appends one entry per member, Alice
-   included, to the user log. Then it commits, that is, notes how far it read.
+   reads the partition and looks up Alice's client message ID. If that ID is
+   recorded with a different offset, this is a retry, so the worker drops it.
+4. Otherwise it gives the message the conversation's next _sequence number_: 1,
+   2, 3, with no holes. It records the ID with that number and the offset, and
+   saves the message. Then it appends one entry per member, Alice included, to
+   the user log. Last, it commits, that is, notes how far it read. Every member
+   sorts by the number.
 5. The _inbox worker_, which processes the user log, writes each entry into that
    user's inbox, one after another. Then it sends a hint to each connected
-   device through its gateway: "your inbox has something new". If the hint is
-   for an offline phone, it also asks the phone maker's push service to show a
-   notification.
+   device through its gateway: "your inbox has something new". The hint may
+   carry the message, so that an open conversation shows it at once. If the hint
+   is for an offline phone, it also asks the phone maker's push service to show
+   a notification.
 6. A device reads "entries after my cursor", saves them, moves its cursor, and
    tells the server.
 
+"Sent" comes before the number exists, so the answer in step 2 carries none.
+Alice's app shows the message last until its number arrives through her inbox.
+
+**Why number each conversation.** The offset already gives an order, but many
+conversations share a partition, so one conversation's offsets have holes. With
+its own count, a device that holds 40 and receives 43 knows that it misses two.
+The unread count is the newest number minus the last one read. A
+[browser client](../../frontend-engineering/interview-problems/chat-client.md#solution-2--a-live-connection-and-a-cache-in-memory)
+builds on both. The worker saves each message before it numbers the next, so
+whoever sees 43 can also read 42.
+
 **Why a crash loses nothing.** If a worker dies before committing, another one
-replaces it and reads the same entries again. The sequence number comes from the
-log, so the new worker writes the same rows with the same keys. In Cassandra,
-inserting an existing key overwrites it[^cql]. A repeated append to the user log
-can create a second inbox entry, which the device recognizes by conversation and
-number, and ignores. The system delivers _at least once_ and the reader removes
-the extras. See
-[processing each message exactly once](./process-exactly-once.md).
+replaces it and reads the same entries again. It continues from the highest
+number saved. An entry whose ID is recorded with the _same_ offset was started
+before the crash, so it keeps its recorded number. The new worker therefore
+writes the same rows with the same keys. Even an old worker that was only
+paused, and wakes up, computes the same numbers from the same log. The reads and
+writes must ask a
+[majority of the copies](../core-technologies/cassandra.md#consistency-per-query),
+so that one worker sees what the other wrote. In Cassandra, inserting an
+existing key overwrites it[^cql]. A repeated append to the user log can create a
+second inbox entry, which the device recognizes by conversation and number, and
+ignores. The system delivers _at least once_ and the reader removes the extras.
+See [processing each message exactly once](./process-exactly-once.md).
 
 **Why the order holds.** One conversation is one partition, read by one worker,
 so its entries reach each user log in order. One user is one partition of the
 user log, read by one inbox worker, which finishes each write before the next.
 So once entry 41 is visible, every earlier entry is too, and a cursor never
-jumps over a late one. Entry numbers have gaps, since users share a partition.
-That is why a device asks for "after 40", never for "41".
+jumps over a late one. Inbox positions are offsets, so they do have holes, since
+users share a partition. That is why a device asks its inbox for "after 40",
+never for "41".
 
 **Why copy per member.** A returning device then asks one question instead of
 one per conversation. The price is writes, because 70,000 messages a second
@@ -348,7 +367,7 @@ new cursor.
 - **Costs:** two logs and two kinds of worker to run, five times the writes, and
   an extra round trip when a hint arrives.
 - **Breaks when:** groups grow large, because one message becomes one write per
-  member. It also depends on the logs never renumbering their entries. See
+  member. It also depends on keys staying in their partition. See
   [Failure modes](#failure-modes).
 
 ## Comparison
@@ -357,7 +376,7 @@ new cursor.
 | ---------------------------- | ---------------------------- | ---------------------------------------- | ------------------------------- |
 | Delivery within one second   | Only with 20 million polls/s | Yes                                      | Yes, through more steps         |
 | "Sent" is never lost         | Stored in one database       | Stored, but a push can be forgotten      | Stored, and owed until read     |
-| Same order for everyone      | Counter in a transaction     | ID order, with an overlap on catch-up    | Offset in the conversation log  |
+| Same order for everyone      | Counter in a transaction     | ID order, with an overlap on catch-up    | Counter kept by one worker      |
 | No duplicates shown          | Unique client message ID     | Client message ID, device drops overlaps | The same, plus device drops     |
 | Offline and extra devices    | No special path              | Ask every conversation                   | Read one inbox after one cursor |
 | Writes for one group message | 1                            | 1                                        | 1 plus one per member           |
@@ -422,11 +441,13 @@ clients is a [thundering herd](../reliability/thundering-herd.md).
 - **The phone is asleep.** The phone maker's push service is a courtesy, not the
   delivery. Google's can discard an app's waiting messages when more than 100
   pile up, and expects the app to sync with its server[^fcm].
-- **Numbering restarts.** If you change a log's partition count, keys move to
-  other partitions, whose offsets may be lower, and later messages would sort
-  earlier. Choose a generous count once, say 1,000. If it must change, prefix
-  every number with a generation. That is a counter that only grows with each
-  change, so new numbers still sort after old ones.
+- **The partition count changes.** Keys then move to other partitions, so choose
+  a generous count once, say 1,000. If the conversation log must change, two
+  workers could number one conversation at the same time. So stop appending, let
+  the workers finish, and only then switch. In the user log, the new offsets may
+  be lower than a device's cursor. Prefix every inbox position with a
+  generation, a counter that grows with each change, so that new positions still
+  sort after old ones.
 - **One conversation is very busy.** All its reads and writes land on the same
   partition and the same storage machines. Discord met this as
   [hot partitions](../core-concepts/sharding.md#hot-shards-and-skew) and put a
@@ -467,8 +488,8 @@ look."
 <summary>Alice taps send, the answer is lost, and her app sends again. What stops Bob seeing the message twice?</summary>
 
 Both attempts carry the same client message ID and reach the same partition. The
-worker records the ID with the first number it sees, and drops the later copy
-because it finds that ID under an earlier one.
+worker records the ID with the first copy's offset. It drops the later copy,
+because that one has the same ID at a different offset.
 
 </details>
 
@@ -484,9 +505,10 @@ question.
 <details>
 <summary>The conversation worker crashes after filling half of a group's entries. What happens?</summary>
 
-It did not commit, so its replacement processes the message again with the same
-sequence number. Members served the first time get a second inbox entry, which
-their devices ignore. The rest get their first.
+It did not commit, so its replacement processes the message again. It finds the
+ID recorded with the same offset, and reuses the sequence number stored there.
+Members served the first time get a second inbox entry, which their devices
+ignore. The rest get their first.
 
 </details>
 

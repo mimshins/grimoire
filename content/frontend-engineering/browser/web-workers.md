@@ -148,29 +148,16 @@ value in one indivisible step. `Atomics.wait` puts a thread to sleep until
 another wakes it, and browsers refuse it on the main thread[^sab].
 
 Browsers only allow shared memory on a page that is served securely (HTTPS) and
-is _cross-origin isolated_. Isolation means the browser can keep the page's
-process free of other sites' data that did not opt in. The reason is a class of
-processor attacks, Spectre, that read memory by timing it[^sab]. You opt in with
-two response headers[^coi]:
+is
+[_cross-origin isolated_](../../system-design/security/cross-origin-requests.md#cross-origin-isolation).
+The reason is a class of processor attacks, Spectre, that read memory by timing
+it[^sab]. The page opts in with two response headers,
+`Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`[^coi]. They can
+break payment popups, embedded widgets and third-party images, so plan for that.
+Check `crossOriginIsolated` in code before you create the buffer.
 
-```http
-Cross-Origin-Opener-Policy: same-origin
-Cross-Origin-Embedder-Policy: require-corp
-```
-
-The first cuts the link between your page and popups or openers from other
-[origins](../../system-design/security/cross-origin-requests.md#the-same-origin-policy).
-The second blocks a cross-origin image or script unless its server allows the
-load through CORS or a resource policy header. A frame also needs its own
-embedder policy header[^coi]. So adding them can break payment popups, embedded
-widgets and third-party images. Check `crossOriginIsolated` in code before you
-create the buffer.
-
-As of December 2026, `Cross-Origin-Embedder-Policy: credentialless` loads such
-images and scripts without cookies instead of blocking them. Safari and Firefox
-for Android do not support it[^coi]. Chromium alone also has a
-`Document-Isolation-Policy` header, from Chrome 137, which isolates one document
-without the pair above[^dip].
+Chromium alone also has a `Document-Isolation-Policy` header, from Chrome 137,
+which isolates one document without that pair[^dip].
 
 ### What is worth moving
 
@@ -501,7 +488,7 @@ that the worker owns the state.
   — the same problem and pool sizing on the server.
 
 - [Cross-Origin Requests and CSRF](../../system-design/security/cross-origin-requests.md)
-  — origins and CORS, which decide what an isolated page may load.
+  — origins, CORS, and the headers that isolate a page.
 - [Back-pressure](../../system-design/reliability/backpressure.md) — what to do
   when the worker produces faster than the page can show.
 - [Data Grid](../interview-problems/data-grid.md#solution-3--a-canvas-grid-with-data-in-a-worker)

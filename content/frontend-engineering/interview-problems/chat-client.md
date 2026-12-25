@@ -72,11 +72,11 @@ deleting messages, reactions, and end-to-end encryption.
   so the client never sorts by its own time.
 - _The server numbers each conversation 1, 2, 3, with no holes,_ and shows no
   number before the ones below it. This lets the client notice a missing message
-  and count unread ones. It is something to ask for, because
+  and count unread ones.
   [Design a Chat System](../../system-design/interview-problems/chat-system.md#solution-3--a-log-and-a-per-user-inbox)
-  recommends numbers with holes. That server would need one more counter per
-  conversation. Without it, the client must treat each push as a hint, read
-  changes after a saved position, and get unread counts from the server.
+  works this way. With any other server, ask. Without such numbers, the client
+  must read changes after a saved position and get unread counts from the
+  server.
 - _The user stays signed in through a cookie,_ so every request and the
   connection carry their identity. The server should check the `Origin` header
   of the connection, so that another site cannot open one as the user[^ws].
@@ -109,7 +109,7 @@ its conversation.
 | `GET /conversations`                              | Each one's name, newest `seq`, and your read seq |
 | `GET /conversations/{c}/messages?before=812`      | 50 messages older than 812                       |
 | `GET /conversations/{c}/messages?after=812`       | Up to 50 messages after 812                      |
-| `PUT /conversations/{c}/messages/{id}` (the text) | The stored message, with its `seq`               |
+| `PUT /conversations/{c}/messages/{id}` (the text) | Stored, with the `seq` if it is already known    |
 | `PUT /conversations/{c}/read` (a `seq`)           | Your read seq, which only moves forward          |
 
 History is addressed by
@@ -120,8 +120,8 @@ new messages would shift numbered pages.
 the id never changes. The server stores a retry with the same id only once,
 which is
 [idempotency](../../system-design/core-concepts/api-design.md#retries-and-idempotency-keys).
-It also refuses another author's `id` in the same conversation, or one member
-could overwrite another's message on screen.
+It also drops a message that reuses another author's `id` in the same
+conversation, or one member could overwrite another's message on screen.
 
 A
 [temporary id](../components-and-state/optimistic-updates.md#temporary-identities)
@@ -131,7 +131,7 @@ arrive first and then shows twice.
 ```ts
 type Message = {
   id: string; // made by the sender, never changes
-  seq?: number; // set by the server, absent while pending
+  seq?: number; // set by the server, absent until it is known
   author: string;
   text: string;
 };
@@ -165,14 +165,15 @@ function inOrder(byId: Map<string, Message>): Message[] {
    message, marked "Sending". This is an
    [optimistic update](../components-and-state/optimistic-updates.md): the
    screen shows the likely result before the server confirms it.
-4. It sends the `PUT`, one at a time per conversation. The answer, or a live
-   copy, carries `seq`, so the client merges it and removes the outbox entry.
+4. It sends the `PUT`, one at a time per conversation. The answer removes the
+   outbox entry and the "Sending" mark. The `seq` comes with it or with the live
+   copy, and `merge` accepts either.
 
 **If the answer is lost,** or takes too long, the client cannot know whether the
 server stored the message. It keeps the entry and sends the same `id` again,
-with growing delays, and the server returns the message it already has. With no
-network or after a reload, entries show as pending. A refusal, such as "you left
-this channel", is different. The client says "Not sent", offers to retry or
+with growing delays, and the server confirms it without storing it twice. With
+no network or after a reload, entries show as pending. A refusal, such as "you
+left this channel", is different. The client says "Not sent", offers to retry or
 delete, and sends the messages behind it.
 
 Tabs share the outbox. A tab that writes to it asks for a
