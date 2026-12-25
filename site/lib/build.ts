@@ -3,6 +3,7 @@
  * unresolved link or an invalid figure spec fails it, so a broken page never
  * ships. Runtime code never reads from `.ai/`.
  */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -84,12 +85,31 @@ export async function loadPaths(content: Content) {
   return parsePaths(source, content.pages);
 }
 
+/** The day of the last commit to each content file; none before the first. */
+function lastCommits() {
+  const log = execFileSync(
+    "git",
+    ["log", "--format=%x00%cs", "--name-only", "--relative", "--", "."],
+    { cwd: CONTENT_DIR, encoding: "utf8" },
+  );
+  const dates = new Map<string, string>();
+  for (const commit of log.split("\0").slice(1)) {
+    const [date, ...files] = commit.split("\n").filter(Boolean);
+    for (const file of files) if (!dates.has(file)) dates.set(file, date);
+  }
+  return dates;
+}
+
 async function readAll(dir: string, files: string[]) {
   return Promise.all(files.map(file => readFile(path.join(dir, file), "utf8")));
 }
 
 export async function build({ dev = false } = {}) {
   const content = await loadContent(CONTENT_DIR);
+  const updated = lastCommits();
+  for (const page of content.pages.values()) {
+    page.updated = updated.get(page.file);
+  }
   const terms = termsPage(content);
   if (terms) content.pages.set(terms.file, terms);
   const markdown = await createRenderer(content);

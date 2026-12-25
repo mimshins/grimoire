@@ -113,6 +113,8 @@ contents. The generated pages have one wide column and no sidebar.
   `[ reviewed ]` in its header. A draft carries no label, in the header or in
   the navigation: while most of the handbook is a draft, the label would be
   noise. The entry's `status` field is unchanged.
+- **The header's date is when the entry last changed,** taken from git.
+  `last-verified` is for the checks and is not shown.
 - **Callouts and the TL;DR are outlined blocks** with a mono label set into the
   top border and a small square in the callout's color.
 - **Figures sit on `--surface`** inside a hairline, with a numbered caption

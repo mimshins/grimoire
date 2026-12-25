@@ -87,11 +87,6 @@ function breadcrumbs(page: Page, { link }: Context) {
 function meta(page: Page, { atlas }: Context) {
   const entry = atlas.byPage.get(page);
   if (!entry) return "";
-  const verified = page.data["last-verified"];
-  const date =
-    verified instanceof Date
-      ? verified.toISOString().slice(0, 10)
-      : String(verified ?? "");
   const count = (n: number, one: string) =>
     n ? `<span>${n} ${one}${n > 1 ? "s" : ""}</span>` : "";
   const parts = [
@@ -104,8 +99,8 @@ function meta(page: Page, { atlas }: Context) {
     page.data.covers
       ? `<span>Covers ${escapeHtml(String(page.data.covers))}</span>`
       : "",
-    date
-      ? `<span>Verified <time datetime="${escapeHtml(date)}">${escapeHtml(date)}</time></span>`
+    page.updated
+      ? `<span>Updated <time datetime="${page.updated}">${page.updated}</time></span>`
       : "",
   ];
   return `<div class="page__meta">${parts.filter(Boolean).join("")}</div>`;

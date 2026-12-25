@@ -23,6 +23,8 @@ export type Page = {
   special?: string;
   generated?: boolean;
   title?: string;
+  /** The day of the last commit to the file, `YYYY-MM-DD`. */
+  updated?: string;
   data: Frontmatter;
   body: string;
   children: Page[];
