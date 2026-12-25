@@ -22,3 +22,4 @@ Angular, and others appear as examples, each with a version or a date.
 - [CSS and Layout](./css-and-layout/README.md)
 - [Components and State](./components-and-state/README.md)
 - [Rendering and App Architecture](./rendering-and-architecture/README.md)
+- [Web Performance](./web-performance/README.md)
