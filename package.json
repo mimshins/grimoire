@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "(MIT AND CC-BY-4.0)",
-  "description": "Grimoire — a handbook of system design, software engineering, and AI engineering.",
+  "description": "Grimoire — a handbook of system design, software engineering, frontend engineering, and AI engineering.",
   "type": "module",
   "packageManager": "pnpm@10.22.0",
   "engines": {

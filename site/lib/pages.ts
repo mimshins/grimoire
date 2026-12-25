@@ -252,7 +252,7 @@ function home({ atlas, link, body }: HomeContext) {
     )
     .join("");
   return `<section class="hero"><div class="hero__copy"><h1>How big systems work, one page at a time.</h1>
-<p>A handbook of system design, software engineering, and AI engineering. Every claim has a source, most ideas have a figure you can operate, and every entry ends with questions to check yourself.</p>
+<p>A handbook of system design, software engineering, frontend engineering, and AI engineering. Every claim has a source, most ideas have a figure you can operate, and every entry ends with questions to check yourself.</p>
 <p class="actions"><a class="button button--main" href="${first ? link(first.url) : "#"}" data-continue>Start reading</a><a class="button" href="${link("practice/")}">Try a question</a><button class="button" type="button" data-surprise>Surprise me</button></p>
 <p class="hero__counts"><span><b>${atlas.entries.length}</b> entries</span><span><b>${figures}</b> playable figures</span><span><b>${questions}</b> questions</span></p></div>${bookArt(atlas)}</section>
 <div class="desk" data-desk aria-busy="true"></div>

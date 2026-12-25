@@ -1,14 +1,16 @@
 ---
 title: Grimoire
-summary: A handbook of system design, software engineering, and AI engineering.
+summary:
+  A handbook of system design, software engineering, frontend engineering, and
+  AI engineering.
 ---
 
 # Grimoire
 
-Grimoire is a handbook of system design, software engineering, and AI
-engineering: the concepts, patterns, and working details worth knowing cold.
-Each entry aims to teach you once. You can then review it quickly before an
-interview, a design review, or a decision that depends on it.
+Grimoire is a handbook of system design, software engineering, frontend
+engineering, and AI engineering: the concepts, patterns, and working details
+worth knowing cold. Each entry aims to teach you once. You can then review it
+quickly before an interview, a design review, or a decision that depends on it.
 
 ## How to read an entry
 
@@ -40,4 +42,5 @@ entry without that mark is not reviewed yet, so treat it as a working note.
 
 - [System Design](./system-design/README.md)
 - [Software Engineering](./software-engineering/README.md)
+- [Frontend Engineering](./frontend-engineering/README.md)
 - [AI Engineering](./ai-engineering/README.md)

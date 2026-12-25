@@ -1,9 +1,9 @@
 # Grimoire
 
-A handbook of system design, software engineering, and AI engineering: the
-concepts, patterns, and working details worth knowing cold — written to be
-learned once and reviewed quickly before an interview, a design review, or a
-decision.
+A handbook of system design, software engineering, frontend engineering, and AI
+engineering: the concepts, patterns, and working details worth knowing cold —
+written to be learned once and reviewed quickly before an interview, a design
+review, or a decision.
 
 The handbook is plain Markdown in [`content/`](./content/README.md). A small
 static site engine turns it into a website with diagrams, sequences, charts, and
@@ -11,9 +11,9 @@ interactive figures. It is written by its author together with AI agents, and
 built to outlive any particular tool.
 
 > [!NOTE]
-> Read it at **<https://mimshins.github.io/grimoire/>**. Three domains are open:
-> **System Design**, **Software Engineering**, and **AI Engineering**. A new
-> entry is a draft until its author accepts it.
+> Read it at **<https://mimshins.github.io/grimoire/>**. Four domains are open:
+> **System Design**, **Software Engineering**, **Frontend Engineering**, and
+> **AI Engineering**. A new entry is a draft until its author accepts it.
 
 ## Start here
 

@@ -39,7 +39,8 @@ content/
 
 - A **domain** is a field of knowledge: `system-design` for how systems are put
   together, `software-engineering` for how the code and the teams inside them
-  are, and `ai-engineering` for how software uses language models.
+  are, `frontend-engineering` for what runs in the browser, and `ai-engineering`
+  for how software uses language models.
 - A **section** groups entries on one theme inside a domain: `core-concepts`,
   `core-technologies`, `reliability`. The domain's index lists the sections that
   are open and the ones that are planned.

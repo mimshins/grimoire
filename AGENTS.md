@@ -1,10 +1,10 @@
 # AGENTS.md
 
 The only instruction source for AI agents working on Grimoire — the author's
-handbook of system design, software engineering, and AI engineering, published
-as a static site. Every tool reads this file (Claude Code through `CLAUDE.md` →
-`@AGENTS.md`); tool folders only point into `.ai/`. Read this first, then follow
-the links; do not duplicate their contents here.
+handbook of system design, software engineering, frontend engineering, and AI
+engineering, published as a static site. Every tool reads this file (Claude Code
+through `CLAUDE.md` → `@AGENTS.md`); tool folders only point into `.ai/`. Read
+this first, then follow the links; do not duplicate their contents here.
 
 AI knowledge layer: [`.ai/README.md`](./.ai/README.md). The handbook's own
 knowledge stands alone in [`content/`](./content/README.md), [`docs/`](./docs/),

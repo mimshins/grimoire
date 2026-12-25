@@ -50,3 +50,4 @@ ADR's "Options considered".
 | [012](./ADR-012-notes-and-bundling.md)                      | Notes in the browser, TanStack DB, and one bundling step | Accepted |
 | [013](./ADR-013-typescript.md)                              | TypeScript for the engine, the scripts, and the figures  | Accepted |
 | [014](./ADR-014-ai-engineering-domain.md)                   | The AI Engineering domain                                | Accepted |
+| [015](./ADR-015-frontend-engineering-domain.md)             | The Frontend Engineering domain                          | Accepted |

@@ -1,0 +1,21 @@
+---
+title: Frontend Engineering
+summary:
+  How to build what runs in the browser. Covers the browser itself, layout,
+  components and state, rendering, speed, and access for everyone.
+---
+
+# Frontend Engineering
+
+This part is about the code that runs on a machine you do not control: the
+reader's browser. It starts with what a browser does with your files. Then it
+covers layout, components, and the state they share. The later sections cover
+where a page is rendered, why it is slow, who can use it, and how a team ships
+it.
+
+The entries explain mechanisms that hold in any framework. React, Vue, Svelte,
+Angular, and others appear as examples, each with a version or a date.
+
+## Sections
+
+- [How the Browser Works](./browser/README.md)
