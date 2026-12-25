@@ -9,7 +9,6 @@ tags: [agents, llm, testing]
 last-verified: 2026-12-25
 aliases: [computer use, browser agents, GUI agent]
 terms:
-  Accessibility tree: "#what-the-model-sees"
   Set-of-marks: "#what-the-model-sees"
   Grounding (interface): "#clicking-the-right-thing"
 requires:
@@ -100,7 +99,8 @@ from the image, and it must find the exact point.
 image becomes tokens and why shrinking it loses detail.
 
 **Structure as text.** Browsers already build a description of each page for
-screen readers and other assistive technology. This is the _accessibility tree_:
+screen readers and other assistive technology. This is the
+[accessibility tree](../../frontend-engineering/accessibility-and-languages/semantic-html-and-aria.md#what-assistive-technology-receives):
 a simplified version of the page's elements. Each node has a role, such as
 button or heading, and often a name[^a11y]. An automation tool can send that
 tree to the model with a short reference for each element. The model then
