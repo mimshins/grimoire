@@ -19,3 +19,4 @@ Angular, and others appear as examples, each with a version or a date.
 ## Sections
 
 - [How the Browser Works](./browser/README.md)
+- [CSS and Layout](./css-and-layout/README.md)
