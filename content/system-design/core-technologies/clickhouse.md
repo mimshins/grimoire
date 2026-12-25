@@ -4,7 +4,7 @@ summary:
   A column database for analytics that writes sorted, immutable parts, merges
   them later, and skips most data through a small index on the sort order.
 type: technology
-status: draft
+status: reviewed
 tags: [database, analytics, columnar, storage-engine]
 last-verified: 2026-12-25
 covers: ClickHouse 26.8 LTS

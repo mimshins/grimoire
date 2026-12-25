@@ -5,7 +5,7 @@ summary:
   second, knowing when the caller has finished, and acting on words you may have
   misheard.
 type: concept
-status: draft
+status: reviewed
 tags: [agents, llm, speech, latency]
 last-verified: 2026-12-25
 aliases: [voice assistant, speech agent, realtime voice]

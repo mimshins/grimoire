@@ -4,7 +4,7 @@ summary:
   A chat assistant that answers from help articles, looks up orders and refunds
   within limits. A language model writes the words and must not hold the power.
 type: problem
-status: draft
+status: reviewed
 tags: [llm, agents, retrieval, evaluation, ai]
 last-verified: 2026-12-25
 ---

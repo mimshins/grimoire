@@ -4,7 +4,7 @@ summary:
   A structured look at a design that asks what can go wrong and what to do about
   it, early enough to change the design.
 type: concept
-status: draft
+status: reviewed
 tags: [security, design]
 last-verified: 2026-12-25
 aliases: [threat model, threat modelling]

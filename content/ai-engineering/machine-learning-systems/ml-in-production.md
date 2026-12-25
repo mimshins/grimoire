@@ -4,7 +4,7 @@ summary:
   A model learns its behavior from data, so the data, the training run, and the
   live predictions all need versions, tests, and monitoring, as code does.
 type: concept
-status: draft
+status: reviewed
 tags: [machine-learning, deployment, observability]
 last-verified: 2026-12-25
 aliases: [MLOps, machine learning operations]

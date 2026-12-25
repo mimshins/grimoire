@@ -5,7 +5,7 @@ summary:
   of views. The hard parts are windows that slide and top lists that cannot be
   merged.
 type: problem
-status: draft
+status: reviewed
 tags:
   [streams, stream-processing, distributed-systems, capacity-planning, caching]
 last-verified: 2026-12-25

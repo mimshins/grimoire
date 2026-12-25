@@ -4,7 +4,7 @@ summary:
   What AGENTS.md and CLAUDE.md are, when an agent reads them, what each line
   costs, what studies find, and when a check or a skill is the better home.
 type: concept
-status: draft
+status: reviewed
 tags: [agentic-coding, agents, llm]
 last-verified: 2026-12-25
 aliases: [AGENTS.md, CLAUDE.md]

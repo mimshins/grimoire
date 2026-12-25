@@ -4,7 +4,7 @@ summary:
   A coding agent is a model in a loop that searches, reads, edits and runs a
   repository, and running the code is what lets it notice its own mistakes.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents, agentic-coding]
 last-verified: 2026-12-25
 aliases: [coding agent]

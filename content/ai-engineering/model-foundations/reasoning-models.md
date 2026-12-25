@@ -4,7 +4,7 @@ summary:
   Models that write intermediate steps before they answer, so you can buy
   accuracy with more tokens, time, and money on the tasks where that works.
 type: concept
-status: draft
+status: reviewed
 tags: [llm]
 last-verified: 2026-12-25
 aliases: [thinking models]

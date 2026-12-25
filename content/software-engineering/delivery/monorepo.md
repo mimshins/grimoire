@@ -4,7 +4,7 @@ summary:
   Where the repository boundaries go decides how a change reaches the code that
   depends on it, in one commit or through a chain of releases.
 type: concept
-status: draft
+status: reviewed
 tags: [monorepo, version-control, dependency-management, build-systems]
 last-verified: 2026-12-25
 aliases: [monorepo, polyrepo, repository structure]

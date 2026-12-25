@@ -5,7 +5,7 @@ summary:
   rate with sources, checks and permission to decline, and you measure what is
   left.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, evaluation]
 last-verified: 2026-12-25
 aliases: [confabulation]

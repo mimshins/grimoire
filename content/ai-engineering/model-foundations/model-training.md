@@ -5,7 +5,7 @@ summary:
   an assistant. Both stages explain what it knows, what it misses and how it
   behaves.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, training]
 last-verified: 2026-12-25
 aliases: [LLM training]

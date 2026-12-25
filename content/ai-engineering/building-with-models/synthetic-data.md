@@ -4,7 +4,7 @@ summary:
   Training and test data that a model or a program makes up. It fills gaps in
   real data, and it needs variety, filtering and a real yardstick.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, training, evaluation]
 last-verified: 2026-12-25
 aliases: [synthetic data generation, generated training data]

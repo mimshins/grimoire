@@ -4,7 +4,7 @@ summary:
   The part of a database that puts data on disk, and why B-trees and LSM trees
   pay different prices for every write, read, and stored byte.
 type: concept
-status: draft
+status: reviewed
 tags: [databases, indexing, performance, data-structures]
 last-verified: 2026-12-25
 aliases: [database internals, LSM tree, log-structured merge-tree]

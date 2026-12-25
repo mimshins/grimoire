@@ -4,7 +4,7 @@ summary:
   Everyone merges small changes into one shared branch at least daily, so
   conflicts stay small. Git flow and release branches are the alternatives.
 type: concept
-status: draft
+status: reviewed
 tags: [version-control, deployment]
 last-verified: 2026-12-25
 aliases: [branching strategies, branching strategy]

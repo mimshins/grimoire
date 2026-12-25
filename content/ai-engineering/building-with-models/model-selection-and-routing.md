@@ -5,7 +5,7 @@ summary:
   cheap or strong one, and keep working when a model is retired or a provider
   fails.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, evaluation]
 last-verified: 2026-12-25
 aliases: [model selection, LLM routing]

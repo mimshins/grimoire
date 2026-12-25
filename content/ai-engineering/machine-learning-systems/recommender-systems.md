@@ -4,7 +4,7 @@ summary:
   How a product picks a few items out of millions for each person, by learning
   from behavior that its own earlier picks helped to shape.
 type: concept
-status: draft
+status: reviewed
 tags: [machine-learning, recommendation, retrieval, evaluation]
 last-verified: 2026-12-25
 aliases: [recommendation system, recommendation engine, recsys]

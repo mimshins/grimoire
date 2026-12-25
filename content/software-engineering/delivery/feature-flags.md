@@ -4,7 +4,7 @@ summary:
   A runtime switch that separates deploying code from releasing it, so you can
   turn a feature on for some users, and off again, without a deploy.
 type: concept
-status: draft
+status: reviewed
 tags: [deployment, availability, testing]
 last-verified: 2026-12-25
 aliases: [feature toggles, feature toggle, feature flag]

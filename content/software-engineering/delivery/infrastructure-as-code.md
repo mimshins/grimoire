@@ -4,7 +4,7 @@ summary:
   Describe servers, networks and databases in files, and let a tool work out
   what to create, change or destroy so that the real world matches them.
 type: concept
-status: draft
+status: reviewed
 tags: [delivery, infrastructure, automation]
 last-verified: 2026-12-25
 aliases: [IaC]

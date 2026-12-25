@@ -4,7 +4,7 @@ summary:
   How to measure whether a system built on a language model works, and whether a
   change made it better or only looked better by chance.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, evaluation]
 last-verified: 2026-12-25
 aliases: [evals, LLM evals]

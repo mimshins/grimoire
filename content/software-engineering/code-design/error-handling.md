@@ -4,7 +4,7 @@ summary:
   How a program decides what to do when something fails, which layer decides,
   and what the user, the log, and the data are left with.
 type: concept
-status: draft
+status: reviewed
 tags: [code-design, fault-tolerance, api]
 last-verified: 2026-12-25
 aliases: [error handling strategy, exception handling]
@@ -48,7 +48,7 @@ that the software had explicitly reported[^yuan].
 
 In 35% of those 48, the mistake was visible without knowing the system. The
 handler ignored the error (25%), aborted on a too-broad catch (8%), or still
-held a "TODO" comment (2%). A handler that only logged counted as ignoring. The
+held a "to do" comment (2%). A handler that only logged counted as ignoring. The
 authors note that a study of failures does not show the many errors that code
 handled well[^yuan]. These are Java and C infrastructure systems, so treat the
 exact shares with care elsewhere.

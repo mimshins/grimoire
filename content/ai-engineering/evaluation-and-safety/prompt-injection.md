@@ -4,7 +4,7 @@ summary:
   Text that a model reads can steer what it does, no complete fix is known, and
   so a system must limit what a fooled model can reach.
 type: concept
-status: draft
+status: reviewed
 tags: [security, llm, agents]
 last-verified: 2026-12-25
 aliases: [indirect prompt injection]

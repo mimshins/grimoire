@@ -5,7 +5,7 @@ summary:
   decide which files make up each table, so that many engines share one copy
   safely.
 type: concept
-status: draft
+status: reviewed
 tags: [databases, analytics, storage]
 last-verified: 2026-12-25
 aliases: [data lake, lakehouse, data lakehouse]

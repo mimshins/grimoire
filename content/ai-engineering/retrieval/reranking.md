@@ -4,7 +4,7 @@ summary:
   A second, slower model reorders what a fast search found, so the right passage
   reaches the language model. It cannot recover what the search missed.
 type: concept
-status: draft
+status: reviewed
 tags: [retrieval, llm]
 last-verified: 2026-12-25
 aliases: [reranker, two-stage retrieval]

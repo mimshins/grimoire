@@ -4,7 +4,7 @@ summary:
   Measuring where a running program spends its time and memory, so that you
   change the code that matters and can show that the change helped.
 type: concept
-status: draft
+status: reviewed
 tags: [performance, latency, observability]
 last-verified: 2026-12-25
 aliases: [performance profiling, profiler]

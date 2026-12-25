@@ -4,7 +4,7 @@ summary:
   Training an existing model further on your own examples, to change how it
   behaves or to move a large model's skill into a small one.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, training]
 last-verified: 2026-12-25
 aliases: [fine-tuning]

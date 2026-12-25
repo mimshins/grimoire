@@ -4,7 +4,7 @@ summary:
   Stand-ins for real dependencies make tests fast and controllable, and each one
   is a claim about the real thing that something has to check.
 type: concept
-status: draft
+status: reviewed
 tags: [testing, architecture]
 last-verified: 2026-12-25
 aliases: [mocks and stubs, mocking]

@@ -4,7 +4,7 @@ summary:
   How to limit what an agent can damage or leak when it runs commands, using
   permission rules, sandboxes, safe credentials, human approval and undo.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents, agentic-coding]
 last-verified: 2026-12-25
 aliases: [agent sandbox]

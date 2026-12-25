@@ -4,7 +4,7 @@ summary:
   How to say when software will be done, as a range with a confidence, and keep
   that forecast apart from the date somebody wants or promises.
 type: concept
-status: draft
+status: reviewed
 tags: [planning, forecasting, teamwork]
 last-verified: 2026-12-25
 aliases: [software estimation, effort estimation]

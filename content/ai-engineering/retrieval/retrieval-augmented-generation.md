@@ -4,7 +4,7 @@ summary:
   Search your own documents for each question and put the best passages in the
   prompt, so a model can answer from private or fresh text and cite it.
 type: concept
-status: draft
+status: reviewed
 tags: [retrieval, llm, evaluation]
 last-verified: 2026-12-25
 aliases: [RAG]

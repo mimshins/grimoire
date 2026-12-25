@@ -4,7 +4,7 @@ summary:
   How the cost of code grows with its input, where that bites in real systems,
   and when constants and memory layout matter more than the growth class.
 type: concept
-status: draft
+status: reviewed
 tags: [performance, data-structures, hashing]
 last-verified: 2026-12-25
 aliases: [Big O notation, time complexity, algorithmic complexity]

@@ -4,7 +4,7 @@ summary:
   Another developer reads a change before or after it merges, which mostly
   improves maintainability and spreads knowledge, and costs waiting time.
 type: concept
-status: draft
+status: reviewed
 tags: [code-review, teamwork, code-quality]
 last-verified: 2026-12-25
 aliases: [peer review, pull request review]

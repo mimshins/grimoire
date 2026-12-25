@@ -4,7 +4,7 @@ summary:
   How to store, deliver, rotate, and revoke the passwords and keys your software
   uses, so that a leak is small, short, and visible.
 type: concept
-status: draft
+status: reviewed
 tags: [security, operations, deployment]
 last-verified: 2026-12-25
 aliases: [secret management, secrets]

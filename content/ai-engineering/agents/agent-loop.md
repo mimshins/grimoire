@@ -4,7 +4,7 @@ summary:
   The repeat that turns a model into an agent, with the limits, error feedback
   and saved state that keep it from running away.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents]
 last-verified: 2026-12-25
 aliases: [agentic loop]

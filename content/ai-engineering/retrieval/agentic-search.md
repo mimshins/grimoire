@@ -4,7 +4,7 @@ summary:
   Letting a model choose its searches, read the results, and search again, which
   answers questions one search cannot, at a price in tokens and delay.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents, retrieval]
 last-verified: 2026-12-25
 aliases: [agentic RAG, agentic retrieval]

@@ -5,7 +5,7 @@ summary:
   finds the conditions that allowed the failure, and ends in changes that
   someone owns.
 type: concept
-status: draft
+status: reviewed
 tags: [operations, teamwork, availability]
 last-verified: 2026-12-25
 aliases: [postmortem, incident review, blameless postmortem]

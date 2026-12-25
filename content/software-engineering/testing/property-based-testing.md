@@ -4,7 +4,7 @@ summary:
   State what must hold for every input, let a machine search for one that breaks
   it, and get the failure back as a small case you can replay.
 type: concept
-status: draft
+status: reviewed
 tags: [testing, fuzzing]
 last-verified: 2026-12-25
 aliases: [property-based testing, generative testing]

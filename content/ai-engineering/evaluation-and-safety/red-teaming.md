@@ -4,7 +4,7 @@ summary:
   Testers attack your AI system on purpose to find its worst behavior, and the
   number of attempts decides what their results can prove.
 type: concept
-status: draft
+status: reviewed
 tags: [security, llm, evaluation]
 last-verified: 2026-12-25
 aliases: [AI red teaming, adversarial testing]

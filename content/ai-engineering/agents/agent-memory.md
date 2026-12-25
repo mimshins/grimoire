@@ -4,7 +4,7 @@ summary:
   What an agent keeps between sessions, who writes and updates it, how it is
   read back, and how stale, leaked, or poisoned memories break it.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents, retrieval]
 last-verified: 2026-12-25
 aliases: [long-term memory]

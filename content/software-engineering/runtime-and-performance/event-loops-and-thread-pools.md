@@ -4,7 +4,7 @@ summary:
   How a server serves many requests that spend most of their time waiting, with
   blocking threads, an event loop, or lightweight threads, and what limits each.
 type: concept
-status: draft
+status: reviewed
 tags: [concurrency, threads, performance, latency]
 last-verified: 2026-12-25
 aliases: [event loop, thread pool, non-blocking I/O]

@@ -4,7 +4,7 @@ summary:
   Recording what each model call and agent run did, and checking live answers,
   so that a wrong answer that raises no error still gets found.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents, evaluation, observability]
 last-verified: 2026-12-25
 aliases: [LLM tracing, LLMOps]

@@ -4,7 +4,7 @@ summary:
   The model writes a request to run a function, your code decides whether and
   how to run it, and the result goes back to the model as a message.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents]
 last-verified: 2026-12-25
 aliases: [function calling, tool use]

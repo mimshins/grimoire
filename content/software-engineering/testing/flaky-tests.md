@@ -4,7 +4,7 @@ summary:
   A flaky test passes and fails on the same code, so a large suite turns red
   without a bug, and the usual cure of retrying can hide a real one.
 type: concept
-status: draft
+status: reviewed
 tags: [testing, concurrency]
 last-verified: 2026-12-25
 aliases: [flaky test, test flakiness]

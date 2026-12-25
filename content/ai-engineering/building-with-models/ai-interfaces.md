@@ -4,7 +4,7 @@ summary:
   How to build a feature around a model that is sometimes wrong, so that people
   can check its work, undo it, and still save time.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, product-design, human-in-the-loop, accessibility]
 last-verified: 2026-12-25
 aliases: [AI user experience, AI UX]

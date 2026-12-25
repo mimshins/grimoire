@@ -4,7 +4,7 @@ summary:
   Everything around the model that makes it an agent, how much it matters next
   to the model, and how to keep it small and tested.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents]
 last-verified: 2026-12-25
 aliases: [harness engineering, agent scaffold]

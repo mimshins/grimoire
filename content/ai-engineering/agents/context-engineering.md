@@ -4,7 +4,7 @@ summary:
   Choosing what a model reads on each step, so that an agent gets what it needs
   without paying for, or being misled by, everything else.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents]
 last-verified: 2026-12-25
 aliases: [context management]

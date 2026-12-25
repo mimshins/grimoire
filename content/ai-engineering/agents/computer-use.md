@@ -4,7 +4,7 @@ summary:
   A model operates software through its user interface, so it can work where no
   API exists, at the price of slow, fragile and risky steps.
 type: concept
-status: draft
+status: reviewed
 tags: [agents, llm, testing]
 last-verified: 2026-12-25
 aliases: [computer use, browser agents, GUI agent]

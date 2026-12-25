@@ -5,7 +5,7 @@ summary:
   parts are isolating code you cannot trust, surviving crashes, and capping
   cost.
 type: problem
-status: draft
+status: reviewed
 tags: [ai, llm, agents, agentic-coding, security]
 last-verified: 2026-12-25
 ---

@@ -4,7 +4,7 @@ summary:
   Five object-oriented design rules about containing change, what each one
   protects, how a program breaks without it, and where following it does harm.
 type: concept
-status: draft
+status: reviewed
 tags: [architecture, code-design]
 last-verified: 2026-12-25
 aliases: [SOLID]

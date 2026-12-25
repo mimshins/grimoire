@@ -4,7 +4,7 @@ summary:
   How a runtime finds memory that a program can no longer use and frees it, and
   what that costs in memory, CPU, and pauses.
 type: concept
-status: draft
+status: reviewed
 tags: [memory, performance, latency, runtime]
 last-verified: 2026-12-25
 aliases: [garbage collector, automatic memory management]

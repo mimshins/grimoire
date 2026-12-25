@@ -4,7 +4,7 @@ summary:
   How to review code that an agent wrote, which looks finished and passes its
   own tests, without trusting it too much or reading every line with equal care.
 type: concept
-status: draft
+status: reviewed
 tags: [agentic-coding, agents, llm]
 last-verified: 2026-12-25
 aliases: [AI code review]

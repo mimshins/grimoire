@@ -4,7 +4,7 @@ summary:
   Hold each customer of a public API to its limit across many servers. The hard
   part is staying exact without making every request wait on a shared counter.
 type: problem
-status: draft
+status: reviewed
 tags: [api, availability, distributed-systems, caching]
 last-verified: 2026-12-25
 requires:

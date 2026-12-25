@@ -4,7 +4,7 @@ summary:
   How to collect less data about people, know where every copy is, delete it for
   real, and publish numbers without exposing anyone.
 type: concept
-status: draft
+status: reviewed
 tags: [security, privacy, databases]
 last-verified: 2026-12-25
 aliases: [privacy engineering, data privacy, PII]

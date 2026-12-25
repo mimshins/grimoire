@@ -4,7 +4,7 @@ summary:
   Collect numbers from 20,000 servers, graph them, and page someone when they go
   wrong. Where old data lives and how alerts treat silence decide the design.
 type: problem
-status: draft
+status: reviewed
 tags: [observability, monitoring, time-series, distributed-systems]
 last-verified: 2026-12-25
 requires:

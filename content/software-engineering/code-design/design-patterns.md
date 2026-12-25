@@ -5,7 +5,7 @@ summary:
   one, which ones are now a plain language feature, and which ones cause
   trouble.
 type: concept
-status: draft
+status: reviewed
 tags: [code-design, architecture]
 last-verified: 2026-12-25
 aliases: [design patterns, Gang of Four patterns]

@@ -4,7 +4,7 @@ summary:
   A language model reads and writes numbered pieces of text, and the way text is
   cut into them decides cost, limits, and some odd mistakes.
 type: concept
-status: draft
+status: reviewed
 tags: [llm]
 last-verified: 2026-12-25
 aliases: [tokenizer, tokenization]

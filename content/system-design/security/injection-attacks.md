@@ -4,7 +4,7 @@ summary:
   An interpreter cannot tell your code from a stranger's text once you join them
   into one string, so keep the two apart or encode the text for its place.
 type: concept
-status: draft
+status: reviewed
 tags: [security, web, databases]
 last-verified: 2026-12-25
 aliases: [injection attack, code injection]

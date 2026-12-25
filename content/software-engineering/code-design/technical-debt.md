@@ -4,7 +4,7 @@ summary:
   The extra work that shortcuts and outdated design add to each later change. It
   pays to remove it where code changes often.
 type: concept
-status: draft
+status: reviewed
 tags: [code-design, refactoring, maintenance]
 last-verified: 2026-12-25
 aliases: [tech debt, code quality debt]

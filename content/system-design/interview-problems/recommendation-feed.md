@@ -4,7 +4,7 @@ summary:
   Pick ten videos out of ten million for each user in 200 ms. The answer is a
   funnel, and freshness decides how much of it runs while the user waits.
 type: problem
-status: draft
+status: reviewed
 tags: [caching, latency, capacity-planning, evaluation, distributed-systems]
 last-verified: 2026-12-25
 requires:

@@ -4,7 +4,7 @@ summary:
   Writing down what you want before a coding agent builds it, so a wrong
   assumption is caught in a page of text and not in the code.
 type: concept
-status: draft
+status: reviewed
 tags: [agentic-coding, agents]
 last-verified: 2026-12-25
 aliases: [SDD]

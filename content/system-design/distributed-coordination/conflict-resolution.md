@@ -4,7 +4,7 @@ summary:
   When two copies change without seeing each other, something must combine them.
   CRDTs are data types built so that every copy ends up with the same result.
 type: concept
-status: draft
+status: reviewed
 tags: [replication, consistency, concurrency, distributed-systems]
 last-verified: 2026-12-25
 aliases: [CRDT, conflict-free replicated data type, conflict resolution]

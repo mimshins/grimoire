@@ -4,7 +4,7 @@ summary:
   A language model outputs a score for every token, and the decoding settings
   decide which one is taken, so they control how much answers vary.
 type: concept
-status: draft
+status: reviewed
 tags: [llm]
 last-verified: 2026-12-25
 aliases: [LLM sampling]

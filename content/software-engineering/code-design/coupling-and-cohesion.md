@@ -4,7 +4,7 @@ summary:
   Coupling is how much one module must know about another, and cohesion is how
   well a module's contents belong together. Both decide what a change touches.
 type: concept
-status: draft
+status: reviewed
 tags: [architecture, design, maintainability]
 last-verified: 2026-12-25
 aliases: [coupling, cohesion, modularity]

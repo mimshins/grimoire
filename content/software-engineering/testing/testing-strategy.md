@@ -4,7 +4,7 @@ summary:
   How to choose the size and scope of automated tests, what they should assert,
   and what the studies of TDD and coverage support.
 type: concept
-status: draft
+status: reviewed
 tags: [testing]
 last-verified: 2026-12-25
 aliases: [testing strategy, test levels, automated testing]

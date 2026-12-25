@@ -5,7 +5,7 @@ summary:
   and keep the result ready to release, so problems surface while they are
   small.
 type: concept
-status: draft
+status: reviewed
 tags: [ci-cd, testing, deployment]
 last-verified: 2026-12-25
 aliases: [CI/CD, continuous integration, continuous delivery]

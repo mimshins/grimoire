@@ -4,7 +4,7 @@ summary:
   How a model turns a passage into one vector so that similar texts land close,
   what that vector misses, what it can leak, and how to choose a model.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, retrieval]
 last-verified: 2026-12-25
 aliases: [embedding model]

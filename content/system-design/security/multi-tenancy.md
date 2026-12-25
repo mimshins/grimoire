@@ -4,7 +4,7 @@ summary:
   One system that serves many customers must decide what they share, and must
   stop each customer from seeing or slowing another.
 type: concept
-status: draft
+status: reviewed
 tags: [security, architecture, databases]
 last-verified: 2026-12-25
 aliases: [tenant isolation, multi-tenant architecture, SaaS tenancy]

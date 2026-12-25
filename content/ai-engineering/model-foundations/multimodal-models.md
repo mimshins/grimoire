@@ -4,7 +4,7 @@ summary:
   Models that read images, documents, and sound turn them into tokens, which
   decides what they cost, what detail survives, and where they fail.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, multimodal, vision, speech]
 last-verified: 2026-12-25
 aliases: [multimodal LLM]

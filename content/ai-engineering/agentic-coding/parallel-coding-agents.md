@@ -4,7 +4,7 @@ summary:
   Running several coding agents at once saves time only while their work is
   independent and someone can still check and merge it.
 type: concept
-status: draft
+status: reviewed
 tags: [agentic-coding, agents]
 last-verified: 2026-12-25
 aliases: [agent fleet]

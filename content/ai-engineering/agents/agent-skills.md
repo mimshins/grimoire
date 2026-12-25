@@ -4,7 +4,7 @@ summary:
   A folder of instructions and scripts that an agent loads only when a task
   needs it, so know-how can be reused without filling every prompt.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents]
 last-verified: 2026-12-25
 aliases: [SKILL.md]

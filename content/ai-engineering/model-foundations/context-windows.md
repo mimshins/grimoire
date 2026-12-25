@@ -5,7 +5,7 @@ summary:
   fails, what each turn costs, and it does not promise the model uses it all
   well.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, evaluation]
 last-verified: 2026-12-25
 aliases: [context window, context length]

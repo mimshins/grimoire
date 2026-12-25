@@ -4,7 +4,7 @@ summary:
   Index documents as linked entities, so a model can join facts across passages
   and summarize a whole collection, at a much higher indexing cost.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, retrieval]
 last-verified: 2026-12-25
 aliases: [GraphRAG]

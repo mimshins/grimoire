@@ -4,7 +4,7 @@ summary:
   Agents that work for hours or days must keep their progress outside the model,
   so they can survive a full context, a crash, and their own wrong "done".
 type: concept
-status: draft
+status: reviewed
 tags: [agents, llm, fault-tolerance]
 last-verified: 2026-12-25
 aliases: [background agent]

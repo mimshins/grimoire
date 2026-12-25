@@ -4,7 +4,7 @@ summary:
   In a workflow your code decides the next step and in an agent the model does,
   which changes how predictable, costly and reliable the system is.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents]
 last-verified: 2026-12-25
 aliases: [AI agent, agentic workflow]

@@ -4,7 +4,7 @@ summary:
   Turning files into the small pieces a search can return. A parsing error or a
   bad cut hides an answer before any model sees it.
 type: concept
-status: draft
+status: reviewed
 tags: [retrieval, llm]
 last-verified: 2026-12-25
 aliases: [text chunking]

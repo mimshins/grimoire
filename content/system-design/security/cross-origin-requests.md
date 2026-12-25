@@ -4,7 +4,7 @@ summary:
   A browser lets any page send requests to your site but hides most answers, so
   you must refuse forged writes yourself and share reads with care.
 type: concept
-status: draft
+status: reviewed
 tags: [security, http, api]
 last-verified: 2026-12-25
 aliases: [same-origin policy, browser security model]

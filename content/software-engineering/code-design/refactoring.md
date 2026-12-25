@@ -4,7 +4,7 @@ summary:
   Changing the structure of code without changing its behavior, in small checked
   steps, so that the next change is cheaper to make.
 type: concept
-status: draft
+status: reviewed
 tags: [code-design, refactoring, testing]
 last-verified: 2026-12-25
 aliases: [code refactoring]

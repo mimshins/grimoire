@@ -4,7 +4,7 @@ summary:
   One way for every team to call several model providers. The hard parts are
   limiting spend before the output length is known, and failing over safely.
 type: problem
-status: draft
+status: reviewed
 tags: [llm, api, availability, capacity-planning]
 last-verified: 2026-12-25
 ---

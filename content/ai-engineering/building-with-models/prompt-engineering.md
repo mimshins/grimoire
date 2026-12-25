@@ -4,7 +4,7 @@ summary:
   Writing the input so a model has what it needs to do the job, then testing and
   versioning that input like any other code.
 type: concept
-status: draft
+status: reviewed
 tags: [llm]
 last-verified: 2026-12-25
 aliases: [prompting, prompt design]

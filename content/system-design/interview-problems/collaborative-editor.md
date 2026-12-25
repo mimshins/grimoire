@@ -5,7 +5,7 @@ summary:
   copy equal without losing anyone's words, offline edits, and a server that can
   die.
 type: problem
-status: draft
+status: reviewed
 tags: [distributed-systems, concurrency, replication, consistency]
 last-verified: 2026-12-25
 requires:

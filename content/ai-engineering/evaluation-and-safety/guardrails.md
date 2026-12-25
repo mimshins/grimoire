@@ -4,7 +4,7 @@ summary:
   Checks around a language model that stop or change bad input and output, and
   how to weigh what they catch against the innocent requests they block.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, security, evaluation]
 last-verified: 2026-12-25
 aliases: [LLM guardrails, input and output filters]

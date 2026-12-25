@@ -4,7 +4,7 @@ summary:
   Give a coding agent checks it can run, so that it fixes its own mistakes, and
   protect those checks from the agent that wants to pass them.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents, agentic-coding]
 last-verified: 2026-12-25
 aliases: [agent feedback loop]

@@ -4,7 +4,7 @@ summary:
   The network design behind language models, where each token looks up what it
   needs from earlier tokens, and what that costs as the input grows.
 type: concept
-status: draft
+status: reviewed
 tags: [llm]
 last-verified: 2026-12-25
 aliases: [transformer]

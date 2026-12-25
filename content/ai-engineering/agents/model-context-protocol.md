@@ -4,7 +4,7 @@ summary:
   The open protocol that lets one tool server work with many AI applications,
   what travels between them, and what a connected server costs and risks.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents]
 last-verified: 2026-12-25
 aliases: [MCP]

@@ -4,7 +4,7 @@ summary:
   OAuth lets an app act for a user without the password, and OpenID Connect adds
   sign-in. Their parameters each close a specific attack.
 type: concept
-status: draft
+status: reviewed
 tags: [security, api, http]
 last-verified: 2026-12-25
 aliases: [OAuth 2.0, OAuth, OpenID Connect, OIDC]

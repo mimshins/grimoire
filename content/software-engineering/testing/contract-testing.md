@@ -4,7 +4,7 @@ summary:
   Tests that check two services agree on their messages, one side at a time, so
   that each side can deploy without a shared test environment.
 type: concept
-status: draft
+status: reviewed
 tags: [testing, api, messaging]
 last-verified: 2026-12-25
 aliases: [consumer-driven contracts, consumer-driven contract testing]

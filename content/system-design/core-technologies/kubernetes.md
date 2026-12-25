@@ -4,7 +4,7 @@ summary:
   A system that runs containers on a group of machines and keeps working to make
   what runs match what you declared, through failures and releases.
 type: technology
-status: draft
+status: reviewed
 tags: [distributed-systems, kubernetes, deployment, availability]
 last-verified: 2026-12-25
 covers: Kubernetes 1.38

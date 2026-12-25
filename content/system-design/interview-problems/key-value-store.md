@@ -4,7 +4,7 @@ summary:
   Store billions of values by key on many machines. The hard parts are keeping
   copies in agreement, surviving failures, and growing without stopping.
 type: problem
-status: draft
+status: reviewed
 tags:
   [databases, distributed-systems, partitioning, replication, capacity-planning]
 last-verified: 2026-12-25

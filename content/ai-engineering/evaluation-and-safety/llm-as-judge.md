@@ -4,7 +4,7 @@ summary:
   Using a language model to grade other outputs, how to write and check such a
   grader, which biases it has, and how to correct the pass rate it reports.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, evaluation]
 last-verified: 2026-12-25
 aliases: [LLM judge, model-graded evaluation]

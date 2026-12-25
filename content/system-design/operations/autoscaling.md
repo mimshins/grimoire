@@ -4,7 +4,7 @@ summary:
   Deciding how many instances a service needs, and changing that number as load
   changes, while new instances take time to start.
 type: concept
-status: draft
+status: reviewed
 tags: [capacity-planning, availability, latency, performance]
 last-verified: 2026-12-25
 aliases: [autoscaling, auto scaling, capacity planning]

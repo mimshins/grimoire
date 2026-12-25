@@ -4,7 +4,7 @@ summary:
   Making a model reply in the exact shape your code expects, by blocking every
   token that would break a schema, and what that shape still does not promise.
 type: concept
-status: draft
+status: reviewed
 tags: [llm]
 last-verified: 2026-12-25
 aliases: [JSON mode]

@@ -4,7 +4,7 @@ summary:
   How a caller finds the current addresses of a service whose instances keep
   changing, and what happens when that list is stale, empty, or unavailable.
 type: concept
-status: draft
+status: reviewed
 tags: [distributed-systems, networking, availability]
 last-verified: 2026-12-25
 terms:

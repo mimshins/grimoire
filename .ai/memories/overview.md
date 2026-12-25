@@ -31,8 +31,8 @@ review them before interviews. Human orientation is
   and [`frontend-engineering`](../../content/frontend-engineering/README.md),
   eight sections. The frontend entries name no preferred framework, and their
   interview problems sit in their own section. The author accepted the first 100
-  entries on 2026-12-24 and the 47 frontend entries on 2026-12-25, so they are
-  `reviewed`. The other entries are drafts. The AI Engineering facts and the
+  entries on 2026-12-24 and the other 150 on 2026-12-25, so all 250 are
+  `reviewed`. A new entry starts as a draft. The AI Engineering facts and the
   frontend entries' browser support age fastest.
 - The repository is public, and every push to `main` publishes the site to
   GitHub Pages ([ADR-010](../../decisions/ADR-010-github-pages.md)). `content/`

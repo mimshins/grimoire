@@ -4,7 +4,7 @@ summary:
   Reusing a model's finished work on the unchanged start of a prompt, which cuts
   cost and delay only when every byte before the change is the same.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents, caching]
 last-verified: 2026-12-25
 aliases: [prefix caching, context caching]

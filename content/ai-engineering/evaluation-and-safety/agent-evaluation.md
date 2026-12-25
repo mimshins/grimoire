@@ -4,7 +4,7 @@ summary:
   How to test an AI system that acts over many steps, grade what it changed,
   measure how often it succeeds, and read public agent benchmarks with care.
 type: concept
-status: draft
+status: reviewed
 tags: [evaluation, agents, llm]
 last-verified: 2026-12-25
 aliases: [agent evals]

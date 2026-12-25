@@ -5,7 +5,7 @@ summary:
   where consumers acknowledge messages one by one, with replicated queues and
   replayable streams.
 type: technology
-status: draft
+status: reviewed
 tags: [messaging, queues, distributed-systems]
 last-verified: 2026-12-25
 covers: RabbitMQ 4.4.2

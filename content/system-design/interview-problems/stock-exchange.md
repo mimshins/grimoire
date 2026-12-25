@@ -4,7 +4,7 @@ summary: >-
   Match buy and sell orders in a strict order, lose none in a crash, and tell
   everyone at once. One ordered log per stock decides the design.
 type: problem
-status: draft
+status: reviewed
 tags: [distributed-systems, concurrency, consistency, capacity-planning]
 last-verified: 2026-12-25
 requires:

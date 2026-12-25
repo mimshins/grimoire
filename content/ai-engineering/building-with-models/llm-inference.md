@@ -4,7 +4,7 @@ summary:
   How a server turns a prompt into tokens, why GPU memory limits how many users
   fit, and how to estimate the speed and cost of a deployment.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, performance]
 last-verified: 2026-12-25
 aliases: [LLM serving, model serving]

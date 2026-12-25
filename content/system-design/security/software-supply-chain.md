@@ -4,7 +4,7 @@ summary:
   Much of what you ship was written and built by others, so you control which
   versions get in, know what you shipped, and check where it was built.
 type: concept
-status: draft
+status: reviewed
 tags: [security, deployment]
 last-verified: 2026-12-25
 aliases: [supply chain security, supply chain attack]

@@ -4,7 +4,7 @@ summary:
   Write a design down before you build it, get comments by a deadline from the
   people it affects, and keep a short record of why each decision was made.
 type: concept
-status: draft
+status: reviewed
 tags: [architecture, documentation, teamwork]
 last-verified: 2026-12-25
 aliases: [design document, RFC (engineering), architecture decision records]

@@ -4,7 +4,7 @@ summary:
   Splitting work across agents with separate contexts buys room and parallel
   speed, and costs extra tokens and shared knowledge.
 type: concept
-status: draft
+status: reviewed
 tags: [llm, agents]
 last-verified: 2026-12-25
 aliases: [subagent, multi-agent system]

@@ -4,7 +4,7 @@ summary:
   Separate copies of data that let you go back to before a delete, a bug, or an
   attack, and the plan to rebuild a system from them in time.
 type: concept
-status: draft
+status: reviewed
 tags: [availability, fault-tolerance, databases, operations]
 last-verified: 2026-12-25
 aliases: [backup, disaster recovery, point-in-time recovery]

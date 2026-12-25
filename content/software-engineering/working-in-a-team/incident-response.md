@@ -4,7 +4,7 @@ summary:
   How a team handles a failure that is hurting users. It declares early, gives
   out roles, stops the harm before it explains it, and keeps a shared record.
 type: concept
-status: draft
+status: reviewed
 tags: [operations, availability, fault-tolerance]
 last-verified: 2026-12-25
 aliases: [incident management, on-call]
