@@ -5,7 +5,7 @@ summary:
   turns on when to ask, which replies to show, and whether every reader can use
   the list.
 type: problem
-status: draft
+status: reviewed
 tags: [frontend, accessibility, caching, latency, components]
 last-verified: 2026-12-25
 requires:

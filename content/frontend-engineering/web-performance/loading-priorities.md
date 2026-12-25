@@ -4,7 +4,7 @@ summary:
   How a browser decides what to download first, and how hints, lazy loading, and
   care with third parties change that order.
 type: concept
-status: draft
+status: reviewed
 tags: [performance, frontend, browser, http]
 last-verified: 2026-12-25
 aliases: [resource prioritization, resource hints]

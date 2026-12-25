@@ -4,7 +4,7 @@ summary:
   How a page is used without a mouse, where keyboard focus is, where it goes
   next, and how dialogs, widgets, and removed elements can lose it.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, accessibility, browser]
 last-verified: 2026-12-25
 aliases: [focus management, keyboard accessibility]

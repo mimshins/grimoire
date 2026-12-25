@@ -5,7 +5,7 @@ summary:
   time. The choice decides when content shows, how fresh it is, and who may see
   it.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, rendering, performance, caching]
 last-verified: 2026-12-25
 aliases: [rendering strategies, server-side rendering, client-side rendering]

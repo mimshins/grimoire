@@ -4,7 +4,7 @@ summary:
   A board of cards that several people move at once. The answer turns on storing
   order so one move writes one card, and on whether edits must work offline.
 type: problem
-status: draft
+status: reviewed
 tags: [frontend, concurrency, state-management, accessibility]
 last-verified: 2026-12-25
 requires:

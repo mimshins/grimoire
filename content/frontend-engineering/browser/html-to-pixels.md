@@ -4,7 +4,7 @@ summary:
   How a browser turns HTML, CSS, and scripts into a painted page, and which
   files make it wait before the first paint.
 type: concept
-status: draft
+status: reviewed
 tags: [performance, browser, frontend, security]
 last-verified: 2026-12-25
 aliases: [critical rendering path, browser rendering pipeline]

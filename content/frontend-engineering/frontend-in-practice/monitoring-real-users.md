@@ -4,7 +4,7 @@ summary:
   Code in the page that reports errors and speed from real visits, because your
   servers cannot see most of what goes wrong in a browser.
 type: concept
-status: draft
+status: reviewed
 tags: [observability, web-performance, frontend, errors]
 last-verified: 2026-12-25
 aliases: [real user monitoring, RUM, frontend observability]

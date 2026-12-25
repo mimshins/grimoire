@@ -4,7 +4,7 @@ summary:
   The three kinds of work a browser does after a style change, why some changes
   cost far more than others, and how elements end up covering each other.
 type: concept
-status: draft
+status: reviewed
 tags: [browser, css, performance]
 last-verified: 2026-12-25
 aliases: [browser reflow, reflow, repaint]

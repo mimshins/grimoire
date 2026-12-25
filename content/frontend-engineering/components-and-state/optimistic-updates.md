@@ -4,7 +4,7 @@ summary:
   Show a change before the server confirms it, keep it as a pending layer over
   the server's data, and be ready to take it back.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, state-management, concurrency, latency]
 last-verified: 2026-12-25
 aliases: [optimistic UI]

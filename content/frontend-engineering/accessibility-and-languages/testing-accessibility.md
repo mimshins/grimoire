@@ -4,7 +4,7 @@ summary:
   Checking that people with disabilities can use a page, with a standard to test
   against, tools that find part of the problems, and people who find the rest.
 type: concept
-status: draft
+status: reviewed
 tags: [accessibility, testing, frontend]
 last-verified: 2026-12-25
 aliases: [accessibility testing, accessibility audit]

@@ -4,7 +4,7 @@ summary:
   The places a web page can keep data on a device, how long each one lasts, and
   why the page must expect that data to be old, wrong or gone.
 type: concept
-status: draft
+status: reviewed
 tags: [storage, caching, performance, concurrency]
 last-verified: 2026-12-25
 aliases: [client-side storage, web storage]

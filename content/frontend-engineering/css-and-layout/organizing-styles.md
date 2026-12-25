@@ -5,7 +5,7 @@ summary:
   Naming, scoping tools, CSS-in-JS and utility classes each fix that at a
   different cost.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, css, performance, code-design]
 last-verified: 2026-12-25
 aliases: [CSS architecture, styling approaches]

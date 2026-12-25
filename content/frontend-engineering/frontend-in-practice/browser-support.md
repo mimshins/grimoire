@@ -4,7 +4,7 @@ summary:
   Deciding which browsers a site works in, what each older one costs, and how
   the page behaves where a feature or the script is missing.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, compatibility, performance]
 last-verified: 2026-12-25
 aliases: [browser compatibility, cross-browser support]

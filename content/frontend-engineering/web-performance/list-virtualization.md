@@ -4,7 +4,7 @@ summary:
   How a page shows a hundred thousand rows while keeping only a few dozen in the
   document, what that trick breaks, and when a simpler option is enough.
 type: concept
-status: draft
+status: reviewed
 tags: [browser, performance, frontend, accessibility]
 last-verified: 2026-12-25
 aliases: [windowing, virtual scrolling, list virtualization]

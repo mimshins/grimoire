@@ -5,7 +5,7 @@ summary:
   drawing no more than the screen can show, and never letting old data look
   current.
 type: problem
-status: draft
+status: reviewed
 tags: [frontend, performance, accessibility, streams]
 last-verified: 2026-12-25
 requires:

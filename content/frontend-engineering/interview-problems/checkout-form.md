@@ -4,7 +4,7 @@ summary:
   A shop's checkout page, designed from the browser's side. The hard part is
   taking one payment exactly once while keeping card numbers out of your page.
 type: problem
-status: draft
+status: reviewed
 tags: [frontend, forms, idempotency, accessibility, security]
 last-verified: 2026-12-25
 requires:

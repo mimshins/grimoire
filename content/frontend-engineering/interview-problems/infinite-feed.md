@@ -5,7 +5,7 @@ summary:
   how long a reader stays, because every post kept on the page costs memory and
   work.
 type: problem
-status: draft
+status: reviewed
 tags: [frontend, performance, accessibility, rendering, state-management]
 last-verified: 2026-12-25
 requires:

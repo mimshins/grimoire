@@ -4,7 +4,7 @@ summary:
   Building an interface so that text, plurals, dates, sorting, and direction
   follow the user's language, and a new language needs no new code.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, internationalization, accessibility]
 last-verified: 2026-12-25
 aliases: [i18n, localization, l10n]

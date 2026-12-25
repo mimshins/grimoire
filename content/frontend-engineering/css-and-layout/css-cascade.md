@@ -4,7 +4,7 @@ summary:
   The fixed sorting algorithm that picks one value when several CSS declarations
   set the same property, and the defaulting rules that apply when none does.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, css]
 last-verified: 2026-12-25
 aliases: [CSS cascade, cascade and inheritance]

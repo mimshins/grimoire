@@ -4,7 +4,7 @@ summary:
   How to send each screen only the pixels and glyphs it needs, and keep the page
   still while they arrive.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, performance, http, caching]
 last-verified: 2026-12-25
 aliases: [responsive images, web fonts]

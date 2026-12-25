@@ -4,7 +4,7 @@ summary:
   TypeScript checks your own code and takes outside data on trust, so parse that
   data where it enters and let the types describe what you checked.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, typescript, validation, api]
 last-verified: 2026-12-25
 aliases: [runtime validation, TypeScript boundaries]

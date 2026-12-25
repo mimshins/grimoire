@@ -4,7 +4,7 @@ summary:
   How a click or key press travels through the page, which code hears it, and
   how to stop, share, and clean up listeners without breaking other code.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, web, accessibility]
 last-verified: 2026-12-25
 aliases: [event propagation, DOM event model]

@@ -4,7 +4,7 @@ summary:
   How a web page animates a change, what each technique costs, and how to keep
   motion useful, interruptible, and safe for people it makes ill.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, css, animation, accessibility, performance]
 last-verified: 2026-12-25
 aliases: [CSS animation, web animation]

@@ -4,7 +4,7 @@ summary:
   How to split a user interface into parts with clear interfaces, one owner for
   each piece of state, and side effects that clean up after themselves.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, components, code-design, accessibility]
 last-verified: 2026-12-25
 aliases: [component composition, UI components]

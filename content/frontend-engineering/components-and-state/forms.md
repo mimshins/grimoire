@@ -4,7 +4,7 @@ summary:
   How to collect input so that people can fix mistakes, the server stays the
   judge, and one click makes one order.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, forms, validation, accessibility]
 last-verified: 2026-12-25
 aliases: [web forms, form handling]

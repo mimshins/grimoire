@@ -4,7 +4,7 @@ summary:
   A build step that joins modules into files the browser can fetch quickly, and
   cuts them apart so a page downloads only the code it needs now.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, performance]
 last-verified: 2026-12-25
 aliases: [JavaScript bundling, bundler, code splitting]

@@ -4,7 +4,7 @@ summary:
   A web app that opens and saves work from the device first, using a service
   worker and local storage, so a slow or missing network does not stop the user.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, caching, availability]
 last-verified: 2026-12-25
 aliases: [service worker, progressive web app, PWA]

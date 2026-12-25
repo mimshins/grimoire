@@ -4,7 +4,7 @@ summary:
   How to test what users see and do, what a simulated browser cannot check, and
   which kind of test catches which bug without raising false alarms.
 type: concept
-status: draft
+status: reviewed
 tags: [testing, frontend, accessibility]
 last-verified: 2026-12-25
 aliases: [frontend testing, component testing]

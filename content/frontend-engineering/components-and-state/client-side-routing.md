@@ -4,7 +4,7 @@ summary:
   Changing pages with JavaScript keeps the app running, but you must rebuild
   what a page load did, from Back and scroll to focus and slow networks.
 type: concept
-status: draft
+status: reviewed
 tags: [routing, performance, accessibility, caching]
 last-verified: 2026-12-25
 aliases: [single-page app routing, SPA routing]

@@ -4,7 +4,7 @@ summary:
   One website built from parts that separate teams release on their own. It buys
   independence and charges for it in bytes, versions, and coordination.
 type: concept
-status: draft
+status: reviewed
 tags: [architecture, deployment, performance, teamwork]
 last-verified: 2026-12-25
 aliases: [micro frontend, microfrontends]

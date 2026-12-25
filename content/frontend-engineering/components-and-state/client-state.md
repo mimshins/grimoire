@@ -4,7 +4,7 @@ summary:
   What only the interface knows, where to keep it, and how to shape it so that a
   screen cannot contradict itself.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, state-management, code-design]
 last-verified: 2026-12-25
 aliases: [UI state management, state management]

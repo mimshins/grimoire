@@ -4,7 +4,7 @@ summary:
   Three field metrics for how fast a page shows, how fast it answers, and how
   still it stays, with what their thresholds mean and how to act on them.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, performance, web, observability]
 last-verified: 2026-12-25
 aliases: [web vitals, page speed metrics]

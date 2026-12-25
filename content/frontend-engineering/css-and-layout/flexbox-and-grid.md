@@ -4,7 +4,7 @@ summary:
   How CSS decides the size and place of boxes, with the arithmetic of flex and
   grid, so that you can predict a layout and explain why one overflows.
 type: concept
-status: draft
+status: reviewed
 tags: [css, layout, accessibility]
 last-verified: 2026-12-25
 aliases: [CSS flexbox, CSS grid]

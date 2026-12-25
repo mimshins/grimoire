@@ -4,7 +4,7 @@ summary:
   How a browser orders your JavaScript, promise callbacks and drawing on one
   thread, why a slow function freezes the page, and how to give the thread back.
 type: concept
-status: draft
+status: reviewed
 tags: [browser, performance, latency, concurrency]
 last-verified: 2026-12-25
 aliases: [browser event loop, main thread scheduling]

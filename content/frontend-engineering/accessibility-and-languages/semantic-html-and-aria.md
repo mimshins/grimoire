@@ -4,7 +4,7 @@ summary:
   How a page tells screen readers and other tools what each part is, and why a
   native element does more of that work than any attribute you add.
 type: concept
-status: draft
+status: reviewed
 tags: [accessibility, frontend, html]
 last-verified: 2026-12-25
 aliases: [accessibility, a11y, WAI-ARIA]

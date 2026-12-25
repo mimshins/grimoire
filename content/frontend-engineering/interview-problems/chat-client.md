@@ -5,7 +5,7 @@ summary:
   and in order over a connection that drops, and never losing what a person
   typed.
 type: problem
-status: draft
+status: reviewed
 tags: [frontend, offline, caching, accessibility, security]
 last-verified: 2026-12-25
 requires:

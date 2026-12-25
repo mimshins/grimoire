@@ -4,7 +4,7 @@ summary:
   One page that fits any screen, slot, zoom level and user setting, because its
   layout follows rules instead of fixed sizes.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, css, layout, accessibility]
 last-verified: 2026-12-25
 aliases: [responsive web design, adaptive layout]

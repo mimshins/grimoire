@@ -5,7 +5,7 @@ summary:
   forgotten listener or cache grows until the tab slows down, reloads, or
   crashes.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, performance, memory, debugging]
 last-verified: 2026-12-25
 aliases: [frontend memory leak, JavaScript memory leak]

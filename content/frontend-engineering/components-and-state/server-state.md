@@ -4,7 +4,7 @@ summary:
   Data a page shows but does not own, and how to cache it, refresh it, and keep
   a late answer from replacing a newer one.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, caching, concurrency, http]
 last-verified: 2026-12-25
 aliases: [data fetching, client-side data cache]

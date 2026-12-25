@@ -4,7 +4,7 @@ summary:
   Frameworks turn a change in data into changes on screen by diffing trees or by
   tracking reads. The choice decides which code runs, and what you must tune.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, ui, rendering, performance]
 last-verified: 2026-12-25
 aliases: [UI reactivity, frontend framework internals]

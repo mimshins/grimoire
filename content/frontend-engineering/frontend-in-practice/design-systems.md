@@ -4,7 +4,7 @@ summary:
   Shared decisions, components, and rules that let many teams build one
   interface, and the work of changing them without breaking those teams.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, design-systems, css, accessibility]
 last-verified: 2026-12-25
 aliases: [component library, design system]

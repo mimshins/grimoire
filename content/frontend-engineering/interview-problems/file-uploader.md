@@ -4,7 +4,7 @@ summary:
   Upload many files of up to 5 GB over poor networks. The answer rests on how
   much work one dropped connection destroys, and on who carries the bytes.
 type: problem
-status: draft
+status: reviewed
 tags: [frontend, browser, storage, fault-tolerance, performance]
 last-verified: 2026-12-25
 requires:

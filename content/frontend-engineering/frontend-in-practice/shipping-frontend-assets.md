@@ -4,7 +4,7 @@ summary:
   How to release a web frontend without breaking tabs that are still open, using
   hashed file names, a safe upload order, and old files that stay for a while.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, deployment, caching]
 last-verified: 2026-12-25
 aliases: [frontend deployment, static asset deployment]

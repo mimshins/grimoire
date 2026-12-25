@@ -4,7 +4,7 @@ summary:
   A web worker runs JavaScript on a second thread so that the page can keep
   responding, at the price of starting it and sending data back and forth.
 type: concept
-status: draft
+status: reviewed
 tags: [performance, concurrency, web]
 last-verified: 2026-12-25
 aliases: [web worker, worker thread (browser)]

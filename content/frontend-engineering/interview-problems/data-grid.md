@@ -4,7 +4,7 @@ summary:
   A table of a million rows that people sort, edit, and copy from in a browser.
   The answer turns on what the browser holds and what stays on the server.
 type: problem
-status: draft
+status: reviewed
 tags: [frontend, performance, accessibility, caching, security]
 last-verified: 2026-12-25
 requires:

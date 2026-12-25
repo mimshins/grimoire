@@ -4,7 +4,7 @@ summary:
   How server-rendered HTML starts to respond to the user, what that start costs,
   and how islands, lazy triggers and resumability reduce the cost.
 type: concept
-status: draft
+status: reviewed
 tags: [rendering, performance]
 last-verified: 2026-12-25
 aliases: [hydration, islands architecture]

@@ -4,7 +4,7 @@ summary:
   Send a page in pieces as its data arrives, and keep components that only read
   data on the server, so a slow query no longer holds back everything else.
 type: concept
-status: draft
+status: reviewed
 tags: [frontend, performance, http, security]
 last-verified: 2026-12-25
 aliases: [streaming server-side rendering, React Server Components]
