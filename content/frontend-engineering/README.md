@@ -21,3 +21,4 @@ Angular, and others appear as examples, each with a version or a date.
 - [How the Browser Works](./browser/README.md)
 - [CSS and Layout](./css-and-layout/README.md)
 - [Components and State](./components-and-state/README.md)
+- [Rendering and App Architecture](./rendering-and-architecture/README.md)
