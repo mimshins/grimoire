@@ -149,15 +149,15 @@ another wakes it, and browsers refuse it on the main thread[^sab].
 
 Browsers only allow shared memory on a page that is served securely (HTTPS) and
 is
-[_cross-origin isolated_](../../system-design/security/cross-origin-requests.md#cross-origin-isolation).
+[_cross-origin isolated_](../../system-design/security/cross-origin-requests.md#cross-origin-isolation)[^sab].
 The reason is a class of processor attacks, Spectre, that read memory by timing
-it[^sab]. The page opts in with two response headers,
+it[^coi]. The page opts in with two response headers,
 `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`[^coi]. They can
-break payment popups, embedded widgets and third-party images, so plan for that.
-Check `crossOriginIsolated` in code before you create the buffer.
+break payment popups, embedded widgets and third-party images, so plan for
+that[^coi]. Check `crossOriginIsolated` in code before you create the buffer.
 
-Chromium alone also has a `Document-Isolation-Policy` header, from Chrome 137,
-which isolates one document without that pair[^dip].
+As of December 2026, Chromium alone also has a `Document-Isolation-Policy`
+header, from Chrome 137, which isolates one document without that pair[^dip].
 
 ### What is worth moving
 
@@ -538,11 +538,14 @@ that the worker owns the state.
     <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Atomics/wait>
 
 [^coi]:
-    MDN. "Cross-Origin-Embedder-Policy" and "Window: crossOriginIsolated," with
-    browser-compat-data. Accessed December 2026.
+    MDN. "Cross-Origin-Opener-Policy," "Cross-Origin-Embedder-Policy," and
+    "Window: crossOriginIsolated." Kitamura, E. and Denicola, D. "Why you need
+    'cross-origin isolated' for powerful features," web.dev, 2020. Accessed
+    December 2026.
+    <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy>,
     <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Embedder-Policy>,
     <https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated>,
-    <https://github.com/mdn/browser-compat-data/blob/main/http/headers/Cross-Origin-Embedder-Policy.json>
+    <https://web.dev/articles/why-coop-coep>
 
 [^dip]:
     Google. "Chrome 137 release notes," with webstatus.dev

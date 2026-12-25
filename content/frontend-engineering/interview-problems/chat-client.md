@@ -165,9 +165,10 @@ function inOrder(byId: Map<string, Message>): Message[] {
    message, marked "Sending". This is an
    [optimistic update](../components-and-state/optimistic-updates.md): the
    screen shows the likely result before the server confirms it.
-4. It sends the `PUT`, one at a time per conversation. The answer removes the
-   outbox entry and the "Sending" mark. The `seq` comes with it or with the live
-   copy, and `merge` accepts either.
+4. It sends the `PUT`, one at a time per conversation. The answer, or a live
+   copy, removes the outbox entry and the "Sending" mark. The `seq` may come
+   only with the live copy, and `merge` accepts that. A reload in between hides
+   the message until the server has numbered it.
 
 **If the answer is lost,** or takes too long, the client cannot know whether the
 server stored the message. It keeps the entry and sends the same `id` again,

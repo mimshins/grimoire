@@ -300,12 +300,13 @@ delivered. The gateways serve reads from the inboxes._
    entry[^kafka]. Configure it to require at least two, so that one dead machine
    cannot take the only copy. Alice sees "sent".
 3. The _conversation worker_, a program that processes the conversation log,
-   reads the partition and looks up Alice's client message ID. If that ID is
-   recorded with a different offset, this is a retry, so the worker drops it.
-4. Otherwise it gives the message the conversation's next _sequence number_: 1,
-   2, 3, with no holes. It records the ID with that number and the offset, and
-   saves the message. Then it appends one entry per member, Alice included, to
-   the user log. Last, it commits, that is, notes how far it read. Every member
+   reads the partition and looks up Alice's client message ID. It looks among
+   all IDs of this conversation, whoever sent them. If the ID is recorded with a
+   different offset, the worker drops the message as a repeat.
+4. A new ID gets the conversation's next _sequence number_: 1, 2, 3, with no
+   holes. The worker records the ID with that number and the offset, and saves
+   the message. Then it appends one entry per member, Alice included, to the
+   user log. Last, it commits, that is, notes how far it read. Every member
    sorts by the number.
 5. The _inbox worker_, which processes the user log, writes each entry into that
    user's inbox, one after another. Then it sends a hint to each connected
@@ -328,18 +329,24 @@ builds on both. The worker saves each message before it numbers the next, so
 whoever sees 43 can also read 42.
 
 **Why a crash loses nothing.** If a worker dies before committing, another one
-replaces it and reads the same entries again. It continues from the highest
-number saved. An entry whose ID is recorded with the _same_ offset was started
-before the crash, so it keeps its recorded number. The new worker therefore
-writes the same rows with the same keys. Even an old worker that was only
-paused, and wakes up, computes the same numbers from the same log. The reads and
-writes must ask a
-[majority of the copies](../core-technologies/cassandra.md#consistency-per-query),
-so that one worker sees what the other wrote. In Cassandra, inserting an
-existing key overwrites it[^cql]. A repeated append to the user log can create a
-second inbox entry, which the device recognizes by conversation and number, and
-ignores. The system delivers _at least once_ and the reader removes the extras.
-See [processing each message exactly once](./process-exactly-once.md).
+replaces it and reads the same entries again. Before it looks up its first ID in
+a conversation, it reads the highest number saved there. It counts on from that.
+An entry whose ID is recorded with the _same_ offset was started before the
+crash, so it keeps its recorded number. The count never goes down, and a
+recorded number above it moves it up. The new worker therefore writes the same
+rows with the same keys.
+
+An old worker that was only paused, and wakes up, computes the same numbers, but
+only because of that order. If it looked up the ID first, it could find nothing,
+pause, and then read a number that has moved on. It would number an old message
+a second time. The workers' reads and writes, and reads of history, must ask a
+[majority of the copies](../core-technologies/cassandra.md#consistency-per-query).
+Then one worker sees what the other wrote, and a reader who has 43 finds 42. In
+Cassandra, inserting an existing key overwrites it[^cql]. A repeated append to
+the user log can create a second inbox entry, which the device recognizes by
+conversation and number, and ignores. The system delivers _at least once_ and
+the reader removes the extras. See
+[processing each message exactly once](./process-exactly-once.md).
 
 **Why the order holds.** One conversation is one partition, read by one worker,
 so its entries reach each user log in order. One user is one partition of the
@@ -442,12 +449,12 @@ clients is a [thundering herd](../reliability/thundering-herd.md).
   delivery. Google's can discard an app's waiting messages when more than 100
   pile up, and expects the app to sync with its server[^fcm].
 - **The partition count changes.** Keys then move to other partitions, so choose
-  a generous count once, say 1,000. If the conversation log must change, two
-  workers could number one conversation at the same time. So stop appending, let
-  the workers finish, and only then switch. In the user log, the new offsets may
-  be lower than a device's cursor. Prefix every inbox position with a
-  generation, a counter that grows with each change, so that new positions still
-  sort after old ones.
+  a generous count once, say 1,000. If either log must change, stop appending to
+  it, let its workers finish, and only then switch. Otherwise two workers could
+  number one conversation at once, or a new inbox entry could overtake an old
+  one. In the user log, the new offsets may also be lower than a device's
+  cursor. Prefix every inbox position with a generation, a counter that grows
+  with each change, so that new positions still sort after old ones.
 - **One conversation is very busy.** All its reads and writes land on the same
   partition and the same storage machines. Discord met this as
   [hot partitions](../core-concepts/sharding.md#hot-shards-and-skew) and put a

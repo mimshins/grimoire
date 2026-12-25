@@ -372,27 +372,32 @@ belongs to the injection entry.
 
 A page may show another site's image without being able to read it. The image
 can still sit in the memory of the page's process. A _side-channel attack_ works
-out such memory indirectly, for example from precise timing. Two response
-headers let a page refuse that company[^iso]:
+out such memory indirectly, for example from precise timing[^iso]. Two response
+headers let a page refuse that company:
 
 - **`Cross-Origin-Opener-Policy: same-origin`** (COOP) cuts the link between
-  your page and a window of another origin that opened it, or that it opened.
-  Neither can reach the other afterwards.
+  your page and a window that opened it, or that it opened. The link survives
+  only if the other window has the same origin and sends the same value.
+  Otherwise neither can send the other a `postMessage` through it[^html][^iso].
 - **`Cross-Origin-Embedder-Policy: require-corp`** (COEP) blocks cross-origin
-  images, scripts, and frames whose server has not agreed. A server agrees
-  through CORS, or with a `Cross-Origin-Resource-Policy` header (CORP) that
-  covers your origin. A frame must also send a COEP header of its own.
+  images, scripts, and frames whose server has not agreed. A server can agree
+  with a `Cross-Origin-Resource-Policy` header (CORP) that covers your origin.
+  For images and scripts it can also agree through CORS, if the element asks
+  with the `crossorigin` attribute[^iso]. Every framed page must send a COEP
+  header of its own, and a cross-origin one needs CORP too[^html].
 
-A page that sends both is _cross-origin isolated_, which a script can check in
-`crossOriginIsolated`. In return the browser gives it a more precise clock and
+A page served over HTTPS with both headers is _cross-origin isolated_, which a
+script can check in `crossOriginIsolated`[^html]. In return the browser gives it
+a more precise clock and
 [shared memory between threads](../../frontend-engineering/browser/web-workers.md#shared-memory)[^iso].
 
 Isolation breaks things that worked before. A login or payment popup on another
 origin can no longer report back through that link. The COOP value
-`same-origin-allow-popups` keeps such popups, but the page is then not isolated.
-Third-party images and widgets stop loading until their servers agree. The COEP
-value `credentialless` loads images and scripts without cookies instead of
-blocking them, but as of December 2026 Safari and Firefox for Android do not
+`same-origin-allow-popups` keeps the link to a popup you open, if the popup
+sends no COOP of its own. The page is then not isolated. Third-party images and
+widgets stop loading until their servers agree. The COEP value `credentialless`
+also isolates the page, and loads images and scripts without cookies instead of
+blocking them. As of December 2026, Safari and Firefox for Android do not
 support it[^iso].
 
 So use COEP only when you need what isolation unlocks. The other two headers
@@ -557,7 +562,8 @@ for every website, with the user's cookie attached.
     <https://www.rfc-editor.org/rfc/rfc6454.html>
 
 [^html]:
-    WHATWG. "HTML Living Standard," Sites. Accessed December 2026.
+    WHATWG. "HTML Living Standard," sites, opener policies, and embedder
+    policies. Accessed December 2026.
     <https://html.spec.whatwg.org/multipage/browsers.html>
 
 [^fetch]:
@@ -619,7 +625,9 @@ for every website, with the user's cookie attached.
 [^iso]:
     MDN. "Cross-Origin-Opener-Policy," "Cross-Origin-Embedder-Policy,"
     "Cross-Origin-Resource-Policy," and "Window: crossOriginIsolated," with
-    browser-compat-data. Accessed December 2026.
+    browser-compat-data. Kitamura, E. and Denicola, D. "Why you need
+    'cross-origin isolated' for powerful features," web.dev, 2020. Accessed
+    December 2026. <https://web.dev/articles/why-coop-coep>,
     <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy>,
     <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Embedder-Policy>,
     <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Resource-Policy>,
