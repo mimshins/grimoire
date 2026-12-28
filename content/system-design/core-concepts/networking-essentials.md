@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [networking, protocols, latency, load-balancing]
-last-verified: 2026-12-24
+last-verified: 2026-12-28
 terms:
   TCP: "#tcp-and-udp"
   Head-of-line blocking: "#tcp-and-udp"
@@ -16,6 +16,9 @@ terms:
   HTTP/3: "#http11-http2-and-http3"
   QUIC: "#quic"
   DNS: "#dns"
+  localhost: "#localhost-127001-and-0000"
+  Loopback address: "#localhost-127001-and-0000"
+  0.0.0.0: "#localhost-127001-and-0000"
   WebSocket: "#long-lived-connections"
   Server-sent events: "#long-lived-connections"
 ---
@@ -324,6 +327,79 @@ For a design, the TTL is a dial with two bad ends.
 
 The specification itself describes the usual compromise: lower the TTL ahead of
 a planned change, then raise it again[^dns].
+
+### localhost, 127.0.0.1, and 0.0.0.0
+
+These three appear in the same configuration files, and people swap them freely
+until something cannot connect. They are three different kinds of thing.
+
+- **`127.0.0.1` is an address.** It is the usual _loopback address_: whatever
+  you send to it comes back to your own machine, and must never appear on a
+  network[^hosts]. IPv6 has one too, `::1`[^ipv6-addr].
+- **`localhost` is a name.** It resolves to a loopback address, and that can be
+  the IPv4 one or the IPv6 one[^localhost].
+- **`0.0.0.0` means "no particular address".** A server that listens on it
+  accepts connections on every IPv4 address the machine has[^ip7]. It is not a
+  destination, and the standard forbids sending a packet to it[^hosts].
+
+A client chooses an address to connect _to_, while a server chooses an address
+to listen _on_. The server's choice decides who can reach it at all, before any
+password is checked:
+
+| The server listens on | The same machine connects                        | Another machine connects                               |
+| --------------------- | ------------------------------------------------ | ------------------------------------------------------ |
+| `127.0.0.1`           | Yes, over IPv4                                   | No                                                     |
+| `::1`                 | Yes, over IPv6                                   | No                                                     |
+| `0.0.0.0`             | Yes, over IPv4                                   | Yes, at any IPv4 address of the server, firewall aside |
+| `::`                  | Yes. On Linux, over IPv4 too by default[^v6only] | Yes, in the same way                                   |
+
+So a log line that says "listening on 0.0.0.0:8080" does not give you a link to
+open. On the same machine, open `http://localhost:8080`. From another machine,
+use the server's own address or name.
+
+Most confusion comes from three situations.
+
+**The server runs, but `localhost` refuses the connection.** The server listens
+only on `127.0.0.1`, and the client resolved `localhost` to `::1`. A client that
+tries every address it was given moves on to the next one[^happy]. A client that
+tries only the first one fails. Write `127.0.0.1` in the client, or let the
+server listen on both loopback addresses.
+
+**It works in the container, but not from outside.** A container normally has a
+network of its own, with its own loopback address[^netns]. A server that listens
+on `127.0.0.1` in there can only be reached from inside. Publishing the port
+does not help, because the traffic enters the container through another
+interface. The server must listen on `0.0.0.0` inside the container.
+
+```mermaid
+flowchart LR
+    accTitle: A published port and the container's loopback address
+    accDescr: A request to the host's port 8080 enters the container through its network interface. It reaches the server that listens on 0.0.0.0. It cannot reach the server that listens on 127.0.0.1, which only programs inside the container can use.
+    C[Browser on the host] -->|"port 8080"| E
+    subgraph box [Container]
+        E[Network interface] --> A["Server on 0.0.0.0"]
+        E -. refused .-> L["Server on 127.0.0.1"]
+        I[Program inside] --> L
+    end
+```
+
+_Figure: Inside a container, 127.0.0.1 means the container. A published port
+arrives from outside, so only the server on 0.0.0.0 answers it._
+
+The same is true in the other direction. An app in one container cannot find a
+database in another one at `localhost`, because that is the app's own container.
+Put both on a user-defined network and use the database container's
+name[^docker-net]. The exception is containers that share a network, as a
+[sidecar](../operations/sidecar.md) and its application do.
+
+**A development database is open to everyone.** `docker run -p 5432:5432`
+publishes the port on all addresses of the host, so other machines may be able
+to reach it[^docker-ports]. Put the loopback address in front,
+`-p 127.0.0.1:5432:5432`, and only the host can connect[^docker-ports].
+
+> [!TIP]
+> Listen on `127.0.0.1` unless someone else has to connect. In a container,
+> listen on `0.0.0.0` and limit access where you publish the port.
 
 ### Load balancers: layer 4 and layer 7
 
@@ -680,6 +756,16 @@ least one old TTL before you need the change.
 </details>
 
 <details>
+<summary>A server in a container logs "listening on 127.0.0.1:8080". You published port 8080, and the browser on the host gets no answer. Why, and what do you change?</summary>
+
+Inside the container, `127.0.0.1` is the container's own loopback address. The
+published port's traffic comes in through the container's network interface, and
+nothing listens there. Let the server listen on `0.0.0.0`. If only your own
+machine should reach it, publish the port as `127.0.0.1:8080:8080`.
+
+</details>
+
+<details>
 <summary>A phone moves from Wi-Fi to mobile data in the middle of a download. Why can a QUIC connection continue, and what must the server side get right?</summary>
 
 The phone's address changes. TCP identifies a connection by the addresses and
@@ -779,6 +865,39 @@ route by the connection ID.
 [^dns]:
     Mockapetris. "Domain Names — Concepts and Facilities." RFC 1034, 1987.
     <https://www.rfc-editor.org/rfc/rfc1034>
+
+[^ipv6-addr]:
+    Hinden, Deering. "IP Version 6 Addressing Architecture." RFC 4291,
+    IETF, 2006. <https://www.rfc-editor.org/rfc/rfc4291>
+
+[^localhost]:
+    Cheshire, Krochmal. "Special-Use Domain Names", section 6.3. RFC 6761,
+    IETF, 2013. <https://www.rfc-editor.org/rfc/rfc6761>
+
+[^ip7]:
+    Linux man-pages project. "ip(7) — Linux IPv4 protocol implementation."
+    <https://man7.org/linux/man-pages/man7/ip.7.html>
+
+[^v6only]:
+    Linux man-pages project. "IPV6_V6ONLY(2const)."
+    <https://man7.org/linux/man-pages/man2/IPV6_V6ONLY.2const.html>
+
+[^happy]:
+    Schinazi, Pauly. "Happy Eyeballs Version 2: Better Connectivity Using
+    Concurrency." RFC 8305, IETF, 2017. <https://www.rfc-editor.org/rfc/rfc8305>
+
+[^netns]:
+    Linux man-pages project. "network_namespaces(7) — overview of Linux network
+    namespaces."
+    <https://man7.org/linux/man-pages/man7/network_namespaces.7.html>
+
+[^docker-net]:
+    Docker. "Networking overview." Docker Docs.
+    <https://docs.docker.com/engine/network/>
+
+[^docker-ports]:
+    Docker. "Port publishing and mapping." Docker Docs.
+    <https://docs.docker.com/engine/network/port-publishing/>
 
 [^websocket]:
     Fette, Melnikov. "The WebSocket Protocol." RFC 6455, IETF, 2011.
