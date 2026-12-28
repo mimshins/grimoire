@@ -23,6 +23,7 @@ const TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
   ".avif": "image/avif",
+  ".pdf": "application/pdf",
 };
 
 const clients = new Set<ServerResponse>();

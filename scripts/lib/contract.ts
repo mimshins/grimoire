@@ -4,14 +4,17 @@
  * file.
  */
 
+export type Sections = {
+  title: string;
+  required: boolean;
+  subsections?: number;
+}[];
+
 /**
  * Section headings (`##`) per entry type, in their required order. A section
  * with `subsections` holds exactly that many `###` headings.
  */
-export const ENTRY_TYPES: Record<
-  string,
-  { title: string; required: boolean; subsections?: number }[]
-> = {
+export const ENTRY_TYPES: Record<string, Sections> = {
   concept: [
     { title: "TL;DR", required: true },
     { title: "Why it matters", required: true },
@@ -55,6 +58,50 @@ export const ENTRY_TYPES: Record<
   ],
 };
 
+/**
+ * Section headings per chapter type of a booklet. `null` leaves the sections
+ * to the chapter.
+ */
+export const CHAPTER_TYPES: Record<string, Sections | null> = {
+  chapter: [
+    { title: "TL;DR", required: true },
+    { title: "Why it matters", required: true },
+    { title: "How it works", required: true },
+    { title: "Worked example", required: true },
+    { title: "Trade-offs and failure modes", required: true },
+    { title: "Tips and tricks", required: true },
+    { title: "Cheat sheet", required: true },
+    { title: "Self-check", required: true },
+    { title: "Exercises", required: true },
+    { title: "Mini-project", required: true },
+    { title: "Sources", required: true },
+    { title: "Further reading", required: true },
+  ],
+  role: [
+    { title: "TL;DR", required: true },
+    { title: "The problem", required: true },
+    { title: "Requirements", required: true },
+    { title: "How it works", required: true },
+    { title: "Three solutions", required: true, subsections: 3 },
+    { title: "Comparison", required: true },
+    { title: "Recommendation", required: true },
+    { title: "Failure modes", required: true },
+    { title: "Observe it", required: true },
+    { title: "When to leave Postgres", required: true },
+    { title: "Cheat sheet", required: true },
+    { title: "Self-check", required: true },
+    { title: "Exercises", required: true },
+    { title: "Mini-project", required: true },
+    { title: "Sources", required: true },
+    { title: "Further reading", required: true },
+  ],
+  open: null,
+  appendix: null,
+};
+
+/** A line of a drawing in text that is longer than this leaves the PDF page. */
+export const DRAWING_MAX = 84;
+
 /** Frontmatter fields an entry type requires beyond the shared ones. */
 export const TYPE_FIELDS: Record<string, { name: "covers"; hint: string }[]> = {
   technology: [
@@ -71,6 +118,8 @@ export const RESERVED_FILES = [
   "map.md",
   "library.md",
   "paths.md",
+  "booklets.md",
+  "booklets/README.md",
   "practice.md",
   "arcade.md",
   "notes.md",

@@ -41,7 +41,7 @@ export function documentTitle(page: Page) {
   if (page.kind === "home") {
     return `${SITE} — ${(page.data.summary ?? "").replace(/\.$/, "")}`;
   }
-  const domain = above(page)[0];
+  const domain = page.kind === "chapter" ? page.parent : above(page)[0];
   return [titleOf(page), domain && titleOf(domain), SITE]
     .filter(Boolean)
     .join(" · ");
@@ -50,7 +50,7 @@ export function documentTitle(page: Page) {
 function structuredData(page: Page) {
   const trail = [...above(page), page];
   const data: object[] = [];
-  if (page.kind === "entry") {
+  if (page.kind === "entry" || page.kind === "chapter") {
     data.push({
       "@type": "TechArticle",
       headline: titleOf(page),
@@ -95,7 +95,10 @@ export function headMeta(page: Page) {
       : "",
     `<link rel="canonical" href="${escapeHtml(url)}">`,
     property("site_name", SITE),
-    property("type", page.kind === "entry" ? "article" : "website"),
+    property(
+      "type",
+      page.kind === "entry" || page.kind === "chapter" ? "article" : "website",
+    ),
     property("title", page.kind === "home" ? SITE : titleOf(page)),
     property("description", summary),
     property("url", url),

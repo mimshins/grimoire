@@ -47,9 +47,10 @@ the summary under the title.
 
 The display face is a pixel grid with a 0.1em cell and a single weight:
 
-- Sizes are **multiples of 10px** (60 on the home and progress pages, then 40,
-  30, 20) with leading 1.4 (1.2 at 60px), so every pixel lands on the device
-  grid. Use the `--display-*` tokens; never a fluid size.
+- Sizes are **multiples of 10px** (60 on the home and progress pages and on a
+  booklet's printed cover, then 40, 30, 20) with leading 1.4 (1.2 at 60px), so
+  every pixel lands on the device grid. Use the `--display-*` tokens; never a
+  fluid size.
 - Letter spacing is 0 and font smoothing is off for display text.
 - Weight comes from the **double strike** (`--display-strike`): the glyph drawn
   again a fraction to the right. Never synthesize bold or italic.
@@ -136,7 +137,7 @@ contents. The generated pages have one wide column and no sidebar.
 
 ## The atlas
 
-The home page and seven more are generated from the entries by
+The home page and eight more are generated from the entries by
 [`atlas.ts`](../site/lib/atlas.ts) and [`pages.ts`](../site/lib/pages.ts).
 
 - **Sigils.** Every entry has one, computed from its address. It is dim until
@@ -149,10 +150,43 @@ The home page and seven more are generated from the entries by
   `requires`. Lines between sections appear only for the entry being pointed at.
 - **Library.** Every entry, with filters that live in the address.
 - **Paths.** Ordered lists with one goal, from `content/paths.yaml`.
+- **Booklets.** The covers of the [booklets](#booklets). The page and its link
+  in the top bar exist only when a booklet is published.
 - **Practice.** Every self-check question as a card, ten to a hand.
 - **Arcade.** Every interactive figure, one at a time.
 - **Notes.** What the reader highlighted and wrote, by entry.
 - **Progress.** Rank, run of days, marks, the collection, and the reader's data.
+
+## Booklets
+
+A booklet uses the same identity, and it must feel like a book
+([ADR-016](../decisions/ADR-016-booklets.md)).
+
+- **The cover** is ink in both themes, with the booklet's sigil lit in the
+  accent. It is an object and not a card, so it is the one filled block.
+- **On the web,** the sidebar shows the parts and the numbered chapters in place
+  of the handbook's tree. Previous and next stay inside the booklet. A chapter
+  has the reader's notes, but no sigil, no "mark as read", and no views.
+- **The PDF** is A4. It has a cover, a title page with the edition and the
+  license, contents, a preface, a page for each part, and an index. A chapter
+  opens on its own page, with its summary and its sections.
+- **Page numbers** are at the outer edge of every page after the title page,
+  except on a part's page. They are the numbers a PDF viewer shows. The
+  contents, the index, and every reference to another chapter carry them too.
+- **Running heads** name the booklet on the left page and the chapter on the
+  right.
+- **The display face has no double strike in the PDF.** The strike is a shadow,
+  and Chrome writes a shadow's text twice, also into the bookmarks and into what
+  a reader copies. Section headings are 30px there instead of 20.
+- **Figures are numbered by chapter:** Figure 7.2.
+- **Boxes stay on their page.** A callout's label sits inside its box, and the
+  outline of a box is one pixel in, because Chrome would print either one at the
+  foot of the page before.
+- **Diagrams run top to bottom** when they have more than five steps. A wide one
+  shrinks to the width of the page until nobody can read it.
+
+The styles are in [`book.css`](../site/assets/styles/book.css), and the pages in
+[`booklet.ts`](../site/lib/booklet.ts).
 
 ## The sharing picture
 
@@ -161,8 +195,9 @@ draws in `site/lib/share-card.ts`:
 
 - **What it says:** the mark and the wordmark, the section, the title, and the
   summary. Nothing is written for it by hand, so a new entry has one at once.
-- **An entry** shows its sigil in its section's hue. **Any other page** shows
-  the sigils of the entries it leads to.
+- **An entry** shows its sigil in its section's hue. A booklet and its chapters
+  show the booklet's sigil. **Any other page** shows the sigils of the entries
+  it leads to.
 - **Everything is a square pixel** on the dark surface, in the display face at a
   whole multiple of its grid. The title takes the largest size that fits.
 

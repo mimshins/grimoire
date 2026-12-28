@@ -9,9 +9,12 @@ import { FIGURE_FENCES, parseFigureSpec } from "../../site/lib/markdown.ts";
 import type { Page, SourcePage } from "../../site/lib/types.ts";
 import { slugify } from "../../site/lib/urls.ts";
 import {
+  CHAPTER_TYPES,
+  DRAWING_MAX,
   ENTRY_TYPES,
   ISO_DATE,
   KEBAB,
+  type Sections,
   STALE_AFTER_DAYS,
   STATUSES,
   SUMMARY_MAX,
@@ -31,11 +34,13 @@ type Scanned = {
 };
 
 const CAPTION_LINE = /^[_*]Figure:\s*\S/;
+/** Outside Latin-1, the box and block characters, and the arrows ↑ and ↓. */
+const NOT_IN_MONO = /[^\n -~\u00a0-\u00ff\u2191\u2193\u2500-\u259f]/gu;
 
 function plain(heading: string) {
   return heading
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[`*_]/g, "")
+    .replace(/[`*]|(?<!\w)_|_(?!\w)/g, "")
     .trim();
 }
 
@@ -136,9 +141,12 @@ export function checkPageBasics(
   return issues;
 }
 
-/** Rules for an entry: frontmatter, sections, sources, and status. */
+/**
+ * Rules for an entry or a booklet's chapter: frontmatter, sections, sources,
+ * and status.
+ */
 export function checkEntry(
-  page: Pick<Page, "file" | "data">,
+  page: Pick<Page, "file" | "data"> & Partial<Pick<Page, "kind">>,
   scanned: Scanned,
   { today = new Date() } = {},
 ) {
@@ -182,11 +190,18 @@ export function checkEntry(
     }
   }
 
-  const sections = ENTRY_TYPES[type];
-  if (!sections) {
-    add(`type must be one of: ${Object.keys(ENTRY_TYPES).join(", ")}`);
+  const types = page.kind === "chapter" ? CHAPTER_TYPES : ENTRY_TYPES;
+  if (!Object.hasOwn(types, type)) {
+    add(`type must be one of: ${Object.keys(types).join(", ")}`);
     return issues;
   }
+  const found = scanned.headings.filter(item => item.depth === 2);
+  const sections: Sections =
+    types[type] ??
+    [...new Set(found.map(item => item.text))].map(title => ({
+      title,
+      required: true,
+    }));
   for (const field of TYPE_FIELDS[type] ?? []) {
     const value = page.data[field.name];
     if (typeof value !== "string" || !value.trim()) {
@@ -194,7 +209,6 @@ export function checkEntry(
     }
   }
   const allowed = sections.map(section => section.title);
-  const found = scanned.headings.filter(item => item.depth === 2);
   let cursor = -1;
   for (const heading of found) {
     const index = allowed.indexOf(heading.text);
@@ -230,7 +244,7 @@ export function checkEntry(
     }
   }
 
-  if (scanned.defs.size === 0)
+  if (scanned.defs.size === 0 && type !== "appendix")
     add("Sources needs at least one footnote source");
   for (const [key, line] of scanned.defs) {
     if (!scanned.refs.has(key)) add(`source [^${key}] is never cited`, line);
@@ -244,6 +258,83 @@ export function checkEntry(
       if (UNRESOLVED.test(text)) {
         add("a reviewed entry cannot carry [unverified] or TODO markers", line);
       }
+    }
+  }
+  return issues;
+}
+
+/** Rules for a booklet's chapter beyond those of an entry. */
+export function checkChapter(
+  page: Pick<Page, "data">,
+  scanned: Pick<Scanned, "fences">,
+) {
+  const issues: Issue[] = [];
+  const add = (message: string, line = 1) => issues.push({ line, message });
+  const { chapter, type, aliases, requires } = page.data;
+  if (type === "appendix") {
+    if (!/^[A-Z]$/.test(String(chapter))) {
+      add("chapter must be the appendix's letter, like A");
+    }
+  } else if (!Number.isInteger(chapter) || Number(chapter) < 0) {
+    add("chapter must be the chapter's number");
+  }
+  if (aliases !== undefined || requires !== undefined) {
+    add("a chapter has no aliases or requires; those belong to entries");
+  }
+  for (const { lang, line, content, after } of scanned.fences) {
+    if (lang === "figure") {
+      add(
+        "a booklet is printed, so it cannot hold an interactive figure",
+        line,
+      );
+    }
+    if (lang !== "text" || !CAPTION_LINE.test(after.trim())) continue;
+    const longest = Math.max(
+      ...content.split("\n").map(text => [...text].length),
+    );
+    if (longest > DRAWING_MAX) {
+      add(
+        `this drawing is ${longest} characters wide; keep it to ${DRAWING_MAX}, or it leaves the printed page`,
+        line,
+      );
+    }
+    const strange = new Set(content.match(NOT_IN_MONO));
+    if (strange.size) {
+      add(
+        `the mono face cannot draw ${[...strange].join(" ")}, so the lines of this drawing will not meet`,
+        line,
+      );
+    }
+  }
+  return issues;
+}
+
+/** Rules for a booklet's index, which lists its chapters and publishes it. */
+export function checkBooklet(
+  page: Pick<Page, "data" | "children">,
+  scanned: Pick<Scanned, "prose">,
+) {
+  const issues: Issue[] = [];
+  const add = (message: string, line = 1) => issues.push({ line, message });
+  const { status = "" } = page.data;
+  if (!STATUSES.includes(status)) {
+    add(`status must be one of: ${STATUSES.join(", ")}`);
+  }
+  const names = page.children.map(child => String(child.data.chapter));
+  names.forEach((name, index) => {
+    if (names.indexOf(name) !== index) add(`two chapters are "${name}"`);
+  });
+  if (status !== "reviewed") return issues;
+  if (page.children.length === 0) add("a published booklet needs chapters");
+  for (const child of page.children) {
+    if (child.data.status !== "reviewed") {
+      add(`a booklet is published whole, and ${child.file} is not reviewed`);
+    }
+  }
+  const first = scanned.prose.findIndex(({ text }) => text.startsWith("## "));
+  for (const { line, text } of scanned.prose.slice(first)) {
+    if (/^\s*[-*] (?!\[)/.test(text)) {
+      add("a published booklet cannot list a planned chapter", line);
     }
   }
   return issues;
@@ -322,7 +413,9 @@ export function checkReferences(
       add('terms must map a name to a heading: "B-tree": "#b-trees"');
     } else {
       for (const [name, anchor] of Object.entries(terms)) {
-        if (typeof anchor !== "string" || !anchor.startsWith("#")) {
+        if (!name) {
+          add('a term has no name; YAML reads a bare NULL as nothing: "NULL"');
+        } else if (typeof anchor !== "string" || !anchor.startsWith("#")) {
           add(`term "${name}" must point to a heading, like "#b-trees"`);
         } else if (!own.has(anchor.slice(1))) {
           add(

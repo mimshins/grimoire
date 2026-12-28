@@ -2,7 +2,7 @@
 description:
   What agents most often get wrong when writing or editing entries, with links
   to the rules. Read before touching content/.
-last-verified: 2026-12-25
+last-verified: 2026-12-28
 ---
 
 # Authoring orientation
@@ -54,5 +54,8 @@ where agents slip.
   draft: a missing condition, a wrong model name, a number from another row.
 - **Facts about AI products age in weeks.** Name the model, the version, and the
   month next to each one.
+- **A booklet's chapter is not an entry.** It has other sections, may re-teach
+  an entry's topic, and has no interactive figures
+  ([booklets](../../docs/authoring.md#booklets)).
 - Working material goes in `.ai/workspace/<slug>/` (gitignored), never in
   `content/`.

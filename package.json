@@ -13,6 +13,7 @@
     "prepare": "git config core.hooksPath .githooks || true",
     "dev": "node site/dev.ts",
     "build": "node site/build.ts",
+    "build:pdf": "node scripts/build-pdf.ts",
     "test": "node --test \"site/**/*.test.ts\" \"scripts/**/*.test.ts\"",
     "check": "pnpm check:content && pnpm check:types && pnpm check:lint && pnpm check:format && pnpm test",
     "check:content": "node scripts/check.ts",

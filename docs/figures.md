@@ -12,6 +12,7 @@ it reviews, and it survives without the site.
 | `mermaid` | Structure, flow, sequence, state                     | In the browser, themed by the site            |
 | `chart`   | Quantities: comparisons and trends                   | At build time, to HTML and SVG                |
 | `figure`  | A mechanism the reader operates — the preferred form | By a custom element in `site/assets/figures/` |
+| `text`    | A drawing in characters: a page layout, a plan       | As it is, when a caption follows              |
 
 ## Choosing a form
 
@@ -77,6 +78,29 @@ in the source.
 - Aim for at most eight nodes or participants. Past that, split the diagram.
 - In a sequence diagram, name participants by role (`Client`, `Leader`), and
   show one scenario per diagram.
+
+## Drawings in text
+
+A `text` block with a caption is a figure. Without one it is an ordinary code
+block. Use it where the characters are the point: the bytes of a page, a layout
+in memory, a query plan. Anything with arrows between boxes is a diagram.
+
+````md
+```text A heap page: line pointers grow down, and tuples grow up
+┌────────┬──────┬──────┬────────────┐
+│ header │ lp 1 │ lp 2 │ free space │
+└────────┴──────┴──────┴────────────┘
+```
+
+_Figure: Pointers and tuples grow toward each other until they meet._
+````
+
+- **The words after `text` are the text alternative** of a drawing. Leave them
+  out for a plan or an output, which a screen reader can read as it is.
+- **In a booklet, at most 84 characters wide**, or it leaves the printed page.
+- **Draw with box and block characters** (`┌ ─ │ ▓`), and use `>`, `↑`, and `↓`
+  for arrows. The mono face has no others, and a borrowed character is not as
+  wide, so the lines would not meet. The check refuses it in a booklet.
 
 ## Charts
 
@@ -280,4 +304,5 @@ amber, cyan, magenta, violet.
 
 Entries print as chapters ([design](./design.md#print)). Charts print in color
 with their data tables expanded; diagrams print as ink on paper in either theme;
-interactive figures print their current state without controls.
+interactive figures print their current state without controls. A
+[booklet](./authoring.md#booklets) is made for paper, so it has none.

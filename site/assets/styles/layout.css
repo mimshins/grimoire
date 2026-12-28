@@ -258,6 +258,40 @@
   border-left-color: var(--realm);
 }
 
+/* A booklet's sidebar: its title, its parts as labels, numbered chapters. */
+.side .nav__booklet {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.side .nav__booklet[aria-current="page"] {
+  color: var(--accent);
+}
+
+.side span.nav__domain {
+  display: block;
+  padding: 0.35rem 0.75rem;
+}
+
+.side .nav__chapter {
+  display: grid;
+  grid-template-columns: 2.5ch 1fr;
+  gap: 0.6rem;
+}
+
+.nav__chapter span {
+  color: var(--muted);
+}
+
+.side .nav__chapter[aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.nav__chapter[aria-current="page"] span {
+  color: var(--accent);
+}
+
 .nav__entry[aria-current="page"] {
   border-left-color: var(--text);
   color: var(--text);

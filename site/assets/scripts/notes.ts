@@ -63,7 +63,7 @@ function show() {
           el(
             "p",
             { class: "quiet" },
-            "No notes yet. Open an entry and select some text to highlight it or to add a note.",
+            "No notes yet. Open an entry or a chapter and select some text to highlight it or to add a note.",
           ),
         ]),
   );

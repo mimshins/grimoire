@@ -452,6 +452,125 @@
   border-top: 1px solid var(--border);
 }
 
+/* Booklets. A cover is an object in both themes: ink, with a lit sigil. */
+.cover {
+  color-scheme: dark;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 13rem;
+  aspect-ratio: 210 / 297;
+  padding: 1.1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.cover .sigil {
+  width: 108px;
+  margin-block: auto;
+  fill: var(--accent);
+}
+
+.cover strong {
+  margin-bottom: 0.9rem;
+  font-family: var(--font-display);
+  font-size: var(--display-3);
+  font-weight: 500;
+  line-height: var(--display-leading);
+  text-shadow: var(--display-strike);
+  -webkit-font-smoothing: none;
+}
+
+.booklets {
+  display: grid;
+  gap: 2.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.booklets li,
+.booklet {
+  display: flex;
+  align-items: center;
+  gap: 2.25rem;
+}
+
+.booklets li > div {
+  max-width: 34rem;
+}
+
+.booklets h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--display-2);
+  font-weight: 500;
+  line-height: var(--display-leading);
+  text-shadow: var(--display-strike);
+  -webkit-font-smoothing: none;
+}
+
+.booklets h2 a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.booklets h2 a:hover {
+  text-decoration: underline;
+}
+
+.booklets h2 + p {
+  margin: 0.4rem 0 0;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+}
+
+.booklet .actions {
+  margin: 1.5rem 0 0;
+}
+
+/* A booklet's contents: the number, the chapter, the time. */
+.prose ul:has(> .chapter) {
+  list-style: none;
+  padding: 0;
+}
+
+.prose .chapter {
+  position: relative;
+  margin: 0;
+  padding: 0.7rem 5rem 0.7rem 2.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.chapter a {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.chapter a:hover {
+  text-decoration: underline;
+}
+
+.chapter__number,
+.chapter__time {
+  position: absolute;
+  left: 0.25rem;
+  color: var(--accent);
+  font-family: var(--font-mono);
+}
+
+.chapter__time {
+  right: 0.25rem;
+  left: auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 2.2;
+}
+
 /* A list of entries: the sigil, the name, one line, the time. */
 .rows,
 .prose ul:has(> .row) {
@@ -964,6 +1083,13 @@ html:not(.js) .cabinet {
 
   .band--map {
     display: none;
+  }
+
+  .booklets li,
+  .booklet {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
   }
 
   .cabinet {

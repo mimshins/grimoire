@@ -51,3 +51,4 @@ ADR's "Options considered".
 | [013](./ADR-013-typescript.md)                              | TypeScript for the engine, the scripts, and the figures  | Accepted |
 | [014](./ADR-014-ai-engineering-domain.md)                   | The AI Engineering domain                                | Accepted |
 | [015](./ADR-015-frontend-engineering-domain.md)             | The Frontend Engineering domain                          | Accepted |
+| [016](./ADR-016-booklets.md)                                | Booklets, on the web and as a PDF                        | Accepted |

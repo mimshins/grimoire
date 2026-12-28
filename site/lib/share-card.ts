@@ -180,7 +180,8 @@ function strip(page: Page, atlas: Atlas) {
 export function shareCard(page: Page, atlas: Atlas) {
   const { fill, bitmap, text, png } = createCanvas();
   const isHome = page.kind === "home";
-  const isEntry = page.kind === "entry";
+  const booklet = page.kind === "chapter" ? page.parent! : page;
+  const isEntry = page.kind === "entry" || booklet.kind === "booklet";
   const realm = atlas.realmOf.get(page);
   const color = realm ? realmColor(realm.hue) : ACCENT;
   const right = CARD.width - MARGIN;
@@ -235,6 +236,6 @@ export function shareCard(page: Page, atlas: Atlas) {
   lines.forEach((line, index) =>
     text(line, MARGIN, top + index * 11 * scale, scale, TEXT),
   );
-  if (sigil) bitmap(sigilRows(page.url), right - sigil, top, 24, color);
+  if (sigil) bitmap(sigilRows(booklet.url), right - sigil, top, 24, color);
   return png();
 }

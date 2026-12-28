@@ -317,6 +317,56 @@ Two things are generated from these, so nothing is maintained by hand:
 it; and the **Index of Terms** lists every title, alias, and term in
 alphabetical order.
 
+## Booklets
+
+A booklet is a short book in `content/booklets/<slug>/`: read in order, on the
+web or as a PDF ([ADR-016](../decisions/ADR-016-booklets.md)). Its chapters
+follow the same rules as entries for style, plain language, sources,
+originality, figures, and status. This section holds what differs.
+
+### The index
+
+The booklet's `README.md` has `title`, `summary`, and `status`. The text before
+its first `##` is the preface. Each `##` is a part, and lists its chapters in
+reading order. A part whose name starts with "Part" gets a page of its own in
+the PDF. A planned chapter is a line without a link.
+
+A booklet is **published whole**. Until its `status` is `reviewed`, `pnpm dev`
+shows it and the site leaves it out. Only the author sets that status, and the
+check refuses it while a chapter is planned or still a draft.
+
+### The chapters
+
+A chapter's frontmatter has the shared fields and `chapter`: its number, or the
+letter of an appendix. Its type decides its `##` sections:
+
+| Type       | For                                   | Sections, in order                                                                                                                                                                                                                               |
+| ---------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `chapter`  | Teaching a subject                    | TL;DR, Why it matters, How it works, Worked example, Trade-offs and failure modes, Tips and tricks, Cheat sheet, Self-check, Exercises, Mini-project, Sources, Further reading                                                                   |
+| `role`     | Postgres in the place of another tool | TL;DR, The problem, Requirements, How it works, Three solutions (exactly three `###`), Comparison, Recommendation, Failure modes, Observe it, When to leave Postgres, Cheat sheet, Self-check, Exercises, Mini-project, Sources, Further reading |
+| `open`     | A chapter with a plan of its own      | Its own, and at least one source                                                                                                                                                                                                                 |
+| `appendix` | Solutions, cheat sheets, a glossary   | Its own                                                                                                                                                                                                                                          |
+
+Template: [`templates/chapter.md`](./templates/chapter.md).
+
+- **A chapter may teach what an entry owns.** This is the one exception to
+  [one home per topic](#cross-references). It uses its own words and the
+  booklet's example, and links to the entry. When a fact is corrected in one,
+  check the other.
+- **`terms` fill the index at the back of the PDF**, each with the heading that
+  explains it. Several chapters may name the same term. Quote a name that YAML
+  reads as a value: `"NULL"`. There are no `aliases` or `requires`.
+- **Name the chapter in a cross-reference**, because the PDF adds its page: a
+  link whose text is "chapter 7" prints as "chapter 7 (page 88)".
+- **No interactive figures.** Paper cannot run them. Page layouts and plans are
+  [drawings in text](./figures.md#drawings-in-text).
+- **Solutions go in an appendix**, so a reader does not see them by accident.
+- **Files a reader runs**, such as a seed script, live beside the chapters, and
+  a chapter links to them.
+
+The stages are those of the [pipeline](#pipeline), run for each chapter by the
+[write-booklet](../.ai/skills/write-booklet/SKILL.md) skill.
+
 ## Originality
 
 Grimoire is written in its own words. Other handbooks, courses, and articles —

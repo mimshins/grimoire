@@ -23,7 +23,8 @@ import {
   parsePaths,
   PATHS_FILE,
 } from "./atlas.ts";
-import { loadContent, termsPage } from "./content.ts";
+import { bindingOf, bookDocument, printUrl } from "./booklet.ts";
+import { dropDrafts, loadContent, termsPage } from "./content.ts";
 import { renderPage } from "./layout.ts";
 import { createMarkdown, fenceLanguages, THEMES } from "./markdown.ts";
 import { generatedPages, pageBody } from "./pages.ts";
@@ -104,8 +105,10 @@ async function readAll(dir: string, files: string[]) {
   return Promise.all(files.map(file => readFile(path.join(dir, file), "utf8")));
 }
 
-export async function build({ dev = false } = {}) {
+/** `drafts` includes the booklets that are not published yet; a preview always does. */
+export async function build({ dev = false, drafts = false } = {}) {
   const content = await loadContent(CONTENT_DIR);
+  if (!drafts && !dev) dropDrafts(content);
   const updated = lastCommits();
   for (const page of content.pages.values()) {
     page.updated = updated.get(page.file);
@@ -139,7 +142,11 @@ export async function build({ dev = false } = {}) {
   if (errors.length && !dev) return { pages: 0, errors };
 
   const atlas = createAtlas({ content, rendered, paths });
-  const specials = generatedPages(content.root);
+  const specials = generatedPages(content.root).filter(
+    page => page.special !== "booklets" || content.booklets.length > 0,
+  );
+  const shelf = specials.find(page => page.special === "booklets");
+  for (const booklet of content.booklets) booklet.parent = shelf!;
   const plain = { toc: [], words: 0, uses: { figures: new Set<string>() } };
   for (const page of specials) {
     rendered.set(page, { ...plain, html: pageBody(page, { atlas }) });
@@ -160,6 +167,10 @@ export async function build({ dev = false } = {}) {
 
   const styles = (await readAll(path.join(ASSETS_DIR, "styles"), STYLES)).join(
     "\n",
+  );
+  const bookStyles = await readFile(
+    path.join(ASSETS_DIR, "styles/book.css"),
+    "utf8",
   );
   await rm(DIST_DIR, { recursive: true, force: true });
   const scripts = path.join(DIST_DIR, "assets/scripts");
@@ -184,12 +195,26 @@ export async function build({ dev = false } = {}) {
   const modules = await readAll(figures, (await readdir(figures)).toSorted());
   const version = createHash("sha1")
     .update(styles)
+    .update(bookStyles)
     .update(await readFile(path.join(scripts, "app.js")))
     .update(modules.join("\n"))
     .digest("hex")
     .slice(0, 8);
 
   await writeFile(path.join(DIST_DIR, "assets/grimoire.css"), styles);
+  if (atlas.booklets.length) {
+    await writeFile(path.join(DIST_DIR, "assets/book.css"), bookStyles);
+  }
+  for (const booklet of atlas.booklets) {
+    const { page } = booklet;
+    const bound = new Map<Page, Rendered>();
+    for (const part of [page, ...page.children]) {
+      bound.set(part, await markdown.render(part, bindingOf(page, part)));
+    }
+    const target = path.join(DIST_DIR, printUrl(page), "index.html");
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, bookDocument({ booklet, bound, version }));
+  }
 
   if ([...rendered.values()].some(output => output.uses.mermaid)) {
     const source = path.join(ROOT, "node_modules/mermaid/dist");
@@ -218,7 +243,10 @@ export async function build({ dev = false } = {}) {
     await mkdir(path.join(fonts, family), { recursive: true });
     await cp(path.join(source, "LICENSE"), path.join(fonts, family, "OFL.txt"));
     for (const file of await readdir(path.join(source, "files"))) {
-      if (!/-latin(-ext)?-wght-(normal|italic)\.woff2$/.test(file)) continue;
+      if (
+        !/-(latin|latin-ext|symbols2)-wght-(normal|italic)\.woff2$/.test(file)
+      )
+        continue;
       await cp(
         path.join(source, "files", file),
         path.join(fonts, family, file),

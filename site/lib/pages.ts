@@ -1,10 +1,12 @@
 import { bitmap, sigilRows } from "../assets/scripts/sigil.ts";
 /**
- * The generated pages: home, map, library, paths, practice, arcade, notes, progress.
+ * The generated pages: home, map, library, paths, booklets, practice, arcade,
+ * notes, progress.
  * Each is a plain HTML body that works as a set of links without scripts; the
  * module of the same name in `site/assets/scripts/` makes it interactive.
  */
 import { mapSvg, sigilSvg, titleOf } from "./atlas.ts";
+import { cover } from "./booklet.ts";
 import type { Atlas, Entry, LearningPath, Link, Page, Realm } from "./types.ts";
 import { escapeHtml, relativeUrl } from "./urls.ts";
 
@@ -27,6 +29,10 @@ const SPECIALS = {
     "Every entry on one page. Filter it down to what you need.",
   ],
   paths: ["Paths", "Ordered walks through the handbook, each with one goal."],
+  booklets: [
+    "Booklets",
+    "Short books, each on one subject and read in order, on the web or as a PDF.",
+  ],
   practice: [
     "Practice",
     "The questions from the end of every entry, a few a day. The ones you miss come back sooner.",
@@ -111,6 +117,17 @@ function pathCard(path: LearningPath, { atlas, link }: Context, full: boolean) {
 
 const paths = (context: Context) =>
   `<div class="paths paths--full">${context.atlas.paths.map(path => pathCard(path, context, true)).join("")}</div>`;
+
+const booklets = ({ atlas, link }: Context) =>
+  `<ul class="booklets">${atlas.booklets
+    .map(({ page, minutes }) => {
+      const total = [...minutes.values()].reduce((sum, one) => sum + one, 0);
+      const chapters = page.children.filter(
+        child => child.data.type !== "appendix",
+      );
+      return `<li>${cover(page)}<div><h2><a href="${link(page.url)}">${escapeHtml(titleOf(page))}</a></h2><p>${escapeHtml(page.data.summary ?? "")}</p><p class="page__meta"><span>${chapters.length} chapters</span><span>about ${Math.max(1, Math.round(total / 60))} h</span></p></div></li>`;
+    })
+    .join("")}</ul>`;
 
 function practice({ atlas, link }: Context) {
   const option = (realm: Realm) =>
@@ -267,6 +284,7 @@ const BODIES: Record<string, (context: HomeContext) => string> = {
   map,
   library,
   paths,
+  booklets,
   practice,
   arcade,
   notes,

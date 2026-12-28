@@ -1,8 +1,12 @@
-/** `pnpm build` — builds the handbook into `dist/`. */
+/**
+ * `pnpm build [--drafts]` — builds the handbook into `dist/`. With `--drafts`,
+ * it includes the booklets that are not published yet.
+ */
 import { build } from "./lib/build.ts";
 
 const started = performance.now();
-const { pages, errors } = await build();
+const drafts = process.argv.includes("--drafts");
+const { pages, errors } = await build({ drafts });
 
 if (errors.length) {
   for (const error of errors) console.error(`error  ${error}`);

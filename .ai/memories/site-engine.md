@@ -2,7 +2,7 @@
 description:
   The site engine's shape, the properties it must keep, and the design rules
   that are easy to break. Read before touching site/ or scripts/.
-last-verified: 2026-12-24
+last-verified: 2026-12-28
 ---
 
 # Site engine orientation
@@ -17,6 +17,11 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
   Mermaid, JSON for the browser). `seo.ts` writes the metadata for search
   engines and holds the site's one absolute address. `share-card.ts` draws each
   page's sharing picture; `pnpm dev` skips that step.
+- **Booklets:** `content/booklets/<slug>/` loads as page kinds `booklet` and
+  `chapter`. Everything that selects `entry` skips them, on purpose.
+  `booklet.ts` writes each one again as one page, and `scripts/build-pdf.ts`
+  prints it twice to get the page numbers. `pnpm build` drops unpublished ones,
+  and `pnpm dev` keeps them.
 - **Browser modules:** `app.ts` loads the module of the page. `store.ts` is the
   only owner of progress, and `notes-store.ts` the only owner of notes and the
   only file that knows TanStack DB. Their rules are pure and tested, in
@@ -43,8 +48,9 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
   - monospace is the default face; Geist is only for the article body and its
     summary;
   - nothing glows or casts a shadow, in the chrome or in figures;
-  - the display face only at 20/30/40px (60px for the home headline and the
-    rank), for the wordmark, `h1`, `h2`, path names, and chart titles;
+  - the display face only at 20/30/40px (60px for the home headline, the rank,
+    and a booklet's printed cover), for the wordmark, `h1`, `h2`, path names,
+    and chart titles;
   - reading is marked by the reader, never by scrolling;
   - interactive figures keep their controls in a bar at the top and never shift
     when operated ([module rules](../../docs/figures.md#the-module));

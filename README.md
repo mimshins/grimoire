@@ -22,6 +22,8 @@ built to outlive any particular tool.
   [concept](./docs/templates/concept.md),
   [technology](./docs/templates/technology.md), and
   [problem](./docs/templates/problem.md) templates.
+- **Write a booklet,** a short book for the web and a PDF:
+  [`docs/authoring.md`](./docs/authoring.md#booklets).
 - **Draw a figure:** [`docs/figures.md`](./docs/figures.md).
 - **Change the site:** [`docs/design.md`](./docs/design.md) and
   [`docs/runbook.md`](./docs/runbook.md).
@@ -35,6 +37,7 @@ pnpm install
 pnpm dev      # http://localhost:4321
 pnpm check    # contracts, lint, formatting, tests
 pnpm build    # static site in dist/
+pnpm build:pdf    # the booklets as PDFs, after a build; needs Chrome
 ```
 
 ## Layout
@@ -67,6 +70,7 @@ relative symlinks. On Windows, enable `core.symlinks` before you clone.
 | To…                        | Ask for                                                             |
 | -------------------------- | ------------------------------------------------------------------- |
 | Start a new entry          | the `write-entry` skill (it begins with scope, with the researcher) |
+| Write a booklet            | the `write-booklet` skill, one command at a time                    |
 | Add or improve a figure    | the `make-a-figure` skill, or the illustrator                       |
 | Make wording plain         | the `asd-ste100` skill, then the `humanizer` skill                  |
 | Fact-check an entry        | the `review-entry` skill, or the reviewer                           |

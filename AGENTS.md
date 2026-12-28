@@ -59,6 +59,10 @@ silently rewrite it: check the source, then report.
   [`docs/authoring.md`](./docs/authoring.md#pipeline) through the
   [write-entry](./.ai/skills/write-entry/SKILL.md) skill: scope → research →
   outline → draft → review → accept. Stop at every gate that names the author.
+- **A booklet** — a short book in `content/booklets/` — follows
+  [its contract](./docs/authoring.md#booklets) through the
+  [write-booklet](./.ai/skills/write-booklet/SKILL.md) skill, one command at a
+  time. It may re-teach what an entry owns; entries may not.
 - **A figure** follows [`docs/figures.md`](./docs/figures.md) through
   [make-a-figure](./.ai/skills/make-a-figure/SKILL.md).
 - **Wording** — new or edited prose passes
@@ -109,6 +113,7 @@ silently rewrite it: check the source, then report.
 | an entry (new, renamed, removed)               | its directory's `README.md`, every link to its slug, `.ai/memories/authoring.md` if it is the exemplar |
 | a `reviewed` entry's facts                     | its sources again, then `last-verified`                                                                |
 | the entry contract or an entry type            | `docs/authoring.md`, `scripts/lib/contract.ts`, `docs/templates/`, existing entries, an ADR            |
+| a booklet's chapter                            | the booklet's `README.md`, the entries that own the same facts, `.ai/workspace/<slug>/state.md`        |
 | the figure contract, a chart type, a mark spec | `docs/figures.md`, `site/lib/chart.ts` and its tests, `site/assets/styles/figures.css`                 |
 | tokens, typefaces, color, layout, a component  | `docs/design.md`, `site/assets/styles/tokens.css`, print preview, an ADR for identity changes          |
 | the content tree or a section                  | `docs/structure.md`, the parent index, `.ai/memories/overview.md`                                      |
@@ -144,6 +149,8 @@ silently rewrite it: check the source, then report.
   real system.
 - Content links are relative paths to `.md` files and stay inside `content/`.
 - A topic is explained in one entry; a title, alias, or term has one home.
+  Booklets are the one exception.
+- A booklet has no interactive figures, and is published whole.
 
 **Site and design**
 
@@ -151,7 +158,8 @@ silently rewrite it: check the source, then report.
   scripts and nothing else; every URL relative, except the metadata in
   `site/lib/seo.ts`; content readable without JavaScript.
 - Colors, fonts, and sizes come from `tokens.css`. The display face only at 20,
-  30, or 40px, and 60px for the home headline and the rank.
+  30, or 40px, and 60px for the home headline, the rank, and a booklet's printed
+  cover.
 - Monospace is the default face; the reading face is only for the article body
   and its summary.
 - No tinted cards, no accent side bars, no pills, no glows, no decoration.
@@ -179,7 +187,8 @@ silently rewrite it: check the source, then report.
 
 ```sh
 pnpm dev             # preview with live reload (restart after editing site/lib/)
-pnpm build           # build the site into dist/
+pnpm build           # build the site into dist/ (--drafts: with unpublished booklets)
+pnpm build:pdf       # print the booklets in dist/ (needs Chrome)
 pnpm check           # content contracts + lint + formatting + tests (pre-push runs it)
 pnpm check:content   # entries, figures, links, the agent layer
 pnpm check:types     # tsc

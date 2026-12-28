@@ -152,7 +152,7 @@ export function groupNotes(
 ) {
   const groups = new Map<string, Group>();
   for (const page of pages) {
-    if (page.kind === "entry") {
+    if (page.kind === "entry" || page.kind === "chapter") {
       groups.set(page.url, { ...page, known: true, notes: [] });
     }
   }

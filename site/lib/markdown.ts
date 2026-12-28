@@ -19,6 +19,9 @@ import type {
 } from "hast";
 import type {
   Code,
+  Definition,
+  Image,
+  Link,
   Paragraph,
   PhrasingContent,
   Root,
@@ -34,7 +37,7 @@ import { SKIP, visit, type VisitorResult } from "unist-util-visit";
 import { parse as parseYaml } from "yaml";
 
 import { parseChartSpec, renderChartParts } from "./chart.ts";
-import type { Heading, Page, Rendered, Uses } from "./types.ts";
+import type { Frontmatter, Heading, Page, Rendered, Uses } from "./types.ts";
 import { escapeHtml, isExternal, relativeUrl, slugify } from "./urls.ts";
 
 export const FIGURE_FENCES = ["mermaid", "chart", "figure"];
@@ -53,9 +56,23 @@ const FENCE = /^[ \t]{0,3}(?:```|~~~)[ \t]*([\w+#.-]*)/gmu;
 
 type Address = Pick<Page, "file" | "url">;
 
+/** How a page is rendered when it becomes a part of one long document. */
+export type Binding = {
+  /** Goes before every id, so that no two pages share one. */
+  prefix: string;
+  /** The address of the document. */
+  url: string;
+  /**
+   * Where a link to a page or a file leads: an id in the document, or an
+   * address outside it.
+   */
+  target: (url: string, hash: string) => { id: string } | { href: string };
+};
+
 /** What one render collects, carried in the file's `data`. */
 type RenderData = {
-  page: Address;
+  page: Address & { data?: Frontmatter };
+  binding?: Binding;
   title?: string;
   toc: Heading[];
   errors: string[];
@@ -145,10 +162,26 @@ function remarkFigures(this: Processor, { figures }: Names) {
     return (first as Paragraph | undefined)?.children ?? [];
   };
   return (tree: Root, file: File) => {
-    const { uses, errors } = file.data as RenderData;
+    const { uses, errors, page } = file.data as RenderData;
+    const chapter = page.data?.chapter;
+    const series = chapter === undefined ? "" : `${chapter}.`;
     let count = 0;
 
     const body = (node: Code) => {
+      if (node.lang === "text") {
+        const alt = node.meta
+          ? ` role="img" aria-label="${escapeHtml(node.meta)}"`
+          : "";
+        return {
+          kind: "text",
+          children: [
+            html(
+              `<div class="drawing" tabindex="0"><pre${alt}>${escapeHtml(node.value)}</pre></div>`,
+            ),
+          ],
+        };
+      }
+
       if (node.lang === "mermaid") {
         uses.mermaid = true;
         return {
@@ -223,16 +256,19 @@ function remarkFigures(this: Processor, { figures }: Names) {
 
     visit(tree, "code", (node, index, parent) => {
       if (index === undefined || !parent) return;
-      if (!FIGURE_FENCES.includes(node.lang ?? "")) return;
+      const caption = captionOf(parent.children[index + 1]);
+      const isDrawing = node.lang === "text" && caption !== null;
+      if (!isDrawing && !FIGURE_FENCES.includes(node.lang ?? "")) return;
       const number = ++count;
       const rendered = body(node);
       if (!rendered) return;
-      const caption = captionOf(parent.children[index + 1]);
       const children = [...rendered.children];
       if (caption) {
         children.push(
           element("figcaption", "figcaption", {}, [
-            html(`<span class="figure__num">Figure ${number}.</span> `),
+            html(
+              `<span class="figure__num">Figure ${series}${number}.</span> `,
+            ),
             ...caption,
           ]),
         );
@@ -283,20 +319,30 @@ function remarkCallouts() {
 
 function remarkLinks({ pages, assets }: Targets) {
   return (tree: Root, file: File) => {
-    const { page, errors } = file.data as RenderData;
-    const resolve = (href: string) => {
+    const { page, binding, errors } = file.data as RenderData;
+    const resolve = (node: Link | Image | Definition) => {
+      const href = node.url;
       if (!href || href.startsWith("#") || isExternal(href)) return href;
       const [target, hash = ""] = href.split("#");
       const resolved = path.posix.normalize(
         path.posix.join(path.posix.dirname(page.file), target!),
       );
       const suffix = hash ? `#${hash}` : "";
-      if (pages.has(resolved)) {
-        return relativeUrl(page.url, pages.get(resolved)!.url) + suffix;
+      const url = pages.get(resolved)?.url;
+      if (url === undefined && !assets.has(resolved)) {
+        errors.push(`unresolved link: ${href}`);
+        return href;
       }
-      if (assets.has(resolved)) return relativeUrl(page.url, resolved);
-      errors.push(`unresolved link: ${href}`);
-      return href;
+      if (binding && node.type === "image") {
+        return relativeUrl(binding.url, resolved);
+      }
+      if (binding) {
+        const to = binding.target(url ?? resolved, hash);
+        if ("href" in to) return to.href;
+        node.data = { hProperties: { dataTo: to.id } };
+        return `#${to.id}`;
+      }
+      return relativeUrl(page.url, url ?? resolved) + (url ? suffix : "");
     };
     visit(tree, node => {
       if (
@@ -309,7 +355,33 @@ function remarkLinks({ pages, assets }: Targets) {
       if (node.type === "link" && isExternal(node.url)) {
         node.data = { hProperties: { rel: ["noopener", "noreferrer"] } };
       }
-      node.url = resolve(node.url);
+      node.url = resolve(node);
+    });
+  };
+}
+
+/** The number of the page an id is on. `scripts/pdf.ts` fills it in. */
+export const pageNumber = (id: string) =>
+  `<span data-page-of="${escapeHtml(id)}">000</span>`;
+
+/** Makes a bound page's ids its own, and says where its links lead in print. */
+function rehypeBind() {
+  return (tree: HtmlRoot, file: File) => {
+    const { binding } = file.data as RenderData;
+    if (!binding) return;
+    visit(tree, "element", node => {
+      const { id, href, dataTo } = node.properties;
+      if (id) node.properties.id = `${binding.prefix}--${id}`;
+      if (typeof dataTo === "string") {
+        const number = { type: "raw", value: pageNumber(dataTo) } as const;
+        node.children.push(
+          { type: "text", value: " (page " },
+          number as unknown as ElementContent,
+          { type: "text", value: ")" },
+        );
+      } else if (typeof href === "string" && href.startsWith("#")) {
+        node.properties.href = `#${binding.prefix}--${href.slice(1)}`;
+      }
     });
   };
 }
@@ -397,7 +469,15 @@ function rehypeStructure() {
           children.push(section);
         }
       }
-      (section?.children ?? children).push(node as ElementContent);
+      const sources =
+        tag?.properties.dataFootnotes === undefined
+          ? undefined
+          : children.find(
+              (child): child is Element =>
+                child.type === "element" &&
+                child.properties.dataSec === "sources",
+            );
+      ((sources ?? section)?.children ?? children).push(node as ElementContent);
     }
     tree.children = children;
 
@@ -464,16 +544,19 @@ export function createMarkdown({
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeHighlight, { highlighter })
     .use(rehypeStructure)
+    .use(rehypeBind)
     .use(rehypeStringify, { allowDangerousHtml: true })
     .freeze();
 
   return {
     /** Renders a page body; returns the HTML and what the page needs. */
     async render(
-      page: Address & Pick<Page, "body">,
+      page: Address & Pick<Page, "body"> & { data?: Frontmatter },
+      binding?: Binding,
     ): Promise<Rendered & { title?: string; errors: string[] }> {
       const data: RenderData = {
         page,
+        binding,
         toc: [],
         errors: [],
         uses: { mermaid: false, chart: false, figures: new Set() },

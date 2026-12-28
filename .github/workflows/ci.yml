@@ -46,6 +46,10 @@ jobs:
       - name: Build the site
         run: pnpm build
 
+      # The runner's image has Chrome.
+      - name: Print the booklets
+        run: pnpm build:pdf
+
       - name: Upload the site
         if: github.event_name == 'push'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

@@ -16,7 +16,8 @@ pnpm install   # also points git at .githooks/ (see "Git hooks" below)
 
 ```sh
 pnpm dev             # preview at http://localhost:4321 with live reload
-pnpm build           # build the site into dist/
+pnpm build           # build the site into dist/ (--drafts: with unpublished booklets)
+pnpm build:pdf       # print the booklets in dist/ with headless Chrome
 pnpm check           # everything below; the pre-push hook and CI run this
 pnpm check:content   # the entry, figure, link, and agent-layer contracts
 pnpm check:types     # types (tsc)
@@ -45,7 +46,8 @@ and esbuild compiles what the browser loads. Neither checks types, so run
 | `site/lib/chart.ts`      | Validates a `chart` spec and renders it to HTML and SVG               |
 | `site/lib/layout.ts`     | The page shell: top bar, navigation, header, contents, end, dock      |
 | `site/lib/atlas.ts`      | Realms, cards, figures, paths, the map, and the browser's data        |
-| `site/lib/pages.ts`      | The home page and the seven generated pages                           |
+| `site/lib/pages.ts`      | The home page and the eight generated pages                           |
+| `site/lib/booklet.ts`    | A booklet's cover, and the whole booklet as one page for print        |
 | `site/lib/seo.ts`        | Metadata for search engines and link previews, and the sitemap        |
 | `site/lib/share-card.ts` | The picture a shared link shows, drawn for every page                 |
 | `site/lib/build.ts`      | Orchestrates a build and copies assets, fonts, and Mermaid            |
@@ -103,14 +105,34 @@ Interactive figures are the preferred form for a mechanism
 4. Check it in both themes, at phone width, with the keyboard, and in print
    preview.
 
+## Booklets
+
+A booklet appears on the site when its `README.md` says `status: reviewed`
+([authoring](./authoring.md#booklets)). Until then:
+
+```sh
+pnpm dev                                 # shows it, without its PDF
+pnpm build --drafts && pnpm build:pdf    # writes dist/booklets/<slug>/<slug>.pdf
+```
+
+`pnpm build` writes each booklet a second time as one long page,
+`dist/booklets/<slug>/print/`. `pnpm build:pdf` prints that page in headless
+Chrome, reads from the PDF which page each heading is on, writes the numbers
+into the contents, the index, and the references, and prints again until they
+agree. It fails on a diagram that did not draw and on a reference that leads
+nowhere.
+
+CI runs both before it publishes. `pnpm build` removes the PDF with the rest of
+`dist/`, so run `pnpm build:pdf` after every build.
+
 ## Adding a chart type or an entry type
 
 Both are contracts, so each changes in three places at once:
 
 - a chart type: `site/lib/chart.ts`, its tests, and
   [figures](./figures.md#charts);
-- an entry type: `scripts/lib/contract.ts`, a template in `docs/templates/`, and
-  [authoring](./authoring.md#entry-types) — plus an ADR.
+- an entry type or a chapter type: `scripts/lib/contract.ts`, a template in
+  `docs/templates/`, and [authoring](./authoring.md#entry-types) — plus an ADR.
 
 ## Checks
 
@@ -122,6 +144,8 @@ Both are contracts, so each changes in three places at once:
 - indexes that miss a child, and broken links or anchors anywhere in the
   repository;
 - learning paths that name a missing entry, or one entry twice;
+- booklets: chapter numbers, drawings that fit the page, and no planned or draft
+  chapter in a published one;
 - the agent layer: skill and agent frontmatter, the `.ai/README.md` index, the
   tool adapters, and any stray file in a tool folder.
 
@@ -167,6 +191,8 @@ theme at both widths and in the dark theme, named
 `<slug>-figure-<n>-<width>-<theme>.png` — look at them; the sweep cannot judge
 whether a figure reads well.
 
+It sweeps the chapters of a booklet too, when they are in `dist/`.
+
 It needs Chrome (`CHROME_PATH` overrides where it is looked for), so it is not
 part of `pnpm check` or CI. Run it after adding or changing a figure, and before
 handing off an entry.
@@ -193,9 +219,9 @@ handing off an entry.
 
 The site is at <https://mimshins.github.io/grimoire/>, on GitHub Pages
 ([ADR-010](../decisions/ADR-010-github-pages.md)). Every push to `main` runs
-[`ci.yml`](../.github/workflows/ci.yml): it checks, builds, and then publishes
-`dist/`. A failed check publishes nothing, and the last good site stays up. A
-pull request is checked but never published.
+[`ci.yml`](../.github/workflows/ci.yml): it checks, builds, prints the booklets,
+and then publishes `dist/`. A failed check publishes nothing, and the last good
+site stays up. A pull request is checked but never published.
 
 - **Publish again without a change:** re-run the latest CI run on `main`.
 - **Go back to an older version:** revert the commit and push. Re-running an old
@@ -251,6 +277,8 @@ account.
   summary uses a character that is not in `site/lib/share-glyphs.json`. Reword
   it, or add the character's bitmap there.
 
+- **`pnpm build:pdf` says the PDF has no page tree that can be read.** A Chrome
+  update changed how it writes PDFs. `scripts/lib/pdf.ts` reads them.
 - **A diagram shows its source instead of a drawing.** Mermaid failed to parse
   it; the browser console has the error.
 - **A heading in the display face looks blurry.** Its size is not a multiple of

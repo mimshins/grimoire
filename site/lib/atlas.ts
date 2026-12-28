@@ -9,7 +9,13 @@ import path from "node:path";
 import { parse as parseYaml } from "yaml";
 
 import { iconSvg, sigilPath, sigilSvg } from "../assets/scripts/sigil.ts";
-import { ancestors, extractLinks, namesOf, resolveLink } from "./content.ts";
+import {
+  ancestors,
+  extractLinks,
+  namesOf,
+  partsOf,
+  resolveLink,
+} from "./content.ts";
 import type {
   Atlas,
   Card,
@@ -199,7 +205,18 @@ export function createAtlas({
       };
     }),
   );
+  const booklets = content.booklets.map(page => ({
+    page,
+    parts: partsOf(page),
+    minutes: new Map(
+      page.children.map(chapter => [
+        chapter,
+        minutesOf(rendered.get(chapter)!),
+      ]),
+    ),
+  }));
   return {
+    booklets,
     realms,
     realmOf,
     entries,
@@ -237,7 +254,7 @@ export function clientData({
         title: titleOf(page),
         summary: page.data.summary ?? "",
         section: ancestors(page)
-          .filter(node => node.kind === "section")
+          .filter(node => node.kind === "section" || node.kind === "booklet")
           .map(titleOf)
           .join(" › "),
         kind: page.kind,
@@ -258,11 +275,15 @@ export function clientData({
         })),
       };
     });
+  const read = [
+    ...atlas.entries.map(entry => entry.page),
+    ...atlas.booklets.flatMap(booklet => booklet.page.children),
+  ];
   return {
     "handbook.json": index,
     "words.json": Object.fromEntries(
-      atlas.entries.map(({ page, url }) => [
-        url,
+      read.map(page => [
+        page.url,
         wordsOf(rendered.get(page)!.html.split('data-sec="sources"')[0]),
       ]),
     ),

@@ -7,12 +7,15 @@ import { test } from "node:test";
 
 import { createHighlighter } from "shiki";
 
+import { bindingOf } from "./booklet.ts";
 import { niceScale, parseChartSpec, renderChart } from "./chart.ts";
 import {
+  dropDrafts,
   extractLinks,
   loadContent,
   namesOf,
   parseSource,
+  partsOf,
   termsPage,
 } from "./content.ts";
 import { createMarkdown, fenceLanguages, THEMES } from "./markdown.ts";
@@ -266,4 +269,128 @@ test("loadContent links entries: requires, backlinks, and the term index", async
   );
   content.pages.set(terms.file, terms);
   assert.equal(termsPage(content), null);
+});
+
+test("a captioned text block is a drawing, numbered by its chapter", async () => {
+  const highlighter = await createHighlighter({
+    themes: Object.values(THEMES),
+    langs: [],
+  });
+  const markdown = createMarkdown({
+    highlighter,
+    pages: new Map(),
+    assets: new Set(),
+    figures: new Set(),
+  });
+  const { html } = await markdown.render({
+    file: "a.md",
+    url: "a/",
+    data: { chapter: 7 },
+    body: "```text A <page>\n│ a < b │\n```\n\n_Figure: It fits._\n\n```text\nplain\n```\n",
+  });
+  assert.match(
+    html,
+    /<pre role="img" aria-label="A &lt;page&gt;">│ a &lt; b │<\/pre>/,
+  );
+  assert.match(html, /Figure 7\.1\./);
+  assert.equal(html.match(/<figure/g)?.length, 1);
+});
+
+test("a booklet stands apart, and is dropped until it is reviewed", async t => {
+  const dir = await mkdtemp(path.join(tmpdir(), "grimoire-booklet-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const write = async (file: string, status: string, body: string) => {
+    await mkdir(path.dirname(path.join(dir, file)), { recursive: true });
+    await writeFile(
+      path.join(dir, file),
+      `---\ntitle: T\nsummary: s\nstatus: ${status}\n---\n\n# T\n\n${body}\n`,
+    );
+  };
+  await write("README.md", "draft", "- [Core](./core/README.md)");
+  await write("core/README.md", "draft", "- [One](./one.md)");
+  await write("core/one.md", "draft", "Text.");
+  const index =
+    "Hello.\n\n## Start\n\n- [B](./b.md)\n\n## Part I: More\n\n- [A](./a.md)\n- Planned";
+  for (const [slug, status] of [
+    ["done", "reviewed"],
+    ["open", "draft"],
+  ]) {
+    await write(`booklets/${slug}/README.md`, status, index);
+    await write(`booklets/${slug}/a.md`, status, "## X\n\nText.");
+    await write(
+      `booklets/${slug}/b.md`,
+      status,
+      "[own](#y) [a](./a.md#x) [one](../../core/one.md) [seed](./seed.sql) ![p](./p.png) claim[^k]\n\n## Y\n\n## Sources\n\n[^k]: S.\n\n## Further reading\n\n- A book.",
+    );
+    await writeFile(path.join(dir, `booklets/${slug}/seed.sql`), "");
+    await writeFile(path.join(dir, `booklets/${slug}/p.png`), "");
+  }
+
+  const content = await loadContent(dir);
+  assert.deepEqual(content.root!.unlisted, []);
+  assert.equal(content.booklets.length, 2);
+  dropDrafts(content);
+  assert.deepEqual(
+    content.order.map(page => page.file),
+    [
+      "README.md",
+      "core/README.md",
+      "core/one.md",
+      "booklets/done/README.md",
+      "booklets/done/b.md",
+      "booklets/done/a.md",
+    ],
+  );
+  assert.equal(content.pages.size, 6);
+  assert.deepEqual(content.assets, [
+    "booklets/done/p.png",
+    "booklets/done/seed.sql",
+  ]);
+  const [booklet] = content.booklets;
+  assert.deepEqual(
+    partsOf(booklet).map(({ title, chapters }) => [
+      title,
+      chapters.map(chapter => chapter.url),
+    ]),
+    [
+      ["Start", ["booklets/done/b/"]],
+      ["Part I: More", ["booklets/done/a/"]],
+    ],
+  );
+
+  const highlighter = await createHighlighter({
+    themes: Object.values(THEMES),
+    langs: [],
+  });
+  const markdown = createMarkdown({
+    highlighter,
+    pages: content.pages,
+    assets: new Set(content.assets),
+    figures: new Set(),
+  });
+  const page = content.pages.get("booklets/done/b.md")!;
+  const { html, errors } = await markdown.render(
+    page,
+    bindingOf(booklet, page),
+  );
+  assert.deepEqual(errors, []);
+  assert.match(html, /<h2 id="b--y">/);
+  assert.match(html, /href="#b--y"[^>]*>own</);
+  assert.match(
+    html,
+    /href="#a--x"[^>]*>a \(page <span data-page-of="a--x">000<\/span>\)<\/a>/,
+  );
+  assert.match(
+    html,
+    /href="https:\/\/mimshins\.github\.io\/grimoire\/core\/one\/"/,
+  );
+  assert.match(html, /grimoire\/booklets\/done\/seed\.sql"/);
+  assert.match(html, /src="\.\.\/p\.png"/);
+  assert.match(html, /href="#b--user-content-fn-k"/);
+  assert.match(html, /id="b--user-content-fn-k"/);
+  const [sources, further] = html
+    .split('data-sec="sources"')[1]
+    .split('data-sec="further-reading"');
+  assert.match(sources, /data-footnotes/);
+  assert.doesNotMatch(further, /data-footnotes/);
 });

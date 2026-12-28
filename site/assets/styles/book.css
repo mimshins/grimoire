@@ -1,0 +1,271 @@
+/*
+ * A whole booklet as a book: page boxes, running heads, page numbers, and the
+ * pages a web page does not have. Only the document that becomes the PDF loads
+ * it, after grimoire.css, whose print rules still hold for the chapters. The
+ * running heads' text is set per chapter in site/lib/booklet.ts. Rules:
+ * docs/design.md#booklets.
+ */
+/* The double strike is a shadow, and Chrome writes a shadow's text into the PDF
+   a second time: into its bookmarks, its search, and what a reader copies. */
+:root {
+  --display-strike: none;
+}
+
+@page {
+  size: A4;
+  margin: 24mm 22mm 24mm;
+  font:
+    8pt "Geist Mono",
+    monospace;
+  color: #566159;
+}
+
+@page :left {
+  @bottom-left {
+    content: counter(page);
+  }
+}
+
+@page :right {
+  @bottom-right {
+    content: counter(page);
+  }
+}
+
+@page cover {
+  margin: 0;
+  background: #0d110e;
+
+  @bottom-left {
+    content: none;
+  }
+
+  @bottom-right {
+    content: none;
+  }
+}
+
+@page bare {
+  @bottom-left {
+    content: none;
+  }
+
+  @bottom-right {
+    content: none;
+  }
+}
+
+body > .cover {
+  page: cover;
+  width: 210mm;
+  height: 296.9mm;
+  padding: 26mm 22mm;
+  border: 0;
+  border-radius: 0;
+  font-size: 11pt;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+body > .cover .sigil {
+  width: 360px;
+  margin-block: auto;
+}
+
+body > .cover strong {
+  margin-bottom: 14mm;
+  font-size: var(--display-0);
+  line-height: 1.2;
+}
+
+.title-page,
+.part,
+.leaf,
+.opener {
+  break-before: page;
+}
+
+.title-page {
+  page: bare;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 244mm;
+}
+
+.title-page__name,
+.part h1,
+.leaf > h1,
+.opener h1 {
+  margin: 0 0 1.5rem;
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 500;
+  line-height: var(--display-leading);
+  text-wrap: balance;
+  -webkit-font-smoothing: none;
+}
+
+.title-page > div:first-child {
+  padding-top: 50mm;
+}
+
+.title-page .page__summary {
+  margin-bottom: 3rem;
+}
+
+.imprint {
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: 9pt;
+}
+
+.imprint a {
+  color: inherit;
+}
+
+.part {
+  page: bare;
+}
+
+.part h1 {
+  margin: 70mm 0 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.opener > .label {
+  margin: 30mm 0 0.5rem;
+}
+
+.opener > .page__summary + .label {
+  margin-top: 14mm;
+}
+
+.leaf__part {
+  margin: 1.75rem 0 0.5rem;
+  color: var(--text-2);
+  font: var(--caption);
+  font-size: 8.5pt;
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+  break-after: avoid;
+}
+
+/* A line of the contents: number, name, dots, page. */
+.leads,
+.index {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lead {
+  break-inside: avoid;
+}
+
+.lead a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding-block: 0.16rem;
+  color: var(--text);
+  font-size: 9.5pt;
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.lead b {
+  min-width: 1.6rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.lead i {
+  flex: 1;
+  min-width: 1.5rem;
+  border-bottom: 1px dotted var(--border-strong);
+}
+
+.lead--3 a {
+  padding-left: 1.6rem;
+  color: var(--text-2);
+  font-size: 8.5pt;
+}
+
+/* As wide as the longest number, so that filling them in moves nothing. */
+.lead [data-page-of] {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.index {
+  columns: 2;
+  column-gap: 2.5rem;
+  font-size: 9pt;
+  line-height: 1.7;
+}
+
+.index li {
+  padding-left: 1.2rem;
+  text-indent: -1.2rem;
+  break-inside: avoid;
+}
+
+.index a {
+  color: inherit;
+}
+
+.prose > .sec:first-child > h2 {
+  margin-top: 0;
+}
+
+/* The paper ends at the margin, so a number needs room inside it. */
+.prose ol {
+  padding-left: 2.4rem;
+}
+
+/* A sentence that introduces a listing stays with it. */
+.prose p:has(+ .code) {
+  break-after: avoid;
+}
+
+/* At the top of a page, a label on the border would print on the page before. */
+.prose .callout__label {
+  position: static;
+  display: block;
+  margin-bottom: 0.4rem;
+  padding: 0;
+  translate: none;
+}
+
+/*
+ * Chrome places a box a fraction of a pixel above its page, so a border at the
+ * very edge would leave a faint line at the foot of the page before.
+ */
+.code,
+.callout {
+  outline: 1px solid var(--border);
+  outline-offset: -2px;
+  border-color: transparent;
+}
+
+.callout {
+  outline-color: var(--border-strong);
+}
+
+/* As small as a drawing, so that 84 characters fit on a line. */
+.code pre {
+  font-size: 0.72rem;
+}
+
+/* Chrome keeps a figure whole only when it fits on a page. */
+.figure .diagram svg {
+  max-height: 200mm;
+}
+
+/* Without its strike the display face is light, so it needs the larger size. */
+.prose .sec:not([data-sec="tldr"]) > h2 {
+  font-size: 30px;
+}

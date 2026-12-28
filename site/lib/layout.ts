@@ -5,10 +5,11 @@
  * except the metadata for search engines in `seo.ts`.
  */
 import { sigilRows } from "../assets/scripts/sigil.ts";
-import { iconSvg, sigilSvg, titleOf } from "./atlas.ts";
+import { iconSvg, minutesOf, sigilSvg, titleOf } from "./atlas.ts";
+import { chapterLabel, cover, pdfUrl } from "./booklet.ts";
 import { ancestors, extractLinks, resolveLink } from "./content.ts";
 import { AUTHOR, documentTitle, headMeta, LICENSE_URL } from "./seo.ts";
-import type { Atlas, Link, Page, Realm, Rendered } from "./types.ts";
+import type { Atlas, Booklet, Link, Page, Realm, Rendered } from "./types.ts";
 import { escapeHtml, relativeUrl } from "./urls.ts";
 
 type Site = {
@@ -46,7 +47,15 @@ const LANDING =
 const PLACE =
   '(function(d){d.querySelectorAll("[aria-busy]").forEach(function(b,i){var k="grimoire-height:"+i+location.pathname;try{b.style.setProperty("--was",sessionStorage.getItem(k))}catch(e){}addEventListener("pagehide",function(){if(!b.ariaBusy)try{sessionStorage.setItem(k,b.offsetHeight+"px")}catch(e){}})})})(document)';
 
-const TOP_LINKS = ["map", "library", "paths", "practice", "arcade", "notes"];
+const TOP_LINKS = [
+  "map",
+  "library",
+  "paths",
+  "booklets",
+  "practice",
+  "arcade",
+  "notes",
+];
 const COLOPHON = `<footer class="colophon">© 2026 <a href="${AUTHOR.url}">${AUTHOR.name}</a>. Text and diagrams are under <a href="${LICENSE_URL}" rel="license">CC BY 4.0</a>, and code is under <a href="https://github.com/mimshins/grimoire/blob/main/LICENSE">MIT</a>.</footer>`;
 
 const hueOf = (realm?: Realm) => (realm ? ` style="--hue:${realm.hue}"` : "");
@@ -70,6 +79,24 @@ function navTree(page: Page, current: Page, context: Context): string {
     })
     .join("");
   return `<ul>${items}</ul>`;
+}
+
+/** Inside a booklet, its own parts and chapters replace the handbook's tree. */
+function bookletNav({ page, parts }: Booklet, current: Page, link: Link) {
+  const here = (target: Page) =>
+    target === current ? ' aria-current="page"' : "";
+  const groups = parts
+    .map(
+      part =>
+        `<li><span class="nav__domain">${escapeHtml(part.title)}</span><ul>${part.chapters
+          .map(
+            chapter =>
+              `<li><a class="nav__chapter" href="${link(chapter.url)}"${here(chapter)}><span>${escapeHtml(chapter.data.chapter)}</span>${escapeHtml(titleOf(chapter))}</a></li>`,
+          )
+          .join("")}</ul></li>`,
+    )
+    .join("");
+  return `<ul><li><a class="nav__booklet" href="${link(page.url)}"${here(page)}>${escapeHtml(titleOf(page))}</a></li>${groups}</ul>`;
 }
 
 function breadcrumbs(page: Page, { link }: Context) {
@@ -106,6 +133,29 @@ function meta(page: Page, { atlas }: Context) {
   return `<div class="page__meta">${parts.filter(Boolean).join("")}</div>`;
 }
 
+/** What opens a chapter: which one it is, and in which part. */
+function chapterMeta(page: Page, { parts }: Booklet, rendered: Rendered) {
+  const part = parts.find(({ chapters }) => chapters.includes(page));
+  return `<div class="page__meta"><span>${chapterLabel(page)}</span>${part ? `<span>${escapeHtml(part.title)}</span>` : ""}<span>${minutesOf(rendered)} min read</span>${page.updated ? `<span>Updated <time datetime="${page.updated}">${page.updated}</time></span>` : ""}</div><div class="views">${NOTES_LINK}</div>`;
+}
+
+/** The front of a booklet: its cover, and the two ways to read it. */
+function bookletHead(page: Page, { parts }: Booklet, { link }: Context) {
+  const first = parts[0]?.chapters[0];
+  return `<header class="page__head booklet">${cover(page)}<div><h1>${escapeHtml(titleOf(page))}</h1><p class="page__summary">${escapeHtml(page.data.summary ?? "")}</p><p class="actions">${first ? `<a class="button button--main" href="${link(first.url)}">Start reading</a>` : ""}<a class="button" href="${link(pdfUrl(page))}" download>Download PDF</a></p></div></header>`;
+}
+
+/** Adds the number and the reading time to every chapter in the contents. */
+function bookletBody({ html }: Rendered, booklet: Booklet, link: Link) {
+  return html.replace(/<li>\s*<a href="([^"#]+)">/g, (match, href) => {
+    const chapter = [...booklet.minutes.keys()].find(
+      page => link(page.url) === href,
+    );
+    if (!chapter) return match;
+    return `<li class="chapter"><span class="chapter__number">${escapeHtml(chapter.data.chapter)}</span><span class="chapter__time">${booklet.minutes.get(chapter)} min</span><a href="${href}">`;
+  });
+}
+
 const inline = (pages: Page[], link: Link) =>
   pages
     .map(
@@ -138,7 +188,10 @@ function toc(rendered: Rendered) {
 }
 
 function pager(page: Page, { order, link }: Context) {
-  const entries = order.filter(item => item.kind === "entry");
+  const entries =
+    page.kind === "chapter"
+      ? page.parent!.children
+      : order.filter(item => item.kind === "entry");
   const index = entries.indexOf(page);
   if (index === -1) return "";
   const cell = (target: Page | undefined, label: string, cls: string) =>
@@ -159,6 +212,9 @@ function nextEntries(page: Page, { pages }: Context) {
   return [...new Set(targets)].slice(0, 3);
 }
 
+const NOTES_LINK =
+  '<a class="views__notes" href="#your-notes">Your notes <span data-note-count></span></a>';
+
 /** The ways to read an entry, and the way to the reader's notes on it. */
 function views(page: Page) {
   const modes = [
@@ -174,7 +230,7 @@ function views(page: Page) {
         `<button type="button" data-view-set="${view}" title="${hint}" aria-pressed="${view === "read"}">${label}</button>`,
     )
     .join("");
-  return `<div class="views"><div class="views__modes">${buttons}</div><a class="views__notes" href="#your-notes">Your notes <span data-note-count></span></a><output class="views__clock" hidden></output></div>`;
+  return `<div class="views"><div class="views__modes">${buttons}</div>${NOTES_LINK}<output class="views__clock" hidden></output></div>`;
 }
 
 /** The entry's sigil in single pixels, lit from the center outward. */
@@ -205,8 +261,8 @@ function withInk(page: Page, html: string) {
 }
 
 /** Last on the page, so that a list that loads late moves nothing above it. */
-function notes({ link }: Context) {
-  return `<section class="mine" id="your-notes" aria-labelledby="your-notes-title"><h2 class="label" id="your-notes-title">Your notes</h2><p class="quiet">Select any text to highlight it or to add a note. Notes stay in this browser.</p><ul class="annots" aria-busy="true"></ul><p class="actions"><button type="button" class="button">Add a note on this entry</button><a href="${link("notes/")}">All your notes</a></p></section>`;
+function notes({ link }: Context, noun: string) {
+  return `<section class="mine" id="your-notes" aria-labelledby="your-notes-title"><h2 class="label" id="your-notes-title">Your notes</h2><p class="quiet">Select any text to highlight it or to add a note. Notes stay in this browser.</p><ul class="annots" aria-busy="true"></ul><p class="actions"><button type="button" class="button">Add a note on this ${noun}</button><a href="${link("notes/")}">All your notes</a></p></section>`;
 }
 
 /** The end of an entry: somewhere to go. */
@@ -283,8 +339,12 @@ export function renderPage({
   const realm = atlas.realmOf.get(page);
   const isEntry = page.kind === "entry";
   const isHome = page.kind === "home";
+  const isChapter = page.kind === "chapter";
+  const booklet = atlas.booklets.find(
+    item => item.page === (isChapter ? page.parent : page),
+  );
   const wide = isHome || Boolean(page.special);
-  const contents = wide ? "" : toc(rendered);
+  const contents = wide || page.kind === "booklet" ? "" : toc(rendered);
   const figureModules = [...rendered.uses.figures]
     .map(
       name =>
@@ -309,10 +369,10 @@ export function renderPage({
       `<link rel="preload" href="${link(`assets/${file}`)}" as="font" type="font/woff2" crossorigin>`,
   ).join("\n");
   const special = (name: string) =>
-    generated.find(item => item.special === name)!;
+    generated.find(item => item.special === name);
   const current = (target: Page) =>
     target === page ? ' aria-current="page"' : "";
-  const topLinks = TOP_LINKS.map(special)
+  const topLinks = TOP_LINKS.flatMap(name => special(name) ?? [])
     .map(
       item =>
         `<a href="${link(item.url)}"${current(item)}>${escapeHtml(titleOf(item))}</a>`,
@@ -320,9 +380,9 @@ export function renderPage({
     .join("");
   const places: [icon: string, page: Page, label: string][] = [
     ["home", root, "Home"],
-    ["library", special("library"), "Library"],
-    ["practice", special("practice"), "Practice"],
-    ["progress", special("progress"), "Progress"],
+    ["library", special("library")!, "Library"],
+    ["practice", special("practice")!, "Practice"],
+    ["progress", special("progress")!, "Progress"],
   ];
   const dock = places.map(
     ([icon, item, label]) =>
@@ -334,19 +394,31 @@ export function renderPage({
     `<button type="button" data-search-open>${iconSvg("search")}<span>Search</span></button>`,
   );
   const terms = generated.find(item => item.file === "terms.md");
-  const termsLink = terms
-    ? `<a class="nav__domain nav__terms" href="${link(terms.url)}"${current(terms)}>${escapeHtml(titleOf(terms))}</a>`
-    : "";
+  const lists = [booklet ? undefined : terms, special("booklets")]
+    .flatMap(item => item ?? [])
+    .map(
+      item =>
+        `<a class="nav__domain nav__terms" href="${link(item.url)}"${current(item)}>${escapeHtml(titleOf(item))}</a>`,
+    )
+    .join("");
+  const tree = booklet
+    ? bookletNav(booklet, page, link)
+    : navTree(root, page, context);
   const reload = dev
     ? '<script>new EventSource("/__reload").onmessage=()=>location.reload()</script>'
     : "";
+  const sectionHtml = booklet
+    ? bookletBody(rendered, booklet, link)
+    : sectionBody(page, rendered, context);
   const head = isHome
     ? ""
-    : `<header class="page__head">
+    : page.kind === "booklet" && booklet
+      ? bookletHead(page, booklet, context)
+      : `<header class="page__head">
 ${breadcrumbs(page, context)}
 <div class="page__title">${isEntry ? `<span data-entry="${escapeHtml(page.url)}">${sigilSvg(page.url)}</span>` : ""}<h1>${escapeHtml(title)}</h1></div>
 ${summary ? `<p class="page__summary">${escapeHtml(summary)}</p>` : ""}
-${isEntry ? meta(page, context) : sectionBar(page, context)}
+${isChapter && booklet ? chapterMeta(page, booklet, rendered) : isEntry ? meta(page, context) : sectionBar(page, context)}
 ${readFirst(page, context)}
 ${isEntry ? views(page) : ""}
 </header>`;
@@ -354,7 +426,7 @@ ${isEntry ? views(page) : ""}
     page.special || isHome
       ? rendered.html
       : `<div class="prose">
-${page.kind === "section" ? sectionBody(page, rendered, context) : withInk(page, rendered.html)}
+${isEntry ? withInk(page, rendered.html) : isChapter ? rendered.html : sectionHtml}
 </div>`;
 
   return `<!doctype html>
@@ -382,11 +454,11 @@ ${figureModules && `${figureModules}<script>${LANDING}</script>`}
 <a class="top__ink" href="${link("progress/")}" data-ink-count hidden></a>
 <button class="search-button" type="button" data-search-open>${iconSvg("search")}<span>Search</span><kbd>/</kbd></button>
 <button class="top__type" type="button" popovertarget="settings" aria-label="Reading settings">Aa</button>
-${isEntry ? '<span class="read-line" aria-hidden="true"></span>' : ""}
+${isEntry || isChapter ? '<span class="read-line" aria-hidden="true"></span>' : ""}
 </header>
 ${contents ? `<button class="toc-bar" type="button" aria-expanded="false" aria-controls="toc" data-toc-toggle><span data-toc-here>On this page</span></button>` : ""}
 <div class="shell${wide ? " shell--wide" : ""}">
-<nav class="side" id="nav" aria-label="Handbook">${navTree(root, page, context)}${termsLink}</nav>
+<nav class="side" id="nav" aria-label="${booklet ? "Booklet" : "Handbook"}">${tree}${lists}</nav>
 <main id="content" class="main">
 <article class="page page--${page.special ?? page.kind}">
 ${head}
@@ -394,7 +466,7 @@ ${main}
 ${isEntry ? finish(page, context) : ""}
 ${pager(page, context)}
 ${backlinks(page, context)}
-${isEntry ? notes(context) : ""}
+${isEntry || isChapter ? notes(context, page.kind) : ""}
 </article>
 ${COLOPHON}
 </main>

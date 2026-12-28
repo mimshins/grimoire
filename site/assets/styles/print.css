@@ -109,8 +109,13 @@
   }
 
   .table-wrap,
-  .diagram {
+  .diagram,
+  .drawing {
     overflow: visible;
+  }
+
+  .drawing pre {
+    font-size: 0.72rem;
   }
 
   .bars__bar,
@@ -118,6 +123,7 @@
   .lines__dot,
   .lines__plot polyline,
   .chart__key,
+  .cover,
   .tag::before {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;

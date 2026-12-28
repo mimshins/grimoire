@@ -12,13 +12,15 @@ export type Frontmatter = {
   aliases?: unknown;
   terms?: unknown;
   requires?: unknown;
+  /** A booklet's chapter: its number, or the letter of an appendix. */
+  chapter?: number | string;
 };
 
 export type Page = {
   /** Path relative to `content/`. */
   file: string;
   url: string;
-  kind: "home" | "section" | "entry" | "generated";
+  kind: "home" | "section" | "entry" | "generated" | "booklet" | "chapter";
   /** The name of a generated page, such as `map`. */
   special?: string;
   generated?: boolean;
@@ -46,8 +48,10 @@ export type SourcePage = Page & {
 export type Content = {
   /** Keyed by path relative to `content/`. */
   pages: Map<string, SourcePage>;
-  /** The flattened reading order. */
+  /** The flattened reading order; the booklets come after the handbook. */
   order: SourcePage[];
+  /** The index page of every booklet; its children are the chapters. */
+  booklets: SourcePage[];
   /** Files to copy as they are. */
   assets: string[];
   root: SourcePage | undefined;
@@ -101,7 +105,18 @@ export type LearningPath = {
   entries: Page[];
 };
 
+/** A `##` of a booklet's index, and the chapters it lists. */
+export type Part = { title: string; chapters: Page[] };
+
+export type Booklet = {
+  page: Page;
+  parts: Part[];
+  /** Reading time by chapter. */
+  minutes: Map<Page, number>;
+};
+
 export type Atlas = {
+  booklets: Booklet[];
   realms: Realm[];
   realmOf: Map<Page, Realm>;
   entries: Entry[];

@@ -29,6 +29,9 @@ Two rules hold the layout together:
 content/
   README.md                     the home page
   paths.yaml                    the learning paths
+  booklets/<booklet>/           a short book, outside the handbook's tree
+    README.md                   its preface and contents
+    <chapter>.md                one chapter
   <domain>/
     README.md                   the domain's index
     <section>/
@@ -47,7 +50,11 @@ content/
 - An **entry** is one concept in one file. If an entry needs two titles, it is
   two entries.
 
-Every directory has a `README.md`, and that file is the directory's **index**:
+- A **booklet** is a book on one subject, read in order. It belongs to no domain
+  ([authoring](./authoring.md#booklets)).
+
+Every directory except `booklets/` has a `README.md`, and that file is the
+directory's **index**:
 
 - It links to every child — each entry in the directory and each child section's
   `README.md`. An unlisted child fails the check.
@@ -58,7 +65,7 @@ Every directory has a `README.md`, and that file is the directory's **index**:
 - Some pages are generated, not written: the **Index of Terms** at `/terms/`,
   built from every entry's title, `aliases`, and `terms`
   ([cross-references](./authoring.md#cross-references)), and the Map, Library,
-  Paths, Practice, Arcade, Notes, and Progress pages
+  Paths, Booklets, Practice, Arcade, Notes, and Progress pages
   ([the atlas](./design.md#the-atlas)). No content file at the top level may
   take their names.
 - `paths.yaml` lists the **learning paths**. Each has a `name`, a `slug`, a

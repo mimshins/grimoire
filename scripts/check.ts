@@ -1,7 +1,8 @@
 /**
  * `pnpm check:content` — enforces the handbook's contracts:
  *
- * - entries follow `docs/authoring.md` (frontmatter, sections, sources);
+ * - entries and the chapters of booklets follow `docs/authoring.md`
+ *   (frontmatter, sections, sources);
  * - figures follow `docs/figures.md` (caption, valid spec, text alternative);
  * - every index lists its children, and every relative link resolves;
  * - every learning path in `content/paths.yaml` names entries that exist;
@@ -31,6 +32,8 @@ import { isExternal } from "../site/lib/urls.ts";
 import { RESERVED_FILES } from "./lib/contract.ts";
 import {
   anchors,
+  checkBooklet,
+  checkChapter,
   checkEntry,
   checkFigures,
   checkNameOwners,
@@ -102,7 +105,9 @@ async function checkContent() {
 
     checkPageBasics(page, scanned).forEach(add);
     checkFigures(scanned, { figures }).forEach(add);
-    if (page.kind === "entry") {
+    if (page.kind === "booklet") checkBooklet(page, scanned).forEach(add);
+    if (page.kind === "chapter") checkChapter(page, scanned).forEach(add);
+    if (page.kind === "entry" || page.kind === "chapter") {
       checkEntry(page, scanned).forEach(add);
       checkReferences(page, {
         anchors: anchorsOf(page),

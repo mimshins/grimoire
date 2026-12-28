@@ -30,7 +30,7 @@ To support another tool, add its symlinks and list them in `ADAPTERS` in
 | `.ai/skills/`           | how to perform a reusable class of task               | Is it a repeatable workflow?                                         |
 | `.ai/agents/`           | role-specific behavior and boundaries                 | Does it apply to one role only?                                      |
 | `.ai/templates/`        | templates for this layer, ADRs, and research packs    | —                                                                    |
-| `.ai/workspace/`        | per-entry working material (**gitignored**)           | Is it scope, research, or an outline for one entry?                  |
+| `.ai/workspace/`        | per-entry and per-booklet material (**gitignored**)   | Is it scope, research, an outline, or a booklet's brief?             |
 | `.ai/specs/`            | local task specs (**gitignored**)                     | Is it one engine or design task's working spec?                      |
 
 Rules: one source of truth — link, don't copy. Memories describe the present,
@@ -61,6 +61,8 @@ Load only what the task needs.
 
 - [`write-entry`](./skills/write-entry/SKILL.md) — run one stage of the entry
   pipeline: scope, research, outline, draft.
+- [`write-booklet`](./skills/write-booklet/SKILL.md) — run one command on a
+  booklet: outline, plan, write, or review a chapter.
 - [`make-a-figure`](./skills/make-a-figure/SKILL.md) — pick a figure's form,
   write it as text, check it rendered.
 - [`review-entry`](./skills/review-entry/SKILL.md) — fact-check against sources

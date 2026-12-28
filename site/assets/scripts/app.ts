@@ -196,6 +196,7 @@ const MODULES: Record<string, (() => Promise<unknown>)[]> = {
     () => import("./home.ts"),
   ],
   entry: [() => import("./reader.ts"), () => import("./annotate.ts")],
+  chapter: [() => import("./annotate.ts")],
   map: [() => import("./map.ts")],
   library: [() => import("./library.ts")],
   paths: [() => import("./paths.ts")],

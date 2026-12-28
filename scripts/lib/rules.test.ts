@@ -5,6 +5,8 @@ import { test } from "node:test";
 import type { Page } from "../../site/lib/types.ts";
 import {
   anchors,
+  checkBooklet,
+  checkChapter,
   checkEntry,
   checkFigures,
   checkNameOwners,
@@ -186,6 +188,11 @@ test("scan ignores headings inside nested fences", () => {
   assert.deepEqual([...anchors(body)], ["real", "also-real"]);
 });
 
+test("an anchor keeps the underscore inside a name", () => {
+  const body = "## 3. pg_cron\n## _Emphasis_ and `run_at`\n";
+  assert.deepEqual([...anchors(body)], ["3-pg_cron", "emphasis-and-run_at"]);
+});
+
 test("a problem entry compares exactly three solutions", () => {
   const problem = (count: number) => {
     const page = entry({
@@ -310,4 +317,65 @@ test("a name has one home, and requires cannot form a cycle", () => {
   assert.equal(findRequireCycle([a, b]), null);
   a.requires.push(b);
   assert.deepEqual(findRequireCycle([a, b]), ["a.md", "b.md", "a.md"]);
+});
+
+test("a chapter follows its own type, number, and page width", () => {
+  const drawing = (line: string) =>
+    `\`\`\`text\n${line}\n\`\`\`\n\n_Figure: x._\n`;
+  const check = (data: Page["data"], extra = "") =>
+    messages(checkChapter({ data }, scan(extra)));
+  assert.deepEqual(check({ type: "open", chapter: 0 }), []);
+  assert.deepEqual(check({ type: "appendix", chapter: "A" }), []);
+  assert.equal(check({ type: "chapter", chapter: "A" }).length, 1);
+  assert.equal(check({ type: "chapter" }).length, 1);
+  assert.equal(check({ type: "appendix", chapter: 3 }).length, 1);
+  assert.equal(check({ type: "open", chapter: 1, aliases: ["x"] }).length, 1);
+
+  const open = { type: "open", chapter: 1 };
+  assert.deepEqual(check(open, drawing("─".repeat(84))), []);
+  assert.match(check(open, drawing("─".repeat(85)))[0], /85 characters wide/);
+  assert.match(check(open, drawing("a → b"))[0], /cannot draw →/);
+  assert.deepEqual(check(open, "```text\na → b\n```\n"), []);
+  assert.match(check(open, "```figure\n```\n")[0], /interactive/);
+
+  const page = entry({ data: { type: "chapter" } });
+  const asChapter = { ...page, kind: "chapter" as const };
+  const found = messages(checkEntry(asChapter, scan(page.body), { today }));
+  assert.ok(found.includes('missing required section "## Exercises"'));
+  const free = {
+    ...asChapter,
+    data: { ...page.data, type: "appendix" },
+  };
+  assert.deepEqual(checkEntry(free, scan("## Any\n"), { today }), []);
+  assert.match(
+    messages(checkEntry(page, scan(page.body), { today }))[0],
+    /type must be one of: concept/,
+  );
+});
+
+test("a booklet is published only when every chapter is ready", () => {
+  const chapter = (number: number, status: string) =>
+    ({ file: `${number}.md`, data: { chapter: number, status } }) as Page;
+  const check = (status: string, children: Page[], body: string) =>
+    messages(checkBooklet({ data: { status }, children }, scan(body)));
+  const ready = [chapter(0, "reviewed"), chapter(1, "reviewed")];
+  const listed = "- For whom\n\n## Part I\n\n- [One](./1.md)\n";
+  assert.deepEqual(check("reviewed", ready, listed), []);
+  assert.deepEqual(
+    check("draft", [chapter(0, "draft")], `${listed}- Later\n`),
+    [],
+  );
+  assert.match(
+    check("reviewed", ready, `${listed}- Later\n`)[0],
+    /planned chapter/,
+  );
+  assert.match(
+    check("reviewed", [chapter(0, "draft")], listed)[0],
+    /0\.md is not reviewed/,
+  );
+  assert.match(check("reviewed", [], "## Part I\n")[0], /needs chapters/);
+  assert.match(
+    check("draft", [chapter(1, "draft"), chapter(1, "draft")], listed)[0],
+    /two chapters are "1"/,
+  );
 });

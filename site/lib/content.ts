@@ -1,14 +1,15 @@
 /**
  * Loads `content/` into a page tree. The contract it implements is
  * `docs/structure.md`: a README is the index of its directory, and the order of
- * the links to its children is the reading order.
+ * the links to its children is the reading order. A directory in
+ * `content/booklets/` is a booklet, outside the handbook's tree.
  */
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { parse as parseYaml } from "yaml";
 
-import type { Content, Frontmatter, Page, SourcePage } from "./types.ts";
+import type { Content, Frontmatter, Page, Part, SourcePage } from "./types.ts";
 import { pageUrl } from "./urls.ts";
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
@@ -73,6 +74,13 @@ async function walk(dir: string, base = ""): Promise<string[]> {
   return out;
 }
 
+function kindOf(file: string): Page["kind"] {
+  if (file === "README.md") return "home";
+  const isIndex = path.posix.basename(file) === "README.md";
+  if (file.startsWith("booklets/")) return isIndex ? "booklet" : "chapter";
+  return isIndex ? "section" : "entry";
+}
+
 export async function loadContent(contentDir: string): Promise<Content> {
   const files = (await walk(contentDir)).toSorted();
   const pages = new Map<string, SourcePage>();
@@ -85,11 +93,10 @@ export async function loadContent(contentDir: string): Promise<Content> {
     }
     const raw = await readFile(path.join(contentDir, file), "utf8");
     const { data, body, bodyLine, error } = parseSource(raw);
-    const isIndex = path.posix.basename(file) === "README.md";
     pages.set(file, {
       file,
       url: pageUrl(file),
-      kind: file === "README.md" ? "home" : isIndex ? "section" : "entry",
+      kind: kindOf(file),
       data: data ?? {},
       hasFrontmatter: data !== null,
       frontmatterError: error,
@@ -104,7 +111,7 @@ export async function loadContent(contentDir: string): Promise<Content> {
   }
 
   for (const page of pages.values()) {
-    if (page.kind === "entry") continue;
+    if (page.kind === "entry" || page.kind === "chapter") continue;
     const dir = path.posix.dirname(page.file);
     const inDir = (file: string) => path.posix.dirname(file) === dir;
     const candidates = new Set<string>();
@@ -138,12 +145,55 @@ export async function loadContent(contentDir: string): Promise<Content> {
     (page.children as SourcePage[]).forEach(visit);
   };
   if (root) visit(root);
+  const booklets = [...pages.values()].filter(page => page.kind === "booklet");
+  booklets.forEach(visit);
   for (const page of pages.values()) {
     if (!order.includes(page)) order.push(page);
   }
 
   linkEntries(pages, order);
-  return { pages, order, assets, root };
+  return { pages, order, booklets, assets, root };
+}
+
+/**
+ * Removes the booklets that are not `reviewed`, with their files. A booklet is
+ * published whole, so a link to an unfinished one fails the build.
+ */
+export function dropDrafts(content: Content) {
+  const drafts = content.booklets.filter(
+    booklet => booklet.data.status !== "reviewed",
+  );
+  const kept = (file: string) =>
+    !drafts.some(({ file: index }) =>
+      file.startsWith(`${path.posix.dirname(index)}/`),
+    );
+  for (const file of content.pages.keys()) {
+    if (!kept(file)) content.pages.delete(file);
+  }
+  content.order = content.order.filter(page => kept(page.file));
+  content.booklets = content.booklets.filter(page => kept(page.file));
+  content.assets = content.assets.filter(kept);
+}
+
+/** A booklet's chapters under the `##` headings of its index. */
+export function partsOf(booklet: Page): Part[] {
+  const lines = booklet.body.split("\n");
+  const left = new Set(booklet.children);
+  const parts: Part[] = [];
+  for (const { href, line } of extractLinks(booklet.body)) {
+    const file = path.posix.join(
+      path.posix.dirname(booklet.file),
+      href.split("#")[0],
+    );
+    const chapter = [...left].find(child => child.file === file);
+    if (!chapter) continue;
+    left.delete(chapter);
+    const heading = lines.slice(0, line).findLast(row => row.startsWith("## "));
+    const title = heading?.slice(3).trim() ?? "";
+    if (parts.at(-1)?.title !== title) parts.push({ title, chapters: [] });
+    parts.at(-1)!.chapters.push(chapter);
+  }
+  return parts;
 }
 
 /** The page a content-relative link from `page` names, if there is one. */
