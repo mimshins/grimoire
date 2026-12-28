@@ -1,0 +1,14 @@
+# The same database, on an image that also has the extensions of Part III:
+#   docker compose -f compose.yaml -f compose.extensions.yaml up -d --build --wait
+services:
+  db:
+    image: delivery-extensions
+    build:
+      context: .
+      dockerfile: extensions.Dockerfile
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=${PRELOAD:-pg_stat_statements}
+      - -c
+      - cron.database_name=delivery

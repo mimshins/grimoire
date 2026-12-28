@@ -1,0 +1,22 @@
+name: delivery
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: delivery
+      POSTGRES_PASSWORD: delivery
+      POSTGRES_DB: delivery
+    ports:
+      - "127.0.0.1:${PG_PORT:-5432}:5432"
+    volumes:
+      - data:/var/lib/postgresql
+      - .:/code:ro
+    shm_size: 256mb
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U delivery
+      interval: 2s
+      retries: 30
+
+volumes:
+  data:

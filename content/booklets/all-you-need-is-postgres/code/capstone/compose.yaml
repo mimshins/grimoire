@@ -1,0 +1,40 @@
+# The main instance, a standby with an address of its own, and a place to restore
+# into (chapter 22). Use it on top of three other files:
+#   export COMPOSE_FILE=compose.yaml:compose.extensions.yaml
+#   export COMPOSE_FILE=$COMPOSE_FILE:ops/compose.backup.yaml:capstone/compose.yaml
+services:
+  standby:
+    image: delivery-extensions
+    profiles: [standby]
+    user: postgres
+    shm_size: 256mb
+    environment:
+      PGDATA: /var/lib/postgresql/standby
+      PGPASSWORD: delivery
+    ports:
+      - "127.0.0.1:${STANDBY_PG_PORT:-5433}:5432"
+    volumes:
+      - standby:/var/lib/postgresql
+      - backup:/backup
+      - .:/code:ro
+    command:
+      - bash
+      - -ec
+      - |
+        [ -s "$$PGDATA/PG_VERSION" ] || pg_basebackup -h db -U delivery \
+          -D "$$PGDATA" -R -C -S standby --checkpoint=fast
+        exec postgres
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U delivery
+      interval: 2s
+      retries: 150
+
+  # Chapter 21's, with the extensions, and allowed to go on archiving.
+  restored:
+    image: delivery-extensions
+    volumes:
+      - backup:/backup
+      - .:/code:ro
+
+volumes:
+  standby:

@@ -1,0 +1,23 @@
+# A second Postgres that holds nothing but rate limits (chapter 10):
+#   docker compose -f compose.yaml -f limit/compose.limits.yaml up -d --wait
+services:
+  limits:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: delivery
+      POSTGRES_PASSWORD: delivery
+      POSTGRES_DB: delivery
+    command:
+      - postgres
+      - -c
+      - synchronous_commit=off
+      - -c
+      - statement_timeout=100ms
+    ports:
+      - "127.0.0.1:${LIMIT_PG_PORT:-5433}:5432"
+    volumes:
+      - ./limit/rates.sql:/docker-entrypoint-initdb.d/rates.sql:ro
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U delivery
+      interval: 2s
+      retries: 30

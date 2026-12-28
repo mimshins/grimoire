@@ -2,7 +2,7 @@
 description:
   What Grimoire is, its shape, and where every kind of knowledge lives. Read
   first on any task.
-last-verified: 2026-12-25
+last-verified: 2026-12-28
 ---
 
 # Overview
@@ -44,6 +44,12 @@ review them before interviews. Human orientation is
 - Every topic has one home. Entries declare `aliases`, `terms`, and `requires`;
   "Referenced by" and the Index of Terms are generated
   ([ADR-007](../../decisions/ADR-007-cross-references.md)).
+- **Booklets** are short books in `content/booklets/`, outside the domains, with
+  their own page, sidebar, and PDF
+  ([ADR-016](../../decisions/ADR-016-booklets.md)). The first,
+  [`all-you-need-is-postgres`](../../content/booklets/all-you-need-is-postgres/README.md),
+  is published: 23 chapters, six appendices, and runnable code in `code/`. The
+  author marked it `reviewed` on 2026-12-28 and reads it after that.
 - The site is more than the entries: a map, a library, learning paths
   (`content/paths.yaml`), practice cards, an arcade of figures, and progress and
   notes kept in the browser

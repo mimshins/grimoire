@@ -1,0 +1,27 @@
+# PgBouncer in transaction mode with a single server connection, to see what
+# happens to a session-level lock (chapter 10). Not a production setup:
+#   docker compose -f compose.yaml -f limit/compose.bouncer.yaml up -d --wait
+services:
+  bouncer:
+    image: alpine:3.23
+    depends_on: [db]
+    command: >
+      sh -c "apk add --no-cache pgbouncer && exec su -s /bin/sh nobody -c
+      'pgbouncer /etc/bouncer.ini'"
+    configs:
+      - source: bouncer
+        target: /etc/bouncer.ini
+    healthcheck:
+      test: nc -z 127.0.0.1 6432
+      interval: 2s
+      retries: 30
+configs:
+  bouncer:
+    content: |
+      [databases]
+      delivery = host=db user=delivery password=delivery
+      [pgbouncer]
+      listen_addr = *
+      auth_type = any
+      pool_mode = transaction
+      default_pool_size = 1

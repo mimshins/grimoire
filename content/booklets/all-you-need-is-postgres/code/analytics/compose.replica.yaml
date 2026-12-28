@@ -1,0 +1,30 @@
+# A second server for reports, copied from the first and following it:
+#   docker compose -f compose.yaml -f analytics/compose.replica.yaml up -d --wait
+# For pg_duckdb on the replica, set REPLICA_IMAGE=delivery-extensions and
+# PRELOAD=pg_duckdb, after chapter 17 has built that image.
+services:
+  replica:
+    image: ${REPLICA_IMAGE:-postgres:18}
+    shm_size: 256mb
+    # The image lets a standby in without a password only from localhost, so the
+    # replica shares the network of the primary. Yours will have its own.
+    network_mode: service:db
+    user: postgres
+    environment:
+      PGPORT: 5433
+      PGDATA: /var/lib/postgresql/replica
+    command:
+      - bash
+      - -ec
+      - |
+        [ -s "$$PGDATA/PG_VERSION" ] || pg_basebackup -h 127.0.0.1 -p 5432 \
+          -U delivery -D "$$PGDATA" -R -C -S reports --checkpoint=fast
+        exec postgres -c cluster_name=reports \
+          -c shared_preload_libraries=${PRELOAD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: pg_isready -U delivery -h 127.0.0.1 -p 5433
+      interval: 2s
+      retries: 150

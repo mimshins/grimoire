@@ -1,0 +1,26 @@
+# A second Postgres that holds the embeddings and nothing else (chapter 14):
+#   docker compose -f compose.yaml -f compose.extensions.yaml \
+#     -f vectors/compose.vectors.yaml up -d --wait vectors
+services:
+  vectors:
+    image: delivery-extensions
+    environment:
+      POSTGRES_USER: delivery
+      POSTGRES_PASSWORD: delivery
+      POSTGRES_DB: delivery
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - maintenance_work_mem=256MB
+    shm_size: 512mb
+    ports:
+      - "127.0.0.1:${VECTOR_PG_PORT:-5434}:5432"
+    volumes:
+      - ./vectors/node.sql:/docker-entrypoint-initdb.d/node.sql:ro
+      - .:/code:ro
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U delivery
+      interval: 2s
+      retries: 30

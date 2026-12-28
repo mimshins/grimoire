@@ -1,0 +1,36 @@
+# A second Postgres for the queue, and PgBouncer in front of both (chapter 21):
+#   docker compose -f compose.yaml -f ops/compose.queue.yaml up -d --wait
+services:
+  queue:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: delivery
+      POSTGRES_PASSWORD: delivery
+      POSTGRES_DB: delivery
+    ports:
+      - "127.0.0.1:${QUEUE_PG_PORT:-5433}:5432"
+    volumes:
+      - queue:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U delivery
+      interval: 2s
+      retries: 30
+
+  bouncer:
+    image: alpine:3.25
+    depends_on: [db, queue]
+    command: >
+      sh -c "apk add --no-cache pgbouncer && exec su -s /bin/sh nobody -c
+      'pgbouncer /etc/pgbouncer.ini'"
+    ports:
+      - "127.0.0.1:${BOUNCER_PORT:-6432}:6432"
+    volumes:
+      - ./ops/pgbouncer.ini:/etc/pgbouncer.ini:ro
+      - ./ops/userlist.txt:/etc/userlist.txt:ro
+    healthcheck:
+      test: nc -z 127.0.0.1 6432
+      interval: 2s
+      retries: 60
+
+volumes:
+  queue:

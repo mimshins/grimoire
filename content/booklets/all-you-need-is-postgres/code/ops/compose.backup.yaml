@@ -1,0 +1,46 @@
+# The main instance with a WAL archive, and a server to restore into (chapter 21).
+# The archive command is the manual's example. Use pgBackRest or its like for
+# data you care about.
+services:
+  db:
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=test ! -f /backup/wal/%f && cp %p /backup/wal/%f
+      - -c
+      - archive_timeout=60
+    volumes:
+      - backup:/backup
+
+  restored:
+    image: postgres:18
+    profiles: [restore]
+    user: postgres
+    environment:
+      PGDATA: /var/lib/postgresql/restored
+      TARGET: ${TARGET:-}
+    volumes:
+      - backup:/backup
+      - restored:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:${RESTORED_PG_PORT:-5434}:5432"
+    command:
+      - bash
+      - -ec
+      - |
+        if [ ! -s "$$PGDATA/PG_VERSION" ]; then
+          cp -a /backup/base "$$PGDATA"
+          touch "$$PGDATA/recovery.signal"
+        fi
+        exec postgres -c "restore_command=cp /backup/wal/%f %p" \
+          -c "recovery_target_time=$$TARGET"
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U delivery
+      interval: 2s
+      retries: 150
+
+volumes:
+  backup:
+  restored:

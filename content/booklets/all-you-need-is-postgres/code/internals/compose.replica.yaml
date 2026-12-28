@@ -1,0 +1,26 @@
+# A standby beside the primary, for chapter 5:
+#   docker compose -f compose.yaml -f internals/compose.replica.yaml up -d --wait
+# It shares the network of the primary, because the image lets a standby
+# connect without a password only from localhost.
+services:
+  standby:
+    image: postgres:18
+    network_mode: service:db
+    user: postgres
+    environment:
+      PGPORT: 5433
+      PGDATA: /var/lib/postgresql/standby
+    command:
+      - bash
+      - -ec
+      - |
+        [ -s "$$PGDATA/PG_VERSION" ] || pg_basebackup -h 127.0.0.1 -p 5432 \
+          -U delivery -D "$$PGDATA" -R -C -S standby --checkpoint=fast
+        exec postgres -c cluster_name=standby
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: pg_isready -U delivery -h 127.0.0.1 -p 5433
+      interval: 2s
+      retries: 60
