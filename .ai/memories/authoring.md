@@ -2,7 +2,7 @@
 description:
   What agents most often get wrong when writing or editing entries, with links
   to the rules. Read before touching content/.
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 ---
 
 # Authoring orientation
@@ -54,9 +54,16 @@ where agents slip.
   ([originality](../../docs/authoring.md#originality)).
 - **The exemplar** for tone, depth, and figure use is
   [`consistent-hashing.md`](../../content/system-design/core-concepts/consistent-hashing.md).
-- **A draft needs a second reader who opens every source.** In the AI
-  Engineering entries, a fresh agent found about ten factual slips per finished
-  draft: a missing condition, a wrong model name, a number from another row.
+- **A finished page still has mistakes, and its writer does not see them.** An
+  audit in December 2026 found several on a typical page, although most pages
+  were `reviewed`. Half were a lost condition or a claim stronger than its
+  source. So a fresh agent runs [verify-entry](../skills/verify-entry/SKILL.md)
+  on every new or changed page
+  ([ADR-017](../../decisions/ADR-017-verification-stage.md)).
+- **Fix a mistake when you find it**, and then on every page, figure, and script
+  that repeats it. Do not leave it as a finding for the author.
+- **Worked examples break in the failure case.** Play each one through with a
+  crash, a retry, and a late event at every step.
 - **Facts about AI products age in weeks.** Name the model, the version, and the
   month next to each one.
 - **A booklet's chapter is not an entry.** It has other sections, may re-teach

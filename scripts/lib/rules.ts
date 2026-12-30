@@ -107,6 +107,21 @@ export function scan(body: string, offset = 0): Scanned {
   return { headings, fences, refs, defs, prose };
 }
 
+/** A page that names an experiment script needs that script to exist. */
+export function checkExperiments(
+  body: string,
+  { scripts, offset = 0 }: { scripts: Set<string>; offset?: number },
+) {
+  return body.split("\n").flatMap((text, index): Issue[] =>
+    [...text.matchAll(/scripts\/experiments\/([\w-]+\.ts)/g)]
+      .filter(([, name]) => !scripts.has(name))
+      .map(([file]) => ({
+        line: index + 1 + offset,
+        message: `no such script: ${file}`,
+      })),
+  );
+}
+
 /** Anchor slugs a Markdown body exposes, as GitHub and the site compute them. */
 export function anchors(body: string) {
   const seen = new Map<string, number>();

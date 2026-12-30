@@ -20,6 +20,7 @@ pnpm build           # build the site into dist/ (--drafts: with unpublished boo
 pnpm build:pdf       # print the booklets in dist/ with headless Chrome
 pnpm check           # everything below; the pre-push hook and CI run this
 pnpm check:content   # the entry, figure, link, and agent-layer contracts
+pnpm check:links     # dead and moved links (needs the network; not in pnpm check)
 pnpm check:types     # types (tsc)
 pnpm check:lint      # code mistakes (oxlint)
 pnpm check:format    # formatting (oxfmt)
@@ -141,6 +142,7 @@ Both are contracts, so each changes in three places at once:
 - frontmatter, the title heading, sections and their order, tags, dates;
 - sources: every footnote cited, every citation defined;
 - figures: a caption, a valid spec, a text alternative;
+- experiments: every script that a page names exists;
 - indexes that miss a child, and broken links or anchors anywhere in the
   repository;
 - learning paths that name a missing entry, or one entry twice;
@@ -150,6 +152,12 @@ Both are contracts, so each changes in three places at once:
   tool adapters, and any stray file in a tool folder.
 
 A stale entry (`last-verified` over a year old) is a warning, not a failure.
+
+`pnpm check:links [page…]` requests the external links of some pages, by slug or
+path, or of the whole handbook. It fails on a dead link and lists the ones that
+moved for good. "blocked" means that the site refused the script or did not
+answer, so open that link by hand. None of these checks can tell whether a page
+is true. That is the work of [verification](./authoring.md#verification).
 
 ## Lint
 

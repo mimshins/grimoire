@@ -4,6 +4,7 @@
  * - entries and the chapters of booklets follow `docs/authoring.md`
  *   (frontmatter, sections, sources);
  * - figures follow `docs/figures.md` (caption, valid spec, text alternative);
+ * - every experiment script that a page names exists;
  * - every index lists its children, and every relative link resolves;
  * - every learning path in `content/paths.yaml` names entries that exist;
  * - the AI layer in `.ai/` is well-formed and its adapters point into it.
@@ -35,6 +36,7 @@ import {
   checkBooklet,
   checkChapter,
   checkEntry,
+  checkExperiments,
   checkFigures,
   checkNameOwners,
   checkPageBasics,
@@ -88,6 +90,9 @@ async function checkContent() {
   const content = await loadContent(CONTENT_DIR);
   const figures = await listFigures();
   const assets = new Set(content.assets);
+  const scripts = new Set(
+    await readdir(path.join(ROOT, "scripts", "experiments")),
+  );
   const anchorCache = new Map<Page, Set<string>>();
   const anchorsOf = (page: Page) => {
     if (!anchorCache.has(page)) anchorCache.set(page, anchors(page.body));
@@ -105,6 +110,10 @@ async function checkContent() {
 
     checkPageBasics(page, scanned).forEach(add);
     checkFigures(scanned, { figures }).forEach(add);
+    checkExperiments(page.body, {
+      scripts,
+      offset: page.bodyLine - 1,
+    }).forEach(add);
     if (page.kind === "booklet") checkBooklet(page, scanned).forEach(add);
     if (page.kind === "chapter") checkChapter(page, scanned).forEach(add);
     if (page.kind === "entry" || page.kind === "chapter") {

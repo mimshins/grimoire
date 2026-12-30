@@ -39,6 +39,9 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
   `.ai/`.
 - **Contracts live in three places at once:** the doc, the code, and the check
   (`scripts/lib/contract.ts`, `scripts/lib/rules.ts`). Change them together.
+- **`pnpm check` cannot tell whether a page is true.** It finds a missing
+  experiment script, and `pnpm check:links` finds dead and moved links. The rest
+  is [verification](../../docs/authoring.md#verification).
 - **`pnpm dev` loads the engine once.** Restart it after editing `site/lib/`.
 - **Mermaid's class names are generic** (`note`, `actor`, `edge`). Do not reuse
   one for a page element: a `.note` rule once hid every note in the diagrams.

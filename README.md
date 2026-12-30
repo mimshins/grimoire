@@ -55,10 +55,13 @@ How the pieces fit: [`docs/structure.md`](./docs/structure.md).
 
 ## How an entry is made
 
-Scope → research → outline → draft → review → accept. Each stage has one output
-and one gate; every claim is tied to a source that was opened; an entry is a
+Scope → research → outline → draft → verify → review → accept. Each stage has
+one output and one gate. A cited claim is tied to a source that was opened, and
+a fresh reader checks the finished page against its sources. An entry is a
 `draft` until its author accepts it as `reviewed`. The full contract is
 [`docs/authoring.md`](./docs/authoring.md#pipeline).
+
+Did you find a mistake? Please open an issue with the page and the sentence.
 
 ## Working with AI agents
 
@@ -74,7 +77,8 @@ relative symlinks. On Windows, enable `core.symlinks` before you clone.
 | Add or improve a figure    | the `make-a-figure` skill, or the illustrator                       |
 | Make a page teach better   | the `explain` skill                                                 |
 | Make wording plain         | the `asd-ste100` skill, then the `humanizer` skill                  |
-| Fact-check an entry        | the `review-entry` skill, or the reviewer                           |
+| Find and fix mistakes      | the `verify-entry` skill, with an agent that did not write the page |
+| Get a verdict on an entry  | the `review-entry` skill, or the reviewer                           |
 | Study                      | the `drill` skill, or the examiner                                  |
 | Change the site            | the engineer                                                        |
 | Tidy up before handing off | the `sync-knowledge` skill                                          |

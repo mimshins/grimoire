@@ -7,7 +7,9 @@ description: Use when the author asks for an entry to be reviewed or re-verified
 
 ## Prerequisites
 
-- The entry, and its research pack in `.ai/workspace/<slug>/` when it exists.
+- The entry, verified by [verify-entry](../verify-entry/SKILL.md) since its last
+  substantive change. If it was not, run that first, in a fresh agent.
+- Its research pack in `.ai/workspace/<slug>/`, when it exists.
 - [`docs/authoring.md`](../../../docs/authoring.md) and
   [`docs/figures.md`](../../../docs/figures.md).
 - The ability to open the entry's sources. If sources cannot be opened, say so
@@ -45,8 +47,9 @@ description: Use when the author asks for an entry to be reviewed or re-verified
 
 ## Constraints
 
-- Report findings; do not rewrite the entry. A one-line fix may be proposed as a
-  suggestion.
+- Report findings; do not rewrite the entry. A factual mistake goes straight to
+  [verify-entry](../verify-entry/SKILL.md) and is fixed without waiting for the
+  author. Findings of taste, scope, or structure wait.
 - Judge against sources, not against your own recall. Where your knowledge
   disagrees with a cited source, say so and name what would settle it.
 - Recommend `reviewed`; never set it.

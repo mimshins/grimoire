@@ -30,7 +30,7 @@ The author sends one command. Do that one, write its artifact, and stop.
 | `WRITE n`     | Write chapter n in full from the approved plan. With no plan, make one first and say so.                              | `content/booklets/<slug>/<chapter>.md`, linked from its index    |
 | `CONTINUE`    | Go on from where the last turn stopped. Repeat nothing.                                                               | the same file                                                    |
 | `REVIEW n`    | Run [review-entry](../review-entry/SKILL.md) and the brief's own passes on chapter n. Change nothing.                 | the reply                                                        |
-| `FIX n`       | Apply the findings the author accepted.                                                                               | the chapter                                                      |
+| `FIX n`       | Fix every factual finding, and apply the others that the author accepted.                                             | the chapter                                                      |
 | `SOLUTIONS n` | Write chapter n's solutions.                                                                                          | the solutions appendix                                           |
 | `APPENDIX x`  | Write an appendix.                                                                                                    | `content/booklets/<slug>/<appendix>.md`                          |
 | `DRILL n`     | Run [drill](../drill/SKILL.md) on chapter n.                                                                          | the reply                                                        |
@@ -54,6 +54,10 @@ For `WRITE`:
 6. Update `state.md`: at most 25 lines, and readable alone. It holds the tables,
    columns, indexes, functions, roles, packages, and defined terms so far.
 7. Check it, and look at it on the web and in the PDF.
+8. Start a fresh agent on [verify-entry](../verify-entry/SKILL.md) for the
+   chapter, its solutions, and the appendices that repeat its facts. It also
+   compares the listings with the files under `code/`, and the names, dates, and
+   quantities with the chapters before it.
 
 ## Constraints
 

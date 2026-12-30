@@ -29,6 +29,10 @@ description: Use when creating a new handbook entry or substantially extending o
 4. Report what was produced and what the author must decide next. **Stop at
    every gate that names the author.**
 
+After the draft, a **fresh agent** runs [verify-entry](../verify-entry/SKILL.md).
+Start it yourself, and hand over only the file and the research pack. The draft
+is not finished before its report.
+
 Review is the [review-entry](../review-entry/SKILL.md) skill. Accepting an entry
 (`status: reviewed`) belongs to the author; there is no prompt for it.
 

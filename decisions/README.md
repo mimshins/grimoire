@@ -52,3 +52,4 @@ ADR's "Options considered".
 | [014](./ADR-014-ai-engineering-domain.md)                   | The AI Engineering domain                                | Accepted |
 | [015](./ADR-015-frontend-engineering-domain.md)             | The Frontend Engineering domain                          | Accepted |
 | [016](./ADR-016-booklets.md)                                | Booklets, on the web and as a PDF                        | Accepted |
+| [017](./ADR-017-verification-stage.md)                      | Verification by a fresh reader                           | Accepted |

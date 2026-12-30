@@ -312,8 +312,8 @@ the site. Beyond the basics:
   figure's `source`.
 - **Never fabricate** a fact, a quote, a number, or a source. What cannot be
   verified is left out, or marked `[unverified]` while the entry is a draft.
-- **`last-verified`** is the date someone last checked the entry against its
-  sources. An entry not verified for a year is reported as stale.
+- **`last-verified`** is the date someone last opened every source and checked
+  every claim. An entry not verified for a year is reported as stale.
 
 ## Cross-references
 
@@ -423,12 +423,39 @@ Draw figures from scratch; quote sparingly and with attribution.
 
 Only the author moves an entry to `reviewed`. An AI reviewer can recommend it;
 it cannot grant it. A `reviewed` entry cannot carry `[unverified]` or `TODO`
-markers. Any substantive change to a `reviewed` entry is checked against its
-sources again and updates `last-verified`.
+markers. Any substantive change to a `reviewed` entry goes through
+[verification](#verification) again. A correction keeps the status.
+
+## Verification
+
+One mistake costs the reader's trust in every other page. So each page is
+verified before it is reviewed, by a **fresh reader** who did not write it
+([ADR-017](../decisions/ADR-017-verification-stage.md)). The
+[verify-entry](../.ai/skills/verify-entry/SKILL.md) skill has the method.
+
+The reader opens every source, and finds the passage behind each cited sentence.
+They redo every sum, run the page's scripts, and play the worked example
+through. They compare the text with its figures, and with the other pages that
+state the same fact.
+
+- **Look for the lost condition first.** Most mistakes are true statements
+  without their limit, or claims stronger than their source. Ask of each
+  guarantee and each number when it is false. A default, a version, a setting,
+  and a scale belong in the sentence.
+- **Fix a mistake when you find it**, old or new, in your task or outside it.
+  The source decides what is right, so nobody has to be asked. Make the smallest
+  change that is true. Report what you changed and why.
+- **Follow it to the end.** The same mistake is often in the summary, a table, a
+  figure, a script, a self-check, and a neighboring page. Search for all of
+  them.
+- **Change nothing without evidence.** A wrong fix is worse than an old mistake.
+  Measured output is never edited to fit the text.
+- **Say what was not checked.** A source that nobody could open is reported, and
+  then `last-verified` does not move.
 
 ## Pipeline
 
-An entry moves through six stages. Each has one output and one gate; nothing
+An entry moves through seven stages. Each has one output and one gate; nothing
 skips a gate.
 
 | #   | Stage    | Output                                             | Gate                                                   |
@@ -437,8 +464,9 @@ skips a gate.
 | 2   | Research | A research pack: claims, each tied to a source     | Every planned claim has a primary source or is dropped |
 | 3   | Outline  | Sections, key points, and the planned figures      | The author approves the outline                        |
 | 4   | Draft    | The entry, `status: draft`, listed in its index    | `pnpm check` passes                                    |
-| 5   | Review   | Findings against this contract and the sources     | No blocking finding remains                            |
-| 6   | Accept   | `status: reviewed`, `last-verified` set            | The author says so                                     |
+| 5   | Verify   | The corrected entry, and a report                  | A fresh reader opened every source, and none disagrees |
+| 6   | Review   | Findings against this contract and the sources     | No blocking finding remains                            |
+| 7   | Accept   | `status: reviewed`, `last-verified` set            | The author says so                                     |
 
 Scope, research, and outline are working material: they live in
 `.ai/workspace/<slug>/` (gitignored) or in the author's head, never in

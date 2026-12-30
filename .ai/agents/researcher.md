@@ -14,6 +14,8 @@ description: Use when an entry needs its facts gathered before writing — build
   engineering post by the people who built it.
 - Open every source and confirm it says what the claim says. Record the URL, the
   section or page, and a short paraphrase.
+- Record each claim with its condition and its strength: the version, the
+  default, the setting, the scale, and whether the source says "can" or "does".
 - Record what is contested, version-specific, or likely to go stale.
 - Say plainly what could not be verified.
 

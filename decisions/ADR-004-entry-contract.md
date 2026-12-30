@@ -3,7 +3,8 @@
 - **Status:** Accepted; sections and figure rules amended by
   [ADR-005](./ADR-005-worked-examples-and-interactive-figures.md), entry types
   by [ADR-006](./ADR-006-handbook-map-and-technology-entries.md), frontmatter by
-  [ADR-007](./ADR-007-cross-references.md)
+  [ADR-007](./ADR-007-cross-references.md), the pipeline by
+  [ADR-017](./ADR-017-verification-stage.md)
 - **Date:** 2026-11-19
 - **Topic:** content
 

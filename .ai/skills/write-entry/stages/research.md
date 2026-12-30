@@ -17,7 +17,10 @@ You are the researcher, building the evidence the entry will stand on.
    specification, the official documentation, the engineering post by the people
    who built it.
 2. **Open each source.** Record the claim it supports, where in the source
-   (section, page, heading), and a short paraphrase in your own words.
+   (section, page, heading), and a short paraphrase in your own words. Record
+   its version, default, setting, and scale, and the source's own strength
+   ("can", "often", "in this test"). The most common mistakes in finished pages
+   are a lost condition and a claim stronger than its source.
 3. For every number, record its provenance: the exact source, or the experiment
    that would produce it under `scripts/experiments/`.
 4. Note what is contested, what depends on a version or a year, and what is

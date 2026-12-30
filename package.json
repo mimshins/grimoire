@@ -17,6 +17,7 @@
     "test": "node --test \"site/**/*.test.ts\" \"scripts/**/*.test.ts\"",
     "check": "pnpm check:content && pnpm check:types && pnpm check:lint && pnpm check:format && pnpm test",
     "check:content": "node scripts/check.ts",
+    "check:links": "node scripts/check-links.ts",
     "check:types": "tsc",
     "check:lint": "oxlint",
     "check:format": "oxfmt --check",

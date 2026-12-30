@@ -25,7 +25,8 @@ from once and review quickly later.
    rule. Then run [explain](../../explain/SKILL.md) on it, before the wording
    pass.
 3. Cite as you write: `[^key]` after the claim, and the source under
-   `## Sources`. Use the research pack's citations exactly.
+   `## Sources`. Use the research pack's citations exactly. Carry each claim's
+   condition and strength into the sentence.
 4. Add the figures with the [make-a-figure](../../make-a-figure/SKILL.md) skill.
    Each has a caption that states the takeaway.
 5. Write the worked example: the situation with its givens named as givens,
@@ -38,11 +39,14 @@ from once and review quickly later.
 8. Link the entry from its directory's `README.md`, in reading order, and remove
    its row from the "Planned" table.
 9. Run `pnpm check` and fix every error. Look at the entry with `pnpm dev`.
+10. Start a fresh agent on [verify-entry](../../verify-entry/SKILL.md) for this
+    file. Do not verify your own text.
 
 ## Output contract
 
 The entry file and the index change, plus a hand-off note listing `[unverified]`
-markers, placeholder figures, and what the author should read first.
+markers, placeholder figures, the verification report, and what the author
+should read first.
 
 ## Guardrails
 
@@ -51,4 +55,5 @@ markers, placeholder figures, and what the author should read first.
 - Your own words and structure throughout.
 - `status: draft`. Never `reviewed`.
 - Do not stage or commit.
-- **Gate:** `pnpm check` passes. Then stop for the author.
+- **Gate:** `pnpm check` passes, and the fresh reader's report has no open
+  mistake. Then stop for the author.

@@ -68,8 +68,11 @@ Load only what the task needs.
   walk-through. Before the two wording skills.
 - [`make-a-figure`](./skills/make-a-figure/SKILL.md) — pick a figure's form,
   write it as text, check it rendered.
-- [`review-entry`](./skills/review-entry/SKILL.md) — fact-check against sources
-  and the contracts; return a verdict.
+- [`verify-entry`](./skills/verify-entry/SKILL.md) — a fresh reader opens every
+  source, redoes every number, and fixes each mistake at once. Mandatory after a
+  draft or a substantive change.
+- [`review-entry`](./skills/review-entry/SKILL.md) — judge a page against the
+  sources and the contracts; return a verdict.
 - [`drill`](./skills/drill/SKILL.md) — a recall drill or mock interview from the
   entries.
 - [`asd-ste100`](./skills/asd-ste100/SKILL.md) — Simplified Technical English:
@@ -88,9 +91,9 @@ Load only what the task needs.
 ### Agents (`agents/`)
 
 Typical flow for an entry: researcher (scope, research) → writer (outline,
-draft) ↔ illustrator (figures) → **author reads** → reviewer (on request) →
-author accepts → commit (only when the author asks). Study: examiner ↔ author.
-Site work: engineer → author → reviewer (on request).
+draft) ↔ illustrator (figures) → a fresh writer (verify) → **author reads** →
+reviewer (on request) → author accepts → commit (only when the author asks).
+Study: examiner ↔ author. Site work: engineer → author → reviewer (on request).
 
 - [`researcher.md`](./agents/researcher.md) — claims tied to primary sources;
   never writes the entry.

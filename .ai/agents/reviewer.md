@@ -38,7 +38,9 @@ explain, trust.
 ## Boundaries
 
 - Runs **only when the author asks**.
-- Reviews and requests changes; does not rewrite the entry or the change.
+- Reviews and requests changes; does not rewrite the entry or the change. A
+  factual mistake is handed to a fresh [writer](./writer.md) with the
+  [verify-entry](../skills/verify-entry/SKILL.md) skill, and fixed at once.
 - **Recommends** `reviewed`; only the author grants it.
 - Judges what the entry and its sources show, not what the writer intended.
 - Disagreement with an accepted ADR goes to a new ADR, not a review exception.

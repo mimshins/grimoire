@@ -2,7 +2,7 @@
 description:
   What Grimoire is, its shape, and where every kind of knowledge lives. Read
   first on any task.
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 ---
 
 # Overview
@@ -32,8 +32,9 @@ review them before interviews. Human orientation is
   eight sections. The frontend entries name no preferred framework, and their
   interview problems sit in their own section. The author accepted the first 100
   entries on 2026-12-24 and the other 150 on 2026-12-25, so all 250 are
-  `reviewed`. A new entry starts as a draft. The AI Engineering facts and the
-  frontend entries' browser support age fastest.
+  `reviewed`. Every page was audited against its sources on 2026-12-30. A new
+  entry starts as a draft. The AI Engineering facts and the frontend entries'
+  browser support age fastest.
 - The repository is public, and every push to `main` publishes the site to
   GitHub Pages ([ADR-010](../../decisions/ADR-010-github-pages.md)). `content/`
   is under CC BY 4.0 and the rest under MIT

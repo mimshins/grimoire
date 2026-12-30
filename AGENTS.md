@@ -35,8 +35,9 @@ When sources disagree, trust them in this order (highest first):
 Fix or flag the lower source and say so.
 
 For **facts in an entry**, the order is: a cited primary source, then the entry,
-then your own recall. When your knowledge disagrees with an entry, do not
-silently rewrite it: check the source, then report.
+then your own recall. When your knowledge disagrees with an entry, open the
+source first. If the entry is wrong, fix it at once and report it. If the source
+supports the entry, leave it.
 
 ## Truth and sources
 
@@ -50,15 +51,20 @@ silently rewrite it: check the source, then report.
   and figures are never copied or closely paraphrased
   ([originality](./docs/authoring.md#originality)).
 - **When answering a question the handbook covers**, ground the answer in the
-  entry and cite it; where the handbook is silent or looks wrong, say so and
-  propose the fix instead of teaching around it.
+  entry and cite it. Where the handbook is silent, say so. Where it is wrong,
+  fix it instead of teaching around it.
+- **A mistake is fixed when it is found**, old or new, in your task or outside
+  it: on the page, on every page that repeats it, and in its script and figure
+  ([verification](./docs/authoring.md#verification)). Evidence comes first. A
+  wrong fix is worse than an old mistake.
 
 ## How work is routed
 
 - **A new or extended entry** follows the pipeline in
   [`docs/authoring.md`](./docs/authoring.md#pipeline) through the
   [write-entry](./.ai/skills/write-entry/SKILL.md) skill: scope → research →
-  outline → draft → review → accept. Stop at every gate that names the author.
+  outline → draft → verify → review → accept. Stop at every gate that names the
+  author.
 - **A booklet** — a short book in `content/booklets/` — follows
   [its contract](./docs/authoring.md#booklets) through the
   [write-booklet](./.ai/skills/write-booklet/SKILL.md) skill, one command at a
@@ -75,6 +81,9 @@ silently rewrite it: check the source, then report.
   [humanizer](./.ai/skills/humanizer/SKILL.md), before review: facts, citations,
   headings, and code stay exactly as they were. The rules that hold when the two
   disagree are in [`docs/authoring.md`](./docs/authoring.md#plain-language).
+- **Verification** — every new page and every substantive change runs
+  [verify-entry](./.ai/skills/verify-entry/SKILL.md) before hand-off, without
+  being asked. A **fresh agent** does it, never the one that wrote the text.
 - **A review** runs [review-entry](./.ai/skills/review-entry/SKILL.md), on
   request.
 - **Study** — a drill or a mock interview — runs
@@ -88,8 +97,9 @@ silently rewrite it: check the source, then report.
 ## Mandatory actions
 
 - **Follow the entry contract.** Sections, frontmatter, footnoted sources, and
-  status as in [`docs/authoring.md`](./docs/authoring.md). New and changed
-  entries are `status: draft`.
+  status as in [`docs/authoring.md`](./docs/authoring.md). A new or
+  substantively extended entry is `status: draft`. A correction leaves the
+  status as it is.
 - **One home per topic.** Before explaining something, find the entry that owns
   it (the Index of Terms, or `aliases` and `terms` in frontmatter) and link to
   it instead. A new entry declares its own `aliases`, `terms`, and `requires`
@@ -116,7 +126,7 @@ silently rewrite it: check the source, then report.
 | If you change...                               | Review...                                                                                              |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | an entry (new, renamed, removed)               | its directory's `README.md`, every link to its slug, `.ai/memories/authoring.md` if it is the exemplar |
-| a `reviewed` entry's facts                     | its sources again, then `last-verified`                                                                |
+| any fact on a page                             | every page, figure, and script that repeats it, through `verify-entry`, then `last-verified`           |
 | the entry contract or an entry type            | `docs/authoring.md`, `scripts/lib/contract.ts`, `docs/templates/`, existing entries, an ADR            |
 | a booklet's chapter                            | the booklet's `README.md`, the entries that own the same facts, `.ai/workspace/<slug>/state.md`        |
 | the figure contract, a chart type, a mark spec | `docs/figures.md`, `site/lib/chart.ts` and its tests, `site/assets/styles/figures.css`                 |
@@ -196,6 +206,7 @@ pnpm build           # build the site into dist/ (--drafts: with unpublished boo
 pnpm build:pdf       # print the booklets in dist/ (needs Chrome)
 pnpm check           # content contracts + lint + formatting + tests (pre-push runs it)
 pnpm check:content   # entries, figures, links, the agent layer
+pnpm check:links     # dead and moved links of some pages (needs the network)
 pnpm check:types     # tsc
 pnpm check:lint      # oxlint
 pnpm test            # unit tests

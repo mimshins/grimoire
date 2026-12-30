@@ -8,6 +8,7 @@ import {
   checkBooklet,
   checkChapter,
   checkEntry,
+  checkExperiments,
   checkFigures,
   checkNameOwners,
   checkPageBasics,
@@ -143,6 +144,15 @@ test("a reviewed entry cannot carry unresolved markers, and old ones are stale",
     issues.some(
       issue => issue.level === "warning" && /re-verify/.test(issue.message),
     ),
+  );
+});
+
+test("a named experiment script must exist, inside a chart too", () => {
+  const body =
+    "From `scripts/experiments/a.ts`.\n\n```chart\nsource: `scripts/experiments/b.ts`.\n```\n";
+  assert.deepEqual(
+    checkExperiments(body, { scripts: new Set(["a.ts"]), offset: 10 }),
+    [{ line: 14, message: "no such script: scripts/experiments/b.ts" }],
   );
 });
 

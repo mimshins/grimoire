@@ -27,8 +27,9 @@ description: Use before handing off any non-trivial change. Reconciles entries, 
 3. Decisions: a hard-to-reverse choice has an ADR and a row in
    [`decisions/README.md`](../../../decisions/README.md) — a new entry type, a
    dependency that ships to readers, an identity change, a hosting choice.
-4. Entries: a substantive change to a `reviewed` entry was re-checked against
-   its sources, and `last-verified` moved only if it was.
+4. Entries: a fresh agent ran [verify-entry](../verify-entry/SKILL.md) on every
+   new or substantively changed page. `last-verified` moved only where every
+   source was opened. Every page that repeats a changed fact agrees with it.
 5. Memories: fix or delete stale statements in `.ai/memories/`, and update
    `last-verified` on each one re-checked. Memories state the present and link
    out.
