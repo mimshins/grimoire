@@ -592,7 +592,7 @@ sequenceDiagram
   accTitle: A unique note loses a late position
   accDescr: A note for Emil's ten o'clock hour is waiting. The phone's transaction adds a position, finds the note, and adds none. Before it commits, the rollup takes the note and counts 40 positions. Then the phone commits the 41st, and no note is left.
   participant P as Phone
-  participant N as position_changes
+  participant N as position_<br/>changes
   participant R as Rollup
   Note over N: one note for hour 10
   P->>N: position 10:19, note it

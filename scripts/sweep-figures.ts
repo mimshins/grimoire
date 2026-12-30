@@ -4,7 +4,8 @@
  * page in headless Chrome at desktop and phone width, operates every control of
  * every interactive figure, and fails when the figure contract
  * (`docs/figures.md`) is broken: a figure that changes size when operated, a
- * diagram that did not render or that the page's CSS hides, a script error,
+ * diagram that did not render, that the page's CSS hides, or whose text is too
+ * small to read, a script error,
  * horizontal overflow, a missing status readout, or decoration the design
  * forbids. With `--shots` it also saves a picture of every figure in both
  * themes and at phone width.
@@ -23,6 +24,8 @@ import type { Page } from "../site/lib/types.ts";
 import { openTab } from "./lib/chrome.ts";
 
 const WIDTHS = [1280, 390];
+/** The smallest text a diagram may show, in pixels. */
+const READABLE = 10;
 /** What a sweep finds on one page. */
 type Swept = {
   id: string;
@@ -60,7 +63,7 @@ async function sweepPage() {
     ].filter(shape => getComputedStyle(shape).visibility !== "visible").length,
     spills: [...document.querySelectorAll("pre[data-diagram] svg")].flatMap(
       (svg, index) => {
-        const shapes = "rect, polygon, circle, ellipse";
+        const shapes = "rect, polygon:not(.arrowhead), circle, ellipse";
         const spilled: string[] = [];
         for (const label of svg.querySelectorAll("text, foreignObject")) {
           const box = label.getBoundingClientRect();
@@ -95,6 +98,27 @@ async function sweepPage() {
         return spilled;
       },
     ),
+    text: [
+      ...document.querySelectorAll<SVGSVGElement>("pre[data-diagram] svg"),
+    ].map(svg => {
+      const scale = svg.getScreenCTM()!.a;
+      const sizes = [...svg.querySelectorAll("text, foreignObject *")]
+        .filter(label => label.textContent!.trim())
+        .map(label => parseFloat(getComputedStyle(label).fontSize) * scale);
+      return Math.min(...sizes);
+    }),
+    split: [
+      ...document.querySelectorAll<HTMLElement>("pre[data-diagram]"),
+    ].flatMap(pre => {
+      const words = (text: string) => text.match(/[\p{L}\p{N}]+/gu) ?? [];
+      const written = new Set(
+        words(pre.dataset.source!.replace(/<br\s*\/?>/g, " ")),
+      );
+      return [...pre.querySelectorAll("svg tspan")]
+        .filter(line => !line.querySelector("tspan"))
+        .flatMap(line => words(line.textContent!))
+        .filter(word => !written.has(word));
+    }),
     figures: [] as Swept[],
   };
   for (const figure of document.querySelectorAll(".figure--interactive")) {
@@ -297,6 +321,18 @@ async function main() {
         report.diagrams.forEach((rendered, index) => {
           if (!rendered) fail(`diagram ${index + 1} did not render ${at}`);
         });
+        report.text.forEach((size, index) => {
+          if (size < READABLE) {
+            fail(
+              `diagram ${index + 1} has text of ${size.toFixed(1)}px ${at}, under ${READABLE}px`,
+            );
+          }
+        });
+        if (report.split.length) {
+          fail(
+            `a diagram splits a word (${[...new Set(report.split)].join(", ")}) ${at}`,
+          );
+        }
         if (report.hidden) {
           fail(`the page's CSS hides ${report.hidden} diagram shape(s) ${at}`);
         }

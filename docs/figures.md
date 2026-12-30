@@ -99,6 +99,16 @@ in the source.
 - **Site CSS must not reach into a diagram.** Mermaid puts plain class names on
   its shapes, such as `note`, `actor`, and `edge`. A page class with the same
   name restyles or hides them, and the sweep fails on a hidden shape.
+- **A diagram reads on a phone.** When its text would come out under 10.5px, the
+  site draws the diagram again in a compact layout: smaller boxes, tighter gaps,
+  and wrapped messages. A flowchart written left to right may then turn top to
+  bottom, so neither its caption nor its prose may say "left" or "right". One
+  written top to bottom never turns. The sweep fails on text under 10px at
+  either width.
+- **Break a long label on an arrow** with `<br/>`. Only the text in boxes and
+  the messages of a sequence wrap on their own.
+- **Name lanes in short words.** A phone gives a lane 11 letters when there are
+  four of them, and 9 when there are five. The sweep fails on a word cut in two.
 - Aim for at most eight nodes or participants. Past that, split the diagram.
 - In a sequence diagram, name participants by role (`Client`, `Leader`), and
   show one scenario per diagram.

@@ -128,11 +128,11 @@ flowchart TD
     S["Server SDK<br/>rules in memory"]
     B["Browser SDK<br/>cached answers"]
     R["Request in your server"]
-    F -->|"rules and changes"| S
-    R -->|"key, context, default"| S
+    F -->|"rules and<br/>changes"| S
+    R -->|"key, context,<br/>default"| S
     S -->|"value"| R
     B -->|"context"| F
-    F -->|"values only"| B
+    F -->|"values<br/>only"| B
 ```
 
 _Figure: A server holds the rules and asks nobody per request. A browser holds

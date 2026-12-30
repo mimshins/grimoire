@@ -314,7 +314,7 @@ not
 sequenceDiagram
     accTitle: One call through the stateless proxy
     accDescr: The proxy reserves cost in the counter store, calls the provider, streams the answer back, settles the difference and queues a usage record.
-    participant A as Application
+    participant A as App
     participant G as Gateway
     participant S as Counter store
     participant P as Provider

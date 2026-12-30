@@ -335,12 +335,12 @@ stateDiagram-v2
     accTitle: A worker's view of its lease
     accDescr: A waiting worker becomes the holder when it is granted the lock with a new token. It stays the holder while keep-alives are acknowledged. With under three seconds left it becomes unsure and stops writing. It returns to waiting when the lease runs out, or at once when storage rejects a write as stale.
     [*] --> Waiting
-    Waiting --> Holding: granted, new token
-    Holding --> Holding: keep-alive acknowledged
-    Holding --> Unsure: under 3 s left
-    Unsure --> Holding: keep-alive acknowledged
-    Unsure --> Waiting: lease ran out
-    Holding --> Waiting: write rejected as stale
+    Waiting --> Holding: granted,<br/>new token
+    Holding --> Holding: keep-alive<br/>acknowledged
+    Holding --> Unsure: under<br/>3 s left
+    Unsure --> Holding: keep-alive<br/>acknowledged
+    Unsure --> Waiting: lease<br/>ran out
+    Holding --> Waiting: write rejected<br/>as stale
 ```
 
 _Figure: The worker's own clock is the first way out of `Holding`. A rejected

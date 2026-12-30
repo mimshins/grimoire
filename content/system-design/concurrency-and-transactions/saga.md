@@ -218,12 +218,12 @@ stateDiagram-v2
     accTitle: The states of one saga
     accDescr: A running saga either fails before the pivot commits and compensates to aborted, or passes the pivot and retries forward to completed. A compensation that keeps failing is parked for an operator.
     [*] --> Running
-    Running --> Compensating: a step fails before the pivot commits
-    Running --> PastPivot: the pivot commits
-    PastPivot --> PastPivot: retry a step
-    PastPivot --> Completed: the last step commits
-    Compensating --> Aborted: every step undone
-    Compensating --> NeedsOperator: a compensation keeps failing
+    Running --> Compensating: fails before<br/>the pivot
+    Running --> PastPivot: the pivot<br/>commits
+    PastPivot --> PastPivot: retry<br/>a step
+    PastPivot --> Completed: the last<br/>step commits
+    Compensating --> Aborted: every step<br/>undone
+    Compensating --> NeedsOperator: an undo<br/>fails
     Completed --> [*]
     Aborted --> [*]
 ```

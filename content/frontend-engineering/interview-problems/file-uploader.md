@@ -145,9 +145,9 @@ request.
 flowchart TD
     accTitle: One presigned request per file
     accDescr: The browser asks the application server for a signed URL, then sends the whole file to object storage in one request.
-    B[Browser] -->|1 name and size| A[Application server]
-    A -->|2 signed URL| B
-    B -->|3 whole file| S[(Object storage)]
+    B[Browser] -->|1 name<br/>and size| A[Application server]
+    A -->|2 signed<br/>URL| B
+    B -->|3 whole<br/>file| S[(Object storage)]
     B -->|4 done| A
 ```
 

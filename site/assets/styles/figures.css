@@ -244,6 +244,12 @@
   text-align: center;
 }
 
+@media (max-width: 40rem) {
+  .figure > .diagram {
+    padding-inline: 0.75rem;
+  }
+}
+
 .diagram pre {
   margin: 0;
   font-family: var(--font-mono);

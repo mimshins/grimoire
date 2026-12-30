@@ -313,7 +313,7 @@ sequenceDiagram
     participant R as Resolver
     participant Root as Root
     participant T as TLD
-    participant A as Authoritative
+    participant A as Domain's server
     C->>R: api.example.com?
     R->>Root: api.example.com?
     Root-->>R: ask the com servers

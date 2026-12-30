@@ -415,9 +415,9 @@ flowchart TD
     accTitle: Sequencer with a standby in the same rack
     accDescr: Gateways send orders to the sequencer, which sends each numbered order to a standby. After the standby confirms it, the sequencer sends results to gateways, the publisher and recorders.
     G[Gateways] --> Q[Sequencer and matcher]
-    Q -->|numbered order| S[Standby]
+    Q -->|numbered<br/>order| S[Standby]
     S -->|I hold it| Q
-    Q -->|after that| D[Recorders to disk]
+    Q -->|after<br/>that| D[Recorders to disk]
     Q -->|results| P[Publisher]
     Q -->|results| G
 ```

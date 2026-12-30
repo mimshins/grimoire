@@ -358,7 +358,7 @@ sequenceDiagram
     H->>S: register
     alt seat free
         H->>A: confirm slot
-    else session full
+    else no seat
         H->>A: release slot
     end
 ```

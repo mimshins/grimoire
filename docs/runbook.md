@@ -191,13 +191,13 @@ pnpm sweep:figures caching --shots /tmp/shots   # also save pictures
 ```
 
 It fails when a figure changes size while operated, a diagram did not render or
-the page's CSS hides part of it, a diagram's label spills out of its box, a
-script threw, the page or a figure scrolls sideways, a figure has no
-`role="status"` readout, or a figure uses a drop shadow, a gradient, a filter,
-or a face other than mono. `--shots` saves one picture per figure in the light
-theme at both widths and in the dark theme, named
-`<slug>-figure-<n>-<width>-<theme>.png` — look at them; the sweep cannot judge
-whether a figure reads well.
+the page's CSS hides part of it, a diagram's label spills out of its box or cuts
+a word in two, a diagram's text is under 10px, a script threw, the page or a
+figure scrolls sideways, a figure has no `role="status"` readout, or a figure
+uses a drop shadow, a gradient, a filter, or a face other than mono. `--shots`
+saves one picture per figure in the light theme at both widths and in the dark
+theme, named `<slug>-figure-<n>-<width>-<theme>.png` — look at them; the sweep
+cannot judge whether a figure reads well.
 
 It sweeps the chapters of a booklet too, when they are in `dist/`.
 

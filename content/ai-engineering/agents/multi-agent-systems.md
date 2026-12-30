@@ -95,7 +95,7 @@ sequenceDiagram
     Note over Lead: Plan and split
     Lead->>A: Brief 1
     Lead->>B: Brief 2
-    Note over A,B: Both work at once,<br/>each in its own context
+    Note over A,B: Both work at once,<br/>each in its<br/>own context
     A-->>Lead: Short report
     B-->>Lead: Short report
     Note over Lead: Check and merge

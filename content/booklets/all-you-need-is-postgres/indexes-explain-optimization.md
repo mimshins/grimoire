@@ -501,9 +501,9 @@ one. "Which courier is nearest?" is another.
 flowchart LR
   accTitle: Choosing an index type
   accDescr: If you compare with equals, a range, or a sort, use a B-tree, or BRIN when the table is huge and stored in that order. If you search inside a value, use GIN. If you search by overlap or distance, use GiST.
-  Q{What do you ask?} -- "equal, range, sort" --> S{Huge, and stored in that order?}
-  Q -- "is it inside this value?" --> G[GIN]
-  Q -- "overlap or nearest" --> I[GiST]
+  Q{What do you ask?} -- "equal, range,<br/>sort" --> S{Huge, and stored in that order?}
+  Q -- "is it inside<br/>this value?" --> G[GIN]
+  Q -- "overlap<br/>or nearest" --> I[GiST]
   S -- no --> B[B-tree]
   S -- yes --> R[BRIN]
 ```

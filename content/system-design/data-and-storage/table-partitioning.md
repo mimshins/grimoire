@@ -76,7 +76,7 @@ CREATE TABLE events_2026_12 PARTITION OF events
 ```
 
 ```mermaid
-flowchart TD
+flowchart LR
     accTitle: Routing a row to a partition
     accDescr: An insert into the events table is routed by its created_at value to the monthly partition whose range contains it, or fails if none does.
     I["INSERT, 24 Dec"] --> P["events (no storage)"]

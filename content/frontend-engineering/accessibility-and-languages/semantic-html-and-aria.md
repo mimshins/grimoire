@@ -89,7 +89,7 @@ sequenceDiagram
     participant O as OS API
     participant S as Screen reader
     P->>B: HTML, CSS, ARIA
-    B->>B: build DOM, then<br/>accessibility tree
+    B->>B: build DOM, then<br/>a tree of roles
     B->>O: expose nodes and events
     S->>O: what has focus?
     O-->>S: role, name, state

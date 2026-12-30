@@ -205,12 +205,12 @@ and division.
 flowchart TD
     accTitle: The estimation chain
     accDescr: Daily users times actions per user gives actions per day. Dividing by 86,400 gives the average request rate, and a peak factor gives the peak rate. Multiplying actions per day by bytes per action gives bytes per day, which leads to storage and to bandwidth.
-    U["Daily users"] -->|"times actions per user"| A["Actions per day"]
-    A -->|"divide by 86,400"| R["Average requests per second"]
-    R -->|"times peak factor"| P["Peak requests per second"]
-    A -->|"times bytes per action"| D["Bytes per day"]
-    D -->|"times days kept and copies"| S["Storage"]
-    D -->|"times 8, divide by 86,400"| B["Bandwidth in bits per second"]
+    U["Daily users"] -->|"times actions<br/>per user"| A["Actions per day"]
+    A -->|"divide by<br/>86,400"| R["Average requests per second"]
+    R -->|"times peak<br/>factor"| P["Peak requests per second"]
+    A -->|"times bytes<br/>per action"| D["Bytes per day"]
+    D -->|"times days kept<br/>and copies"| S["Storage"]
+    D -->|"times 8, divide<br/>by 86,400"| B["Bandwidth in bits per second"]
 ```
 
 _Figure: The chain forks after actions per day, so the size of an action never

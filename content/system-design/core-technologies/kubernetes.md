@@ -107,7 +107,7 @@ sequenceDiagram
     accDescr: kubectl sends a Deployment to the API server, which stores it in etcd. Controllers create pods, the scheduler assigns a node, and the kubelet on that node starts the containers and reports status back.
     participant U as kubectl
     participant A as API server
-    participant C as Controllers
+    participant C as Control loops
     participant S as Scheduler
     participant K as Kubelet
     U->>A: apply
@@ -118,7 +118,7 @@ sequenceDiagram
     A-->>S: pod, no node
     S->>A: assign node
     A-->>K: pod is yours
-    K->>K: start containers
+    K->>K: start the pod
     K->>A: status
 ```
 

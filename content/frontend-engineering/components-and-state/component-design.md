@@ -125,12 +125,12 @@ flowchart TD
   accTitle: Who holds the text in each mode
   accDescr: In controlled mode the parent holds the text, passes it down as value, and the field sends typing back up. In uncontrolled mode the field holds the text, takes a starting value once, and only reports changes.
   subgraph Controlled
-    P1[Parent holds the text] -->|value, every time| F1[Field shows it]
-    F1 -->|asks for a change| P1
+    P1[Parent holds the text] -->|value,<br/>each time| F1[Field shows it]
+    F1 -->|asks to<br/>change| P1
   end
   subgraph Uncontrolled
-    P2[Parent] -->|starting value, once| F2[Field holds the text]
-    F2 -.->|reports changes| P2
+    P2[Parent] -->|value,<br/>once| F2[Field holds the text]
+    F2 -.->|reports<br/>changes| P2
   end
 ```
 

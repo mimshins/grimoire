@@ -343,7 +343,7 @@ flowchart TD
     C[Coordinator] -->|get| A[Replica A: version 8]
     C -->|get| B[Replica B: version 7]
     C -->|get| D[Replica C: slow]
-    C -.->|repair with version 8| B
+    C -.->|repair with<br/>version 8| B
 ```
 
 _Figure: The read that finds a stale copy also fixes it, so often-read keys heal

@@ -327,8 +327,8 @@ Workshop can take machines out of service, so it is upstream of Booking.
 flowchart TD
     accTitle: Context map of the rental company
     accDescr: Three contexts are upstream of Booking. Workshop as a supplier, the bought Accounting product behind a translation layer, and the identity provider, to which Booking conforms.
-    W["Workshop"] -->|"customer-supplier"| B["Booking (core)"]
-    A["Accounting (bought)"] -->|"anti-corruption layer"| B
+    W["Workshop"] -->|"customer-<br/>supplier"| B["Booking (core)"]
+    A["Accounting (bought)"] -->|"anti-corruption<br/>layer"| B
     I["Identity provider"] -->|"conformist"| B
 ```
 

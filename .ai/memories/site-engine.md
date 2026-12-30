@@ -60,7 +60,7 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
   - every figure gets zoom (diagrams) and full-screen controls from
     `site/assets/scripts/figure-tools.ts`, typed into its top border; zoom is
     pure CSS on the well (`data-zoom`, `--zoom`, `--lock`), so it survives a
-    diagram re-render on theme change
+    diagram re-render on a theme or window-width change
     ([figure controls](../../docs/figures.md#figure-controls));
   - dropdowns inside interactive figures are styled by one shared sheet,
     `site/assets/scripts/figure-controls.ts`, appended to each figure's shadow

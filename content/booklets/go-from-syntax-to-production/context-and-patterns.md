@@ -197,7 +197,7 @@ flowchart LR
   T --> F["February, canceled"]
 ```
 
-_Figure: Bram's leaving ends everything to the right of his request, and Selma
+_Figure: Bram's leaving ends everything that grew from his request, and Selma
 doesn't notice._
 
 This is why each layer of a program can add its own limit without asking the

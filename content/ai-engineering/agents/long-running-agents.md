@@ -369,10 +369,10 @@ stateDiagram-v2
     accTitle: The states of one service in the run
     accDescr: A failing row is worked on, then passes, or after three failures becomes blocked. A crash returns a row in progress to failing.
     [*] --> Failing
-    Failing --> Working: session picks it
-    Working --> Failing: crash or a failed check
-    Working --> Passed: checks pass, PR exists
-    Failing --> Blocked: third failure
+    Failing --> Working: session<br/>picks it
+    Working --> Failing: crash or a<br/>failed check
+    Working --> Passed: checks pass,<br/>PR exists
+    Failing --> Blocked: third<br/>failure
     Passed --> [*]
     Blocked --> [*]
 ```

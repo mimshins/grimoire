@@ -361,7 +361,7 @@ flowchart TD
     L -->|reply| G[Gates]
     G -->|pass| S[Reply sent]
     G -->|fail| H
-    L -->|stuck or unsure| H[Handover]
+    L -->|stuck or<br/>unsure| H[Handover]
 ```
 
 _Figure: The model chooses the order of steps, and still cannot move money or

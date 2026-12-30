@@ -1100,13 +1100,12 @@ tag. If one of them imports another, publish the imported one first. Then
 sequenceDiagram
   accTitle: What happens to a version after its tag is pushed
   accDescr: The author pushes a tag to the Git host. The first request for the version, from the author or a user, makes the public proxy fetch it from the host and keep a copy. The go command checks the hash with the checksum database, which keeps it forever. pkg.go.dev reads the same copy from the proxy.
-  participant A as Author
   participant G as Git host
   participant P as Public proxy
-  participant U as You, or the first user
+  participant U as First user
   participant S as Checksum database
-  participant D as pkg.go.dev
-  A->>G: push tag v1.1.2
+  participant D as pkg.<br/>go.dev
+  G->>G: tag v1.1.2 arrives
   U->>P: ask for v1.1.2
   P->>G: fetch the tag
   P-->>U: the version

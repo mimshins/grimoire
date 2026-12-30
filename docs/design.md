@@ -183,7 +183,7 @@ A booklet uses the same identity, and it must feel like a book
   outline of a box is one pixel in, because Chrome would print either one at the
   foot of the page before.
 - **Diagrams run top to bottom** when they have more than five steps. A wide one
-  shrinks to the width of the page until nobody can read it.
+  gets the [compact layout](./figures.md#diagrams), which is harder to follow.
 
 The styles are in [`book.css`](../site/assets/styles/book.css), and the pages in
 [`booklet.ts`](../site/lib/booklet.ts).

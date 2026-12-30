@@ -314,15 +314,15 @@ incidents are invented as well.
 erDiagram
   accTitle: The base schema
   accDescr: Users place orders at restaurants. An order has items, payments, at most one review, and at most one courier. Restaurants have menu items, and couriers report positions.
+  couriers |o--o{ orders : takes
   users ||--o{ orders : places
-  restaurants ||--o{ orders : receives
+  restaurants ||--o{ orders : gets
   restaurants ||--o{ menu_items : offers
-  couriers |o--o{ orders : delivers
-  orders ||--|{ order_items : contains
-  menu_items ||--o{ order_items : "is sold as"
-  orders ||--o{ payments : "is paid by"
-  orders ||--o| reviews : gets
-  couriers ||--o{ courier_positions : reports
+  courier_positions }o--|| couriers : "sent by"
+  orders ||--o{ payments : "paid by"
+  orders ||--o| reviews : has
+  orders ||--|{ order_items : holds
+  menu_items ||--o{ order_items : "sold as"
 ```
 
 _Figure: Almost everything hangs off `orders`, so most queries in this book

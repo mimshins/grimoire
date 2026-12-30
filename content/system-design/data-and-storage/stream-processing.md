@@ -358,8 +358,8 @@ flowchart TD
     accTitle: The match-count pipeline
     accDescr: Match events are counted in one-minute windows per region. On-time and late firings upsert the dashboard. Events later than the allowed lateness go to a side output. A batch job reads the same topic and computes the payout after 3 days.
     E[Match events topic] --> W[1-minute windows per region]
-    W -->|on time and late firings| D[Dashboard, upsert]
-    W -->|later than 10 min| S[Side output]
+    W -->|on time and<br/>late firings| D[Dashboard, upsert]
+    W -->|later than<br/>10 min| S[Side output]
     E --> B[Batch job over the log]
     B --> P[Payout, final after 3 days]
 ```

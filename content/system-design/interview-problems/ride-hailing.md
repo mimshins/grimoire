@@ -267,9 +267,9 @@ flowchart TD
     G -->|positions| L[Location service]
     L --> I[(Memory index<br/>one per city)]
     G -->|ride request| T[Trip service]
-    T -->|who is near| I
-    T -->|offer and accept| B[(Trip database)]
-    L -->|car position| G
+    T -->|who is<br/>near| I
+    T -->|offer and<br/>accept| B[(Trip database)]
+    L -->|car<br/>position| G
 ```
 
 _Figure: The flood of positions stops at memory. Only rides reach the disk._
