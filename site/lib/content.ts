@@ -37,12 +37,12 @@ export function parseSource(raw: string): {
   }
 }
 
-/** Markdown links in source order, skipping fenced code blocks. */
+/** Markdown links in source order, skipping fenced code and `Generic[T](x)`. */
 export function extractLinks(body: string) {
   const links: { href: string; line: number }[] = [];
   let fence: { char: string; length: number } | null = null;
   body.split("\n").forEach((line, index) => {
-    const marker = /^\s*(`{3,}|~{3,})/.exec(line);
+    const marker = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}|~{3,})/.exec(line);
     if (marker) {
       const [char] = marker[1];
       if (!fence) fence = { char, length: marker[1].length };
@@ -53,7 +53,10 @@ export function extractLinks(body: string) {
     }
     if (fence) return;
     const pattern = /!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
-    for (const match of line.matchAll(pattern)) {
+    const text = line.replace(/(`+)(.+?)\1(?!`)/g, span =>
+      /\w\[[^\]]*\]\(/.test(span) ? "" : span,
+    );
+    for (const match of text.matchAll(pattern)) {
       links.push({ href: match[1], line: index + 1 });
     }
   });
@@ -81,13 +84,15 @@ function kindOf(file: string): Page["kind"] {
   return isIndex ? "section" : "entry";
 }
 
+const BOOKLET_CODE = /^booklets\/[^/]+\/code\//;
+
 export async function loadContent(contentDir: string): Promise<Content> {
   const files = (await walk(contentDir)).toSorted();
   const pages = new Map<string, SourcePage>();
   const assets: string[] = [];
 
   for (const file of files) {
-    if (!file.endsWith(".md")) {
+    if (!file.endsWith(".md") || BOOKLET_CODE.test(file)) {
       assets.push(file);
       continue;
     }

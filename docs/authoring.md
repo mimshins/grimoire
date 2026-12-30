@@ -362,7 +362,8 @@ Template: [`templates/chapter.md`](./templates/chapter.md).
   [drawings in text](./figures.md#drawings-in-text).
 - **Solutions go in an appendix**, so a reader does not see them by accident.
 - **Files a reader runs**, such as a seed script, live beside the chapters, and
-  a chapter links to them.
+  a chapter links to them. Markdown under the booklet's `code/` directory, such
+  as a library's `README.md`, is one of these files and not a chapter.
 
 The stages are those of the [pipeline](#pipeline), run for each chapter by the
 [write-booklet](../.ai/skills/write-booklet/SKILL.md) skill.

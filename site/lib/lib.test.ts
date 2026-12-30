@@ -62,6 +62,22 @@ test("extractLinks skips fenced code, including nested fences", () => {
   );
 });
 
+test("extractLinks sees a fence that opens a list item", () => {
+  const body = "1. ```go\n   f[T](x)\n   ```\n\n   [a](./a.md)\n";
+  assert.deepEqual(
+    extractLinks(body).map(link => link.href),
+    ["./a.md"],
+  );
+});
+
+test("extractLinks tells a generic call from a link", () => {
+  const body = "`NewID[T](n)`, [`Sort`](./a.md), and `x` [b](./b.md) `y`\n";
+  assert.deepEqual(
+    extractLinks(body).map(link => link.href),
+    ["./a.md", "./b.md"],
+  );
+});
+
 test("niceScale picks round ticks and honors a zero baseline", () => {
   assert.deepEqual(niceScale(0, 98.5).ticks, [0, 20, 40, 60, 80, 100]);
   const scale = niceScale(1.07, 3.09, { zero: false });
@@ -324,6 +340,7 @@ test("a booklet stands apart, and is dropped until it is reviewed", async t => {
     );
     await writeFile(path.join(dir, `booklets/${slug}/seed.sql`), "");
     await writeFile(path.join(dir, `booklets/${slug}/p.png`), "");
+    await write(`booklets/${slug}/code/README.md`, status, "A file to run.");
   }
 
   const content = await loadContent(dir);
@@ -343,6 +360,7 @@ test("a booklet stands apart, and is dropped until it is reviewed", async t => {
   );
   assert.equal(content.pages.size, 6);
   assert.deepEqual(content.assets, [
+    "booklets/done/code/README.md",
     "booklets/done/p.png",
     "booklets/done/seed.sql",
   ]);
