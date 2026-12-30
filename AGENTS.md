@@ -171,7 +171,8 @@ supports the entry, leave it.
 
 - No framework, no third-party requests at run time; esbuild bundles the browser
   scripts and nothing else; every URL relative, except the metadata in
-  `site/lib/seo.ts`; content readable without JavaScript.
+  `site/lib/seo.ts` and the links of `404.html`; content readable without
+  JavaScript.
 - Colors, fonts, and sizes come from `tokens.css`. The display face only at 20,
   30, or 40px, and 60px for the home headline, the rank, and a booklet's printed
   cover.

@@ -204,6 +204,7 @@ const MODULES: Record<string, (() => Promise<unknown>)[]> = {
   arcade: [() => import("./arcade.ts")],
   notes: [() => import("./notes.ts")],
   progress: [() => import("./progress.ts")],
+  lost: [() => import("./lost.ts")],
 };
 import("./store.ts");
 for (const load of MODULES[body.dataset.page!] ?? []) load();

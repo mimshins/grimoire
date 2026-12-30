@@ -33,9 +33,9 @@ const absolute = (url: string) => SITE_URL + url;
 const above = (page: Page) =>
   ancestors(page).filter(node => node.kind !== "home");
 
-/** Pages about one reader say nothing to a search engine. */
+/** Pages about one reader, or about nothing, say nothing to a search engine. */
 export const isPersonal = (page: Page) =>
-  ["notes", "progress"].includes(page.special!);
+  ["notes", "progress", "lost"].includes(page.special!);
 
 export function documentTitle(page: Page) {
   if (page.kind === "home") {

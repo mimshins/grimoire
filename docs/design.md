@@ -156,6 +156,10 @@ The home page and eight more are generated from the entries by
 - **Arcade.** Every interactive figure, one at a time.
 - **Notes.** What the reader highlighted and wrote, by entry.
 - **Progress.** Rank, run of days, marks, the collection, and the reader's data.
+- **Not found.** The page for an address that has none. The zero of its 404 is
+  the sigil of the address that was asked for. Retry sends the request again
+  after 1, 2, and 4 seconds, as a client should, and then the circuit breaker
+  opens. Up to three entries with a similar address or title are listed.
 
 ## Booklets
 

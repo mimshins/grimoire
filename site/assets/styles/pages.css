@@ -1116,3 +1116,113 @@ html:not(.js) .cabinet {
     width: 100%;
   }
 }
+
+/* The page for a missing address. Its zero is the sigil of that address. */
+.lost {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2.5rem 4rem;
+  padding-block: 2rem 1rem;
+}
+
+.lost__art {
+  display: block;
+  width: min(100%, 495px);
+  margin-bottom: 2rem;
+  fill: var(--text);
+}
+
+.lost__zero {
+  fill: var(--unlit);
+}
+
+.lost__zero--try {
+  fill: var(--accent);
+}
+
+.lost h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--display-1);
+  font-weight: 500;
+  line-height: var(--display-leading);
+  text-shadow: var(--display-strike);
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+}
+
+.lost h1 + p {
+  max-width: 34rem;
+  margin: 0.75rem 0 0;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.65;
+}
+
+/* Tall enough for every retry, so nothing below it moves. */
+.lost__log {
+  display: flex;
+  flex-direction: column;
+  min-height: 26.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+}
+
+.lost__log ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lost__log li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.2rem;
+}
+
+.lost__log span {
+  overflow-wrap: anywhere;
+}
+
+.lost__log b {
+  flex: none;
+  color: var(--attention);
+  font-weight: 500;
+}
+
+.lost__open {
+  min-height: 1.5em;
+  margin: auto 0 0.4rem;
+  padding-top: 0.75rem;
+}
+
+.lost__why {
+  margin: 0;
+  color: var(--text-2);
+  visibility: hidden;
+}
+
+.lost[data-open] .lost__why {
+  visibility: visible;
+}
+
+.lost .actions {
+  margin: 1.25rem 0 0;
+}
+
+@media (max-width: 60rem) {
+  .lost {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lost [aria-disabled="true"] {
+  border-style: dashed;
+  color: var(--muted);
+  cursor: default;
+}

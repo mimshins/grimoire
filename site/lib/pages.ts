@@ -1,14 +1,14 @@
-import { bitmap, sigilRows } from "../assets/scripts/sigil.ts";
+import { bitmap, sigilPath, sigilRows } from "../assets/scripts/sigil.ts";
 /**
  * The generated pages: home, map, library, paths, booklets, practice, arcade,
- * notes, progress.
+ * notes, progress, and the page for an address that has none.
  * Each is a plain HTML body that works as a set of links without scripts; the
  * module of the same name in `site/assets/scripts/` makes it interactive.
  */
 import { mapSvg, sigilSvg, titleOf } from "./atlas.ts";
 import { cover } from "./booklet.ts";
 import type { Atlas, Entry, LearningPath, Link, Page, Realm } from "./types.ts";
-import { escapeHtml, relativeUrl } from "./urls.ts";
+import { escapeHtml, linkFrom } from "./urls.ts";
 
 type Context = { atlas: Atlas; link: Link };
 type HomeContext = Context & { body: string };
@@ -67,6 +67,22 @@ export function generatedPages(root: Page): Page[] {
     referencedBy: [],
   }));
 }
+
+/** The host serves it for every missing address, so its links start at `base`. */
+export const lostPage = (root: Page, base: string): Page => ({
+  file: "404.md",
+  url: "404.html",
+  kind: "generated",
+  special: "lost",
+  base,
+  title: "Not found",
+  data: { summary: "There is no page at this address." },
+  body: "",
+  children: [],
+  parent: root,
+  requires: [],
+  referencedBy: [],
+});
 
 const attr = (value: unknown) => escapeHtml(String(value));
 const hue = (realm: Realm) => `style="--hue:${realm.hue}"`;
@@ -179,6 +195,33 @@ function sigils(realm: Realm, atlas: Atlas, link?: Link) {
     .join("");
 }
 
+const FOUR = [
+  "......##.",
+  ".....###.",
+  "....#.##.",
+  "...#..##.",
+  "..#...##.",
+  ".#....##.",
+  "#########",
+  "......##.",
+  "......##.",
+];
+
+function lost({ atlas, link }: Context) {
+  const to = (url: string, text: string) => {
+    if (!atlas.entries.some(entry => entry.url === url)) {
+      throw new Error(`the page for a missing address links to ${url}`);
+    }
+    return `<a href="${link(url)}">${text}</a>`;
+  };
+  const four = `<path d="${bitmap(FOUR)}"/>`;
+  return `<section class="lost" data-lost><div><svg class="lost__art" viewBox="0 0 33 9" shape-rendering="crispEdges" aria-hidden="true">${four}<g class="lost__zero" transform="translate(12)"><path d="${sigilPath("404.html")}"/></g><g transform="translate(24)">${four}</g></svg><h1>There is no page here.</h1>
+<p>Every address in this handbook has a sigil, even this one. It is the zero. It will never light up, because there is nothing here to read.</p>
+<p class="actions"><button class="button button--main" type="button" data-search-open>Search</button><a class="button" href="${link("library/")}">Library</a><a class="button" href="${link("")}">Home</a></p></div>
+<div class="lost__log"><h2 class="label">Lookup</h2><ol data-lost-log><li><span>handbook index</span><b>no match</b></li><li><span>origin</span><b>404</b></li></ol><p class="lost__open" role="status" data-lost-status></p><p class="lost__why" data-lost-why>Three misses in a row, so the ${to("system-design/reliability/circuit-breaker/", "circuit breaker")} is open. The waits doubled for ${to("system-design/reliability/timeouts-and-retries/", "a good reason")}.</p><p class="actions"><button class="button" type="button" data-lost-retry hidden>Retry</button></p></div></section>
+<section class="band" data-lost-near hidden><h2>Close by</h2><p>These addresses look the most like the one you asked for.</p><ul class="cards"></ul></section>`;
+}
+
 type Layer = "cover" | "page" | "edge" | "line";
 
 /** The open book on the home page, drawn on the same pixel grid as sigils. */
@@ -289,6 +332,7 @@ const BODIES: Record<string, (context: HomeContext) => string> = {
   arcade,
   notes,
   progress,
+  lost,
 };
 
 /** The body of the home page or of a generated page. */
@@ -296,7 +340,7 @@ export function pageBody(
   page: Page,
   { atlas, body = "" }: { atlas: Atlas; body?: string },
 ) {
-  const link = (url: string) => escapeHtml(relativeUrl(page.url, url));
+  const link = linkFrom(page);
   const render = page.kind === "home" ? home : BODIES[page.special!];
   return render({ atlas, link, body });
 }

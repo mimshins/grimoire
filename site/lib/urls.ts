@@ -3,9 +3,12 @@
  *
  * Every site URL is root-relative without a leading slash: `""` is the home
  * page, page URLs end in `/`, asset URLs do not. Pages link to each other with
- * relative URLs only, so the built site works from any base path.
+ * relative URLs only, so the built site works from any base path. The page for a
+ * missing address is the exception: nobody knows how deep it will be served.
  */
 import path from "node:path";
+
+import type { Link, Page } from "./types.ts";
 
 /** Maps a content file (posix path relative to `content/`) to its page URL. */
 export function pageUrl(file: string) {
@@ -21,6 +24,12 @@ export function relativeUrl(fromUrl: string, toUrl: string) {
   const rel = path.posix.relative(fromUrl || ".", toUrl || ".");
   if (rel === "") return "./";
   return isDir ? `${rel}/` : rel;
+}
+
+/** Writes the links of `page`, escaped for an attribute. */
+export function linkFrom(page: Page): Link {
+  const { base } = page;
+  return url => escapeHtml(base ? base + url : relativeUrl(page.url, url));
 }
 
 /** True for links that leave the repository (or are not file paths at all). */

@@ -79,7 +79,10 @@ createServer(async (request, response) => {
     });
     response.end(body);
   } catch {
-    response.writeHead(404, { "content-type": "text/plain" }).end("Not found");
+    const lost = await readFile(path.join(DIST_DIR, "404.html")).catch(
+      () => "",
+    );
+    response.writeHead(404, { "content-type": TYPES[".html"] }).end(lost);
   }
 }).listen(PORT, async () => {
   await rebuild();

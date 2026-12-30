@@ -27,8 +27,8 @@ import { bindingOf, bookDocument, printUrl } from "./booklet.ts";
 import { dropDrafts, loadContent, termsPage } from "./content.ts";
 import { renderPage } from "./layout.ts";
 import { createMarkdown, fenceLanguages, THEMES } from "./markdown.ts";
-import { generatedPages, pageBody } from "./pages.ts";
-import { isPersonal, SHARE_CARD, sitemap } from "./seo.ts";
+import { generatedPages, lostPage, pageBody } from "./pages.ts";
+import { isPersonal, SHARE_CARD, SITE_URL, sitemap } from "./seo.ts";
 import { missingGlyphs, shareCard } from "./share-card.ts";
 import type { Content, Page, Rendered } from "./types.ts";
 
@@ -272,6 +272,13 @@ export async function build({ dev = false, drafts = false } = {}) {
       );
     }
   }
+
+  const lost = lostPage(content.root, dev ? "/" : new URL(SITE_URL).pathname);
+  const nothing = { ...plain, html: pageBody(lost, { atlas }) };
+  await writeFile(
+    path.join(DIST_DIR, lost.url),
+    renderPage({ page: lost, rendered: nothing, site, version, dev }),
+  );
 
   await writeFile(
     path.join(DIST_DIR, "sitemap.xml"),

@@ -2,7 +2,8 @@
  * HTML templates for the handbook shell: top bar, navigation tree, page header,
  * table of contents, the end of an entry, and the phone dock. The bodies of the
  * generated pages are in `pages.ts`. Every URL is relative to the current page,
- * except the metadata for search engines in `seo.ts`.
+ * except the metadata for search engines in `seo.ts` and the page for a missing
+ * address.
  */
 import { sigilRows } from "../assets/scripts/sigil.ts";
 import { iconSvg, minutesOf, sigilSvg, titleOf } from "./atlas.ts";
@@ -10,7 +11,7 @@ import { chapterLabel, cover, pdfUrl } from "./booklet.ts";
 import { ancestors, extractLinks, resolveLink } from "./content.ts";
 import { AUTHOR, documentTitle, headMeta, LICENSE_URL } from "./seo.ts";
 import type { Atlas, Booklet, Link, Page, Realm, Rendered } from "./types.ts";
-import { escapeHtml, relativeUrl } from "./urls.ts";
+import { escapeHtml, linkFrom } from "./urls.ts";
 
 type Site = {
   root: Page;
@@ -331,7 +332,7 @@ export function renderPage({
   dev: boolean;
 }) {
   const { root, order, pages, atlas, generated } = site;
-  const link = (url: string) => escapeHtml(relativeUrl(page.url, url));
+  const link = linkFrom(page);
   const asset = (file: string) => `${link(`assets/${file}`)}?v=${version}`;
   const context = { order, pages, atlas, link };
   const title = titleOf(page);
@@ -410,11 +411,12 @@ export function renderPage({
   const sectionHtml = booklet
     ? bookletBody(rendered, booklet, link)
     : sectionBody(page, rendered, context);
-  const head = isHome
-    ? ""
-    : page.kind === "booklet" && booklet
-      ? bookletHead(page, booklet, context)
-      : `<header class="page__head">
+  const head =
+    isHome || page.special === "lost"
+      ? ""
+      : page.kind === "booklet" && booklet
+        ? bookletHead(page, booklet, context)
+        : `<header class="page__head">
 ${breadcrumbs(page, context)}
 <div class="page__title">${isEntry ? `<span data-entry="${escapeHtml(page.url)}">${sigilSvg(page.url)}</span>` : ""}<h1>${escapeHtml(title)}</h1></div>
 ${summary ? `<p class="page__summary">${escapeHtml(summary)}</p>` : ""}

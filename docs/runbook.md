@@ -47,7 +47,7 @@ and esbuild compiles what the browser loads. Neither checks types, so run
 | `site/lib/chart.ts`      | Validates a `chart` spec and renders it to HTML and SVG               |
 | `site/lib/layout.ts`     | The page shell: top bar, navigation, header, contents, end, dock      |
 | `site/lib/atlas.ts`      | Realms, cards, figures, paths, the map, and the browser's data        |
-| `site/lib/pages.ts`      | The home page and the eight generated pages                           |
+| `site/lib/pages.ts`      | The home page, the eight generated pages, and `404.html`              |
 | `site/lib/booklet.ts`    | A booklet's cover, and the whole booklet as one page for print        |
 | `site/lib/seo.ts`        | Metadata for search engines and link previews, and the sitemap        |
 | `site/lib/share-card.ts` | The picture a shared link shows, drawn for every page                 |
@@ -63,7 +63,9 @@ Properties worth keeping:
 - **The build is strict.** An unresolved link or an invalid figure spec fails
   it.
 - **Every URL is relative**, so `dist/` works from any base path without
-  configuration.
+  configuration. `404.html` is the exception. GitHub Pages serves it at the
+  address that was asked for, however deep, so its links start at the path of
+  `SITE_URL`.
 - **Nothing is fetched from a third party at run time.** Fonts and Mermaid are
   copied into `dist/`.
 - **The page works without JavaScript**: content, navigation, code, and charts

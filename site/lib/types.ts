@@ -24,6 +24,8 @@ export type Page = {
   /** The name of a generated page, such as `map`. */
   special?: string;
   generated?: boolean;
+  /** Where the site is, for a page that the host serves at any address. */
+  base?: string;
   title?: string;
   /** The day of the last commit to the file, `YYYY-MM-DD`. */
   updated?: string;
