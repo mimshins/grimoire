@@ -545,7 +545,7 @@ the person works and when the page becomes hidden.
 
 [^mdn-user-invalid]:
     MDN. ":user-invalid CSS pseudo-class." Accessed December 2026.
-    <https://developer.mozilla.org/en-US/docs/Web/CSS/:user-invalid>
+    <https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:user-invalid>
 
 [^standard-schema]:
     Standard Schema. "A common interface for TypeScript validation libraries."
@@ -565,7 +565,8 @@ the person works and when the page becomes hidden.
 
 [^baymard]:
     Scott, Baymard Institute. "Usability Testing of Inline Form
-    Validation." 2024. <https://baymard.com/blog/inline-form-validation>
+    Validation." 2024.
+    <https://baymard.com/research-articles/inline-form-validation>
 
 [^govuk]:
     GOV.UK Design System. "Validation", "Error message", "Error summary" and

@@ -542,7 +542,7 @@ safer.
 [^gh]:
     Stephen Toub, GitHub. "Migrating the GitHub Copilot runtime to Rust, using
     Copilot." The GitHub Blog, September 2026.
-    <https://github.blog/ai-and-ml/generative-ai/migrating-the-github-copilot-runtime-to-rust-using-copilot/>
+    <https://blog.github.com/ai-and-ml/generative-ai/migrating-the-github-copilot-runtime-to-rust-using-copilot/>
 
 [^bun]:
     Jarred Sumner. "Rewriting Bun in Rust." Bun Blog, July 2026.

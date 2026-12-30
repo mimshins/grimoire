@@ -475,7 +475,7 @@ never has to be rewritten.
 
 [^kurrent]:
     Kurrent. "Appending events." KurrentDB .NET client documentation, v1.4.
-    <https://docs.kurrent.io/clients/dotnet/v1.4/appending-events.html>
+    <https://docs.kurrent.io/clients/dotnet/v1.4/appending-events>
 
 [^young-versioning]:
     Young, Greg. "Versioning in an Event Sourced System." Leanpub, 2017.

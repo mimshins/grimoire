@@ -539,7 +539,7 @@ event.
 
 [^reactsrc]:
     React. "DOMPluginEventSystem.js", tag v19.3.0.
-    <https://github.com/facebook/react/blob/v19.3.0/packages/react-dom-bindings/src/events/DOMPluginEventSystem.js>
+    <https://github.com/react/react/blob/v19.3.0/packages/react-dom-bindings/src/events/DOMPluginEventSystem.js>
 
 [^svelte]:
     Svelte. "Basic markup: Events." Accessed December 2026.

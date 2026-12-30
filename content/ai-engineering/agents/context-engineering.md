@@ -494,7 +494,7 @@ results for the old type.
 [^claude5]:
     Shihipar, T. "The new rules of context engineering for Claude 5 generation
     models." Claude blog, 2026.
-    <https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models>
+    <https://claude.dev/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models/>
 
 [^anthropic-tools]:
     Anthropic, "Introducing advanced tool use on the Claude Developer Platform."

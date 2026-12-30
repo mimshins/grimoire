@@ -1204,7 +1204,7 @@ Solutions are in [appendix A](./solutions.md).
 
 [^parnas]:
     D. L. Parnas,
-    [_On the Criteria To Be Used in Decomposing Systems into Modules_](https://www.win.tue.nl/~wstomv/edu/2ip30/references/criteria_for_modularization.pdf),
+    [_On the Criteria To Be Used in Decomposing Systems into Modules_](https://wstomv.win.tue.nl/edu/2ip30/references/criteria_for_modularization.pdf),
     Communications of the ACM 15(12), 1972, conclusion.
 
 [^compile]:

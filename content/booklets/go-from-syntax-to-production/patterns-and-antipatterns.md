@@ -1295,7 +1295,7 @@ Solutions are in [appendix A](./solutions.md).
 
 [^brooker]:
     Marc Brooker,
-    [_Timeouts, retries, and backoff with jitter_](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/),
+    [_Timeouts, retries, and backoff with jitter_](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter),
     Amazon Builders' Library, 2019.
 
 [^sre-overload]:

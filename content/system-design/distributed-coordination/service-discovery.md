@@ -579,7 +579,7 @@ retries handle. Removing them risks sending no traffic anywhere.
 [^callahan]:
     Callahan, Allman, Rabinovich. "On Modern DNS Behavior and Properties." ACM
     SIGCOMM Computer Communication Review, 2013.
-    <https://www.icir.org/mallman/pubs/CAR13/CAR13.pdf>
+    <https://mallman.net/pubs/CAR13/CAR13.pdf>
 
 [^zk]:
     Apache ZooKeeper. "ZooKeeper Programmer's Guide," release 3.9.

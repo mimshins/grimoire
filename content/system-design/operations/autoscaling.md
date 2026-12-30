@@ -560,7 +560,7 @@ all of it. With two zones you would need double.
 [^static]:
     Weiss, B., Furr, M. "Static stability using Availability Zones." Amazon
     Builders' Library, 2019.
-    <https://aws.amazon.com/builders-library/static-stability-using-availability-zones/>
+    <https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones>
 
 [^sre-cascade]:
     Ulrich, M. "Addressing Cascading Failures." In Site Reliability Engineering,

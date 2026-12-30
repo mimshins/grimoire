@@ -508,7 +508,7 @@ grows in step with the number of rounds follow the action.
 [^terms]:
     M. Kearney, "Memory terminology." Chrome DevTools documentation. Accessed
     December 2026.
-    <https://developer.chrome.com/docs/devtools/memory-problems/memory-101>
+    <https://developer.chrome.com/docs/devtools/memory-problems/get-started>
 
 [^bleak]:
     J. Vilk and E. D. Berger, "BLeak: Automatically Debugging Memory Leaks in

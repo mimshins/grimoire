@@ -621,4 +621,4 @@ also reject legitimate values without protecting the reader of the file.
 
 [^owasp]:
     OWASP. "CSV Injection." Accessed December 2026.
-    <https://owasp.org/www-community/attacks/CSV_Injection>
+    <https://community.owasp.org/attacks/CSV_Injection>

@@ -548,7 +548,7 @@ In the Sparkbox case, eight developers built one form, by hand first.
     Shopify. "Versioning and compatibility" (Polaris web components) and
     "Polaris React (Archived)." 2026.
     <https://shopify.dev/docs/api/app-home/latest/web-components/versioning> and
-    <https://github.com/Shopify/polaris-react>
+    <https://github.com/Shopify/polaris-react-archive>
 
 [^reftarget]:
     Google. "Chrome 152 release notes," and MDN. "browser-compat-data:

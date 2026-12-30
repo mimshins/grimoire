@@ -1181,7 +1181,7 @@ Solutions are in [appendix A](./solutions.md).
 
 [^k8s-probes]:
     The Kubernetes Authors,
-    [_Liveness, Readiness, and Startup Probes_](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/),
+    [_Liveness, Readiness, and Startup Probes_](https://kubernetes.io/docs/concepts/workloads/pods/probes/),
     Kubernetes documentation, read on 30 December 2026.
 
 [^k8s-pod]:
@@ -1271,17 +1271,17 @@ Solutions are in [appendix A](./solutions.md).
 
 [^cloudrun]:
     Google Cloud,
-    [_Container runtime contract_](https://cloud.google.com/run/docs/container-contract),
+    [_Container runtime contract_](https://docs.cloud.google.com/run/docs/container-contract),
     Cloud Run documentation, read on 30 December 2026.
 
 [^cloudrun-workers]:
     Google Cloud,
-    [_Deploy worker pools to Cloud Run_](https://cloud.google.com/run/docs/deploy-worker-pools),
+    [_Deploy worker pools to Cloud Run_](https://docs.cloud.google.com/run/docs/deploy-worker-pools),
     Cloud Run documentation, read on 30 December 2026.
 
 [^cloudrun-timeout]:
     Google Cloud,
-    [_Configure request timeout for services_](https://cloud.google.com/run/docs/configuring/request-timeout),
+    [_Configure request timeout for services_](https://docs.cloud.google.com/run/docs/configuring/request-timeout),
     Cloud Run documentation, read on 30 December 2026.
 
 ## Further reading
@@ -1293,7 +1293,7 @@ Solutions are in [appendix A](./solutions.md).
   martinfowler.com, 2017. The long version of the section on flags, with the
   kinds told apart by how long they should live.
 - The Kubernetes page on
-  [probes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/),
-  even if you don't use Kubernetes. It's the clearest short text on why "alive"
-  and "ready" are two questions.
+  [probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/), even if
+  you don't use Kubernetes. It's the clearest short text on why "alive" and
+  "ready" are two questions.
 - Michael Pratt and Carlos Amedee on `GOMAXPROCS` in containers, cited above.

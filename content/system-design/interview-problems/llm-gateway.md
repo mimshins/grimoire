@@ -624,4 +624,4 @@ application decides whether to start again.
 [^static]:
     Weiss, Becky and Mike Furr. "Static stability using Availability Zones."
     Amazon Builders' Library, 2019.
-    <https://aws.amazon.com/builders-library/static-stability-using-availability-zones/>
+    <https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones>

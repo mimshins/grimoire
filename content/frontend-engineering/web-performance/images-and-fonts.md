@@ -588,4 +588,4 @@ a limit, anyone can generate unlimited work.
 
 [^octicons]:
     Aaron Shekey, "Delivering Octicons with SVG", GitHub Blog, 2016.
-    <https://github.blog/engineering/user-experience/delivering-octicons-with-svg/>
+    <https://blog.github.com/engineering/architecture-optimization/delivering-octicons-with-svg/>

@@ -489,7 +489,7 @@ spends its time retrying.
 [^herlihy]:
     Herlihy, Luchangco, Moir. "Obstruction-Free Synchronization: Double-Ended
     Queues as an Example." ICDCS 2003.
-    <https://cs.brown.edu/~mph/HerlihyLM03/main.pdf>
+    <https://cs.brown.edu/people/mph/HerlihyLM03/main.pdf>
 
 [^coffman]:
     Coffman, Elphick, Shoshani. "System Deadlocks." ACM Computing Surveys, 1971.

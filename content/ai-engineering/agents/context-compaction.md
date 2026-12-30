@@ -512,4 +512,4 @@ or hook should block the push.
 
 [^factory]:
     Factory Research. "Evaluating Context Compression for AI Agents."
-    Factory, 2025. <https://factory.ai/news/evaluating-compression>
+    Factory, 2025. <https://factory.com/news/evaluating-compression>

@@ -529,8 +529,8 @@ public address and then point the name inward.
 
 [^owasp]:
     OWASP. "A05:2025 Injection" and "A01:2025 Broken Access Control." OWASP Top
-    10:2025. <https://owasp.org/Top10/2025/A05_2025-Injection/>,
-    <https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/>
+    10:2025. <https://top10.owasp.org/2025/A05_2025-Injection/>,
+    <https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/>
 
 [^su]:
     Zhendong Su, Gary Wassermann. "The Essence of Command Injection Attacks in
@@ -604,7 +604,7 @@ public address and then point the name inward.
 [^register]:
     The Register. "Senators Wyden and Warren sic trade lapdog on AWS over
     Capital One hack culpability." 2019, quoting AWS's letter of August 2019.
-    <https://www.theregister.com/2019/10/24/wyden_warren_amazon/>
+    <https://www.theregister.com/off-prem/2019/10/24/senators-wyden-and-warren-sic-trade-lapdog-on-aws-over-capital-one-hack-culpability/778165>
 
 [^mit]:
     Nelson Novaes Neto, Stuart Madnick, Anchises Moraes G. de Paula, Natasha

@@ -461,7 +461,7 @@ With another site in a different process, its data is not in that memory.
 
 [^gecko]:
     Mozilla. "Rendering Overview." Firefox Source Docs. Accessed December 2026.
-    <https://firefox-source-docs.mozilla.org/gfx/RenderingOverview.html>
+    <https://source.firefox.dev/docs/gfx/RenderingOverview.html>
 
 [^firefox-95]:
     Mozilla. "Firefox 95.0 Release Notes," 2021, and Gakhokidze and Kochar,

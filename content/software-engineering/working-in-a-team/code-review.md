@@ -515,7 +515,7 @@ team has time for. It is also slower when the parts must wait for each other.
 [^bosu]:
     Amiangshu Bosu, Michaela Greiler and Christian Bird, "Characteristics of
     Useful Code Reviews: An Empirical Study at Microsoft." MSR 2015.
-    <https://amiangshu.com/papers/CodeReview-MSR-2015.pdf>
+    <https://amiangshu.me/papers/CodeReview-MSR-2015.pdf>
 
 [^rahman]:
     Md Shamimur Rahman, Zadia Codabux and Chanchal K. Roy, "Does Order Matter?

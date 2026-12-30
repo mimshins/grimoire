@@ -511,7 +511,7 @@ Injection only decides who creates the object.
 
 [^lsp]:
     Robert C. Martin. "The Liskov Substitution Principle." C++ Report, 1996.
-    <https://www.cs.utexas.edu/users/downing/papers/LSP-1996.pdf>
+    <https://www.cs.utexas.edu/~downing/papers/LSP-1996.pdf>
 
 [^dip]:
     Robert C. Martin. "The Dependency Inversion Principle." C++ Report, 1996.

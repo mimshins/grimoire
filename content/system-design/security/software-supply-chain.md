@@ -540,12 +540,12 @@ cycle, and record why it can wait.
 [^npm12]:
     GitHub. "npm install-time security and GAT bypass2fa deprecation." GitHub
     Changelog, 2026.
-    <https://github.blog/changelog/2026-07-08-npm-install-time-security-and-gat-bypass2fa-deprecation/>
+    <https://blog.github.com/changelog/2026-07-08-npm-install-time-security-and-gat-bypass2fa-deprecation/>
 
 [^dependabot]:
     GitHub. "Dependabot version updates introduce default package cooldown."
     GitHub Changelog, 2026.
-    <https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/>
+    <https://blog.github.com/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/>
 
 [^npmthreats]:
     npm. "Threats and Mitigations." Accessed December 2026.

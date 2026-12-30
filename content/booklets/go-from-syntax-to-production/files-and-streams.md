@@ -1300,8 +1300,8 @@ Solutions are in [appendix A](./solutions.md).
 
 [^owasp]:
     Timo Goosen and Albinowax,
-    [_CSV Injection_](https://owasp.org/www-community/attacks/CSV_Injection),
-    OWASP Foundation, read on 30 December 2026.
+    [_CSV Injection_](https://community.owasp.org/attacks/CSV_Injection), OWASP
+    Foundation, read on 30 December 2026.
 
 [^gzip]:
     The Go Authors,

@@ -1008,7 +1008,7 @@ suggestions for Bram, who has ordered 26 different dishes, with those for user
 
 [^rrf]:
     Gordon V. Cormack, Charles L. A. Clarke, and Stefan Büttcher,
-    [_Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods_](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf),
+    [_Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods_](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf),
     SIGIR 2009.
 
 [^logical]:

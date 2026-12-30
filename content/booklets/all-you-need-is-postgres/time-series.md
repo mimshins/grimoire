@@ -1072,7 +1072,7 @@ the page say where the file is.
 
 [^gcp]:
     Google Cloud,
-    [_Configure PostgreSQL extensions_](https://cloud.google.com/sql/docs/postgres/extensions),
+    [_Configure PostgreSQL extensions_](https://docs.cloud.google.com/sql/docs/postgres/extensions),
     Cloud SQL for PostgreSQL documentation, read in December 2026.
 
 [^azure]:

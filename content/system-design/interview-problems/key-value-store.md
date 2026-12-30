@@ -611,9 +611,8 @@ let it join empty.
 
 [^level]:
     RocksDB Authors. "Leveled Compaction." RocksDB Wiki. Accessed December 2026.
-    <https://github.com/facebook/rocksdb/wiki/Leveled-Compaction>
+    <https://github.com/meta/rocksdb/wiki/Leveled-Compaction>
 
 [^bloom]:
     RocksDB Authors. "RocksDB Bloom Filter." RocksDB Wiki. Accessed
-    December 2026.
-    <https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter>
+    December 2026. <https://github.com/meta/rocksdb/wiki/RocksDB-Bloom-Filter>

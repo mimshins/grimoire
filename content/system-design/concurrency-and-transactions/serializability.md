@@ -467,7 +467,7 @@ commit while the other aborts. The transfer needs a protocol that spans both.
 [^herlihy-wing]:
     Herlihy, Wing. "Linearizability: A Correctness Condition for Concurrent
     Objects." ACM Transactions on Programming Languages and Systems 12(3), 1990.
-    <https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf>
+    <https://cs.brown.edu/people/mph/HerlihyW90/p463-herlihy.pdf>
 
 [^hat]:
     Bailis, Davidson, Fekete, Ghodsi, Hellerstein, Stoica. "Highly Available

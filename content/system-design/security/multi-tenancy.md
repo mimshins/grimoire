@@ -554,7 +554,7 @@ logs are outside the database's reach.
 
 [^atlassian]:
     Atlassian. "Post-Incident Review on the Atlassian April 2022 outage." 2022.
-    <https://www.atlassian.com/engineering/post-incident-review-april-2022-outage>
+    <https://www.atlassian.com/blog/how-we-build/post-incident-review-april-2022-outage>
 
 [^kms]:
     Amazon Web Services. "Delete an AWS KMS key." AWS Key Management Service

@@ -1151,7 +1151,7 @@ You're done when all of this is true:
 
 [^bigquery]:
     Google Cloud,
-    [_Loading Parquet data from Cloud Storage_](https://cloud.google.com/bigquery/docs/loading-data-cloud-storage-parquet),
+    [_Loading Parquet data from Cloud Storage_](https://docs.cloud.google.com/bigquery/docs/loading-data-cloud-storage-parquet),
     BigQuery documentation, 2026.
 
 [^parquet]:

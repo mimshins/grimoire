@@ -1194,7 +1194,7 @@ Solutions are in [appendix A](./solutions.md).
 
 [^bola]:
     OWASP API Security Project,
-    [_API1:2023 Broken Object Level Authorization_](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/), 2023.
+    [_API1:2023 Broken Object Level Authorization_](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/), 2023.
 
 [^passwords]:
     OWASP,
@@ -1345,7 +1345,7 @@ Solutions are in [appendix A](./solutions.md).
 ## Further reading
 
 - OWASP's
-  [_API Security Top 10_](https://owasp.org/API-Security/editions/2023/en/0x11-t10/).
+  [_API Security Top 10_](https://api-security.owasp.org/editions/2023/en/0x11-t10/).
   Ten short pages with an attack on each. Three of the ten are about
   authorization.
 - The cheat sheet on

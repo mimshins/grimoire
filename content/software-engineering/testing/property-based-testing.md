@@ -556,11 +556,11 @@ control, such as time, shared state, or thread order.
 
 [^fcreport]:
     fast-check. "Read test reports." Accessed December 2026.
-    <https://fast-check.dev/docs/tutorials/quick-start/read-test-reports/>
+    <https://fast-check.dev/docs/get-started/quick-start/read-test-reports/>
 
 [^fcmodel]:
     fast-check. "Model based testing." Accessed December 2026.
-    <https://fast-check.dev/docs/advanced/model-based-testing/>
+    <https://fast-check.dev/docs/guides/model-based-testing/>
 
 [^fc5]:
     fast-check. "From 4.x to 5.x." Migration guide. Accessed December 2026.
@@ -595,7 +595,7 @@ control, such as time, shared state, or thread order.
 [^shard]:
     Bornholt et al. "Using Lightweight Formal Methods to Validate a Key-Value
     Storage Node in Amazon S3." SOSP 2021.
-    <https://www.cs.utexas.edu/~bornholt/papers/shardstore-sosp21.pdf>
+    <https://jamesbornholt.com/papers/shardstore-sosp21.pdf>
 
 [^fdb]:
     Zhou et al. "FoundationDB: A Distributed Unbundled Transactional Key Value

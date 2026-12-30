@@ -138,7 +138,7 @@ other entries of the handbook.
   [_Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs_](https://arxiv.org/abs/1603.09320), 2018.
   The first four pages have the idea, and figure 1 has it again. _Chapter 14._
 - Gordon V. Cormack, Charles L. A. Clarke, and Stefan Büttcher,
-  [_Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods_](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf),
+  [_Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods_](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf),
   SIGIR, 2009. A formula that you can use the same day. _Chapter 14._
 
 ## Posts
@@ -545,8 +545,8 @@ This is the part that ages. We read these pages in December 2026.
   [_PostgreSQL Partition Manager Extension_](https://github.com/pgpartman/pg_partman/blob/v5.5.1/doc/pg_partman.md).
   All in chapter 16.
 - **pgBackRest and Patroni**:
-  [_Replication modes_](https://patroni.readthedocs.io/en/latest/replication_modes.html),
-  [_Watchdog support_](https://patroni.readthedocs.io/en/latest/watchdog.html),
+  [_Replication modes_](https://patroni.github.io/latest/replication_modes.html),
+  [_Watchdog support_](https://patroni.github.io/latest/watchdog.html),
   [_Reliable PostgreSQL Backup & Restore_](https://pgbackrest.org/). All in
   chapter 21.
 - **PgBouncer**: [_Changelog_](https://www.pgbouncer.org/changelog.html) (21),
@@ -613,7 +613,7 @@ This is the part that ages. We read these pages in December 2026.
 What we compared Postgres with, in the words of the people who make it.
 
 - **Cloud providers**:
-  [_Configure PostgreSQL extensions_](https://cloud.google.com/sql/docs/postgres/extensions)
+  [_Configure PostgreSQL extensions_](https://docs.cloud.google.com/sql/docs/postgres/extensions)
   on Google Cloud (16),
   [_List of Extensions and Modules by Name_](https://learn.microsoft.com/en-us/azure/postgresql/extensions/concepts-extensions-versions)
   on Azure (16),
@@ -657,7 +657,7 @@ What we compared Postgres with, in the words of the people who make it.
 - **MySQL and RocksDB**:
   [_Buffer Pool_](https://dev.mysql.com/doc/refman/8.4/en/innodb-buffer-pool.html),
   [_Clustered and Secondary Indexes_](https://dev.mysql.com/doc/refman/8.4/en/innodb-index-types.html),
-  [_Compaction_](https://github.com/facebook/rocksdb/wiki/Compaction),
+  [_Compaction_](https://github.com/meta/rocksdb/wiki/Compaction),
   [_Connection Interfaces_](https://dev.mysql.com/doc/refman/8.4/en/connection-interfaces.html),
   [_Doublewrite Buffer_](https://dev.mysql.com/doc/refman/8.4/en/innodb-doublewrite-buffer.html),
   [_InnoDB Multi-Versioning_](https://dev.mysql.com/doc/refman/8.4/en/innodb-multi-versioning.html).
@@ -721,5 +721,5 @@ What we compared Postgres with, in the words of the people who make it.
   (6).
 - **Parquet and BigQuery**:
   [_File Format_](https://parquet.apache.org/docs/file-format/),
-  [_Loading Parquet data from Cloud Storage_](https://cloud.google.com/bigquery/docs/loading-data-cloud-storage-parquet).
+  [_Loading Parquet data from Cloud Storage_](https://docs.cloud.google.com/bigquery/docs/loading-data-cloud-storage-parquet).
   All in chapter 17.

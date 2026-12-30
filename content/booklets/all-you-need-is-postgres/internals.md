@@ -1872,7 +1872,7 @@ unset COMPOSE_FILE
 
 [^rocks-compaction]:
     RocksDB authors,
-    [_Compaction_](https://github.com/facebook/rocksdb/wiki/Compaction), RocksDB
+    [_Compaction_](https://github.com/meta/rocksdb/wiki/Compaction), RocksDB
     wiki, 2026.
 
 [^config-query]:

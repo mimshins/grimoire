@@ -505,7 +505,7 @@ rows.
 
 [^github]:
     Jordan Raine. "Reducing flaky builds by 18x." The GitHub Blog, 2020.
-    <https://github.blog/engineering/infrastructure/reducing-flaky-builds-by-18x/>
+    <https://blog.github.com/engineering/engineering-principles/reducing-flaky-builds-by-18x/>
 
 [^meta]:
     Machalica, Chmiel, Swierc, Sakevych. "How do you test your tests?"

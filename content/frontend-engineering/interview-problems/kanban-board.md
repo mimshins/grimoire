@@ -586,7 +586,7 @@ is above it. That is a product choice, so state it.
 
 [^dndkit]:
     dnd kit. "Accessibility." Legacy documentation for `@dnd-kit/core`. Accessed
-    December 2026. <https://docs.dndkit.com/guides/accessibility>
+    December 2026. <https://dndkit.com/guides/accessibility>
 
 [^pointer]:
     W3C. "Pointer Events Level 3." W3C Recommendation, 30 June 2026.

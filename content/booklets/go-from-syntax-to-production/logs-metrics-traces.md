@@ -1726,7 +1726,7 @@ Solutions are in [appendix A](./solutions.md).
 
 [^k8s]:
     The Kubernetes Authors,
-    [_Liveness, Readiness, and Startup Probes_](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/),
+    [_Liveness, Readiness, and Startup Probes_](https://kubernetes.io/docs/concepts/workloads/pods/probes/),
     read on 30 December 2026.
 
 [^sre]:

@@ -540,7 +540,7 @@ control.
 
 [^carbon]:
     IBM. "Motion: Overview." Carbon Design System. Accessed December 2026.
-    <https://carbondesignsystem.com/elements/motion/overview/>
+    <https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview>
 
 [^material]:
     Google. "Motion." Material Components for Android, theming documentation.
@@ -591,7 +591,7 @@ control.
     MDN. "Using the View Transition API", "CSS scroll-driven animations", and
     "prefers-reduced-motion". Accessed December 2026.
     <https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API/Using>,
-    <https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_scroll-driven_animations>,
+    <https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Scroll-driven_animations>,
     <https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion>
 
 [^wcag]:

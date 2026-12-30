@@ -519,7 +519,7 @@ against it. The schema helps only once the schema itself follows the server.
 
 [^msw]:
     Mock Service Worker. "Introduction" and "Browser." Accessed December 2026.
-    <https://mswjs.io/docs/>, <https://mswjs.io/docs/integrations/browser>
+    <https://mswjs.io/docs/>, <https://mswjs.io/guides/integrations/browser>
 
 [^jest]:
     Jest. "Snapshot Testing." Accessed December 2026.

@@ -48,7 +48,7 @@ we read.
 ## Papers
 
 - D. L. Parnas,
-  [_On the Criteria To Be Used in Decomposing Systems into Modules_](https://www.win.tue.nl/~wstomv/edu/2ip30/references/criteria_for_modularization.pdf),
+  [_On the Criteria To Be Used in Decomposing Systems into Modules_](https://wstomv.win.tue.nl/edu/2ip30/references/criteria_for_modularization.pdf),
   Communications of the ACM 15(12), 1972. He cuts one small program in two ways
   and then asks what a change would cost in each. Six pages. _Chapter 24._
 - Donald E. Knuth,
@@ -221,7 +221,7 @@ we read.
 - Marc Brooker,
   [_Exponential Backoff and Jitter_](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/),
   2015, and
-  [_Timeouts, retries, and backoff with jitter_](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/), 2019.
+  [_Timeouts, retries, and backoff with jitter_](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter), 2019.
   Look at the graphs in the first. The second is what he'd learned four years
   later. _Chapter 23._
 - Rob Pike,
@@ -602,6 +602,7 @@ its "Sources" name it.
   (25), [_tern_](https://github.com/jackc/tern/blob/v2.4.3/README.markdown)
   (18), [_Testcontainers for Go_](https://golang.testcontainers.org/) (21),
   [_testify_](https://github.com/stretchr/testify/tree/v1.12.1) (21),
+  [_The Twelve-Factor App: Config_](https://12factor.net/config) (19),
   [_uber-go/atomic changelog_](https://github.com/uber-go/atomic/blob/master/CHANGELOG.md)
   (9), [_uber-go/dig_](https://github.com/uber-go/dig) (24),
   [_uber-go/fx_](https://github.com/uber-go/fx) (24),
@@ -642,11 +643,11 @@ its "Sources" name it.
 - **Containers and servers**:
   [_Building best practices_](https://docs.docker.com/build/building/best-practices/)
   (29),
-  [_Cloud Run: Container runtime contract_](https://cloud.google.com/run/docs/container-contract)
+  [_Cloud Run: Container runtime contract_](https://docs.cloud.google.com/run/docs/container-contract)
   (29),
-  [_Cloud Run: Deploy worker pools to Cloud Run_](https://cloud.google.com/run/docs/deploy-worker-pools)
+  [_Cloud Run: Deploy worker pools to Cloud Run_](https://docs.cloud.google.com/run/docs/deploy-worker-pools)
   (29),
-  [_Cloud Run: Configure request timeout for services_](https://cloud.google.com/run/docs/configuring/request-timeout)
+  [_Cloud Run: Configure request timeout for services_](https://docs.cloud.google.com/run/docs/configuring/request-timeout)
   (29),
   [_docker container run_](https://docs.docker.com/reference/cli/docker/container/run/)
   (29),
@@ -657,7 +658,7 @@ its "Sources" name it.
   [_Linux: Control Group v2_](https://docs.kernel.org/admin-guide/cgroup-v2.html)
   (26), [_Linux: IP Sysctl_](https://docs.kernel.org/networking/ip-sysctl.html)
   (17),
-  [_Liveness, Readiness, and Startup Probes_](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/)
+  [_Liveness, Readiness, and Startup Probes_](https://kubernetes.io/docs/concepts/workloads/pods/probes/)
   (20, 29),
   [_Manage secrets securely in Docker Compose_](https://docs.docker.com/compose/how-tos/use-secrets/)
   (19),
@@ -677,7 +678,7 @@ its "Sources" name it.
   (29).
 - **Releases**:
   [_Cosign: Signing overview_](https://docs.sigstore.dev/cosign/signing/overview/),
-  [_GoReleaser: Deprecation notices_](https://goreleaser.com/deprecations/),
+  [_GoReleaser: Deprecation notices_](https://goreleaser.com/resources/deprecations/),
   [_GoReleaser: Go_](https://goreleaser.com/customization/builds/builders/go/),
   [_GoReleaser: Homebrew Casks_](https://goreleaser.com/customization/publish/homebrew_casks/),
   [_GoReleaser: Notarize macOS Applications_](https://goreleaser.com/customization/sign/notarize/),
@@ -704,14 +705,14 @@ its "Sources" name it.
 - **Security and privacy**:
   [_Access instance metadata for an EC2 instance_](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instancedata-data-retrieval.html)
   (25),
-  [_API Security Top 10_](https://owasp.org/API-Security/editions/2023/en/0x11-t10/)
+  [_API Security Top 10_](https://api-security.owasp.org/editions/2023/en/0x11-t10/)
   (25),
-  [_API1:2023 Broken Object Level Authorization_](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)
+  [_API1:2023 Broken Object Level Authorization_](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/)
   (25),
   [_Authentication Cheat Sheet_](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
   (25),
   [_Cross-Site Request Forgery Prevention Cheat Sheet_](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
-  (25), [_CSV Injection_](https://owasp.org/www-community/attacks/CSV_Injection)
+  (25), [_CSV Injection_](https://community.owasp.org/attacks/CSV_Injection)
   (15), [_CVE-2017-12635_](https://nvd.nist.gov/vuln/detail/CVE-2017-12635)
   (16),
   [_Digital Identity Guidelines: Authentication and Authenticator Management_](https://pages.nist.gov/800-63-4/sp800-63b.html)
@@ -790,7 +791,7 @@ its "Sources" name it.
   (10),
   [_Promise.any()_](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/any)
   (8),
-  [_Python: Built-in Functions_](https://docs.python.org/3/library/functions.html)
+  [_Python: Built-in Functions_](https://docs.python.org/3/builtins/functions.html)
   (13),
   [_Python: Coroutines and tasks_](https://docs.python.org/3/library/asyncio-task.html)
   (8, 10), [_Python: datetime_](https://docs.python.org/3/library/datetime.html)

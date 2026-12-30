@@ -561,9 +561,9 @@ as good as a batch of 2. It also beats every larger batch.
 
 [^owasp]:
     OWASP. "Top 10 CI/CD Security Risks." Accessed December 2026.
-    <https://owasp.org/www-project-top-10-ci-cd-security-risks/>
+    <https://owasp.org/projects/top-10-cicd-security-risks>
 
 [^pbac]:
     OWASP. "CICD-SEC-5: Insufficient PBAC (Pipeline-Based Access Controls)."
     Accessed December 2026.
-    <https://owasp.org/www-project-top-10-ci-cd-security-risks/CICD-SEC-05-Insufficient-PBAC>
+    <https://owasp.github.io/www-project-top-10-ci-cd-security-risks/CICD-SEC-05-Insufficient-PBAC>

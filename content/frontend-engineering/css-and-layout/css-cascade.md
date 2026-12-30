@@ -601,4 +601,4 @@ turns out to be invalid at computed-value time and behaves as `unset`.
 [^firefox]:
     Firefox DevTools documentation. "Examine and edit CSS." Accessed
     December 2026.
-    <https://firefox-source-docs.mozilla.org/devtools-user/page_inspector/how_to/examine_and_edit_css/index.html>
+    <https://source.firefox.dev/docs/devtools-user/page_inspector/how_to/examine_and_edit_css/index.html>

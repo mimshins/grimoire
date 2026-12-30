@@ -585,7 +585,7 @@ plaintext copy of the data exists elsewhere.
 
 [^gcp]:
     Google Cloud, "Data deletion on Google Cloud," content updated October 2026.
-    <https://cloud.google.com/docs/security/deletion>
+    <https://docs.cloud.google.com/docs/security/deletion>
 
 [^nist88]:
     R. Chandramouli and E. Hibbard, "Guidelines for Media Sanitization." NIST SP

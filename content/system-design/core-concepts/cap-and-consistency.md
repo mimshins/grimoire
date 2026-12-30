@@ -658,7 +658,7 @@ only from replicas that have reached it.
 [^herlihy-wing]:
     Herlihy, Wing. "Linearizability: A Correctness Condition for Concurrent
     Objects." ACM Transactions on Programming Languages and Systems 12(3), 1990.
-    <https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf>
+    <https://cs.brown.edu/people/mph/HerlihyW90/p463-herlihy.pdf>
 
 [^terry]:
     Terry, Demers, Petersen, Spreitzer, Theimer, Welch. "Session Guarantees for
@@ -679,7 +679,7 @@ only from replicas that have reached it.
 [^cac]:
     Mahajan, Alvisi, Dahlin. "Consistency, Availability, and Convergence."
     Technical Report UTCS TR-11-22, The University of Texas at Austin, 2011.
-    <https://www.cs.utexas.edu/users/dahlin/papers/cac-tr.pdf>
+    <https://www.cs.utexas.edu/~dahlin/papers/cac-tr.pdf>
 
 [^cops]:
     Lloyd, Freedman, Kaminsky, Andersen. "Don't Settle for Eventual: Scalable

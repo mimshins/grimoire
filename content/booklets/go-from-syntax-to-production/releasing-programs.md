@@ -1404,7 +1404,8 @@ Solutions are in [appendix A](./solutions.md).
     30 December 2026.
 
 [^brews]:
-    GoReleaser, [_Deprecation notices_](https://goreleaser.com/deprecations/),
+    GoReleaser,
+    [_Deprecation notices_](https://goreleaser.com/resources/deprecations/),
     read on 30 December 2026.
 
 [^apple]:

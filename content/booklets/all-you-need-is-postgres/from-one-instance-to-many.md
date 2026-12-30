@@ -1489,9 +1489,8 @@ If you want more, do it again without the archive's last file. How much is lost?
 
 [^patroni]:
     Patroni contributors,
-    [_Replication modes_](https://patroni.readthedocs.io/en/latest/replication_modes.html)
-    and
-    [_Watchdog support_](https://patroni.readthedocs.io/en/latest/watchdog.html),
+    [_Replication modes_](https://patroni.github.io/latest/replication_modes.html)
+    and [_Watchdog support_](https://patroni.github.io/latest/watchdog.html),
     Patroni documentation, 2026.
 
 [^upgrading]:

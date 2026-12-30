@@ -580,8 +580,8 @@ record remains.
 [^gcs]:
     Google Cloud. "HTTP headers and query string parameters for XML API." Cloud
     Storage documentation.
-    <https://cloud.google.com/storage/docs/xml-api/reference-headers> Accessed
-    December 2026.
+    <https://docs.cloud.google.com/storage/docs/xml-api/reference-headers>
+    Accessed December 2026.
 
 [^owasp]:
     OWASP. "File Upload Cheat Sheet."

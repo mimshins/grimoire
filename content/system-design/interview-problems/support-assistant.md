@@ -610,7 +610,7 @@ showing where.
 [^bola]:
     OWASP. "API1:2023 Broken Object Level Authorization." OWASP API Security Top
     10, 2023.
-    <https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/>
+    <https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/>
 
 [^stripe]:
     Stripe. "Idempotent requests." Stripe API Reference. Accessed December 2026.

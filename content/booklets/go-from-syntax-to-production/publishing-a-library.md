@@ -1284,7 +1284,7 @@ Solutions are in [appendix A](./solutions.md).
 
 [^py-round]:
     Python Software Foundation,
-    [_Built-in Functions_](https://docs.python.org/3/library/functions.html#round),
+    [_Built-in Functions_](https://docs.python.org/3/builtins/functions.html#round),
     section `round`, Python 3 documentation.
 
 [^js-round]:
