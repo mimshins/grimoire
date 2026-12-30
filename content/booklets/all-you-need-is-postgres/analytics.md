@@ -149,15 +149,15 @@ its nine columns, 24 bytes, and gets the other 64 as well:
 
 ```text The report needs three columns of nine, marked with blocks
  row store: one order after another
-┌────┬──────┬────────────┬─────────┬────────┬─────┬───────┬───────────┬──────┐
-│▓▓▓▓│ user │▓restaurant▓│ courier │ status │ fee │ total │▓placed_at▓│ ...  │
-├────┼──────┼────────────┼─────────┼────────┼─────┼───────┼───────────┼──────┤
-│▓▓▓▓│ user │▓restaurant▓│ courier │ status │ fee │ total │▓placed_at▓│ ...  │
-└────┴──────┴────────────┴─────────┴────────┴─────┴───────┴───────────┴──────┘
+┌────┬────┬───────┬─────┬──────┬───┬─────┬────────┬───┐
+│▓id▓│user│▓rest.▓│cour.│status│fee│total│▓placed▓│...│
+├────┼────┼───────┼─────┼──────┼───┼─────┼────────┼───┤
+│▓id▓│user│▓rest.▓│cour.│status│fee│total│▓placed▓│...│
+└────┴────┴───────┴─────┴──────┴───┴─────┴────────┴───┘
  column store: one column after another
-┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐ ┌────────────────┐
-│▓id▓id▓id▓id▓id▓▓│ │ user user user  │ │▓restaurant▓▓▓▓▓▓│ │ courier ...    │
-└─────────────────┘ └─────────────────┘ └─────────────────┘ └────────────────┘
+┌──────────────┐ ┌────────────┐ ┌─────────────┐ ┌─────┐
+│▓id▓id▓id▓id▓▓│ │ user user  │ │▓rest.▓rest.▓│ │ ... │
+└──────────────┘ └────────────┘ └─────────────┘ └─────┘
 ```
 
 _Figure: Stored by column, the six that nobody asked for would stay on disk._

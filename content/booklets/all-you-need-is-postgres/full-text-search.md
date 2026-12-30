@@ -230,8 +230,8 @@ with a compressed list of the rows where it occurs.[^gin-types]
  row 81  Tomato, mozzarella and basil on a thin crust
  row 83  Four cheeses, no tomato
                    ↓  parser, dictionary
- row 81  basil  crust  mozzarella  thin  tomato  (+ name)
- row 83  chees  four  tomato                     (+ name)
+ row 81  basil  crust  mozzarella  thin  tomato (+ name)
+ row 83  chees  four  tomato                    (+ name)
                    ↓  GIN
  ┌────────────┬──────────────────────────────┐
  │ basil      │ 81, 88, ...                  │

@@ -259,15 +259,25 @@
   white-space: pre;
 }
 
-/* A drawing in text: a page layout, a plan. Its lines must meet. */
+/*
+ * A drawing in text: a page layout, a plan. Its lines must meet, so it shrinks
+ * to its box, down to 9px. A character of the mono face is 0.6em wide.
+ */
 .drawing {
+  container-type: inline-size;
   overflow-x: auto;
+}
+
+@media (max-width: 40rem) {
+  .figure > .drawing {
+    padding-inline: 0.5rem;
+  }
 }
 
 .drawing pre {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: clamp(9px, calc(100cqi / var(--chars) / 0.605), 0.8125rem);
   line-height: 1.3;
   white-space: pre;
 }

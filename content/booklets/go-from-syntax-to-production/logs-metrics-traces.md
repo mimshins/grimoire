@@ -1005,14 +1005,14 @@ held by somebody else. It prints five spans, and one of them is the answer:
 Tools for traces draw the five as a waterfall. By hand it looks like this:
 
 ```text The five spans of one slow request, drawn to scale from 0 to 3203 ms
- span                        0 ms                                   3203 ms
-                             ┌──────────────────────────────────────────┐
- POST /offers/{id}/accept    │██████████████████████████████████████████│ 3203
-   BEGIN                     │▌                                         │  0.2
-   SELECT offers             │▌                                         │  0.8
-   SELECT orders             │██████████████████████████████████████████│ 3195
-   ROLLBACK                  │                                         ▐│  0.4
-                             └──────────────────────────────────────────┘
+ span                      0 ms          3203 ms
+                          ┌──────────────────────┐
+ POST /offers/{id}/accept │██████████████████████│ 3203
+   BEGIN                  │▌                     │  0.2
+   SELECT offers          │▌                     │  0.8
+   SELECT orders          │██████████████████████│ 3195
+   ROLLBACK               │                     ▐│  0.4
+                          └──────────────────────┘
 ```
 
 _Figure: One statement took 3,195 of the 3,203 milliseconds, and it reads a

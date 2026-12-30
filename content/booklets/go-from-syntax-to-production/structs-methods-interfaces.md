@@ -108,14 +108,14 @@ Kofi's `check` returned a nil pointer of type `*RuleError`. To hand it on as an
 to it the nil:
 
 ```text Three error values, each with a type and a value
-                          type            value
-                      ┌───────────────┬────────────────┐
- return nil           │ (none)        │ (none)         │  err == nil
-                      ├───────────────┼────────────────┤
- return check(wim)    │ *RuleError    │ nil            │  err != nil
-                      ├───────────────┼────────────────┤
- return check(hamza)  │ *RuleError    │ Hamza: 40 h... │  err != nil
-                      └───────────────┴────────────────┘
+ return         type         value
+              ┌────────────┬────────────────┐
+ nil          │ (none)     │ (none)         │ err == nil
+              ├────────────┼────────────────┤
+ check(wim)   │ *RuleError │ nil            │ err != nil
+              ├────────────┼────────────────┤
+ check(hamza) │ *RuleError │ Hamza: 40 h... │ err != nil
+              └────────────┴────────────────┘
 ```
 
 _Figure: The middle row has a type and no value, which is enough to make it an
@@ -448,7 +448,8 @@ In memory nothing special happens:
  Report    │ Lat      │ Lng      │ Courier  │ At       │
            └──────────┴──────────┴──────────┴──────────┘
               ↑
-              r.Lat and r.Position.Lat are the same eight bytes
+              r.Lat and r.Position.Lat are
+              the same eight bytes
 ```
 
 _Figure: Embedding stores the inner struct inside the outer one and shortens the

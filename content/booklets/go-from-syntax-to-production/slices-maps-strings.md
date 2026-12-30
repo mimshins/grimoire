@@ -121,15 +121,18 @@ room for four. Three couriers went in, and one place stayed empty. Both appends
 start from the same view of three, so both write to the same fourth place:
 
 ```text Two slices that share one array, before and after the second append
+ at first, cap 4
                  ┌───────┬───────┬───────┬─────────┐
- onDuty  len 3 > │ Aya   │ Joost │ Wim   │ (empty) │   cap 4
+ onDuty  len 3 > │ Aya   │ Joost │ Wim   │ (empty) │
                  └───────┴───────┴───────┴─────────┘
+ after the first append
                  ┌───────┬───────┬───────┬─────────┐
- north   len 4 > │ Aya   │ Joost │ Wim   │ Lotte   │   after the first append
+ north   len 4 > │ Aya   │ Joost │ Wim   │ Lotte   │
                  └───────┴───────┴───────┴─────────┘
+ after the second, in the same array
                  ┌───────┬───────┬───────┬─────────┐
- north   len 4 > │ Aya   │ Joost │ Wim   │ Hamza   │   after the second,
- south   len 4 > │       │       │       │         │   in the same array
+ north   len 4 > │ Aya   │ Joost │ Wim   │ Hamza   │
+ south   len 4 > │       │       │       │         │
                  └───────┴───────┴───────┴─────────┘
 ```
 

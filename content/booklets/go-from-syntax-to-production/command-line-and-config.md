@@ -89,12 +89,12 @@ left, and it stops just before the first word that isn't a flag.[^flag]
 Everything from there on is an _argument_, whether it starts with dashes or not:
 
 ```text Where flag stops in the two orders of the same words
- payout   --dry-run    2026-10-12
-          └── flag ─┘  └─ argument 0 ─┘         dryRun is true
+ payout  --dry-run  2026-10-12
+         └ flag ─┘  └ argument 0 ┘       dryRun is true
 
- payout   2026-10-12       --dry-run
-          └─ argument 0 ─┘ └─ argument 1 ─┘     dryRun is false
-           flag stops here  nobody looks here
+ payout  2026-10-12      --dry-run
+         └ argument 0 ┘  └ argument 1 ┘  dryRun is false
+         flag stops here  nobody looks here
 ```
 
 _Figure: After the date, `--dry-run` is a word like any other, and the program

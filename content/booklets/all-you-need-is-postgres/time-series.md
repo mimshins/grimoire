@@ -150,14 +150,14 @@ with a rule and no storage, and attach ordinary tables to it, each of which
 holds a range. Such a table is a _partition_:
 
 ```text One table for the queries, one file per week for the disk
-              courier_positions   (no rows of its own)
-                                ↓
-┌──────────────┬──────────────┬──────────────┬──────────────┬─────────┐
-│ 2 Nov        │ 9 Nov        │ 16 Nov       │ 23 Nov       │ default │
-│ to 9 Nov     │ to 16 Nov    │ to 23 Nov    │ to 30 Nov    │         │
-│ ▓▓▓▓▓▓▓▓▓▓▓▓ │ ▓▓▓▓▓▓▓▓▓▓▓▓ │ ▓▓▓▓▓▓▓▓▓▓▓▓ │ ▓▓▓▓▓▓▓▓     │ (empty) │
-└──────────────┴──────────────┴──────────────┴──────────────┴─────────┘
-  DROP TABLE                                   today's INSERTs
+         courier_positions   (no rows of its own)
+                           ↓
+┌──────────┬──────────┬──────────┬──────────┬─────────┐
+│ 2 to 9   │ 9 to 16  │ 16 to 23 │ 23 to 30 │ default │
+│ Nov      │ Nov      │ Nov      │ Nov      │         │
+│ ▓▓▓▓▓▓▓▓ │ ▓▓▓▓▓▓▓▓ │ ▓▓▓▓▓▓▓▓ │ ▓▓▓▓▓    │ (empty) │
+└──────────┴──────────┴──────────┴──────────┴─────────┘
+  DROP TABLE                       today's INSERTs
 ```
 
 _Figure: New rows arrive at one end and old ones leave at the other, and the two
@@ -258,12 +258,13 @@ last ten minutes, and goes through their pages:
 ```
 
 ```text The last lines of the BRIN index, and the question they answer
- pages            from    to       could it hold 18:50 to 19:00?
- 32064 to 32095   18:03   18:14    no, skip
- 32096 to 32127   18:14   18:25    no, skip
- 32128 to 32159   18:25   18:36    no, skip
- 32160 to 32191   18:36   18:48    no, skip
- 32192 to 32221   18:48   19:00    yes, read all 30 pages
+ pages            from    to      could it hold
+                                  18:50 to 19:00?
+ 32064 to 32095   18:03   18:14   no, skip
+ 32096 to 32127   18:14   18:25   no, skip
+ 32128 to 32159   18:25   18:36   no, skip
+ 32160 to 32191   18:36   18:48   no, skip
+ 32192 to 32221   18:48   19:00   yes, read all 30 pages
 ```
 
 _Figure: The index can't say where a row is. It says where not to look, which in

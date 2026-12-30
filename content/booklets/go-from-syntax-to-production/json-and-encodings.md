@@ -762,10 +762,16 @@ A `jsontext.Decoder` reads _tokens_, the smallest pieces that mean something,
 and keeps track of where it is:
 
 ```text The tokens of a small document, with the depth after each one
- text      {    "id"    7    "tags"    [    "hot"     ]        }
-           │      │     │      │       │      │       │        │
- depth     1      1     1      1       2      2       1        0
- pointer  ""    /id   /id   /tags   /tags  /tags/0  /tags     ""
+ token     depth   pointer
+ ─────────────────────────
+ {         1       ""
+ "id"      1       /id
+ 7         1       /id
+ "tags"    1       /tags
+ [         2       /tags
+ "hot"     2       /tags/0
+ ]         1       /tags
+ }         0       ""
 ```
 
 _Figure: The decoder always knows its depth and its path, so it can say where a
@@ -1161,12 +1167,12 @@ first with a `+` in it. Neither one is encryption.
 bytes every ten seconds. No names, no quotes, four numbers at agreed places:
 
 ```text The 16 bytes of a packet: courier, seconds, latitude, longitude
- byte    0             4             8             12
-        ┌─────────────┬─────────────┬─────────────┬─────────────┐
-        │ 00 00 00 d4 │ 6b 46 73 62 │ 03 1a da 08 │ 00 4e 26 a4 │
-        └─────────────┴─────────────┴─────────────┴─────────────┘
-          courier       seconds       latitude      longitude
-          212           since 1970    52.091400     5.121700
+ byte 0      4           8           12
+ ┌───────────┬───────────┬───────────┬───────────┐
+ │00 00 00 d4│6b 46 73 62│03 1a da 08│00 4e 26 a4│
+ └───────────┴───────────┴───────────┴───────────┘
+  courier     seconds     latitude    longitude
+  212         since 1970  52.091400   5.121700
 ```
 
 _Figure: The same report takes 73 bytes as JSON. Here the meaning lives in an

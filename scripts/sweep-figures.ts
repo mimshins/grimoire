@@ -119,6 +119,9 @@ async function sweepPage() {
         .flatMap(line => words(line.textContent!))
         .filter(word => !written.has(word));
     }),
+    drawings: [...document.querySelectorAll<HTMLElement>(".drawing")]
+      .filter(drawing => drawing.scrollWidth > drawing.clientWidth)
+      .map(drawing => drawing.closest("figure")!.id),
     figures: [] as Swept[],
   };
   for (const figure of document.querySelectorAll(".figure--interactive")) {
@@ -338,6 +341,9 @@ async function main() {
         }
         for (const spill of report.spills)
           fail(`${spill} out of its box ${at}`);
+        for (const id of report.drawings) {
+          fail(`${id}, a drawing in text, scrolls sideways ${at}`);
+        }
         for (const figure of report.figures) {
           const name = `${figure.id} <${figure.tag}>`;
           if (!figure.upgraded) {

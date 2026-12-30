@@ -200,15 +200,15 @@ add the step it was at. The text grows on the left, and the cause stays at the
 right:
 
 ```text Three errors, each inside the next
-┌──────────────────────────────────────────────────────────────────────┐
-│ offer order 1030571:                                                 │
-│   ┌───────────────────────────────────────────────────────────────┐  │
-│   │ locate courier 212:                                           │  │
-│   │   ┌────────────────────────┐                                  │  │
-│   │   │ bad latitude "52,0907" │                                  │  │
-│   │   └────────────────────────┘                                  │  │
-│   └───────────────────────────────────────────────────────────────┘  │
-└──────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────┐
+│ offer order 1030571:                 │
+│   ┌────────────────────────────────┐ │
+│   │ locate courier 212:            │ │
+│   │   ┌────────────────────────┐   │ │
+│   │   │ bad latitude "52,0907" │   │ │
+│   │   └────────────────────────┘   │ │
+│   └────────────────────────────────┘ │
+└──────────────────────────────────────┘
 ```
 
 _Figure: The line starts at the outermost call and ends at the one fact that
@@ -856,14 +856,14 @@ exit status 2
 The panic climbs its own goroutine, and there's no `recover` in that one:
 
 ```text Two goroutines, and a recover in only one of them
- goroutine 1                       goroutine 20
-┌──────────────────────────┐      ┌──────────────────────────┐
-│ main                     │      │ the top: program ends    │
-├──────────────────────────┤      ├────────────↑─────────────┤
-│ Run        has a recover │      │ func1.1    panics        │
-├──────────────────────────┤      └──────────────────────────┘
-│ the job    go func() ... │
-└──────────────────────────┘
+ goroutine 1                 goroutine 20
+┌────────────────────────┐  ┌───────────────────────┐
+│ main                   │  │ the top: program ends │
+├────────────────────────┤  ├───────────↑───────────┤
+│ Run      has a recover │  │ func1.1    panics     │
+├────────────────────────┤  └───────────────────────┘
+│ the job  go func() ... │
+└────────────────────────┘
 ```
 
 _Figure: The panic goes up through the goroutine it happened in, and never

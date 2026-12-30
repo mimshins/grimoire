@@ -761,14 +761,14 @@ module that declares Go 1.22 or later, every round gets a variable of its
 own.[^loopvar]
 
 ```text One shared variable before Go 1.22, and three separate ones since
- go 1.20                              go 1.22 and later
-                                                      ┌───────┐
- reminder 1 ──┐                       reminder 1 ───> │ Aya   │
-              │     ┌───────┐                         ├───────┤
- reminder 2 ──┼───> │ Wim   │         reminder 2 ───> │ Joost │
-              │     └───────┘                         ├───────┤
- reminder 3 ──┘                       reminder 3 ───> │ Wim   │
-                                                      └───────┘
+ go 1.20                      go 1.22 and later
+                                             ┌───────┐
+ reminder 1 ─┐                reminder 1 ──> │ Aya   │
+             │   ┌───────┐                   ├───────┤
+ reminder 2 ─┼─> │ Wim   │    reminder 2 ──> │ Joost │
+             │   └───────┘                   ├───────┤
+ reminder 3 ─┘                reminder 3 ──> │ Wim   │
+                                             └───────┘
 ```
 
 _Figure: The closures did the same thing in both versions. The loop gave them
@@ -984,9 +984,9 @@ weekend of March. It's the kind of question you ask after your first year on
 call. That night the clocks go forward:
 
 ```text The morning of 28 March 2027, without the hour from two to three
- on the wall     00:00  01:00  03:00  04:00         17:00  18:00
-                 ├──────┼──────┼──────┼────  ─  ────┼──────┤
- hours passed    0      1      2      3             16     17
+ on the wall     00:00 01:00 03:00 04:00     17:00 18:00
+                 ├─────┼─────┼─────┼─── ─ ───┼─────┤
+ hours passed    0     1     2     3         16    17
 ```
 
 _Figure: Two o'clock never comes, so at five in the afternoon this Sunday is

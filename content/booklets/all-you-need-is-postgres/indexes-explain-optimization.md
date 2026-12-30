@@ -107,24 +107,28 @@ did.[^explain] Put those two words in front of Bram's query, and with the less
 interesting lines removed, you get this:
 
 ```text
- Limit (... rows=16 ...) (actual time=0.180..0.181 rows=11.00 loops=1)
+ Limit (... rows=16 ...)
+   (actual time=0.180..0.181 rows=11.00 loops=1)
    Buffers: shared hit=191
    ->  Sort (... rows=11.00 loops=1)
-         Sort Key: ((SubPlan 1)) DESC
-         ->  Hash Join (... rows=11.00 loops=1)
-               Hash Cond: (o.restaurant_id = r.id)
-               ->  Bitmap Heap Scan on orders o (... rows=11.00 loops=1)
-                     Buffers: shared hit=14
-                     ->  Bitmap Index Scan on orders_user_idx (...)
-                           Index Cond: (user_id = 14571)
-               ->  Hash (... rows=2000.00 loops=1)
-                     ->  Seq Scan on restaurants r (... rows=2000.00 loops=1)
-                           Buffers: shared hit=23
-               SubPlan 1
-                 ->  Aggregate (actual time=0.004..0.004 rows=1.00 loops=11)
-                       Buffers: shared hit=154
-                       ->  Bitmap Heap Scan on orders earlier (... loops=11)
-                             Rows Removed by Filter: 5
+       Sort Key: ((SubPlan 1)) DESC
+       ->  Hash Join (... rows=11.00 loops=1)
+           Hash Cond: (o.restaurant_id = r.id)
+           ->  Bitmap Heap Scan on orders o
+               (... rows=11.00 loops=1)
+               Buffers: shared hit=14
+               ->  Bitmap Index Scan on orders_user_idx
+                   Index Cond: (user_id = 14571)
+           ->  Hash (... rows=2000.00 loops=1)
+               ->  Seq Scan on restaurants r
+                   (... rows=2000.00 loops=1)
+                   Buffers: shared hit=23
+           SubPlan 1
+             ->  Aggregate (... rows=1.00 loops=11)
+                 Buffers: shared hit=154
+                 ->  Bitmap Heap Scan on orders earlier
+                     (... loops=11)
+                     Rows Removed by Filter: 5
  Execution Time: 0.191 ms
 ```
 
@@ -289,16 +293,16 @@ name, and the second decides only among people who share it. Here are some of
 the entries for the same Friday, in both orders:
 
 ```text Two indexes. In (restaurant_id, placed_at) the entries of restaurant 1 are neighbors. In (placed_at, restaurant_id) other restaurants lie between them.
-  (restaurant_id, placed_at)            (placed_at, restaurant_id)
-┌───────────────┬───────────┐         ┌───────────┬───────────────┐
-│ restaurant_id │ placed_at │         │ placed_at │ restaurant_id │
-├───────────────┼───────────┤         ├───────────┼───────────────┤
-│             1 │  18:24:03 │ <       │  18:35:26 │             1 │ <
-│             1 │  18:35:26 │ <       │       ... │  many others  │
-│             1 │  18:47:55 │ <       │  18:47:55 │             1 │ <
-│             1 │  18:54:18 │ <       │       ... │  many others  │
-│             2 │  08:51:14 │         │  18:54:18 │             1 │ <
-└───────────────┴───────────┘         └───────────┴───────────────┘
+(restaurant_id, placed_at)   (placed_at, restaurant_id)
+┌────────────┬───────────┐   ┌───────────┬────────────┐
+│ restaurant │ placed_at │   │ placed_at │ restaurant │
+├────────────┼───────────┤   ├───────────┼────────────┤
+│          1 │  18:24:03 │<  │  18:35:26 │          1 │<
+│          1 │  18:35:26 │<  │       ... │     others │
+│          1 │  18:47:55 │<  │  18:47:55 │          1 │<
+│          1 │  18:54:18 │<  │       ... │     others │
+│          2 │  08:51:14 │   │  18:54:18 │          1 │<
+└────────────┴───────────┘   └───────────┴────────────┘
 ```
 
 _Figure: On the left, restaurant 1's evening is one short run. On the right, you

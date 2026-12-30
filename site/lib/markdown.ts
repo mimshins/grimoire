@@ -172,11 +172,14 @@ function remarkFigures(this: Processor, { figures }: Names) {
         const alt = node.meta
           ? ` role="img" aria-label="${escapeHtml(node.meta)}"`
           : "";
+        const chars = Math.max(
+          ...node.value.split("\n").map(line => [...line].length),
+        );
         return {
           kind: "text",
           children: [
             html(
-              `<div class="drawing" tabindex="0"><pre${alt}>${escapeHtml(node.value)}</pre></div>`,
+              `<div class="drawing" style="--chars:${chars}" tabindex="0"><pre${alt}>${escapeHtml(node.value)}</pre></div>`,
             ),
           ],
         };

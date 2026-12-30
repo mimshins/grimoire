@@ -131,7 +131,10 @@ _Figure: Pointers and tuples grow toward each other until they meet._
 
 - **The words after `text` are the text alternative** of a drawing. Leave them
   out for a plan or an output, which a screen reader can read as it is.
-- **In a booklet, at most 84 characters wide**, or it leaves the printed page.
+- **In a booklet, at most 56 characters wide.** On a phone the text of a drawing
+  shrinks until the widest line fits. That is 10px for 56 characters on a 390px
+  screen, and it stops at 9px, for a 360px one. A wide table or a timeline reads
+  as well when it runs down the page.
 - **Draw with box and block characters** (`┌ ─ │ ▓`), and use `>`, `↑`, and `↓`
   for arrows. The mono face has no others, and a borrowed character is not as
   wide, so the lines would not meet. The check refuses it in a booklet.

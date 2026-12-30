@@ -237,11 +237,12 @@ map is also why nobody looked here again. It looks optimized.
 
 ```text A bar for one request of 4.3 seconds: 2.4 seconds of questions to the register, 1.8 seconds of computing, and at the end a sliver for the round earth
 one request, 4.3 seconds
-┌────────────────────────────────────────────┬───────────────────────────────┬─┐
-│ 320 questions to the register, one by one  │ computing something           │ │
-│ 2.4 s                                      │ 1.8 s                         │ │
-└────────────────────────────────────────────┴───────────────────────────────┴─┘
-                                                        the round earth ────> ↑
+┌─────────────────────────────┬──────────────────────┬─┐
+│ 320 questions to the        │ computing something  │ │
+│ register, one by one        │                      │ │
+│ 2.4 s                       │ 1.8 s                │ │
+└─────────────────────────────┴──────────────────────┴─┘
+                                 the round earth ───> ↑
 ```
 
 _Figure: The function that Ines tuned for three days is a sliver on the right,
@@ -395,10 +396,10 @@ shares have changed. What was a sliver of four seconds could be half of what is
 left, and it was:
 
 ```text A flame graph of version 3 hanging from the top: lookUp 98 percent, below it flatKm 54, row 29, and the CSV writer, and at the bottom math.Hypot with 44 percent
-│lookUp  98%                                                                 │
-│flatKm  54%                              │row  29%              │csv.Write  │
-│onFlat  53%                              │Sprintf  │Format │    │           │
-│math.Hypot  44%                  │cos 6% │
+│lookUp  98%                                           │
+│flatKm  54%                 │row  29%        │csv     │
+│onFlat  53%                 │Sprintf│Format│ │        │
+│math.Hypot  44%      │cos 6%│
 ```
 
 _Figure: Version 3, from the caller at the top to the callees below. The wider a
@@ -750,13 +751,15 @@ type Corner struct {
 ```
 
 ```text Two slices in memory: a corner takes 56 bytes, of which the loop reads the first 16, and a point takes exactly those 16
-[]Corner   │lat lng│street │surveyed   │lat lng│street │surveyed   │lat lng│...
-           │═══════│       │           │═══════│       │           │═══════│
-           0       16      32          56      72      88          112
+[]Corner
+│lat lng│street │surveyed   │lat lng│street │ ...
+│═══════│       │           │═══════│       │
+0       16      32          56      72      88
 
-[]Point    │lat lng│lat lng│lat lng│lat lng│lat lng│lat lng│lat lng│lat lng│...
-           │═══════│═══════│═══════│═══════│═══════│═══════│═══════│═══════│
-           0       16      32      48      64      80      96      112
+[]Point
+│lat lng│lat lng│lat lng│lat lng│lat lng│lat lng│ ...
+│═══════│═══════│═══════│═══════│═══════│═══════│
+0       16      32      48      64      80      96
 ```
 
 _Figure: The loop reads the marked bytes. In a slice of corners, seven of every

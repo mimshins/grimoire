@@ -149,7 +149,7 @@ Both are contracts, so each changes in three places at once:
 - indexes that miss a child, and broken links or anchors anywhere in the
   repository;
 - learning paths that name a missing entry, or one entry twice;
-- booklets: chapter numbers, drawings that fit the page, and no planned or draft
+- booklets: chapter numbers, drawings that fit a phone, and no planned or draft
   chapter in a published one;
 - the agent layer: skill and agent frontmatter, the `.ai/README.md` index, the
   tool adapters, and any stray file in a tool folder.
@@ -195,12 +195,12 @@ pnpm sweep:figures caching --shots /tmp/shots   # also save pictures
 
 It fails when a figure changes size while operated, a diagram did not render or
 the page's CSS hides part of it, a diagram's label spills out of its box or cuts
-a word in two, a diagram's text is under 10px, a script threw, the page or a
-figure scrolls sideways, a figure has no `role="status"` readout, or a figure
-uses a drop shadow, a gradient, a filter, or a face other than mono. `--shots`
-saves one picture per figure in the light theme at both widths and in the dark
-theme, named `<slug>-figure-<n>-<width>-<theme>.png` — look at them; the sweep
-cannot judge whether a figure reads well.
+a word in two, a diagram's text is under 10px, a script threw, the page, a
+figure, or a drawing in text scrolls sideways, a figure has no `role="status"`
+readout, or a figure uses a drop shadow, a gradient, a filter, or a face other
+than mono. `--shots` saves one picture per figure in the light theme at both
+widths and in the dark theme, named `<slug>-figure-<n>-<width>-<theme>.png` —
+look at them; the sweep cannot judge whether a figure reads well.
 
 It sweeps the chapters of a booklet too, when they are in `dist/`.
 

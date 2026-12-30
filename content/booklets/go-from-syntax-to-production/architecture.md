@@ -142,11 +142,11 @@ delivery, and the API all use the same `Order` with the same `Status`, and each
 of them means something else by it:
 
 ```text The status column and what each part reads into it
-               ┌─────────────────────┐
-  offers   ──> │                     │   may couriers still be asked?
-  tracking ──> │    orders.status    │   may the customer still watch?
-  payouts  ──> │                     │   does this week pay for it?
-               └─────────────────────┘
+           ┌─────────────┐
+offers   > │             │ may couriers still be asked?
+tracking > │orders.status│ may the customer still watch?
+payouts  > │             │ does this week pay for it?
+           └─────────────┘
 ```
 
 _Figure: Three parts ask one column three questions, so a new answer to the

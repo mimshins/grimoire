@@ -224,11 +224,11 @@ the unit of nearly everything here. It's what gets read, cached, and written,
 even if you asked for one boolean. This is Bram's:
 
 ```text One 8 kB page with a header, one line pointer, free space, and one row at the end
- byte 0       24     28                                 8136          8192
- ┌───────────┬──────┬──────────────────────────────────┬──────────────┐
- │ header    │ lp 1 │ 8,108 bytes free                 │ Bram's row   │
- └───────────┴──────┴──────────────────────────────────┴──────────────┘
-                     lower >                    < upper
+ byte 0    24     28                  8136       8192
+ ┌─────────┬──────┬───────────────────┬────────────┐
+ │ header  │ lp 1 │ 8,108 bytes free  │ Bram's row │
+ └─────────┴──────┴───────────────────┴────────────┘
+                   lower >     < upper
 ```
 
 _Figure: Pointers grow from the front of the page and rows from the back. The
@@ -251,20 +251,20 @@ The answer is 112 hex digits. Cut them at the right places and they turn into an
 order:
 
 ```text The 56 bytes of Bram's row, cut into header fields and column values
- ┌─────────────────────────────┬──────────────────────────────────────┐
- │ 3d070000                    │ xmin: written by transaction 1853    │
- │ 00000000                    │ xmax: replaced by nobody yet         │
- │ 00000000                    │ command number in that transaction   │
- │ 0000 0000 0100              │ ctid: page 0, pointer 1              │
- │ 0400 0308                   │ 4 columns, and some flags            │
- │ 18                          │ the data starts at byte 24           │
- │ 07                          │ null bitmap: note is null            │
- ├─────────────────────────────┼──────────────────────────────────────┤
- │ 1b420f0000000000            │ order_id: 999963                     │
- │ 15 707265706172696e67       │ status: length, then "preparing"     │
- │ 000000000000                │ padding                              │
- │ 007be7c845040300            │ eta: 19:25, in microseconds          │
- └─────────────────────────────┴──────────────────────────────────────┘
+┌───────────────────────┬──────────────────────────────┐
+│ 3d070000              │ xmin: transaction 1853       │
+│ 00000000              │ xmax: replaced by nobody yet │
+│ 00000000              │ command number in it         │
+│ 0000 0000 0100        │ ctid: page 0, pointer 1      │
+│ 0400 0308             │ 4 columns, and some flags    │
+│ 18                    │ the data starts at byte 24   │
+│ 07                    │ null bitmap: note is null    │
+├───────────────────────┼──────────────────────────────┤
+│ 1b420f0000000000      │ order_id: 999963             │
+│ 15 707265706172696e67 │ status: length, "preparing"  │
+│ 000000000000          │ padding                      │
+│ 007be7c845040300      │ eta: 19:25, in microseconds  │
+└───────────────────────┴──────────────────────────────┘
 ```
 
 _Figure: Bram's 25 bytes of data take up 60 bytes of the page, counting the
@@ -878,12 +878,18 @@ WHERE reverse(decode(data, 'hex'))::bigint = 999963;
 ```
 
 ```text The way from the root of the index to the row in the table
- ┌──────────────┐   ┌──────────────┐   ┌───────────────┐   ┌─────────────┐
- │ root         │   │ inner page   │   │ leaf          │   │ table       │
- │ page 412     │ > │ page 2700    │ > │ page 2744     │ > │ page 12281  │
- │ 938791: 2700 │   │ 999913: 2744 │   │ 999963:       │   │ pointer 43  │
- │              │   │              │   │ (12281,43)    │   │ Bram        │
- └──────────────┘   └──────────────┘   └───────────────┘   └─────────────┘
+ ┌────────────┐
+ │ root       │  page 412     938791: 2700
+ └─────↓──────┘
+ ┌────────────┐
+ │ inner page │  page 2700    999913: 2744
+ └─────↓──────┘
+ ┌────────────┐
+ │ leaf       │  page 2744    999963: (12281,43)
+ └─────↓──────┘
+ ┌────────────┐
+ │ table      │  page 12281   pointer 43: Bram
+ └────────────┘
 ```
 
 _Figure: Three index pages and one table page. A table a hundred times larger

@@ -226,11 +226,11 @@ every courier has to be attacked separately. It isn't a secret, so it's stored
 in plain sight, together with everything else that a check needs:
 
 ```text The stored form of one PIN, part by part
- $argon2id $v=19 $m=19456,t=2,p=1 $xaXbloYrfknyvJ52UtOn1A $NmmSoJY3P8...
- ───┬───── ─┬─── ───────┬──────── ───────────┬─────────── ──────┬──────
-    │       │           │                    │                  │
- function  version   KiB, passes,           salt            the result
-                     lanes
+ $argon2id $v=19 $m=19456,t=2,p=1 $xaXbloYr... $NmmSo...
+ ───┬───── ─┬─── ───────┬──────── ─────┬────── ───┬─────
+    │       │           │              │          │
+ function version  KiB, passes,       salt    the result
+                      lanes
 ```
 
 _Figure: The settings travel with each hash, so we can raise them next year and

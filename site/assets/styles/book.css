@@ -258,7 +258,7 @@ body > .cover strong {
   outline-color: var(--border-strong);
 }
 
-/* As small as a drawing, so that 84 characters fit on a line. */
+/* Small enough for 84 characters on a line. */
 .code pre {
   font-size: 0.72rem;
 }

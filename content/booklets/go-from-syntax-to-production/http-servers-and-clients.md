@@ -139,17 +139,17 @@ own code. Most of the confusion about them comes from not knowing when each one
 starts, so here they are on one request:
 
 ```text When each server timeout starts and ends during one HTTP/1.1 request
-                      first     headers     body     response     next
-                      byte       read       read       sent     request
-                        │          │          │          │          │
- the client sends       ├ headers ─┼── body ──┤          │          │
- the handler runs       │          ├─────────────────────┤          │
-                        │          │          │          │          │
- ReadHeaderTimeout  5 s ├──────────┤          │          │          │
- ReadTimeout       10 s ├─────────────────────┤          │          │
- WriteTimeout      15 s │          ├─────────────────────┤          │
- RequestTimeout     5 s │          ├───────────────────┤ │          │
- IdleTimeout       60 s │          │          │          ├──────────┤
+                 first  headers  body   response  next
+                 byte    read    read     sent   request
+                   │       │       │       │       │
+ the client sends  ├headers┼─body──┤       │       │
+ the handler runs  │       ├───────────────┤       │
+                   │       │       │       │       │
+ ReadHeaderTimeout ├─ 5 s ─┤       │       │       │
+ ReadTimeout       ├──── 10 s ─────┤       │       │
+ WriteTimeout      │       ├──── 15 s ─────┤       │
+ RequestTimeout    │       ├──── 5 s ────┤ │       │
+ IdleTimeout       │       │       │       ├─60 s──┤
 ```
 
 _Figure: `WriteTimeout` starts when the headers have been read, so a slow upload

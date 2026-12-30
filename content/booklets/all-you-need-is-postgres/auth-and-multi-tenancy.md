@@ -415,9 +415,9 @@ func HashPassword(password string) string {
 What ends up in the table is one string that explains itself:
 
 ```text An Argon2id password hash and its parts
-$argon2id$v=19$m=19456,t=2,p=1$c9vX1psXmZ/Bham8qyJOCQ$MyhAckW7f1rm...
- ├──────┘ ├──┘ ├─────────────┘ ├────────────────────┘ ├─────────────
- │        │    │               │                      └ the hash
+$argon2id$v=19$m=19456,t=2,p=1$c9vX1psX...$MyhAckW7...
+ ├──────┘ ├──┘ ├─────────────┘ ├─────────┘ ├──────────
+ │        │    │               │           └ the hash
  │        │    │               └ the salt
  │        │    └ 19,456 KiB, two passes, one lane
  │        └ version of the algorithm

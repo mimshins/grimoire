@@ -340,17 +340,17 @@ insert, and an index on a column that changes also costs you HOT updates.
 An `x` means that the one who asks has to wait.[^locks]
 
 ```text Which table lock waits for which, with the lock you ask for on the left and the lock somebody holds along the top
-                          somebody else holds
- you ask for              AS   RS   RE   SUE  S    SRE  E    AE
- ───────────────────────────────────────────────────────────────
- ACCESS SHARE             .    .    .    .    .    .    .    x
- ROW SHARE                .    .    .    .    .    .    x    x
- ROW EXCLUSIVE            .    .    .    .    x    x    x    x
- SHARE UPDATE EXCLUSIVE   .    .    .    x    x    x    x    x
- SHARE                    .    .    x    x    .    x    x    x
- SHARE ROW EXCLUSIVE      .    .    x    x    x    x    x    x
- EXCLUSIVE                .    x    x    x    x    x    x    x
- ACCESS EXCLUSIVE         x    x    x    x    x    x    x    x
+                         somebody else holds
+ you ask for             AS  RS  RE  SUE S   SRE E   AE
+ ──────────────────────────────────────────────────────
+ ACCESS SHARE            .   .   .   .   .   .   .   x
+ ROW SHARE               .   .   .   .   .   .   x   x
+ ROW EXCLUSIVE           .   .   .   .   x   x   x   x
+ SHARE UPDATE EXCLUSIVE  .   .   .   x   x   x   x   x
+ SHARE                   .   .   x   x   .   x   x   x
+ SHARE ROW EXCLUSIVE     .   .   x   x   x   x   x   x
+ EXCLUSIVE               .   x   x   x   x   x   x   x
+ ACCESS EXCLUSIVE        x   x   x   x   x   x   x   x
 ```
 
 _Figure: Only the last lock stops a plain `SELECT`. Everything from `SHARE` down

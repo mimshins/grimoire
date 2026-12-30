@@ -308,6 +308,7 @@ test("a captioned text block is a drawing, numbered by its chapter", async () =>
     html,
     /<pre role="img" aria-label="A &lt;page&gt;">│ a &lt; b │<\/pre>/,
   );
+  assert.match(html, /class="drawing" style="--chars:9"/);
   assert.match(html, /Figure 7\.1\./);
   assert.equal(html.match(/<figure/g)?.length, 1);
 });

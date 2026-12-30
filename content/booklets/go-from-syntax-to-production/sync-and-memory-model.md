@@ -1015,18 +1015,18 @@ other core. Four counters of 8 bytes in an array fit on one line, so the cores
 take it from each other all day:
 
 ```text Counters side by side on one cache line, and padded to a line each
-              one cache line, 128 bytes
-             ┌───────┬───────┬───────┬───────┬──────────────────┐
- side by     │ north │harbor │ old   │ south │ (something else) │
- side        │       │       │ town  │       │                  │
-             └───────┴───────┴───────┴───────┴──────────────────┘
-               core 1  core 2  core 3  core 4   all want this line
+           one cache line, 128 bytes
+          ┌───────┬───────┬───────┬───────┬────────────┐
+ side by  │ north │harbor │ old   │ south │ (something │
+ side     │       │       │ town  │       │ else)      │
+          └───────┴───────┴───────┴───────┴────────────┘
+            core 1  core 2  core 3  core 4  all want it
 
-             ┌───────┬──────────────────────────────────────────┐
- padded      │ north │ 120 bytes of nothing                     │  core 1
-             ├───────┼──────────────────────────────────────────┤
-             │harbor │ 120 bytes of nothing                     │  core 2
-             └───────┴──────────────────────────────────────────┘
+ padded   ┌───────┬────────────────────────────────────┐
+ core 1   │ north │ 120 bytes of nothing               │
+          ├───────┼────────────────────────────────────┤
+ core 2   │harbor │ 120 bytes of nothing               │
+          └───────┴────────────────────────────────────┘
 ```
 
 _Figure: The counters are separate variables, and the hardware moves them as one

@@ -142,16 +142,16 @@ P. A G waiting in a queue needs neither, and an M can spend time in the kernel
 without a P.[^proc][^gomax]
 
 ```text G, M and P during a CPU burst. M0 runs a G with P0 and M1 runs another with P1. Each P has a different local queue. A shared queue is available to both. An idle M has no P.
-  M0 on a CPU                        M1 on a CPU
-       │                                  │
-  ┌────┴────────────────────┐        ┌────┴────────────────────┐
-  │ P0: running G           │        │ P1: running G           │
-  │ next slot │ local:  1 G │        │ next slot │ local: 25 G │
-  └─────────────────────────┘        └─────────────────────────┘
+ M0 on a CPU                 M1 on a CPU
+     │                           │
+ ┌───┴─────────────────────┐ ┌───┴─────────────────────┐
+ │ P0: running G           │ │ P1: running G           │
+ │ next slot │ local:  1 G │ │ next slot │ local: 25 G │
+ └─────────────────────────┘ └─────────────────────────┘
 
-             ┌────────────────────────┐        M2: idle, no P
-             │ shared run queue: 13 G │
-             └────────────────────────┘
+ ┌────────────────────────┐   M2: idle, no P
+ │ shared run queue: 13 G │
+ └────────────────────────┘
 ```
 
 _Figure: The scheduler can have an idle thread and a backlog because both Ps
@@ -447,9 +447,9 @@ one class. Objects without pointers get spans of their own, so that the
 collector needn't look inside them.[^malloc]
 
 ```text A 64-byte size class span. Slots are 64 bytes each. A 49-byte object uses one slot and leaves fifteen bytes unused in that slot.
-  ┌───────────┬───────────┬───────────┬───────────┬─────────┐
-  │49 B + 15 B│ free      │ occupied  │ free      │  ...    │
-  └───────────┴───────────┴───────────┴───────────┴─────────┘
+ ┌───────────┬───────────┬───────────┬───────────┬─────┐
+ │49 B + 15 B│ free      │ occupied  │ free      │ ... │
+ └───────────┴───────────┴───────────┴───────────┴─────┘
 ```
 
 _Figure: The unused 15 bytes in an occupied slot can't satisfy another ordinary
@@ -747,12 +747,12 @@ pointer, the word can hold it as it is. For many other values it points to a
 copy, and making that copy is called _boxing_.[^iface]
 
 ```text An empty interface holds a concrete type and a data word. An interface with methods holds an itab and a data word. The itab holds concrete and interface type information and method addresses.
-    any                           interface{ Length() int }
-  ┌──────────────┬──────┐        ┌──────────────┬──────┐
-  │ concrete type│ data │        │ itab         │ data │
-  └──────────────┴──────┘        └───│──────────┴──────┘
-                                     ↓
-                         [ interface type │ concrete type │ hash │ methods ]
+ any                      interface{ Length() int }
+ ┌───────────────┬──────┐ ┌──────────────┬──────┐
+ │ concrete type │ data │ │ itab         │ data │
+ └───────────────┴──────┘ └───│──────────┴──────┘
+                              ↓
+    [ interface type │ concrete type │ hash │ methods ]
 ```
 
 _Figure: An interface method call finds its target in the table for the concrete
@@ -851,11 +851,11 @@ Both versions have to find the method while the program runs. They look in
 different tables:
 
 ```text Two calls pass the same leg pointer. The interface case also passes an itab with a method address at offset 24. The generic case passes a dictionary with a method address at offset zero.
-    Through                        Shared for a pointer shape
-    itab │ *leg                    dictionary │ *leg
-      ↓                                 ↓
-    +24: (*leg).Length               +0: (*leg).Length
-                                     +8: type:*leg
+ Through                      Shared for a pointer shape
+ itab │ *leg                  dictionary │ *leg
+   ↓                               ↓
+ +24: (*leg).Length           +0: (*leg).Length
+                              +8: type:*leg
 ```
 
 _Figure: The two paths load the same method address from different tables._

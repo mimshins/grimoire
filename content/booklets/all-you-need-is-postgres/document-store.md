@@ -201,14 +201,14 @@ class, and `jsonb` has two.
 ```text What the two operator classes store for the same small document
  {"diet": ["vegan"], "choices": [{"name": "crust"}]}
 
- jsonb_ops                       jsonb_path_ops
- ┌─────────┬──────────────┐      ┌─────────────────────────┬───────────┐
- │ diet    │ rows with it │      │ hash(diet,vegan)        │ rows with │
- │ vegan   │      "       │      │ hash(choices,name,crust)│    it     │
- │ choices │      "       │      └─────────────────────────┴───────────┘
- │ name    │      "       │
- │ crust   │      "       │
- └─────────┴──────────────┘
+ jsonb_ops           jsonb_path_ops
+ ┌─────────┬──────┐  ┌──────────────────────────┬──────┐
+ │ diet    │ rows │  │ hash(diet,vegan)         │ rows │
+ │ vegan   │ rows │  │ hash(choices,name,crust) │ rows │
+ │ choices │ rows │  └──────────────────────────┴──────┘
+ │ name    │ rows │
+ │ crust   │ rows │
+ └─────────┴──────┘
 ```
 
 _Figure: The default class knows the words, and `jsonb_path_ops` knows where
@@ -384,14 +384,14 @@ differs. We've had half of it from the start, because nobody ever thought of
 putting the price in there.
 
 ```text One row of menu_items: typed columns on the left, one document on the right
- columns                                 document
-┌───────────────┬─────────────────┐     ┌─────────────────────────────────┐
-│ id            │ 32865           │     │ allergens   must be there       │
-│ restaurant_id │ 1644            │     │ diet        optional            │
-│ name          │ Cheese pide     │     │ spice       0 to 3 ───┐         │
-│ price         │ 11.00           │     │ choices     anything  │         │
-│ spice         │ 0  <────────────┼─────┼───────────────────────┘         │
-└───────────────┴─────────────────┘     └─────────────────────────────────┘
+ columns                         document
+┌───────────────┬─────────────┐ ┌──────────────────────┐
+│ id            │ 32865       │ │ allergens  required  │
+│ restaurant_id │ 1644        │ │ diet       optional  │
+│ name          │ Cheese pide │ │ spice      0 to 3 ─┐ │
+│ price         │ 11.00       │ │ choices    anything│ │
+│ spice         │ 0  <────────┼─┼────────────────────┘ │
+└───────────────┴─────────────┘ └──────────────────────┘
 ```
 
 _Figure: The database is strict about the few keys it relies on, and leaves the

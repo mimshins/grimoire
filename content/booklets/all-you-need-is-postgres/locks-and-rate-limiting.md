@@ -294,13 +294,13 @@ spot at the edge:
 ```text Two one-minute windows with 100 requests on each side of the line between them
  limit: 100 a minute
 
- 18:59                         19:00                         19:01
- ├─────────────────────────────┼─────────────────────────────┤
- │                         ▓▓▓▓│▓▓▓▓                         │
- │                          100│100                          │
- └─────────────────────────────┴─────────────────────────────┘
-                           └───┴───┘
-                       200 in two seconds
+ 18:59                    19:00                    19:01
+ ├────────────────────────┼────────────────────────┤
+ │                    ▓▓▓▓│▓▓▓▓                    │
+ │                     100│100                     │
+ └────────────────────────┴────────────────────────┘
+                      └───┴───┘
+                  200 in two seconds
 ```
 
 _Figure: Neither minute broke the limit, and the server still got twice the

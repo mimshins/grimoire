@@ -114,6 +114,10 @@
     overflow: visible;
   }
 
+  .drawing {
+    container-type: normal;
+  }
+
   .drawing pre {
     font-size: 0.72rem;
   }

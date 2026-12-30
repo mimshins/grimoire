@@ -205,11 +205,12 @@ the result is a graph. A few of the vectors are also in a second, sparser layer,
 fewer still in a third.[^hnsw]
 
 ```text A search in an HNSW graph goes from the sparse top layer down to the full one
- layer 2    A ─────────────────────── B            start at A, B is closer
-                                      ↓
- layer 1    A ───── C ───── D ─────── B            D is closer than B
-                            ↓
- layer 0    A ─ E ─ C ─ F ─ D ─ G ─ H ─ I ─ B      look around D: G, F, H, ...
+ layer 2   A ───────────────────────────── B
+           start at A, B is closer         ↓
+ layer 1   A ───── C ───── D ───────────── B
+                           ↓  D is closer than B
+ layer 0   A ─ E ─ C ─ F ─ D ─ G ─ H ─ I ─ B
+           look around D: G, F, H, ...
 ```
 
 _Figure: The upper layers take long steps to get to the right area, and the
@@ -591,10 +592,13 @@ It handed over its 40 candidates, all of them Indian or Japanese, and then the
 join threw them away. As far as Postgres is concerned, the query is finished.
 
 ```text The index returns 40 candidates in order of distance, and the filter removes them
- distance   ───────────────────────────────────────────────────────────>
- found by the index   │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  40 Indian and Japanese dishes
- pass the filter                            ░░ ░  ░░  ░░░  Mexican dishes
-                                         └ the scan ends here
+ distance ────────────────────────────────────────────>
+
+ found by the index: 40 Indian and Japanese dishes
+ │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│
+                       └ the scan ends here
+ pass the filter: Mexican dishes
+                            ░░ ░  ░░  ░░░
 ```
 
 _Figure: The Mexican dishes exist, but they're all farther away than the last

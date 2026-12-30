@@ -202,13 +202,13 @@ Ten seconds later it went off, looked up the order, and closed whatever it
 found.
 
 ```text Two rounds of offers for one order, and the timer of the first one
-seconds   0                       35        45                         80
-          ├────────────────────────┤
-round 1   │ Aya and Joost          │ both decline
-          └─ timer 1 ────────────────────────↓ closes the order
-                                   ├─────────┬──────────────────────────┤
-round 2                            │ Lotte   │ nobody                   │
-                                   └─────────┴──────────────────────────┘
+seconds  0                  35    45                 80
+         ├──────────────────┤
+round 1  │ Aya and Joost    │ both decline
+         └─ timer 1 ──────────────↓ closes the order
+                            ├─────┬──────────────────┤
+round 2                     │Lotte│ nobody           │
+                            └─────┴──────────────────┘
 ```
 
 _Figure: The first timer outlives its own round and ends the second one 35

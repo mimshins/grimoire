@@ -205,10 +205,14 @@ This is a _pseudo-version_, and it can be read:
 ```text A pseudo-version taken apart into base, time, and commit
   v5.14.2-0.20261228143030-2affa9f42a4a
   └──┬──┘ │ └─────┬──────┘ └────┬─────┘
-     │    │       │             └─ the first 12 characters of the commit
-     │    │       └─ when it was committed: 28 December 2026, 14:30:30 UTC
+     │    │       │             └─ the first 12
+     │    │       │                characters of the
+     │    │       │                commit
+     │    │       └─ when it was committed:
+     │    │          28 December 2026, 14:30:30 UTC
      │    └─ sorts it before the real v5.14.2
-     └─ one patch after v5.14.1, the last tag before the commit
+     └─ one patch after v5.14.1, the last tag before
+        the commit
 ```
 
 _Figure: The version sorts after the last release and before the next one, so an

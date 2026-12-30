@@ -387,12 +387,12 @@ there until then. If there's no such entry, nothing has changed since, and the
 answer is in the table itself.
 
 ```text The price of the doner plate over a day, cut by two log entries
-          entry 1                entry 2             menu_items
-       old_row 12.00          old_row 1.20           price 12.00
-             │                      │                     │
- ────────────┼──────────────────────┼─────────────────────┤
-    12.00    │         1.20         │        12.00        │
-          12:00:07               14:12:30               19:00
+       entry 1            entry 2          menu_items
+    old_row 12.00      old_row 1.20        price 12.00
+          │                  │                  │
+ ─────────┼──────────────────┼──────────────────┤
+   12.00  │       1.20       │      12.00       │
+      12:00:07           14:12:30             19:00
 ```
 
 _Figure: Each entry closes the stretch before it, and the row itself is the last

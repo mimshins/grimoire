@@ -329,7 +329,7 @@ test("a name has one home, and requires cannot form a cycle", () => {
   assert.deepEqual(findRequireCycle([a, b]), ["a.md", "b.md", "a.md"]);
 });
 
-test("a chapter follows its own type, number, and page width", () => {
+test("a chapter follows its own type, number, and drawing width", () => {
   const drawing = (line: string) =>
     `\`\`\`text\n${line}\n\`\`\`\n\n_Figure: x._\n`;
   const check = (data: Page["data"], extra = "") =>
@@ -342,8 +342,8 @@ test("a chapter follows its own type, number, and page width", () => {
   assert.equal(check({ type: "open", chapter: 1, aliases: ["x"] }).length, 1);
 
   const open = { type: "open", chapter: 1 };
-  assert.deepEqual(check(open, drawing("─".repeat(84))), []);
-  assert.match(check(open, drawing("─".repeat(85)))[0], /85 characters wide/);
+  assert.deepEqual(check(open, drawing("─".repeat(56))), []);
+  assert.match(check(open, drawing("─".repeat(57)))[0], /57 characters wide/);
   assert.match(check(open, drawing("a → b"))[0], /cannot draw →/);
   assert.deepEqual(check(open, "```text\na → b\n```\n"), []);
   assert.match(check(open, "```figure\n```\n")[0], /interactive/);

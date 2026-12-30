@@ -412,14 +412,15 @@ row" includes all its peers.[^expr] Sorted by day, the three orders of the 20th
 are peers, so all three see each other.
 
 ```text What the first row's frame covers in each mode
-  order    day      fee    by_day (RANGE)    by_order (ROWS)
-┌────────┬────────┬──────┬────────────────┬─────────────────┐
-│ 979794 │ 20 Nov │ 4.00 │ ▓▓ current row │ ▓▓ current row  │
-│ 981403 │ 20 Nov │ 2.00 │ ▓▓ peer        │                 │
-│ 981542 │ 20 Nov │ 0.00 │ ▓▓ peer        │                 │
-│ 982124 │ 21 Nov │ 3.00 │                │                 │
-└────────┴────────┴──────┴────────────────┴─────────────────┘
-                     sum =       6.00              4.00
+                           by_day        by_order
+  order    day      fee    RANGE         ROWS
+┌────────┬────────┬──────┬─────────────┬─────────────┐
+│ 979794 │ 20 Nov │ 4.00 │ ▓▓ current  │ ▓▓ current  │
+│ 981403 │ 20 Nov │ 2.00 │ ▓▓ peer     │             │
+│ 981542 │ 20 Nov │ 0.00 │ ▓▓ peer     │             │
+│ 982124 │ 21 Nov │ 3.00 │             │             │
+└────────┴────────┴──────┴─────────────┴─────────────┘
+                     sum = 6.00          4.00
 ```
 
 _Figure: The default frame reaches past the current row to the end of its ties._

@@ -346,7 +346,8 @@ Wim,centre,ridinge,ridin
                 ├───┼───┼───┼───┼───┼───┼───┼───┤
  read 3, n = 1  │ g │ e │ , │ r │ i │ d │ i │ n │
                 └───┴───┴───┴───┴───┴───┴───┴───┘
-                  ↑   the other seven are left over from read 2
+                  ↑   the other seven are left over
+                      from read 2
 ```
 
 _Figure: Only the first `n` bytes are new, and a full buffer is never promised._
@@ -1106,12 +1107,14 @@ each its own name.
 wants an `io.ReaderAt` and a size, which means that it wants to jump around:
 
 ```text A tar archive in reading order, and a zip archive with its directory last
-          ┌──────────┬────────┬──────────┬────────┬─────┐
- .tar     │ header 1 │ data 1 │ header 2 │ data 2 │ end │   read from the left
-          └──────────┴────────┴──────────┴────────┴─────┘
-          ┌──────────┬────────┬──────────┬────────┬───────────┐
- .zip     │ header 1 │ data 1 │ header 2 │ data 2 │ directory │   start here
-          └──────────┴────────┴──────────┴────────┴───────────┘
+ .tar   read from the left
+ ┌──────────┬────────┬──────────┬────────┬─────┐
+ │ header 1 │ data 1 │ header 2 │ data 2 │ end │
+ └──────────┴────────┴──────────┴────────┴─────┘
+ .zip   start at the directory
+ ┌──────────┬────────┬──────────┬────────┬───────────┐
+ │ header 1 │ data 1 │ header 2 │ data 2 │ directory │
+ └──────────┴────────┴──────────┴────────┴───────────┘
 ```
 
 _Figure: The list of files in a zip archive comes at its end, so you need all of

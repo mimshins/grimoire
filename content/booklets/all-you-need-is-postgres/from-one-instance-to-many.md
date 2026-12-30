@@ -528,12 +528,13 @@ copy in place and replay. You can stop the replay at any moment you like, and
 that's _point-in-time recovery_.[^pitr]
 
 ```text
- Sunday, 03:00                               Monday, 09:00   09:10
-  base backup                                       deploy     now
-       │                                               │        │
-───────┴───────────────────────────────────────────────┴────────┴──── time
-       │                                              │
-       └─ copy it, then replay the log file by file ──┘ and stop here
+ Sunday, 03:00            Monday, 09:00    09:10
+  base backup                    deploy     now
+       │                            │        │
+───────┴────────────────────────────┴────────┴──── time
+       │                           │
+       └─ copy it, then replay ────┘ and stop here
+          the log file by file
 ```
 
 _Figure: The base backup says where to start, and the archived log can take you

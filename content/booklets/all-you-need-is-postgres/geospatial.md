@@ -56,7 +56,7 @@ He's three kilometers from the restaurant, and there's no water in between.
                          ▒
                           ▒▒
                             ▒▒
-                             ▒▒              █ Gus, 2.6 km
+                             ▒▒  Gus, 2.6 km █
                                ▒▒
                                  ▒▒
                 Bas, 3.0 km █     ▒▒▒
@@ -64,9 +64,9 @@ He's three kilometers from the restaurant, and there's no water in between.
                                         ▒▒▒▒
                                             ▒▒▒▒
        SOUTH BANK                               ▒▒▒▒
-                                                   ▒▒▒▒▒▒▒▒▒
+                                                   ▒▒▒▒▒
 
-                                             █ Quiet Table
+                                 Quiet Table █
 ```
 
 _Figure: Gus is closer on the map, and more than ten kilometers further by

@@ -110,9 +110,16 @@ hands the next one a new table. This series is the _logical order_, and it
 begins at `FROM`.[^select]
 
 ```text The clauses as you write them, numbered in the order in which they run
- you write   SELECT   DISTINCT   FROM   WHERE   GROUP BY   HAVING   ORDER BY   LIMIT
-             ───┬──   ───┬────   ─┬──   ──┬──   ───┬────   ──┬───   ───┬────   ──┬──
- it runs        5        6        1       2        3         4         7         8
+ you write    it runs as step
+              1  2  3  4  5  6  7  8
+ SELECT       ·  ·  ·  ·  █  ·  ·  ·
+ DISTINCT     ·  ·  ·  ·  ·  █  ·  ·
+ FROM         █  ·  ·  ·  ·  ·  ·  ·
+ WHERE        ·  █  ·  ·  ·  ·  ·  ·
+ GROUP BY     ·  ·  █  ·  ·  ·  ·  ·
+ HAVING       ·  ·  ·  █  ·  ·  ·  ·
+ ORDER BY     ·  ·  ·  ·  ·  ·  █  ·
+ LIMIT        ·  ·  ·  ·  ·  ·  ·  █
 ```
 
 _Figure: The first word you write is the fifth step, so start reading at
@@ -245,13 +252,19 @@ went back. The bank kept nothing. The report added up the second column and got
 103.50.
 
 ```text One order joined to its three payments
- orders                  payments                 after the join
-┌────────┬───────┐      ┌─────────────────┐      ┌────────┬───────┬─────────┐
-│ 968418 │ 34.50 │ ──┬─ │ charge, failed  │      │ 968418 │ 34.50 │ failed  │
-└────────┴───────┘   ├─ │ charge          │      │ 968418 │ 34.50 │ charge  │
-                     └─ │ refund          │      │ 968418 │ 34.50 │ refund  │
-                        └─────────────────┘      └────────┴───────┴─────────┘
-                                                  sum(total) = 103.50
+ orders                   payments
+┌────────┬───────┐       ┌────────────────┐
+│ 968418 │ 34.50 │ ──┬── │ charge, failed │
+└────────┴───────┘   ├── │ charge         │
+                     └── │ refund         │
+                         └────────────────┘
+ after the join
+┌────────┬───────┬────────┐
+│ 968418 │ 34.50 │ failed │
+│ 968418 │ 34.50 │ charge │
+│ 968418 │ 34.50 │ refund │
+└────────┴───────┴────────┘
+      sum(total) = 103.50
 ```
 
 _Figure: A join has no idea that `total` belongs to the order. It copies the
@@ -1061,10 +1074,11 @@ It misses 2,846 orders. `'2026-11-22'` as a timestamp is midnight, at the
 beginning of Sunday, and `BETWEEN` ends right there.
 
 ```text A week cut with BETWEEN, and a week cut half open
-              Mon 16  Tue 17  Wed 18  Thu 19  Fri 20  Sat 21  Sun 22  Mon 23
-              ├───────┼───────┼───────┼───────┼───────┼───────┼───────┤
- BETWEEN      ████████████████████████████████████████████████
- >= and <     ████████████████████████████████████████████████████████
+              Mon  Tue  Wed  Thu  Fri  Sat  Sun  Mon
+              16   17   18   19   20   21   22   23
+              ├────┼────┼────┼────┼────┼────┼────┤
+ BETWEEN      ██████████████████████████████
+ >= and <     ███████████████████████████████████
 ```
 
 _Figure: `BETWEEN` two dates stops as the last day begins, so Sunday's orders

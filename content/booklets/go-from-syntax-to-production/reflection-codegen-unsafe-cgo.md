@@ -777,7 +777,8 @@ else:
  ┌───────┬─────────┬─────────┬─────────┬─────┐
  │ Wim\n │ Hamza\n │ Lotte\n │ Joost\n │ ... │
  └───────┴─────────┴─────────┴─────────┴─────┘
-   ↑ the same key is 5 bytes from here, and reads "Wim\nH"
+   ↑ the same key is 5 bytes from here,
+     and reads "Wim\nH"
 ```
 
 _Figure: Nobody assigned to the key. The bytes under it were replaced._

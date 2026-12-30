@@ -579,13 +579,13 @@ func Recap(
 now takes 9.9 seconds:
 
 ```text Twelve months in four slots, in three rounds of 3.3 seconds
-           0 s           3.3 s         6.6 s         9.9 s
-           ┌─────────────┬─────────────┬─────────────┐
- slot 1    │ January     │ May         │ September   │
- slot 2    │ February    │ June        │ October     │
- slot 3    │ March       │ July        │ November    │
- slot 4    │ April       │ August      │ December    │
-           └─────────────┴─────────────┴─────────────┘
+           0 s         3.3 s       6.6 s       9.9 s
+           ┌───────────┬───────────┬───────────┐
+ slot 1    │ January   │ May       │ September │
+ slot 2    │ February  │ June      │ October   │
+ slot 3    │ March     │ July      │ November  │
+ slot 4    │ April     │ August    │ December  │
+           └───────────┴───────────┴───────────┘
 ```
 
 _Figure: Four at a time makes three rounds, and the recap takes as long as three
@@ -1121,14 +1121,14 @@ first, or every channel would be reachable. It doesn't ignore the second.[^mgc]
 And `name` lives in the closure, right next to `accepted`:
 
 ```text The path by which the collector reaches a channel that nobody can use
- waiting to send          closure of the goroutine
- ┌─────────────────┐      ┌──────────┐
- │ channel         │      │ ask      │
- │   (ignored)     │      ├──────────┤
- │ value ──────────┼────> │ name     │
- └─────────────────┘      ├──────────┤      ┌───────────────┐
-                          │ accepted ├────> │ the channel   │
-                          └──────────┘      └───────────────┘
+ waiting to send      closure of the goroutine
+ ┌───────────────┐    ┌──────────┐
+ │ channel       │    │ ask      │
+ │   (ignored)   │    ├──────────┤
+ │ value ────────┼──> │ name     │
+ └───────────────┘    ├──────────┤    ┌─────────────┐
+                      │ accepted ├──> │ the channel │
+                      └──────────┘    └─────────────┘
 ```
 
 _Figure: The value to be sent leads to the closure, and the closure leads to the

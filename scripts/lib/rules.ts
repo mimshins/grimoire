@@ -309,7 +309,7 @@ export function checkChapter(
     );
     if (longest > DRAWING_MAX) {
       add(
-        `this drawing is ${longest} characters wide; keep it to ${DRAWING_MAX}, or it leaves the printed page`,
+        `this drawing is ${longest} characters wide; keep it to ${DRAWING_MAX}, or a phone cannot show it whole`,
         line,
       );
     }

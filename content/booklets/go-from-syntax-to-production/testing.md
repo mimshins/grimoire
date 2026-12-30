@@ -236,12 +236,12 @@ done. Only then do the parallel ones go, together, up to the limit of the flag
 `-parallel`. By default that is `GOMAXPROCS`.[^gotest]
 
 ```text A parallel test pauses until the sequential tests are done
-            time >
- TestLunch   │·····················│▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│
- TestSetup   │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│
- TestDinner                        │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│
-                                   ↑
-                                   the sequential part is over
+             time >
+ TestLunch   │···················│▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│
+ TestSetup   │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│
+ TestDinner                      │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│
+                                 ↑
+     the sequential part is over ┘
 ```
 
 _Figure: The line `t.Parallel()` means "later, with the others", so whatever a

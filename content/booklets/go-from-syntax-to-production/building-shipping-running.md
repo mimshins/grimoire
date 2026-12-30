@@ -675,13 +675,13 @@ servers, that means each must be able to do it alone. Otherwise add a third for
 the time of the release.
 
 ```text Three servers replaced one after another, always at least two in service
-            start    step 1     step 2     step 3     end
-          ┌───────┬──────────┬──────────┬──────────┬───────┐
- server A │ old   │ drain    │ new      │ new      │ new   │
- server B │ old   │ old      │ drain    │ new      │ new   │
- server C │ old   │ old      │ old      │ drain    │ new   │
-          └───────┴──────────┴──────────┴──────────┴───────┘
- new       0 of 3   0 of 2     1 of 2     2 of 2     3 of 3
+           start  step 1   step 2   step 3   end
+          ┌─────┬────────┬────────┬────────┬─────┐
+ server A │ old │ drain  │ new    │ new    │ new │
+ server B │ old │ old    │ drain  │ new    │ new │
+ server C │ old │ old    │ old    │ drain  │ new │
+          └─────┴────────┴────────┴────────┴─────┘
+ new      0 of 3  0 of 2   1 of 2   2 of 2   3 of 3
 ```
 
 _Figure: In step 2 half of all requests meet the new version, so the time to

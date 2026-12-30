@@ -700,12 +700,12 @@ pay courier 212: create payment: bank says 503 Service Unavailable
 If somebody now adds a job that starts payday again when it fails, we get this:
 
 ```text
- who retries                           requests, worst case
- ───────────────────────────────────   ────────────────────
- a job that starts payday again   3    3 × 3 × 3 = 27
-   └─ payday                      3        3 × 3 =  9
-        └─ bank client            3            3 =  3
-             └─ the bank, which is having a bad day already
+ who retries                         requests at worst
+ ─────────────────────────────────   ─────────────────
+ a job that starts payday again 3    3 × 3 × 3 = 27
+   └─ payday                    3        3 × 3 =  9
+        └─ bank client          3            3 =  3
+             └─ the bank, having a bad day already
 ```
 
 _Figure: Tries multiply with every layer, and the layer at the bottom gets the

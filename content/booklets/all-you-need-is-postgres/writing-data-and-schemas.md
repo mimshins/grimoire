@@ -1207,11 +1207,11 @@ starting time, and it would have saved Selma's Saturday. It wouldn't have saved
 the next one, when the Petrovs ask for 19:30:
 
 ```text Two parties at table 4: Petrov from 19:30 to 21:30, Silva from 20:00 to 22:00
-             19:00     19:30     20:00     20:30     21:00     21:30     22:00
-               │         │         │         │         │         │         │
-  Petrov       │         ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓          │
-  Silva        │         │         ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
-               │         │         │         │         │         │         │
+         19:00  19:30  20:00  20:30  21:00  21:30  22:00
+           │      │      │      │      │      │      │
+ Petrov    │      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓      │
+ Silva     │      │      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
+           │      │      │      │      │      │      │
 ```
 
 _Figure: The starting times differ, so a unique constraint is satisfied. The

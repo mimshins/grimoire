@@ -396,10 +396,14 @@ reference says outright that a fixed file system can be a proxy, and that a
 ```text The directory of a module proxy that serves one version of money
  proxy/example.com/money/@v/
  │
- ├── list          v0.1.0                              which versions there are
- ├── v0.1.0.info   {"Version":"v0.1.0","Time": ...}    when it was made
- ├── v0.1.0.mod    module example.com/money ...        its go.mod
- └── v0.1.0.zip    example.com/money@v0.1.0/ ...       its source
+ ├── list          which versions there are
+ │                 v0.1.0
+ ├── v0.1.0.info   when it was made
+ │                 {"Version":"v0.1.0","Time": ...}
+ ├── v0.1.0.mod    its go.mod
+ │                 module example.com/money ...
+ └── v0.1.0.zip    its source
+                   example.com/money@v0.1.0/ ...
 ```
 
 _Figure: A published module is four files whose names say what they are, so any
@@ -856,16 +860,16 @@ not v2
 There are two ways to keep both in one repository:
 
 ```text Two layouts for a second major version in one Git repository
- a directory                      a branch
- ┌──────────────────────────┐     ┌──────────────────────────┐
- │ money/                   │     │ main         tags v2.x.x │
- │   go.mod    .../money    │     │   go.mod    .../money/v2 │
- │   amount.go              │     │   amount.go              │
- │   v2/                    │     ├──────────────────────────┤
- │     go.mod  .../money/v2 │     │ v1           tags v1.x.x │
- │     amount.go            │     │   go.mod    .../money    │
- └──────────────────────────┘     │   amount.go              │
-   tags v1.x.x and v2.x.x         └──────────────────────────┘
+ a directory                 a branch
+ ┌─────────────────────────┐ ┌─────────────────────────┐
+ │ money/                  │ │ main        tags v2.x.x │
+ │   go.mod   .../money    │ │   go.mod   .../money/v2 │
+ │   amount.go             │ │   amount.go             │
+ │   v2/                   │ ├─────────────────────────┤
+ │     go.mod .../money/v2 │ │ v1          tags v1.x.x │
+ │     amount.go           │ │   go.mod   .../money    │
+ └─────────────────────────┘ │   amount.go             │
+   tags v1.x.x and v2.x.x    └─────────────────────────┘
 ```
 
 _Figure: The `module` line decides which major version a directory is, so the
@@ -925,14 +929,17 @@ Publish v2 first and deprecate v1 second. In the other order you send people to
 a door that isn't there yet. And say in the release notes what happens to v1
 now. We fix bugs in it until the summer.
 
-```text The versions of the two modules, from left to right
- example.com/money
- v0.1.0 ─ v0.2.0 ─ v1.0.0 ─ v1.1.0 ─ v1.1.1 ─ v1.1.2 ─────────── v1.1.3
- moved    breaks   promise  adds     mistake  retracts           deprecates
-                                              v1.1.1             the module
- example.com/money/v2
-                                                       v2.0.0 ───────────>
-                                                       breaks
+```text The versions of the two modules, from top to bottom
+ example.com/money            example.com/money/v2
+ v0.1.0   moved
+ v0.2.0   breaks
+ v1.0.0   promise
+ v1.1.0   adds
+ v1.1.1   mistake
+ v1.1.2   retracts v1.1.1
+   │                          v2.0.0   breaks
+ v1.1.3   deprecates            │
+          the module            ↓
 ```
 
 _Figure: Eight releases, and only two of them could break a caller on purpose._

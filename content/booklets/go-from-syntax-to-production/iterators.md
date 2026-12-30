@@ -292,11 +292,11 @@ Marit's loop stays as it was, except that it ranges over `archive.Shifts(ctx)`.
 It prints the same ten lines. The counter says 1 where it used to say 400.
 
 ```text Pages are fetched only when the loop reaches them
-            ┌─ page 1 ─────────────┐ ┌─ page 2 ─────────────┐     ┌─ 400 ─┐
- archive    │ 500 shifts           │ │ 500 shifts           │ ... │       │
-            └──────────────────────┘ └──────────────────────┘     └───────┘
- loop       s s s s s s ... s break
- request    ↑ for shift 1            ↑ only for shift 501
+          ┌─ page 1 ─────┐ ┌─ page 2 ─────┐     ┌ 400 ┐
+ archive  │ 500 shifts   │ │ 500 shifts   │ ... │     │
+          └──────────────┘ └──────────────┘     └─────┘
+ loop     s s ... s break
+ request  ↑ for shift 1    ↑ only for shift 501
 ```
 
 _Figure: The loop pays for the pages it reaches, and Marit's never left the

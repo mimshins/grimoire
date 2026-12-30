@@ -36,7 +36,7 @@ terms:
 ### <One idea>
 
 ```text <what the drawing shows, for a reader who cannot see it>
-<a page layout or a plan, at most 84 characters wide>
+<a page layout or a plan, at most 56 characters wide>
 ```
 
 _Figure: <The takeaway.>_

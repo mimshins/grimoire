@@ -166,13 +166,13 @@ restaurant ratings are recomputed. Every night the invoices are written. Now
 switch the scheduler off for a while and on again:
 
 ```text Nine nights without a scheduler, under each of the three policies
-              19   20   21   22   23   24   25   26   27        28   29
-              |<----------- nobody there ----------->|
-  skip        ░    ░    ░    ░    ░    ░    ░    ░    ░         █    █
-  once        ░    ░    ░    ░    ░    ░    ░    ░    █         █    █
-  all         █    █    █    █    █    █    █    █    █         █    █
+       19  20  21  22  23  24  25  26  27    28  29
+       |<-------- nobody there -------->|
+ skip  ░   ░   ░   ░   ░   ░   ░   ░   ░     █   █
+ once  ░   ░   ░   ░   ░   ░   ░   ░   █     █   █
+ all   █   █   █   █   █   █   █   █   █     █   █
 
-              ░ recorded as missed       █ started, if only on the 27th
+ ░ recorded as missed   █ started, if only on the 27th
 ```
 
 _Figure: The policies agree about every night on which somebody was there, so

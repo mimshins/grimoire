@@ -99,8 +99,8 @@ export const CHAPTER_TYPES: Record<string, Sections | null> = {
   appendix: null,
 };
 
-/** A line of a drawing in text that is longer than this leaves the PDF page. */
-export const DRAWING_MAX = 84;
+/** A longer line of a drawing in text leaves a 360px phone's screen at 9px. */
+export const DRAWING_MAX = 56;
 
 /** Frontmatter fields an entry type requires beyond the shared ones. */
 export const TYPE_FIELDS: Record<string, { name: "covers"; hint: string }[]> = {

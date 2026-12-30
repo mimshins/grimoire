@@ -278,11 +278,11 @@ which may have size zero, and two queues of goroutines: those waiting to send
 and those waiting to receive.[^chan-go] You can draw most channel bugs with it:
 
 ```text A full buffer of two, two senders queued behind it, and no receiver
-              ┌─────────┬─────────┐
- buffer       │  Wim    │  Aya    │     room for two, and full
-              └─────────┴─────────┘
- senders      Joost, then Hamza         each waits with a name in hand
- receivers    nobody
+            ┌───────┬───────┐
+ buffer     │ Wim   │ Aya   │  room for two, and full
+            └───────┴───────┘
+ senders    Joost, then Hamza  each with a name in hand
+ receivers  nobody
 ```
 
 _Figure: A send that finds no receiver and no room puts its goroutine in a
