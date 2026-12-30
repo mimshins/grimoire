@@ -35,6 +35,7 @@ description: Use when an entry is to be outlined, drafted, extended, or revised 
 ## Applicable skills
 
 [write-entry](../skills/write-entry/SKILL.md) (outline, draft),
+[explain](../skills/explain/SKILL.md),
 [make-a-figure](../skills/make-a-figure/SKILL.md),
 [sync-knowledge](../skills/sync-knowledge/SKILL.md).
 

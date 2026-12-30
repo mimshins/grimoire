@@ -41,6 +41,30 @@ Rules that hold for every figure:
 - **Never a dual axis**, never 3D, never a pie or donut for comparing values.
 - **No decoration.** Every mark is data or a label.
 
+## Walking through a figure
+
+A figure that the text never mentions is easy to skip. Around each one, the text
+does two things:
+
+- **Before it, say what question it answers.** One sentence is enough.
+- **After it, walk through it.** Follow one path in reading order, and use the
+  names and values that are drawn. Say where to look, and what would be
+  different if the mechanism were missing.
+
+An interactive figure's `guide` explains its marks and controls. The text still
+says what the reader should try, and why the result matters.
+
+Three patterns show what prose alone makes hard:
+
+- **A timeline for anything that interleaves**, such as a race, a stale read, or
+  a late message. Use a `sequenceDiagram` with one lane per party, and write the
+  actual values on the messages. Keep the lanes in the same order across a page.
+- **The failure, then the same case repaired.** Draw both with the same lanes
+  and the same values, so that only the repair differs. A single interactive
+  figure can do both with a switch.
+- **Before and after for a change of structure**, such as a split, a merge, or a
+  rebalance. Draw both states, and change nothing but what moved.
+
 ## Captions
 
 Every figure is followed, on the next line, by a caption in italics that starts

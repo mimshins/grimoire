@@ -72,6 +72,7 @@ relative symlinks. On Windows, enable `core.symlinks` before you clone.
 | Start a new entry          | the `write-entry` skill (it begins with scope, with the researcher) |
 | Write a booklet            | the `write-booklet` skill, one command at a time                    |
 | Add or improve a figure    | the `make-a-figure` skill, or the illustrator                       |
+| Make a page teach better   | the `explain` skill                                                 |
 | Make wording plain         | the `asd-ste100` skill, then the `humanizer` skill                  |
 | Fact-check an entry        | the `review-entry` skill, or the reviewer                           |
 | Study                      | the `drill` skill, or the examiner                                  |

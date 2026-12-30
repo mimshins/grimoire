@@ -26,7 +26,9 @@ description: Use when the author asks for an entry to be reviewed or re-verified
    `scripts/experiments/`. Re-run the script and compare.
 4. **Explanation pass.** Read as a newcomer: is each term defined at first use?
    Does each step follow from the last? Is anything correct in words but
-   misleading in effect?
+   misleading in effect? Check the passages that explain against
+   [explanation](../../../docs/authoring.md#explanation), and name the symptom
+   from the [explain](../explain/SKILL.md) skill.
 5. **Figure pass.** An interactive figure has a guide that explains every mark
    and control, and nothing shifts when it is operated. Each figure makes one point, has a caption stating the
    takeaway and a text alternative, and misleads nowhere: zero-based bars, one

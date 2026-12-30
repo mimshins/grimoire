@@ -65,6 +65,11 @@ silently rewrite it: check the source, then report.
   time. It may re-teach what an entry owns; entries may not.
 - **A figure** follows [`docs/figures.md`](./docs/figures.md) through
   [make-a-figure](./.ai/skills/make-a-figure/SKILL.md).
+- **Teaching** — a passage that explains follows
+  [the explanation rules](./docs/authoring.md#explanation) through
+  [explain](./.ai/skills/explain/SKILL.md): show the problem happen before
+  naming the idea, carry one example with real values, and walk through the
+  figures. Run it before the wording pass.
 - **Wording** — new or edited prose passes
   [asd-ste100](./.ai/skills/asd-ste100/SKILL.md) (STE-flavored mode), then
   [humanizer](./.ai/skills/humanizer/SKILL.md), before review: facts, citations,

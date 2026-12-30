@@ -202,6 +202,7 @@ Only the keys between the new node and its predecessor.
 - **Show it.** Reach for a figure when the idea has shape, sequence, or
   magnitude, and for an **interactive** one whenever the idea is a mechanism the
   reader can operate — see [figures](./figures.md).
+- **Explain by showing** — see [explanation](#explanation).
 - **Use plain language that sounds like a person** — see
   [plain language](#plain-language).
 - **Code is minimal.** The fewest lines that make the point, in a named
@@ -209,6 +210,44 @@ Only the keys between the new node and its predecessor.
 - **Callouts are rare.** Use a [callout](#markdown) for the one thing a reader
   must not miss, not for emphasis.
 - **Link generously** to other entries, with relative links to the `.md` file.
+
+### Explanation
+
+A page can be correct, short, and still teach nothing. These rules are for the
+passages that explain: the problem, the mechanism, the trade-offs, and the
+failures. A summary, a cheat sheet, or a self-check stays brief. The
+[explain](../.ai/skills/explain/SKILL.md) skill applies them to a page.
+
+- **Carry one situation through the section.** Give it real values: a key, a
+  price, a time. Give it a person when somebody notices the damage. Come back to
+  it, instead of inventing a new one for each point.
+- **Start with the simplest thing that could work.** Show it working, then name
+  what is wrong with it. Each mechanism answers one of those faults. What it
+  leaves unsolved is the reason for the next section.
+- **Show it, then name it.** The reader sees the thing happen and then gets the
+  word for it. Add the other names the field uses. Say so when a word misleads,
+  or means something else next door.
+- **Trace one case.** Follow a single request, row, or token through every step,
+  with its value at each one. A rule about any case comes after the trace.
+- **Do the sum on the page.** State the givens, show the arithmetic, and say
+  what the result means next to the alternative. A number alone is not large or
+  small.
+- **Give each guarantee its edge.** Say what it promises, to whom, and the
+  nearest thing it does not promise.
+- **Rank the damage.** Say which failure is a nuisance and which one loses data
+  or money. The reader has to know where to be careful.
+- **Finish the trade-off.** Say what you gain, what you pay, and the condition
+  under which you would choose it. "It depends" has to say on what.
+- **Separate the neighbors.** When readers mix up two ideas, put them side by
+  side, and give the one question that tells them apart.
+- **Weigh the evidence.** Say what a study measured, when, and where it is weak.
+  Give a common belief a fair hearing before you correct it.
+- **Use the figure.** The text walks through it and names its parts
+  ([figures](./figures.md#walking-through-a-figure)).
+
+The sources still bind. An invented situation is a given of the page, and never
+a claim about a real system. A number in it is a given, or is derived in the
+text.
 
 ### Plain language
 

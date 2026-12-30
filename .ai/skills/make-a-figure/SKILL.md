@@ -40,6 +40,8 @@ description: Use when adding or improving a figure in an entry — a diagram, a 
    output. Name the script or the source in `source`.
 5. **Caption it** on the next line: `_Figure: <the takeaway>._` Say what to
    notice, not what is drawn.
+   Then [walk through it](../../../docs/figures.md#walking-through-a-figure) in
+   the text: the question before it, and one path through it after.
 6. **Check it against the anti-patterns:** dual axis; bars not starting at zero;
    a pie; more than eight series; color carrying meaning alone; a number on
    every point; decoration; a figure that repeats a sentence.

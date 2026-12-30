@@ -19,6 +19,8 @@ description: Use when an entry needs a diagram, a sequence, a chart, or an inter
   at the top, a layout that never shifts, and a `guide` in the block that says
   what the reader is seeing
   ([interactive figures](../../docs/figures.md#interactive-figures)).
+- Say how the text should
+  [walk through the figure](../../docs/figures.md#walking-through-a-figure).
 - Look at every figure rendered — both themes, phone width, print preview —
   before handing it off.
 

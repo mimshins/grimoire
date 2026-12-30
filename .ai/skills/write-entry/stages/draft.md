@@ -22,7 +22,8 @@ from once and review quickly later.
    `status: draft` and `last-verified` set to today.
 2. Write the body in outline order. Lead with the problem; one idea per
    paragraph; define each term where it first appears; give the reason with the
-   rule.
+   rule. Then run [explain](../../explain/SKILL.md) on it, before the wording
+   pass.
 3. Cite as you write: `[^key]` after the claim, and the source under
    `## Sources`. Use the research pack's citations exactly.
 4. Add the figures with the [make-a-figure](../../make-a-figure/SKILL.md) skill.

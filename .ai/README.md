@@ -63,6 +63,9 @@ Load only what the task needs.
   pipeline: scope, research, outline, draft.
 - [`write-booklet`](./skills/write-booklet/SKILL.md) — run one command on a
   booklet: outline, plan, write, or review a chapter.
+- [`explain`](./skills/explain/SKILL.md) — find where a page tells instead of
+  shows, and repair it with a carried example, a trace, a sum, or a figure
+  walk-through. Before the two wording skills.
 - [`make-a-figure`](./skills/make-a-figure/SKILL.md) — pick a figure's form,
   write it as text, check it rendered.
 - [`review-entry`](./skills/review-entry/SKILL.md) — fact-check against sources

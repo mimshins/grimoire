@@ -39,6 +39,11 @@ where agents slip.
   realistic problem step by step, with givens named as givens and numbers from a
   script or a source
   ([the contract](../../docs/authoring.md#the-worked-example)).
+- **Agents define before they show.** The usual draft opens a section with a
+  term and lists facts under it. Let the reader meet the problem first, in one
+  situation with real values, and walk through each figure in the text
+  ([explanation](../../docs/authoring.md#explanation), the
+  [explain](../skills/explain/SKILL.md) skill).
 - **Mechanisms get interactive figures**, each with a `guide` in the block.
 - **A figure is a fence plus a caption** on the next line (`_Figure: …_`), and
   needs a text alternative ([figures](../../docs/figures.md)). Charts need real

@@ -46,7 +46,8 @@ For `WRITE`:
    names. Output that was not produced by a run is labeled "illustrative".
    Use one database at a time, with a limit on its CPU and memory: the author
    works on the same machine. Start each run from a fresh seed.
-4. Run [asd-ste100](../asd-ste100/SKILL.md), then
+4. Run [explain](../explain/SKILL.md), then
+   [asd-ste100](../asd-ste100/SKILL.md), then
    [humanizer](../humanizer/SKILL.md). Compare the result with the draft: no
    fact, number, or condition may change.
 5. Replace the chapter's planned line in the booklet's index with its link.

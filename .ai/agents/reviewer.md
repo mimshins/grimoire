@@ -27,6 +27,10 @@ and [`decisions/`](../../decisions/README.md), with the
 - engine changes without tests, weakened checks, secrets, or a new dependency
   that ships to readers without an ADR.
 
+Name each place that tells instead of shows, by its symptom in the
+[explain](../skills/explain/SKILL.md) skill. It is a "should fix", not a
+blocker.
+
 Also assess the four reader tests in
 [`docs/authoring.md`](../../docs/authoring.md#what-an-entry-is-for): review,
 explain, trust.

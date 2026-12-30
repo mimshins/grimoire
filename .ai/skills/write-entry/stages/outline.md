@@ -17,7 +17,9 @@ concept.
 1. Under each section of the entry type, list the points it will make, in order,
    each with the source key that supports it.
 2. In "How it works", order the subsections so each rests on the one before: the
-   simplest true version first, complications after.
+   simplest true version first, complications after. Name the one situation that
+   carries the section, with its values, and the fault each subsection repairs
+   ([explanation](../../../../docs/authoring.md#explanation)).
 3. Plan the figures: for each, the point it makes, its form, and where its data
    comes from. Wherever the entry explains a mechanism, plan an **interactive**
    figure first. Cut any figure that restates a sentence.
