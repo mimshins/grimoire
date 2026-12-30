@@ -257,7 +257,12 @@ async function main() {
       await tab.open(page.url);
     };
     const shoot = async (page: Page, width: number, theme: string) => {
-      const slug = path.basename(page.file, ".md");
+      // Two booklets can have a chapter of the same name.
+      const slug = page.file
+        .replace(/\.md$/, "")
+        .split("/")
+        .slice(-2)
+        .join("-");
       for (const box of await evaluate(figureBoxes)) {
         const { id, ...clip } = box;
         const { data } = await send<{ data: string }>(

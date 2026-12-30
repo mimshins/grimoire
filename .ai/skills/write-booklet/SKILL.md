@@ -57,7 +57,10 @@ For `WRITE`:
 8. Start a fresh agent on [verify-entry](../verify-entry/SKILL.md) for the
    chapter, its solutions, and the appendices that repeat its facts. It also
    compares the listings with the files under `code/`, and the names, dates, and
-   quantities with the chapters before it.
+   quantities with the chapters before it. It **replays** the chapter: it runs
+   every block and every solution in the printed order, on a clean start, and
+   compares the output and each sentence about it. A count that varies is run
+   several times, and the text gives the range and its condition.
 
 ## Constraints
 

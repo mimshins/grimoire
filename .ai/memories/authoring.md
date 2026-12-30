@@ -64,6 +64,12 @@ where agents slip.
   that repeats it. Do not leave it as a finding for the author.
 - **Worked examples break in the failure case.** Play each one through with a
   crash, a retry, and a late event at every step.
+- **Reading does not find everything.** About one figure in ten was wrong only
+  as a picture: merged arrows, cut labels, a caption about another state.
+  Replaying the booklets found counts and claims that did not repeat. Look at
+  the pictures, and run the blocks.
+- **Queue runs in few lanes, and give each run to a small number of agents.** A
+  shared queue with sixteen agents stood still for half an hour.
 - **Facts about AI products age in weeks.** Name the model, the version, and the
   month next to each one.
 - **A booklet's chapter is not an entry.** It has other sections, may re-teach

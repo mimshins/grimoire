@@ -38,8 +38,11 @@ Assume that the page has a mistake, and try to find it. Do not improve the style
    Look for a sentence elsewhere on the page that says the opposite.
 6. **Code.** Check names, flags, and defaults in the documentation of the
    version that the page names. Run a short snippet that needs nothing else.
-7. **Figures.** Compare each value and each arrow with the text, and an
-   interactive one with its module in `site/assets/figures/`.
+7. **Figures.** Build, run `pnpm sweep:figures <page> --shots <dir>`, and open
+   the picture of every figure, also at phone width. Compare each value, label,
+   and arrow with the text, the caption, the `guide`, and the text alternative.
+   The source does not show two lines that merge or a label that is cut. Compare
+   an interactive figure with its module in `site/assets/figures/` too.
 8. **Neighbors.** Search `content/` for the same fact. Two pages that disagree
    mean that one is wrong. Find out which.
 9. **Fix each mistake when you find it**, with the smallest change that makes
@@ -76,7 +79,8 @@ Half of what the audit found was in the first two rows.
 - A source that nobody could open is reported. The page is not called verified.
 - For an invented scenario, choose the smallest consistent repair, and report it.
 - Keep `status`. Never stage or commit.
-- Run no database or container unless the task allows it.
+- Run no database or container unless the task allows it. Printed output that was
+  not run again is reported.
 
 ## Useful commands
 
