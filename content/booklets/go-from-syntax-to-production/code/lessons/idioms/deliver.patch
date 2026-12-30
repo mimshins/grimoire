@@ -1,0 +1,77 @@
+diff --git a/internal/dispatch/deliver_test.go b/internal/dispatch/deliver_test.go
+new file mode 100644
+index 0000000..2bf2c6a
+--- /dev/null
++++ b/internal/dispatch/deliver_test.go
+@@ -0,0 +1,41 @@
++//go:build integration
++
++package dispatch
++
++import (
++	"errors"
++	"testing"
++	"time"
++)
++
++func TestDeliverTwice(t *testing.T) {
++	f := newFixture(t)
++	f.onDuty(t, 1, 2)
++	f.order(t, 100)
++	offers, err := f.SendOffers(t.Context(), 100, false)
++	if err != nil {
++		t.Fatal(err)
++	}
++	courier := offers[0].CourierID
++	if _, err := f.Accept(t.Context(), offers[0].ID, courier); err != nil {
++		t.Fatal(err)
++	}
++	first, err := f.Deliver(t.Context(), 100, courier)
++	if err != nil {
++		t.Fatal(err)
++	}
++	f.now = f.now.Add(time.Minute)
++	again, err := f.Deliver(t.Context(), 100, courier)
++	if err != nil || !again.DeliveredAt.Equal(first.DeliveredAt) {
++		t.Errorf("again: %v, %v, want %v", again.DeliveredAt, err, first.DeliveredAt)
++	}
++	var legs int
++	err = f.db.QueryRow(t.Context(), "SELECT count(*) FROM delivery_legs").Scan(&legs)
++	if err != nil || legs != 1 {
++		t.Errorf("%d legs, %v, want 1", legs, err)
++	}
++	other := offers[1].CourierID
++	if _, err := f.Deliver(t.Context(), 100, other); !errors.Is(err, ErrNotAssigned) {
++		t.Errorf("the other courier got %v", err)
++	}
++}
+diff --git a/internal/dispatch/store.go b/internal/dispatch/store.go
+index 7469199..f66a0c1 100644
+--- a/internal/dispatch/store.go
++++ b/internal/dispatch/store.go
+@@ -428,7 +428,8 @@ func (s *Store) Unoffered(ctx context.Context) ([]int64, error) {
+ 	return pgx.CollectRows(rows, pgx.RowTo[int64])
+ }
+ 
+-// Deliver marks an assigned order as delivered.
++// Deliver marks an assigned order as delivered. Its courier may say so again,
++// and gets the same answer.
+ func (s *Store) Deliver(ctx context.Context, orderID, courierID int64) (Order, error) {
+ 	var order Order
+ 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+@@ -438,7 +439,14 @@ func (s *Store) Deliver(ctx context.Context, orderID, courierID int64) (Order, e
+ 			WHERE id = $1 AND courier_id = $2 AND status = 'assigned'
+ 			RETURNING `+orderColumns, orderID, courierID, s.now())
+ 		if errors.Is(err, ErrNotFound) {
+-			return ErrNotAssigned
++			// The same courier may be telling us again.
++			order, err = queryOrder(ctx, tx, "SELECT "+orderColumns+` FROM orders
++				WHERE id = $1 AND courier_id = $2 AND status = 'delivered'`,
++				orderID, courierID)
++			if errors.Is(err, ErrNotFound) {
++				return ErrNotAssigned
++			}
++			return err
+ 		}
+ 		if err != nil {
+ 			return err

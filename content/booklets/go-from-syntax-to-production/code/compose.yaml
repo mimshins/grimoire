@@ -1,0 +1,23 @@
+# A Postgres for Dispatch on this machine only.
+#
+#   PG_PORT=5433 docker compose up -d --wait
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: dispatch
+      POSTGRES_PASSWORD: dispatch
+      POSTGRES_DB: dispatch
+    ports:
+      - "127.0.0.1:${PG_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # -h makes the check wait for the real server, not the one that runs
+      # while the data directory is being created.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "dispatch"]
+      interval: 1s
+      retries: 30
+
+volumes:
+  pgdata:

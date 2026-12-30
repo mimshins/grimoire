@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Where is my food?</title>
+  <p id="state" role="status">connecting</p>
+  <ol id="ride"></ol>
+  <script>
+    const say = text => (document.querySelector("#state").textContent = text);
+
+    function follow(url) {
+      const source = new EventSource(url);
+      source.onopen = () => say("live");
+      source.addEventListener("position", event => {
+        const { lat, lng } = JSON.parse(event.data);
+        const item = document.createElement("li");
+        item.value = event.lastEventId;
+        item.textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        document.querySelector("#ride").append(item);
+      });
+      source.addEventListener("delivered", () => {
+        source.close(); // or the browser would ask again, for ever
+        say("delivered, enjoy your meal");
+      });
+      source.onerror = () => {
+        if (source.readyState !== EventSource.CLOSED) {
+          say("connection lost, the browser is trying again");
+          return;
+        }
+        say("the server said no, trying again in five seconds");
+        setTimeout(() => {
+          document.querySelector("#ride").replaceChildren();
+          follow(url);
+        }, 5000);
+      };
+    }
+    follow("/events");
+  </script>
+</html>

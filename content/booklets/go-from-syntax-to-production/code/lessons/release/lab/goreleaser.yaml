@@ -1,0 +1,58 @@
+version: 2
+project_name: dispatchctl
+
+before:
+  hooks:
+    - go vet ./cmd/dispatchctl
+    - go test ./cmd/dispatchctl
+
+builds:
+  - main: ./cmd/dispatchctl
+    env:
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.27.5
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    tags:
+      - timetzdata
+    ldflags:
+      - -s -w -X main.server=https://dispatch.example.com
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    builds_info:
+      owner: root
+      group: root
+    files:
+      - src: CHANGELOG.md
+        info:
+          owner: root
+          group: root
+          mtime: "{{ .CommitDate }}"
+
+checksum:
+  name_template: checksums.txt
+
+sboms:
+  - artifacts: archive
+
+signs:
+  - artifacts: checksum
+    cmd: ssh-keygen
+    args: [-Y, sign, -n, file, -f, "{{ .Env.RELEASE_KEY }}", "${artifact}"]
+
+changelog:
+  filters:
+    exclude: ["^docs:", "^test:"]
+
+release:
+  github:
+    owner: example
+    name: dispatch
+  draft: true

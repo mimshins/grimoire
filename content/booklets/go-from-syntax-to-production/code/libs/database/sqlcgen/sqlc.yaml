@@ -1,0 +1,11 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: ../../../dispatch-flat/internal/dispatch/migrations
+    queries: queries.sql
+    gen:
+      go:
+        package: db
+        out: db
+        sql_package: pgx/v5
+        omit_unused_structs: true

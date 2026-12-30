@@ -1,0 +1,1332 @@
+diff --git a/cmd/dispatch-worker/main.go b/cmd/dispatch-worker/main.go
+index 8dfc5f1..e8121f2 100644
+--- a/cmd/dispatch-worker/main.go
++++ b/cmd/dispatch-worker/main.go
+@@ -12,6 +12,8 @@ import (
+ 
+ 	"example.com/dispatch/internal/config"
+ 	"example.com/dispatch/internal/dispatch"
++	"example.com/dispatch/internal/payouts"
++	payoutsdb "example.com/dispatch/internal/payouts/postgres"
+ 	"example.com/dispatch/internal/platform/postgres"
+ 	"example.com/dispatch/internal/telemetry"
+ )
+@@ -46,13 +48,23 @@ func run(ctx context.Context, getenv func(string) string, logs, out io.Writer) (
+ 		return err
+ 	}
+ 
++	store := dispatch.NewStore(db, cfg.Clock(), dispatch.Rules{
++		OfferCouriers: cfg.OfferCouriers,
++		OfferTTL:      cfg.OfferTTL,
++	})
++	pay, err := payouts.New(payouts.Deps{
++		Repository: payoutsdb.New(db),
++		Legs:       store,
++		Now:        cfg.Clock(),
++	})
++	if err != nil {
++		return err
++	}
+ 	worker := &dispatch.Worker{
+-		Store: dispatch.NewStore(db, cfg.Clock(), dispatch.Rules{
+-			OfferCouriers: cfg.OfferCouriers,
+-			OfferTTL:      cfg.OfferTTL,
+-		}),
+-		Logger: tel.Logger,
+-		Tracer: tel.Tracer.Tracer("dispatch-worker"),
++		Store:   store,
++		Payouts: pay,
++		Logger:  tel.Logger,
++		Tracer:  tel.Tracer.Tracer("dispatch-worker"),
+ 	}
+ 	worker.Run(ctx, cfg.Tick)
+ 	return nil
+diff --git a/cmd/dispatchd/main.go b/cmd/dispatchd/main.go
+index 12c0cdd..42dddd1 100644
+--- a/cmd/dispatchd/main.go
++++ b/cmd/dispatchd/main.go
+@@ -15,6 +15,8 @@ import (
+ 
+ 	"example.com/dispatch/internal/config"
+ 	"example.com/dispatch/internal/dispatch"
++	"example.com/dispatch/internal/payouts"
++	payoutsdb "example.com/dispatch/internal/payouts/postgres"
+ 	"example.com/dispatch/internal/platform/postgres"
+ 	"example.com/dispatch/internal/telemetry"
+ 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+@@ -55,11 +57,21 @@ func run(ctx context.Context, getenv func(string) string, logs, out io.Writer) (
+ 
+ 	stopping, stopStreams := context.WithCancel(context.Background())
+ 	defer stopStreams()
++	store := dispatch.NewStore(db, cfg.Clock(), dispatch.Rules{
++		OfferCouriers: cfg.OfferCouriers,
++		OfferTTL:      cfg.OfferTTL,
++	})
++	pay, err := payouts.New(payouts.Deps{
++		Repository: payoutsdb.New(db),
++		Legs:       store,
++		Now:        cfg.Clock(),
++	})
++	if err != nil {
++		return err
++	}
+ 	api := &dispatch.API{
+-		Store: dispatch.NewStore(db, cfg.Clock(), dispatch.Rules{
+-			OfferCouriers: cfg.OfferCouriers,
+-			OfferTTL:      cfg.OfferTTL,
+-		}),
++		Store:          store,
++		Payouts:        pay,
+ 		Logger:         tel.Logger,
+ 		PublicURL:      cfg.PublicURL,
+ 		RequestTimeout: cfg.RequestTimeout,
+diff --git a/internal/dispatch/api.go b/internal/dispatch/api.go
+index 1f82570..b8f0f20 100644
+--- a/internal/dispatch/api.go
++++ b/internal/dispatch/api.go
+@@ -10,12 +10,15 @@ import (
+ 	"strconv"
+ 	"strings"
+ 	"time"
++
++	"example.com/dispatch/internal/payouts"
+ )
+ 
+ // API serves Dispatch over HTTP.
+ type API struct {
+-	Store  *Store
+-	Logger *slog.Logger
++	Store   *Store
++	Logger  *slog.Logger
++	Payouts *payouts.Service
+ 
+ 	// PublicURL is where customers reach this server, for tracking links.
+ 	PublicURL      string
+@@ -92,14 +95,14 @@ func statusOf(err error) int {
+ 	switch {
+ 	case errors.As(err, &tooLarge):
+ 		return http.StatusRequestEntityTooLarge
+-	case errors.Is(err, ErrInvalid):
++	case errors.Is(err, ErrInvalid), errors.Is(err, payouts.ErrInvalidWeek):
+ 		return http.StatusBadRequest
+ 	case errors.Is(err, ErrNotFound), errors.Is(err, ErrUnknownCourier):
+ 		return http.StatusNotFound
+ 	case errors.Is(err, ErrOnDuty), errors.Is(err, ErrOffDuty), errors.Is(err, ErrExists),
+ 		errors.Is(err, ErrNotReady), errors.Is(err, ErrAlreadyOffered),
+ 		errors.Is(err, ErrTaken), errors.Is(err, ErrExpired), errors.Is(err, ErrBusy),
+-		errors.Is(err, ErrNotAssigned), errors.Is(err, ErrWeekOpen):
++		errors.Is(err, ErrNotAssigned), errors.Is(err, payouts.ErrWeekOpen):
+ 		return http.StatusConflict
+ 	case errors.Is(err, context.DeadlineExceeded):
+ 		return http.StatusGatewayTimeout
+@@ -335,25 +338,25 @@ func (a *API) events(w http.ResponseWriter, r *http.Request) error {
+ }
+ 
+ func (a *API) runPayouts(w http.ResponseWriter, r *http.Request) error {
+-	week, err := ParseWeek(r.PathValue("week"))
++	week, err := payouts.ParseWeek(r.PathValue("week"))
+ 	if err != nil {
+ 		return err
+ 	}
+-	run, err := a.Store.RunPayouts(r.Context(), week, r.URL.Query().Get("dry_run") == "true")
++	run, err := a.Payouts.Pay(r.Context(), week, r.URL.Query().Get("dry_run") == "true")
+ 	if err != nil {
+ 		return err
+ 	}
+-	return respond(w, http.StatusOK, run)
++	return respond(w, http.StatusOK, bodyOf(run))
+ }
+ 
+ func (a *API) showPayouts(w http.ResponseWriter, r *http.Request) error {
+-	week, err := ParseWeek(r.PathValue("week"))
++	week, err := payouts.ParseWeek(r.PathValue("week"))
+ 	if err != nil {
+ 		return err
+ 	}
+-	payouts, err := a.Store.Payouts(r.Context(), week)
++	paid, err := a.Payouts.List(r.Context(), week)
+ 	if err != nil {
+ 		return err
+ 	}
+-	return respond(w, http.StatusOK, PayoutRun{Week: week.String(), Payouts: payouts})
++	return respond(w, http.StatusOK, bodyOf(payouts.Run{Week: week, Payouts: paid}))
+ }
+diff --git a/internal/dispatch/dispatch.go b/internal/dispatch/dispatch.go
+index d595d83..08f4b0c 100644
+--- a/internal/dispatch/dispatch.go
++++ b/internal/dispatch/dispatch.go
+@@ -4,7 +4,6 @@ package dispatch
+ 
+ import (
+ 	"errors"
+-	"fmt"
+ 	"math"
+ 	"time"
+ 
+@@ -25,7 +24,6 @@ var (
+ 	ErrExpired        = errors.New("offer is no longer open")
+ 	ErrBusy           = errors.New("courier already carries an order")
+ 	ErrNotAssigned    = errors.New("order is not assigned to this courier")
+-	ErrWeekOpen       = errors.New("week has not ended")
+ )
+ 
+ // Status is where an order is in its life.
+@@ -100,48 +98,3 @@ type Position struct {
+ 	At time.Time `json:"at"`
+ 	Point
+ }
+-
+-// Payout is what one courier earned in one week.
+-type Payout struct {
+-	CourierID  int64        `json:"courier_id"`
+-	Deliveries int          `json:"deliveries"`
+-	Fees       money.Amount `json:"fees"`
+-	Tips       money.Amount `json:"tips"`
+-	Total      money.Amount `json:"total"`
+-}
+-
+-// PayoutRun is the result of paying, or previewing, a week.
+-type PayoutRun struct {
+-	Week    string   `json:"week"`
+-	DryRun  bool     `json:"dry_run,omitzero"`
+-	Created int      `json:"created"`
+-	Payouts []Payout `json:"payouts"`
+-}
+-
+-// Week is a week of work, Monday 00:00 UTC up to the next Monday.
+-type Week struct{ start time.Time }
+-
+-// ParseWeek reads the date of a Monday, such as "2027-01-04".
+-func ParseWeek(s string) (Week, error) {
+-	start, err := time.Parse(time.DateOnly, s)
+-	if err != nil || start.Weekday() != time.Monday {
+-		return Week{}, fmt.Errorf("%w: week %q is not the date of a Monday", ErrInvalid, s)
+-	}
+-	return Week{start: start}, nil
+-}
+-
+-// PreviousWeek returns the last week that ended before now.
+-func PreviousWeek(now time.Time) Week {
+-	day := now.UTC().Truncate(24 * time.Hour)
+-	sinceMonday := (int(day.Weekday()) + 6) % 7
+-	return Week{start: day.AddDate(0, 0, -sinceMonday-7)}
+-}
+-
+-// Start is the first instant of the week.
+-func (w Week) Start() time.Time { return w.start }
+-
+-// End is the first instant after the week.
+-func (w Week) End() time.Time { return w.start.AddDate(0, 0, 7) }
+-
+-// String returns the date of the Monday.
+-func (w Week) String() string { return w.start.Format(time.DateOnly) }
+diff --git a/internal/dispatch/dispatch_test.go b/internal/dispatch/dispatch_test.go
+index fc0d616..714bab8 100644
+--- a/internal/dispatch/dispatch_test.go
++++ b/internal/dispatch/dispatch_test.go
+@@ -10,34 +10,10 @@ import (
+ 	"net/http/httptest"
+ 	"strings"
+ 	"testing"
+-	"time"
+ 
+-	"example.com/money"
+ 	"github.com/google/go-cmp/cmp"
+ )
+ 
+-func eur(minor int64) money.Amount { return money.New(minor, money.EUR) }
+-
+-func TestPreviousWeek(t *testing.T) {
+-	for now, want := range map[string]string{
+-		"2027-01-12T18:40:00Z": "2027-01-04",
+-		"2027-01-11T00:00:00Z": "2027-01-04", // Monday: last week just ended
+-		"2027-01-17T23:59:59Z": "2027-01-04", // Sunday: this week has not
+-		"2027-01-18T00:00:00Z": "2027-01-11",
+-	} {
+-		at, err := time.Parse(time.RFC3339, now)
+-		if err != nil {
+-			t.Fatal(err)
+-		}
+-		if got := PreviousWeek(at).String(); got != want {
+-			t.Errorf("PreviousWeek(%s) = %s, want %s", now, got, want)
+-		}
+-	}
+-	if _, err := ParseWeek("2027-01-12"); err == nil {
+-		t.Error("a Tuesday was accepted as a week")
+-	}
+-}
+-
+ func TestNearest(t *testing.T) {
+ 	offers := []Offer{{CourierID: 3, Meters: 90}, {CourierID: 2, Meters: 40}, {CourierID: 1, Meters: 90}}
+ 	want := []Offer{{CourierID: 2, Meters: 40}, {CourierID: 1, Meters: 90}}
+@@ -46,28 +22,6 @@ func TestNearest(t *testing.T) {
+ 	}
+ }
+ 
+-func TestPayoutsShareATipByDistance(t *testing.T) {
+-	lines, err := payLines([]leg{
+-		{orderID: 1, courierID: 7, meters: 2000, tip: eur(500)},
+-		{orderID: 2, courierID: 7, meters: 1000, tip: eur(100)},
+-		{orderID: 2, courierID: 8, meters: 2000, tip: eur(100)},
+-	})
+-	if err != nil {
+-		t.Fatal(err)
+-	}
+-	got, err := totals(lines)
+-	if err != nil {
+-		t.Fatal(err)
+-	}
+-	want := []Payout{
+-		{CourierID: 7, Deliveries: 2, Fees: eur(880), Tips: eur(534), Total: eur(1414)},
+-		{CourierID: 8, Deliveries: 1, Fees: eur(470), Tips: eur(66), Total: eur(536)},
+-	}
+-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(money.Amount{})); diff != "" {
+-		t.Errorf("payouts (-want +got):\n%s", diff)
+-	}
+-}
+-
+ // The metrics are named after the route, and they are measured outside.
+ func TestRequestIDPassesTheRouteOut(t *testing.T) {
+ 	mux := http.NewServeMux()
+diff --git a/internal/dispatch/integration_test.go b/internal/dispatch/integration_test.go
+index d0151bb..8187ca5 100644
+--- a/internal/dispatch/integration_test.go
++++ b/internal/dispatch/integration_test.go
+@@ -14,14 +14,20 @@ import (
+ 	"testing"
+ 	"time"
+ 
++	"example.com/dispatch/internal/payouts"
++	payoutsdb "example.com/dispatch/internal/payouts/postgres"
+ 	"example.com/dispatch/internal/platform/postgres/pgtest"
++	"example.com/money"
+ 	"github.com/jackc/pgx/v5/pgxpool"
+ )
+ 
+ var tuesday = time.Date(2027, 1, 12, 18, 40, 0, 0, time.UTC)
+ 
++func eur(minor int64) money.Amount { return money.New(minor, money.EUR) }
++
+ type fixture struct {
+ 	*Store
++	pay *payouts.Service
+ 	db  *pgxpool.Pool
+ 	now time.Time
+ }
+@@ -33,6 +39,13 @@ func newFixture(t *testing.T) *fixture {
+ 	f := &fixture{db: db, now: tuesday}
+ 	f.Store = NewStore(db, func() time.Time { return f.now },
+ 		Rules{OfferCouriers: 8, OfferTTL: 45 * time.Second})
++	var err error
++	f.pay, err = payouts.New(payouts.Deps{
++		Repository: payoutsdb.New(db), Legs: f.Store, Now: func() time.Time { return f.now },
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	return f
+ }
+ 
+@@ -121,7 +134,7 @@ func TestOrderFromOfferToPayout(t *testing.T) {
+ 	f.onDuty(t, 212)
+ 	order := f.order(t, 1048211)
+ 	api := &API{
+-		Store: f.Store, Logger: slog.New(slog.DiscardHandler), PublicURL: "http://dispatch.test",
++		Store: f.Store, Payouts: f.pay, Logger: slog.New(slog.DiscardHandler), PublicURL: "http://dispatch.test",
+ 		RequestTimeout: 5 * time.Second, Poll: 10 * time.Millisecond, Heartbeat: time.Minute,
+ 		Stopping: context.Background(),
+ 	}
+@@ -168,19 +181,19 @@ func TestOrderFromOfferToPayout(t *testing.T) {
+ 		}
+ 	}
+ 
+-	week, err := ParseWeek("2027-01-11")
++	week, err := payouts.ParseWeek("2027-01-11")
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	if _, err := f.RunPayouts(t.Context(), week, false); !errors.Is(err, ErrWeekOpen) {
++	if _, err := f.pay.Pay(t.Context(), week, false); !errors.Is(err, payouts.ErrWeekOpen) {
+ 		t.Errorf("paying an open week = %v", err)
+ 	}
+ 	f.now = week.End()
+-	first, err := f.RunPayouts(t.Context(), week, false)
++	first, err := f.pay.Pay(t.Context(), week, false)
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	second, err := f.RunPayouts(t.Context(), week, false)
++	second, err := f.pay.Pay(t.Context(), week, false)
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+@@ -266,7 +279,7 @@ func TestDeliveryIsRecordedAfterTheCourierHangsUp(t *testing.T) {
+ 		t.Fatal(err)
+ 	}
+ 	api := &API{
+-		Store: f.Store, Logger: slog.New(slog.DiscardHandler),
++		Store: f.Store, Payouts: f.pay, Logger: slog.New(slog.DiscardHandler),
+ 		RequestTimeout: 5 * time.Second, Stopping: t.Context(),
+ 	}
+ 	gone, cancel := context.WithCancel(t.Context())
+diff --git a/internal/dispatch/payouts.go b/internal/dispatch/payouts.go
+index a534012..9eb85ec 100644
+--- a/internal/dispatch/payouts.go
++++ b/internal/dispatch/payouts.go
+@@ -1,196 +1,65 @@
+ package dispatch
+ 
+ import (
+-	"cmp"
+ 	"context"
+-	"errors"
+ 	"fmt"
+-	"slices"
++	"time"
+ 
++	"example.com/dispatch/internal/payouts"
+ 	"example.com/money"
+ 	"github.com/jackc/pgx/v5"
+ )
+ 
+-// A courier earns a base fee for each delivery and a rate for each kilometer.
+-const (
+-	baseFeeMinor  = 350
+-	perKmFeeMinor = 60
+-)
+-
+-type leg struct {
+-	orderID, courierID int64
+-	meters             int
+-	tip                money.Amount
+-}
+-
+-type payoutLine struct {
+-	orderID, courierID int64
+-	fee, tip           money.Amount
+-}
+-
+-// payLines turns the legs of a week, sorted by order, into one line per leg.
+-// Couriers who shared an order share its tip by the distance each covered.
+-func payLines(legs []leg) ([]payoutLine, error) {
+-	lines := make([]payoutLine, 0, len(legs))
+-	for start := 0; start < len(legs); {
+-		end := start + 1
+-		for end < len(legs) && legs[end].orderID == legs[start].orderID {
+-			end++
+-		}
+-		order := legs[start:end]
+-		ratios := make([]int64, len(order))
+-		for i, l := range order {
+-			ratios[i] = int64(max(l.meters, 1))
+-		}
+-		tips, err := order[0].tip.Allocate(ratios...)
+-		if err != nil {
+-			return nil, fmt.Errorf("tip of order %d: %w", order[0].orderID, err)
+-		}
+-		for i, l := range order {
+-			fee, err := legFee(l.meters, l.tip.Currency())
+-			if err != nil {
+-				return nil, fmt.Errorf("fee of order %d: %w", l.orderID, err)
+-			}
+-			lines = append(lines, payoutLine{l.orderID, l.courierID, fee, tips[i]})
+-		}
+-		start = end
+-	}
+-	return lines, nil
+-}
+-
+-func legFee(distance int, currency money.Currency) (money.Amount, error) {
+-	ride, err := money.New(perKmFeeMinor, currency).MulRate(int64(distance), 1000, money.HalfEven)
+-	if err != nil {
+-		return money.Amount{}, err
+-	}
+-	return money.New(baseFeeMinor, currency).Add(ride)
+-}
+-
+-// totals adds up lines per courier, in courier order.
+-func totals(lines []payoutLine) ([]Payout, error) {
+-	byCourier := map[int64]*Payout{}
+-	for _, line := range lines {
+-		p := byCourier[line.courierID]
+-		if p == nil {
+-			p = &Payout{CourierID: line.courierID}
+-			byCourier[line.courierID] = p
+-		}
+-		p.Deliveries++
+-		var errFees, errTips, errTotal error
+-		p.Fees, errFees = p.Fees.Add(line.fee)
+-		p.Tips, errTips = p.Tips.Add(line.tip)
+-		p.Total, errTotal = p.Fees.Add(p.Tips)
+-		if err := errors.Join(errFees, errTips, errTotal); err != nil {
+-			return nil, fmt.Errorf("payout of courier %d: %w", line.courierID, err)
+-		}
+-	}
+-	payouts := make([]Payout, 0, len(byCourier))
+-	for _, p := range byCourier {
+-		payouts = append(payouts, *p)
+-	}
+-	slices.SortFunc(payouts, func(a, b Payout) int { return cmp.Compare(a.CourierID, b.CourierID) })
+-	return payouts, nil
+-}
+-
+-// RunPayouts pays a week that has ended. Running it again pays nobody twice.
+-// With dryRun it computes the amounts and writes nothing, ended week or not.
+-func (s *Store) RunPayouts(ctx context.Context, week Week, dryRun bool) (PayoutRun, error) {
+-	if !dryRun && s.now().Before(week.End()) {
+-		return PayoutRun{}, ErrWeekOpen
+-	}
++// Delivered implements [payouts.Legs] for as long as orders live here.
++func (s *Store) Delivered(ctx context.Context, from, to time.Time) ([]payouts.Leg, error) {
+ 	rows, err := s.db.Query(ctx, `
+ 		SELECT l.order_id, l.courier_id, l.meters, o.tip_minor, o.currency
+ 		FROM delivery_legs l JOIN orders o ON o.id = l.order_id
+ 		WHERE o.status = 'delivered' AND o.delivered_at >= $1 AND o.delivered_at < $2
+-		ORDER BY l.order_id, l.courier_id`, week.Start(), week.End())
++		ORDER BY l.order_id, l.courier_id`, from, to)
+ 	if err != nil {
+-		return PayoutRun{}, fmt.Errorf("read week %s: %w", week, err)
++		return nil, err
+ 	}
+-	legs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (leg, error) {
+-		var l leg
++	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (payouts.Leg, error) {
++		var l payouts.Leg
+ 		var tip int64
+-		var currency money.Currency
+-		err := row.Scan(&l.orderID, &l.courierID, &l.meters, &tip, &currency)
+-		l.tip = money.New(tip, currency)
+-		return l, err
+-	})
+-	if err != nil {
+-		return PayoutRun{}, fmt.Errorf("read week %s: %w", week, err)
+-	}
+-	lines, err := payLines(legs)
+-	if err != nil {
+-		return PayoutRun{}, err
+-	}
+-	payouts, err := totals(lines)
+-	if err != nil {
+-		return PayoutRun{}, err
+-	}
+-	run := PayoutRun{Week: week.String(), DryRun: dryRun, Payouts: payouts}
+-	if dryRun {
+-		return run, nil
+-	}
+-	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+-		var err error
+-		run.Created, err = s.savePayouts(ctx, tx, week, payouts, lines)
+-		return err
++		var code string
++		if err := row.Scan(&l.OrderID, &l.CourierID, &l.Meters, &tip, &code); err != nil {
++			return payouts.Leg{}, err
++		}
++		currency, err := money.ParseCurrency(code)
++		if err != nil {
++			return payouts.Leg{}, fmt.Errorf("order %d: %w", l.OrderID, err)
++		}
++		l.Tip = money.New(tip, currency)
++		return l, nil
+ 	})
+-	if err != nil {
+-		return PayoutRun{}, fmt.Errorf("save week %s: %w", week, err)
+-	}
+-	run.Payouts, err = s.Payouts(ctx, week)
+-	return run, err
+ }
+ 
+-func (s *Store) savePayouts(
+-	ctx context.Context, tx pgx.Tx, week Week, payouts []Payout, lines []payoutLine,
+-) (int, error) {
+-	created := map[int64]bool{}
+-	for _, p := range payouts {
+-		tag, err := tx.Exec(ctx, `
+-			INSERT INTO payouts
+-				(courier_id, week, deliveries, fees_minor, tips_minor, currency, created_at)
+-			VALUES ($1, $2, $3, $4, $5, $6, $7)
+-			ON CONFLICT (courier_id, week) DO NOTHING`,
+-			p.CourierID, week.Start(), p.Deliveries,
+-			p.Fees.Minor(), p.Tips.Minor(), p.Total.Currency(), s.now())
+-		if err != nil {
+-			return 0, err
+-		}
+-		if tag.RowsAffected() == 1 {
+-			created[p.CourierID] = true
+-		}
+-	}
+-	var fresh [][]any
+-	for _, l := range lines {
+-		if created[l.courierID] {
+-			fresh = append(fresh,
+-				[]any{l.courierID, week.Start(), l.orderID, l.fee.Minor(), l.tip.Minor()})
+-		}
+-	}
+-	_, err := tx.CopyFrom(ctx, pgx.Identifier{"payout_lines"},
+-		[]string{"courier_id", "week", "order_id", "fee_minor", "tip_minor"},
+-		pgx.CopyFromRows(fresh))
+-	return len(created), err
++type payoutBody struct {
++	CourierID  int64        `json:"courier_id"`
++	Deliveries int          `json:"deliveries"`
++	Fees       money.Amount `json:"fees"`
++	Tips       money.Amount `json:"tips"`
++	Total      money.Amount `json:"total"`
+ }
+ 
+-// Payouts returns what was paid for a week.
+-func (s *Store) Payouts(ctx context.Context, week Week) ([]Payout, error) {
+-	rows, err := s.db.Query(ctx, `
+-		SELECT courier_id, deliveries, fees_minor, tips_minor, currency
+-		FROM payouts WHERE week = $1 ORDER BY courier_id`, week.Start())
+-	if err != nil {
+-		return nil, fmt.Errorf("list payouts of %s: %w", week, err)
+-	}
+-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Payout, error) {
+-		var p Payout
+-		var fees, tips int64
+-		var currency money.Currency
+-		if err := row.Scan(&p.CourierID, &p.Deliveries, &fees, &tips, &currency); err != nil {
+-			return Payout{}, err
++type runBody struct {
++	Week    string       `json:"week"`
++	DryRun  bool         `json:"dry_run,omitzero"`
++	Created int          `json:"created"`
++	Payouts []payoutBody `json:"payouts"`
++}
++
++func bodyOf(run payouts.Run) runBody {
++	list := make([]payoutBody, len(run.Payouts))
++	for i, p := range run.Payouts {
++		list[i] = payoutBody{
++			CourierID: p.CourierID, Deliveries: p.Deliveries,
++			Fees: p.Fees, Tips: p.Tips, Total: p.Total,
+ 		}
+-		p.Fees, p.Tips = money.New(fees, currency), money.New(tips, currency)
+-		var err error
+-		p.Total, err = p.Fees.Add(p.Tips)
+-		return p, err
+-	})
++	}
++	return runBody{
++		Week: run.Week.String(), DryRun: run.DryRun, Created: run.Created, Payouts: list,
++	}
+ }
+diff --git a/internal/dispatch/worker.go b/internal/dispatch/worker.go
+index 92bb33f..dce69dd 100644
+--- a/internal/dispatch/worker.go
++++ b/internal/dispatch/worker.go
+@@ -7,17 +7,19 @@ import (
+ 	"log/slog"
+ 	"time"
+ 
++	"example.com/dispatch/internal/payouts"
+ 	"go.opentelemetry.io/otel/trace"
+ )
+ 
+ // Worker does what nobody asks for: it expires offers, offers waiting orders,
+ // and pays the week that just ended.
+ type Worker struct {
+-	Store  *Store
+-	Logger *slog.Logger
+-	Tracer trace.Tracer
++	Store   *Store
++	Logger  *slog.Logger
++	Payouts *payouts.Service
++	Tracer  trace.Tracer
+ 
+-	paid Week
++	paid payouts.Week
+ }
+ 
+ // Run calls Tick every interval until ctx ends. A failed tick is logged and
+@@ -76,15 +78,15 @@ func (w *Worker) offerWaiting(ctx context.Context) error {
+ }
+ 
+ func (w *Worker) payLastWeek(ctx context.Context) error {
+-	week := PreviousWeek(w.Store.now())
++	week := payouts.PreviousWeek(w.Store.now())
+ 	if week == w.paid {
+ 		return nil
+ 	}
+-	run, err := w.Store.RunPayouts(ctx, week, false)
++	run, err := w.Payouts.Pay(ctx, week, false)
+ 	if err != nil {
+ 		return fmt.Errorf("payouts: %w", err)
+ 	}
+ 	w.paid = week
+-	w.Logger.InfoContext(ctx, "week paid", "week", run.Week, "created", run.Created)
++	w.Logger.InfoContext(ctx, "week paid", "week", run.Week.String(), "created", run.Created)
+ 	return nil
+ }
+diff --git a/internal/payouts/memory/memory.go b/internal/payouts/memory/memory.go
+new file mode 100644
+index 0000000..10511bf
+--- /dev/null
++++ b/internal/payouts/memory/memory.go
+@@ -0,0 +1,49 @@
++// Package memory keeps payouts in memory, for tests.
++package memory
++
++import (
++	"cmp"
++	"context"
++	"slices"
++	"sync"
++	"time"
++
++	"example.com/dispatch/internal/payouts"
++)
++
++// Repository implements [payouts.Repository]. It is safe for concurrent use.
++type Repository struct {
++	mu    sync.Mutex
++	weeks map[payouts.Week][]payouts.Payout
++}
++
++// New returns an empty repository.
++func New() *Repository { return &Repository{weeks: map[payouts.Week][]payouts.Payout{}} }
++
++// Save implements [payouts.Repository].
++func (r *Repository) Save(
++	_ context.Context, week payouts.Week, batch []payouts.Payout, _ time.Time,
++) (int, error) {
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	var created int
++	for _, p := range batch {
++		paid := r.weeks[week]
++		i, found := slices.BinarySearchFunc(paid, p.CourierID,
++			func(p payouts.Payout, id int64) int { return cmp.Compare(p.CourierID, id) })
++		if found {
++			continue
++		}
++		p.Lines = nil
++		r.weeks[week] = slices.Insert(paid, i, p)
++		created++
++	}
++	return created, nil
++}
++
++// List implements [payouts.Repository].
++func (r *Repository) List(_ context.Context, week payouts.Week) ([]payouts.Payout, error) {
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	return slices.Clone(r.weeks[week]), nil
++}
+diff --git a/internal/payouts/memory/memory_test.go b/internal/payouts/memory/memory_test.go
+new file mode 100644
+index 0000000..fdbb38e
+--- /dev/null
++++ b/internal/payouts/memory/memory_test.go
+@@ -0,0 +1,13 @@
++package memory_test
++
++import (
++	"testing"
++
++	"example.com/dispatch/internal/payouts"
++	"example.com/dispatch/internal/payouts/memory"
++	"example.com/dispatch/internal/payouts/payoutstest"
++)
++
++func TestRepository(t *testing.T) {
++	payoutstest.Run(t, func(*testing.T) payouts.Repository { return memory.New() })
++}
+diff --git a/internal/payouts/payout.go b/internal/payouts/payout.go
+new file mode 100644
+index 0000000..919d916
+--- /dev/null
++++ b/internal/payouts/payout.go
+@@ -0,0 +1,120 @@
++package payouts
++
++import (
++	"cmp"
++	"errors"
++	"fmt"
++	"iter"
++	"slices"
++
++	"example.com/money"
++)
++
++// A courier earns a base fee for each delivery and a rate for each kilometer.
++const (
++	baseFeeMinor  = 350
++	perKmFeeMinor = 60
++)
++
++// Leg is the part of a delivered order that one courier carried.
++type Leg struct {
++	OrderID   int64
++	CourierID int64
++	Meters    int
++	Tip       money.Amount // the tip of the whole order
++}
++
++// Line is what one leg pays.
++type Line struct {
++	OrderID  int64
++	Fee, Tip money.Amount
++}
++
++// Payout is what one courier earns in one week. Lines is empty on payouts read
++// back from a [Repository].
++type Payout struct {
++	CourierID  int64
++	Deliveries int
++	Fees       money.Amount
++	Tips       money.Amount
++	Total      money.Amount
++	Lines      []Line
++}
++
++// Compute turns the legs of a week into one payout per courier, by courier.
++// Couriers who shared an order share its tip by the distance each covered.
++func Compute(legs []Leg) ([]Payout, error) {
++	legs = slices.Clone(legs)
++	slices.SortFunc(legs, func(a, b Leg) int {
++		return cmp.Or(cmp.Compare(a.OrderID, b.OrderID), cmp.Compare(a.CourierID, b.CourierID))
++	})
++	byCourier := map[int64]*Payout{}
++	for order := range byOrder(legs) {
++		tips, err := shareTip(order)
++		if err != nil {
++			return nil, fmt.Errorf("tip of order %d: %w", order[0].OrderID, err)
++		}
++		for i, leg := range order {
++			p := byCourier[leg.CourierID]
++			if p == nil {
++				p = &Payout{CourierID: leg.CourierID}
++				byCourier[leg.CourierID] = p
++			}
++			if err := p.add(leg, tips[i]); err != nil {
++				return nil, fmt.Errorf("payout of courier %d: %w", leg.CourierID, err)
++			}
++		}
++	}
++	payouts := make([]Payout, 0, len(byCourier))
++	for _, p := range byCourier {
++		payouts = append(payouts, *p)
++	}
++	slices.SortFunc(payouts, func(a, b Payout) int { return cmp.Compare(a.CourierID, b.CourierID) })
++	return payouts, nil
++}
++
++// byOrder yields the runs of legs, sorted by order, that share an order.
++func byOrder(legs []Leg) iter.Seq[[]Leg] {
++	return func(yield func([]Leg) bool) {
++		for start := 0; start < len(legs); {
++			end := start + 1
++			for end < len(legs) && legs[end].OrderID == legs[start].OrderID {
++				end++
++			}
++			if !yield(legs[start:end]) {
++				return
++			}
++			start = end
++		}
++	}
++}
++
++func shareTip(order []Leg) ([]money.Amount, error) {
++	ratios := make([]int64, len(order))
++	for i, leg := range order {
++		ratios[i] = int64(max(leg.Meters, 1))
++	}
++	return order[0].Tip.Allocate(ratios...)
++}
++
++func legFee(meters int, currency money.Currency) (money.Amount, error) {
++	ride, err := money.New(perKmFeeMinor, currency).MulRate(int64(meters), 1000, money.HalfEven)
++	if err != nil {
++		return money.Amount{}, err
++	}
++	return money.New(baseFeeMinor, currency).Add(ride)
++}
++
++func (p *Payout) add(leg Leg, tip money.Amount) error {
++	fee, err := legFee(leg.Meters, leg.Tip.Currency())
++	if err != nil {
++		return err
++	}
++	var errFees, errTips, errTotal error
++	p.Fees, errFees = p.Fees.Add(fee)
++	p.Tips, errTips = p.Tips.Add(tip)
++	p.Total, errTotal = p.Fees.Add(p.Tips)
++	p.Deliveries++
++	p.Lines = append(p.Lines, Line{OrderID: leg.OrderID, Fee: fee, Tip: tip})
++	return errors.Join(errFees, errTips, errTotal)
++}
+diff --git a/internal/payouts/payout_test.go b/internal/payouts/payout_test.go
+new file mode 100644
+index 0000000..cc0d0a2
+--- /dev/null
++++ b/internal/payouts/payout_test.go
+@@ -0,0 +1,97 @@
++package payouts_test
++
++import (
++	"context"
++	"errors"
++	"testing"
++	"time"
++
++	"example.com/dispatch/internal/payouts"
++	"example.com/dispatch/internal/payouts/memory"
++	"example.com/money"
++	"github.com/google/go-cmp/cmp"
++)
++
++func eur(minor int64) money.Amount { return money.New(minor, money.EUR) }
++
++func TestComputeSharesATipByDistance(t *testing.T) {
++	got, err := payouts.Compute([]payouts.Leg{
++		{OrderID: 2, CourierID: 8, Meters: 2000, Tip: eur(100)},
++		{OrderID: 1, CourierID: 7, Meters: 2000, Tip: eur(500)},
++		{OrderID: 2, CourierID: 7, Meters: 1000, Tip: eur(100)},
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
++	want := []payouts.Payout{
++		{CourierID: 7, Deliveries: 2, Fees: eur(880), Tips: eur(534), Total: eur(1414),
++			Lines: []payouts.Line{
++				{OrderID: 1, Fee: eur(470), Tip: eur(500)},
++				{OrderID: 2, Fee: eur(410), Tip: eur(34)},
++			}},
++		{CourierID: 8, Deliveries: 1, Fees: eur(470), Tips: eur(66), Total: eur(536),
++			Lines: []payouts.Line{{OrderID: 2, Fee: eur(470), Tip: eur(66)}}},
++	}
++	if diff := cmp.Diff(want, got,
++		cmp.Comparer(func(a, b money.Amount) bool { return a == b })); diff != "" {
++		t.Errorf("Compute (-want +got):\n%s", diff)
++	}
++}
++
++func TestPreviousWeek(t *testing.T) {
++	for now, want := range map[string]string{
++		"2027-01-12T18:40:00Z": "2027-01-04",
++		"2027-01-11T00:00:00Z": "2027-01-04", // Monday: last week just ended
++		"2027-01-17T23:59:59Z": "2027-01-04", // Sunday: this week has not
++		"2027-01-18T00:00:00Z": "2027-01-11",
++	} {
++		at, err := time.Parse(time.RFC3339, now)
++		if err != nil {
++			t.Fatal(err)
++		}
++		if got := payouts.PreviousWeek(at).String(); got != want {
++			t.Errorf("PreviousWeek(%s) = %s, want %s", now, got, want)
++		}
++	}
++	if _, err := payouts.ParseWeek("2027-01-12"); !errors.Is(err, payouts.ErrInvalidWeek) {
++		t.Errorf("a Tuesday as a week = %v", err)
++	}
++}
++
++type legs []payouts.Leg
++
++func (l legs) Delivered(context.Context, time.Time, time.Time) ([]payouts.Leg, error) { return l, nil }
++
++func TestPayWaitsForTheWeekToEnd(t *testing.T) {
++	week, err := payouts.ParseWeek("2027-01-11")
++	if err != nil {
++		t.Fatal(err)
++	}
++	now := week.End().Add(-time.Second)
++	service, err := payouts.New(payouts.Deps{
++		Repository: memory.New(),
++		Legs:       legs{{OrderID: 1048211, CourierID: 212, Meters: 870, Tip: eur(500)}},
++		Now:        func() time.Time { return now },
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
++	ctx := t.Context()
++	preview, err := service.Pay(ctx, week, true)
++	if err != nil || len(preview.Payouts) != 1 || preview.Payouts[0].Tips != eur(500) {
++		t.Fatalf("dry run = %+v, %v", preview, err)
++	}
++	if paid, err := service.List(ctx, week); err != nil || len(paid) != 0 {
++		t.Errorf("after a dry run: %v, %v", paid, err)
++	}
++	if _, err := service.Pay(ctx, week, false); !errors.Is(err, payouts.ErrWeekOpen) {
++		t.Errorf("Pay of an open week = %v", err)
++	}
++	now = week.End()
++	for _, created := range []int{1, 0} {
++		run, err := service.Pay(ctx, week, false)
++		if err != nil || run.Created != created || len(run.Payouts) != 1 {
++			t.Errorf("Pay = %+v, %v; want %d created", run, err, created)
++		}
++	}
++}
+diff --git a/internal/payouts/payoutstest/payoutstest.go b/internal/payouts/payoutstest/payoutstest.go
+new file mode 100644
+index 0000000..4edce21
+--- /dev/null
++++ b/internal/payouts/payoutstest/payoutstest.go
+@@ -0,0 +1,88 @@
++// Package payoutstest is the contract every payouts.Repository keeps.
++package payoutstest
++
++import (
++	"context"
++	"sync"
++	"testing"
++
++	"example.com/dispatch/internal/payouts"
++	"example.com/money"
++	"github.com/google/go-cmp/cmp"
++)
++
++// Run tests the repositories that newRepository makes. Each call must return
++// an empty repository.
++func Run(t *testing.T, newRepository func(*testing.T) payouts.Repository) {
++	week, err := payouts.ParseWeek("2027-01-04")
++	if err != nil {
++		t.Fatal(err)
++	}
++	other := payouts.PreviousWeek(week.Start())
++	now := week.End()
++	eur := func(minor int64) money.Amount { return money.New(minor, money.EUR) }
++	payout := func(courier, tips int64) payouts.Payout {
++		return payouts.Payout{
++			CourierID: courier, Deliveries: 1,
++			Fees: eur(400), Tips: eur(tips), Total: eur(400 + tips),
++			Lines: []payouts.Line{{OrderID: courier, Fee: eur(400), Tip: eur(tips)}},
++		}
++	}
++	stored := func(courier, tips int64) payouts.Payout {
++		p := payout(courier, tips)
++		p.Lines = nil
++		return p
++	}
++	compareMoney := cmp.Comparer(func(a, b money.Amount) bool { return a == b })
++	check := func(t *testing.T, repo payouts.Repository, w payouts.Week, want ...payouts.Payout) {
++		t.Helper()
++		got, err := repo.List(t.Context(), w)
++		if err != nil {
++			t.Fatal(err)
++		}
++		if diff := cmp.Diff(want, got, compareMoney); diff != "" && len(want)+len(got) > 0 {
++			t.Errorf("List %s (-want +got):\n%s", w, diff)
++		}
++	}
++
++	t.Run("nobody is paid twice", func(t *testing.T) {
++		repo, ctx := newRepository(t), t.Context()
++		first := []payouts.Payout{payout(213, 100), payout(212, 500)}
++		if n, err := repo.Save(ctx, week, first, now); err != nil || n != 2 {
++			t.Fatalf("Save = %d, %v", n, err)
++		}
++		again := []payouts.Payout{payout(212, 999), payout(214, 50)}
++		if n, err := repo.Save(ctx, week, again, now); err != nil || n != 1 {
++			t.Fatalf("Save again = %d, %v", n, err)
++		}
++		check(t, repo, week, stored(212, 500), stored(213, 100), stored(214, 50))
++		check(t, repo, other)
++		if n, err := repo.Save(ctx, other, first, now); err != nil || n != 2 {
++			t.Errorf("Save of another week = %d, %v", n, err)
++		}
++		if n, err := repo.Save(ctx, week, nil, now); err != nil || n != 0 {
++			t.Errorf("Save of nothing = %d, %v", n, err)
++		}
++	})
++
++	t.Run("concurrent runs", func(t *testing.T) {
++		repo := newRepository(t)
++		created := make([]int, 4)
++		var wg sync.WaitGroup
++		for i := range created {
++			wg.Go(func() {
++				n, err := repo.Save(context.Background(), week,
++					[]payouts.Payout{payout(212, 500), payout(213, 100)}, now)
++				if err != nil {
++					t.Error(err)
++				}
++				created[i] = n
++			})
++		}
++		wg.Wait()
++		if total := created[0] + created[1] + created[2] + created[3]; total != 2 {
++			t.Errorf("created %v, want 2 in all", created)
++		}
++		check(t, repo, week, stored(212, 500), stored(213, 100))
++	})
++}
+diff --git a/internal/payouts/postgres/postgres.go b/internal/payouts/postgres/postgres.go
+new file mode 100644
+index 0000000..df43342
+--- /dev/null
++++ b/internal/payouts/postgres/postgres.go
+@@ -0,0 +1,92 @@
++// Package postgres keeps payouts in Postgres.
++package postgres
++
++import (
++	"context"
++	"fmt"
++	"time"
++
++	"example.com/dispatch/internal/payouts"
++	"example.com/money"
++	"github.com/jackc/pgx/v5"
++	"github.com/jackc/pgx/v5/pgxpool"
++)
++
++// Repository implements [payouts.Repository].
++type Repository struct{ db *pgxpool.Pool }
++
++// New returns a repository on a migrated database.
++func New(db *pgxpool.Pool) *Repository { return &Repository{db: db} }
++
++// Save implements [payouts.Repository].
++func (r *Repository) Save(
++	ctx context.Context, week payouts.Week, batch []payouts.Payout, now time.Time,
++) (int, error) {
++	var created int
++	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
++		var lines [][]any
++		// Every run inserts in courier order, so two runs cannot deadlock.
++		for _, p := range batch {
++			inserted, err := insert(ctx, tx, week, p, now)
++			if err != nil {
++				return err
++			}
++			if !inserted {
++				continue
++			}
++			created++
++			for _, l := range p.Lines {
++				lines = append(lines,
++					[]any{p.CourierID, week.Start(), l.OrderID, l.Fee.Minor(), l.Tip.Minor()})
++			}
++		}
++		_, err := tx.CopyFrom(ctx, pgx.Identifier{"payout_lines"},
++			[]string{"courier_id", "week", "order_id", "fee_minor", "tip_minor"},
++			pgx.CopyFromRows(lines))
++		return err
++	})
++	if err != nil {
++		return 0, err
++	}
++	return created, nil
++}
++
++func insert(
++	ctx context.Context, tx pgx.Tx, week payouts.Week, p payouts.Payout, now time.Time,
++) (bool, error) {
++	tag, err := tx.Exec(ctx, `
++		INSERT INTO payouts
++			(courier_id, week, deliveries, fees_minor, tips_minor, currency, created_at)
++		VALUES ($1, $2, $3, $4, $5, $6, $7)
++		ON CONFLICT (courier_id, week) DO NOTHING`,
++		p.CourierID, week.Start(), p.Deliveries,
++		p.Fees.Minor(), p.Tips.Minor(), p.Total.Currency().Code(), now)
++	return tag.RowsAffected() == 1, err
++}
++
++// List implements [payouts.Repository].
++func (r *Repository) List(ctx context.Context, week payouts.Week) ([]payouts.Payout, error) {
++	rows, err := r.db.Query(ctx, `
++		SELECT courier_id, deliveries, fees_minor, tips_minor, currency
++		FROM payouts WHERE week = $1 ORDER BY courier_id`, week.Start())
++	if err != nil {
++		return nil, err
++	}
++	return pgx.CollectRows(rows, scan)
++}
++
++func scan(row pgx.CollectableRow) (payouts.Payout, error) {
++	var p payouts.Payout
++	var fees, tips int64
++	var code string
++	if err := row.Scan(&p.CourierID, &p.Deliveries, &fees, &tips, &code); err != nil {
++		return payouts.Payout{}, err
++	}
++	currency, err := money.ParseCurrency(code)
++	if err != nil {
++		return payouts.Payout{}, fmt.Errorf("payout of courier %d: %w", p.CourierID, err)
++	}
++	p.Fees, p.Tips = money.New(fees, currency), money.New(tips, currency)
++	p.Total, err = p.Fees.Add(p.Tips)
++	return p, err
++}
+diff --git a/internal/payouts/postgres/postgres_test.go b/internal/payouts/postgres/postgres_test.go
+new file mode 100644
+index 0000000..9099b4d
+--- /dev/null
++++ b/internal/payouts/postgres/postgres_test.go
+@@ -0,0 +1,16 @@
++//go:build integration
++
++package postgres_test
++
++import (
++	"testing"
++
++	"example.com/dispatch/internal/payouts"
++	"example.com/dispatch/internal/payouts/payoutstest"
++	"example.com/dispatch/internal/payouts/postgres"
++	"example.com/dispatch/internal/platform/postgres/pgtest"
++)
++
++func TestRepository(t *testing.T) {
++	payoutstest.Run(t, func(t *testing.T) payouts.Repository { return postgres.New(pgtest.Open(t)) })
++}
+diff --git a/internal/payouts/service.go b/internal/payouts/service.go
+new file mode 100644
+index 0000000..06d1316
+--- /dev/null
++++ b/internal/payouts/service.go
+@@ -0,0 +1,74 @@
++package payouts
++
++import (
++	"context"
++	"fmt"
++	"time"
++)
++
++// Repository stores what was paid. Its adapters must pass payoutstest.Run.
++type Repository interface {
++	// Save stores, atomically, the payouts of couriers who have none for the
++	// week yet, and says how many those were. Nobody is paid twice, however
++	// often or concurrently it is called.
++	Save(ctx context.Context, week Week, payouts []Payout, now time.Time) (int, error)
++	// List returns the payouts of a week by courier, without their lines.
++	List(ctx context.Context, week Week) ([]Payout, error)
++}
++
++// Legs says who carried what.
++type Legs interface {
++	// Delivered returns the legs of orders delivered in [from, to).
++	Delivered(ctx context.Context, from, to time.Time) ([]Leg, error)
++}
++
++// Run is the result of paying, or previewing, a week.
++type Run struct {
++	Week    Week
++	DryRun  bool
++	Created int
++	Payouts []Payout
++}
++
++// Service is the use cases of this module.
++type Service struct{ deps Deps }
++
++// Pay pays a week that has ended. Paying it again pays nobody twice. With
++// dryRun it computes the amounts and writes nothing, ended week or not.
++func (s *Service) Pay(ctx context.Context, week Week, dryRun bool) (Run, error) {
++	if !dryRun && s.deps.Now().Before(week.End()) {
++		return Run{}, ErrWeekOpen
++	}
++	legs, err := s.deps.Legs.Delivered(ctx, week.Start(), week.End())
++	if err != nil {
++		return Run{}, fmt.Errorf("read week %s: %w", week, err)
++	}
++	computed, err := Compute(legs)
++	if err != nil {
++		return Run{}, err
++	}
++	run := Run{Week: week, DryRun: dryRun, Payouts: computed}
++	if dryRun {
++		return run, nil
++	}
++	if run.Created, err = s.deps.Repository.Save(ctx, week, computed, s.deps.Now()); err != nil {
++		return Run{}, fmt.Errorf("save week %s: %w", week, err)
++	}
++	// What is stored is what was paid, which an earlier run may have decided.
++	run.Payouts, err = s.List(ctx, week)
++	return run, err
++}
++
++// PayPrevious pays the week that ended last.
++func (s *Service) PayPrevious(ctx context.Context) (Run, error) {
++	return s.Pay(ctx, PreviousWeek(s.deps.Now()), false)
++}
++
++// List returns what was paid for a week.
++func (s *Service) List(ctx context.Context, week Week) ([]Payout, error) {
++	payouts, err := s.deps.Repository.List(ctx, week)
++	if err != nil {
++		return nil, fmt.Errorf("list payouts of %s: %w", week, err)
++	}
++	return payouts, nil
++}
+diff --git a/internal/payouts/week.go b/internal/payouts/week.go
+new file mode 100644
+index 0000000..b739efd
+--- /dev/null
++++ b/internal/payouts/week.go
+@@ -0,0 +1,42 @@
++// Package payouts pays couriers for a week of deliveries.
++package payouts
++
++import (
++	"errors"
++	"fmt"
++	"time"
++)
++
++// Errors that callers can match with [errors.Is].
++var (
++	ErrInvalidWeek = errors.New("not a week")
++	ErrWeekOpen    = errors.New("week has not ended")
++)
++
++// Week is a week of work, Monday 00:00 UTC up to the next Monday.
++type Week struct{ start time.Time }
++
++// ParseWeek reads the date of a Monday, such as "2027-01-04".
++func ParseWeek(s string) (Week, error) {
++	start, err := time.Parse(time.DateOnly, s)
++	if err != nil || start.Weekday() != time.Monday {
++		return Week{}, fmt.Errorf("%w: %q is not the date of a Monday", ErrInvalidWeek, s)
++	}
++	return Week{start: start}, nil
++}
++
++// PreviousWeek returns the last week that ended before now.
++func PreviousWeek(now time.Time) Week {
++	day := now.UTC().Truncate(24 * time.Hour)
++	sinceMonday := (int(day.Weekday()) + 6) % 7
++	return Week{start: day.AddDate(0, 0, -sinceMonday-7)}
++}
++
++// Start is the first instant of the week.
++func (w Week) Start() time.Time { return w.start }
++
++// End is the first instant after the week.
++func (w Week) End() time.Time { return w.start.AddDate(0, 0, 7) }
++
++// String returns the date of the Monday.
++func (w Week) String() string { return w.start.Format(time.DateOnly) }
+diff --git a/internal/payouts/wire.go b/internal/payouts/wire.go
+new file mode 100644
+index 0000000..6aee740
+--- /dev/null
++++ b/internal/payouts/wire.go
+@@ -0,0 +1,21 @@
++package payouts
++
++import (
++	"errors"
++	"time"
++)
++
++// Deps is what the module needs from outside.
++type Deps struct {
++	Repository Repository
++	Legs       Legs
++	Now        func() time.Time
++}
++
++// New returns the module's service, or says what is missing.
++func New(d Deps) (*Service, error) {
++	if d.Repository == nil || d.Legs == nil || d.Now == nil {
++		return nil, errors.New("payouts: Repository, Legs and Now are required")
++	}
++	return &Service{deps: d}, nil
++}

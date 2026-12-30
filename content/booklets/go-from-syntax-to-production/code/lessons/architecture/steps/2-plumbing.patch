@@ -1,0 +1,660 @@
+diff --git a/cmd/dispatch-worker/main.go b/cmd/dispatch-worker/main.go
+index d260a28..8dfc5f1 100644
+--- a/cmd/dispatch-worker/main.go
++++ b/cmd/dispatch-worker/main.go
+@@ -12,6 +12,7 @@ import (
+ 
+ 	"example.com/dispatch/internal/config"
+ 	"example.com/dispatch/internal/dispatch"
++	"example.com/dispatch/internal/platform/postgres"
+ 	"example.com/dispatch/internal/telemetry"
+ )
+ 
+@@ -36,12 +37,12 @@ func run(ctx context.Context, getenv func(string) string, logs, out io.Writer) (
+ 	defer tel.Shutdown(context.WithoutCancel(ctx))
+ 	tel.Logger.InfoContext(ctx, "starting", "config", cfg)
+ 
+-	db, err := dispatch.Open(ctx, string(cfg.DatabaseURL), cfg.DBMaxConns)
++	db, err := postgres.Open(ctx, string(cfg.DatabaseURL), cfg.DBMaxConns)
+ 	if err != nil {
+ 		return err
+ 	}
+ 	defer db.Close()
+-	if err := dispatch.Migrate(ctx, db); err != nil {
++	if err := postgres.Migrate(ctx, db); err != nil {
+ 		return err
+ 	}
+ 
+diff --git a/cmd/dispatchd/main.go b/cmd/dispatchd/main.go
+index 8cd3d54..12c0cdd 100644
+--- a/cmd/dispatchd/main.go
++++ b/cmd/dispatchd/main.go
+@@ -15,6 +15,7 @@ import (
+ 
+ 	"example.com/dispatch/internal/config"
+ 	"example.com/dispatch/internal/dispatch"
++	"example.com/dispatch/internal/platform/postgres"
+ 	"example.com/dispatch/internal/telemetry"
+ 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+ )
+@@ -43,12 +44,12 @@ func run(ctx context.Context, getenv func(string) string, logs, out io.Writer) (
+ 	defer tel.Shutdown(context.WithoutCancel(ctx))
+ 	tel.Logger.InfoContext(ctx, "starting", "config", cfg)
+ 
+-	db, err := dispatch.Open(ctx, string(cfg.DatabaseURL), cfg.DBMaxConns)
++	db, err := postgres.Open(ctx, string(cfg.DatabaseURL), cfg.DBMaxConns)
+ 	if err != nil {
+ 		return err
+ 	}
+ 	defer db.Close()
+-	if err := dispatch.Migrate(ctx, db); err != nil {
++	if err := postgres.Migrate(ctx, db); err != nil {
+ 		return err
+ 	}
+ 
+diff --git a/internal/dispatch/integration_test.go b/internal/dispatch/integration_test.go
+index c9e4558..d0151bb 100644
+--- a/internal/dispatch/integration_test.go
++++ b/internal/dispatch/integration_test.go
+@@ -4,18 +4,17 @@ package dispatch
+ 
+ import (
+ 	"context"
+-	"crypto/rand"
+ 	"errors"
+ 	"io"
+ 	"log/slog"
+ 	"net/http"
+ 	"net/http/httptest"
+-	"os"
+ 	"strings"
+ 	"sync"
+ 	"testing"
+ 	"time"
+ 
++	"example.com/dispatch/internal/platform/postgres/pgtest"
+ 	"github.com/jackc/pgx/v5/pgxpool"
+ )
+ 
+@@ -27,39 +26,10 @@ type fixture struct {
+ 	now time.Time
+ }
+ 
+-// newFixture returns a Store on a schema of its own, dropped after the test.
++// newFixture returns a Store on a schema of its own.
+ func newFixture(t *testing.T) *fixture {
+ 	t.Helper()
+-	url := os.Getenv("DATABASE_URL")
+-	if url == "" {
+-		t.Fatal("set DATABASE_URL to run integration tests")
+-	}
+-	admin, err := Open(t.Context(), url, 4)
+-	if err != nil {
+-		t.Fatal(err)
+-	}
+-	t.Cleanup(admin.Close)
+-	schema := "test_" + strings.ToLower(rand.Text())
+-	if _, err := admin.Exec(t.Context(), "CREATE SCHEMA "+schema); err != nil {
+-		t.Fatal(err)
+-	}
+-	t.Cleanup(func() {
+-		if _, err := admin.Exec(context.Background(), "DROP SCHEMA "+schema+" CASCADE"); err != nil {
+-			t.Error(err)
+-		}
+-	})
+-	separator := "?"
+-	if strings.Contains(url, "?") {
+-		separator = "&"
+-	}
+-	db, err := Open(t.Context(), url+separator+"search_path="+schema, 10)
+-	if err != nil {
+-		t.Fatal(err)
+-	}
+-	t.Cleanup(db.Close)
+-	if err := Migrate(t.Context(), db); err != nil {
+-		t.Fatal(err)
+-	}
++	db := pgtest.Open(t)
+ 	f := &fixture{db: db, now: tuesday}
+ 	f.Store = NewStore(db, func() time.Time { return f.now },
+ 		Rules{OfferCouriers: 8, OfferTTL: 45 * time.Second})
+diff --git a/internal/dispatch/migrate.go b/internal/dispatch/migrate.go
+deleted file mode 100644
+index 970e413..0000000
+--- a/internal/dispatch/migrate.go
++++ /dev/null
+@@ -1,56 +0,0 @@
+-package dispatch
+-
+-import (
+-	"context"
+-	"embed"
+-	"fmt"
+-	"io/fs"
+-
+-	"github.com/jackc/pgx/v5"
+-	"github.com/jackc/pgx/v5/pgxpool"
+-)
+-
+-//go:embed migrations/*.sql
+-var migrations embed.FS
+-
+-// migrationLock is the advisory lock that lets one program migrate at a time.
+-const migrationLock = 1048211
+-
+-// Migrate applies the embedded migrations that the database has not seen, in
+-// name order and in one transaction.
+-func Migrate(ctx context.Context, db *pgxpool.Pool) error {
+-	names, err := fs.Glob(migrations, "migrations/*.sql")
+-	if err != nil {
+-		return fmt.Errorf("list migrations: %w", err)
+-	}
+-	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+-		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1)", migrationLock); err != nil {
+-			return fmt.Errorf("lock migrations: %w", err)
+-		}
+-		if _, err := tx.Exec(ctx,
+-			"CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY)"); err != nil {
+-			return fmt.Errorf("create schema_migrations: %w", err)
+-		}
+-		for _, name := range names {
+-			if err := apply(ctx, tx, name); err != nil {
+-				return fmt.Errorf("migration %s: %w", name, err)
+-			}
+-		}
+-		return nil
+-	})
+-}
+-
+-func apply(ctx context.Context, tx pgx.Tx, name string) error {
+-	tag, err := tx.Exec(ctx, `
+-		INSERT INTO schema_migrations (name) VALUES ($1)
+-		ON CONFLICT DO NOTHING`, name)
+-	if err != nil || tag.RowsAffected() == 0 {
+-		return err
+-	}
+-	script, err := migrations.ReadFile(name)
+-	if err != nil {
+-		return err
+-	}
+-	_, err = tx.Exec(ctx, string(script))
+-	return err
+-}
+diff --git a/internal/dispatch/migrations/001_init.sql b/internal/dispatch/migrations/001_init.sql
+deleted file mode 100644
+index d11035b..0000000
+--- a/internal/dispatch/migrations/001_init.sql
++++ /dev/null
+@@ -1,91 +0,0 @@
+-CREATE TABLE couriers (
+-	id   bigint PRIMARY KEY,
+-	name text   NOT NULL,
+-	zone text   NOT NULL
+-);
+-
+-CREATE TABLE shifts (
+-	id         bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+-	courier_id bigint NOT NULL REFERENCES couriers,
+-	started_at timestamptz NOT NULL,
+-	ended_at   timestamptz CHECK (ended_at >= started_at)
+-);
+--- A courier is on duty at most once.
+-CREATE UNIQUE INDEX shifts_one_open ON shifts (courier_id) WHERE ended_at IS NULL;
+-
+-CREATE TABLE positions (
+-	id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+-	courier_id bigint NOT NULL,
+-	lat        double precision NOT NULL,
+-	lng        double precision NOT NULL,
+-	at         timestamptz NOT NULL
+-);
+-CREATE INDEX positions_latest ON positions (courier_id, id DESC);
+-
+-CREATE TABLE orders (
+-	id             bigint PRIMARY KEY,
+-	restaurant_id  bigint NOT NULL,
+-	restaurant     text   NOT NULL,
+-	pickup_lat     double precision NOT NULL,
+-	pickup_lng     double precision NOT NULL,
+-	dropoff_lat    double precision NOT NULL,
+-	dropoff_lng    double precision NOT NULL,
+-	food_minor     bigint NOT NULL CHECK (food_minor >= 0),
+-	tip_minor      bigint NOT NULL CHECK (tip_minor >= 0),
+-	currency       text   NOT NULL,
+-	status         text   NOT NULL CHECK (status IN ('ready', 'assigned', 'delivered')),
+-	courier_id     bigint,
+-	ready_at       timestamptz NOT NULL,
+-	assigned_at    timestamptz,
+-	delivered_at   timestamptz,
+-	tracking_token text NOT NULL UNIQUE,
+-	CHECK ((status = 'ready') = (courier_id IS NULL))
+-);
+--- A courier carries one order at a time.
+-CREATE UNIQUE INDEX orders_one_per_courier ON orders (courier_id) WHERE status = 'assigned';
+-CREATE INDEX orders_ready ON orders (ready_at) WHERE status = 'ready';
+-CREATE INDEX orders_delivered ON orders (delivered_at) WHERE status = 'delivered';
+-
+-CREATE TABLE offers (
+-	id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+-	order_id   bigint NOT NULL REFERENCES orders,
+-	courier_id bigint NOT NULL,
+-	meters     integer NOT NULL,
+-	status     text NOT NULL CHECK (status IN ('open', 'accepted', 'expired', 'closed')),
+-	created_at timestamptz NOT NULL,
+-	expires_at timestamptz NOT NULL,
+-	UNIQUE (order_id, courier_id)
+-);
+--- Whatever the code does, one order has one winner.
+-CREATE UNIQUE INDEX offers_one_winner ON offers (order_id) WHERE status = 'accepted';
+-CREATE INDEX offers_open ON offers (courier_id) WHERE status = 'open';
+-
+--- Who carried how much of a delivered order. Most orders have one row; a
+--- handover on the road makes two, and they share the tip.
+-CREATE TABLE delivery_legs (
+-	order_id   bigint NOT NULL REFERENCES orders,
+-	courier_id bigint NOT NULL,
+-	meters     integer NOT NULL CHECK (meters >= 0),
+-	PRIMARY KEY (order_id, courier_id)
+-);
+-
+-CREATE TABLE payouts (
+-	courier_id  bigint NOT NULL,
+-	week        date   NOT NULL CHECK (extract(isodow FROM week) = 1),
+-	deliveries  integer NOT NULL,
+-	fees_minor  bigint NOT NULL,
+-	tips_minor  bigint NOT NULL,
+-	currency    text   NOT NULL,
+-	created_at  timestamptz NOT NULL,
+-	PRIMARY KEY (courier_id, week)
+-);
+-
+-CREATE TABLE payout_lines (
+-	courier_id bigint NOT NULL,
+-	week       date   NOT NULL,
+-	order_id   bigint NOT NULL,
+-	fee_minor  bigint NOT NULL,
+-	tip_minor  bigint NOT NULL,
+-	PRIMARY KEY (courier_id, week, order_id),
+-	FOREIGN KEY (courier_id, week) REFERENCES payouts
+-);
+diff --git a/internal/dispatch/offers.go b/internal/dispatch/offers.go
+index b1e9810..68049f7 100644
+--- a/internal/dispatch/offers.go
++++ b/internal/dispatch/offers.go
+@@ -8,6 +8,7 @@ import (
+ 	"slices"
+ 	"time"
+ 
++	"example.com/dispatch/internal/platform/postgres"
+ 	"github.com/jackc/pgx/v5"
+ )
+ 
+@@ -163,7 +164,7 @@ func (s *Store) Accept(ctx context.Context, offerID, courierID int64) (Order, er
+ 		order, err = queryOrder(ctx, tx, `UPDATE orders
+ 			SET status = 'assigned', courier_id = $2, assigned_at = $3
+ 			WHERE id = $1 RETURNING `+orderColumns, orderID, courierID, s.now())
+-		if isViolation(err, uniqueViolation) {
++		if postgres.IsUniqueViolation(err) {
+ 			return ErrBusy
+ 		}
+ 		if err != nil {
+diff --git a/internal/dispatch/orders.go b/internal/dispatch/orders.go
+index 7cbdea1..8939c9e 100644
+--- a/internal/dispatch/orders.go
++++ b/internal/dispatch/orders.go
+@@ -7,6 +7,7 @@ import (
+ 	"fmt"
+ 	"time"
+ 
++	"example.com/dispatch/internal/platform/postgres"
+ 	"example.com/money"
+ 	"github.com/jackc/pgx/v5"
+ )
+@@ -71,7 +72,7 @@ func (s *Store) AddOrder(ctx context.Context, o Order) (Order, error) {
+ 		o.ID, o.RestaurantID, o.Restaurant,
+ 		o.Pickup.Lat, o.Pickup.Lng, o.Dropoff.Lat, o.Dropoff.Lng,
+ 		o.Food.Minor(), o.Tip.Minor(), o.Food.Currency(), s.now(), rand.Text())
+-	if isViolation(err, uniqueViolation) {
++	if postgres.IsUniqueViolation(err) {
+ 		return Order{}, ErrExists
+ 	}
+ 	if err != nil {
+diff --git a/internal/dispatch/shifts.go b/internal/dispatch/shifts.go
+index 2d35078..c8fd59c 100644
+--- a/internal/dispatch/shifts.go
++++ b/internal/dispatch/shifts.go
+@@ -6,6 +6,7 @@ import (
+ 	"fmt"
+ 	"time"
+ 
++	"example.com/dispatch/internal/platform/postgres"
+ 	"github.com/jackc/pgx/v5"
+ )
+ 
+@@ -38,9 +39,9 @@ func (s *Store) StartShift(ctx context.Context, courierID int64) (Shift, error)
+ 		SELECT `+shiftColumns+` FROM s JOIN couriers c ON c.id = s.courier_id`,
+ 		courierID, s.now())
+ 	switch {
+-	case isViolation(err, uniqueViolation):
++	case postgres.IsUniqueViolation(err):
+ 		return Shift{}, ErrOnDuty
+-	case isViolation(err, foreignKeyViolation):
++	case postgres.IsForeignKeyViolation(err):
+ 		return Shift{}, ErrUnknownCourier
+ 	case err != nil:
+ 		return Shift{}, fmt.Errorf("start shift: %w", err)
+diff --git a/internal/dispatch/store.go b/internal/dispatch/store.go
+index 1c628d8..8cbff05 100644
+--- a/internal/dispatch/store.go
++++ b/internal/dispatch/store.go
+@@ -2,38 +2,11 @@ package dispatch
+ 
+ import (
+ 	"context"
+-	"errors"
+-	"fmt"
+ 	"time"
+ 
+-	"github.com/jackc/pgx/v5"
+-	"github.com/jackc/pgx/v5/pgconn"
+-	"github.com/jackc/pgx/v5/pgtype"
+ 	"github.com/jackc/pgx/v5/pgxpool"
+ )
+ 
+-// Open connects to Postgres with at most maxConns connections. Timestamps come
+-// back in UTC.
+-func Open(ctx context.Context, url string, maxConns int32) (*pgxpool.Pool, error) {
+-	config, err := pgxpool.ParseConfig(url)
+-	if err != nil {
+-		return nil, fmt.Errorf("parse database URL: %w", err)
+-	}
+-	config.MaxConns = maxConns
+-	config.AfterConnect = func(_ context.Context, c *pgx.Conn) error {
+-		c.TypeMap().RegisterType(&pgtype.Type{
+-			Name: "timestamptz", OID: pgtype.TimestamptzOID,
+-			Codec: &pgtype.TimestamptzCodec{ScanLocation: time.UTC},
+-		})
+-		return nil
+-	}
+-	db, err := pgxpool.NewWithConfig(ctx, config)
+-	if err != nil {
+-		return nil, fmt.Errorf("open database: %w", err)
+-	}
+-	return db, nil
+-}
+-
+ // Rules are the numbers the business can change.
+ type Rules struct {
+ 	OfferCouriers int
+@@ -54,13 +27,3 @@ func NewStore(db *pgxpool.Pool, now func() time.Time, rules Rules) *Store {
+ 
+ // Ping reports whether the database answers.
+ func (s *Store) Ping(ctx context.Context) error { return s.db.Ping(ctx) }
+-
+-func isViolation(err error, code string) bool {
+-	var pgErr *pgconn.PgError
+-	return errors.As(err, &pgErr) && pgErr.Code == code
+-}
+-
+-const (
+-	uniqueViolation     = "23505"
+-	foreignKeyViolation = "23503"
+-)
+diff --git a/internal/platform/postgres/migrations/001_init.sql b/internal/platform/postgres/migrations/001_init.sql
+new file mode 100644
+index 0000000..d11035b
+--- /dev/null
++++ b/internal/platform/postgres/migrations/001_init.sql
+@@ -0,0 +1,91 @@
++CREATE TABLE couriers (
++	id   bigint PRIMARY KEY,
++	name text   NOT NULL,
++	zone text   NOT NULL
++);
++
++CREATE TABLE shifts (
++	id         bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
++	courier_id bigint NOT NULL REFERENCES couriers,
++	started_at timestamptz NOT NULL,
++	ended_at   timestamptz CHECK (ended_at >= started_at)
++);
++-- A courier is on duty at most once.
++CREATE UNIQUE INDEX shifts_one_open ON shifts (courier_id) WHERE ended_at IS NULL;
++
++CREATE TABLE positions (
++	id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
++	courier_id bigint NOT NULL,
++	lat        double precision NOT NULL,
++	lng        double precision NOT NULL,
++	at         timestamptz NOT NULL
++);
++CREATE INDEX positions_latest ON positions (courier_id, id DESC);
++
++CREATE TABLE orders (
++	id             bigint PRIMARY KEY,
++	restaurant_id  bigint NOT NULL,
++	restaurant     text   NOT NULL,
++	pickup_lat     double precision NOT NULL,
++	pickup_lng     double precision NOT NULL,
++	dropoff_lat    double precision NOT NULL,
++	dropoff_lng    double precision NOT NULL,
++	food_minor     bigint NOT NULL CHECK (food_minor >= 0),
++	tip_minor      bigint NOT NULL CHECK (tip_minor >= 0),
++	currency       text   NOT NULL,
++	status         text   NOT NULL CHECK (status IN ('ready', 'assigned', 'delivered')),
++	courier_id     bigint,
++	ready_at       timestamptz NOT NULL,
++	assigned_at    timestamptz,
++	delivered_at   timestamptz,
++	tracking_token text NOT NULL UNIQUE,
++	CHECK ((status = 'ready') = (courier_id IS NULL))
++);
++-- A courier carries one order at a time.
++CREATE UNIQUE INDEX orders_one_per_courier ON orders (courier_id) WHERE status = 'assigned';
++CREATE INDEX orders_ready ON orders (ready_at) WHERE status = 'ready';
++CREATE INDEX orders_delivered ON orders (delivered_at) WHERE status = 'delivered';
++
++CREATE TABLE offers (
++	id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
++	order_id   bigint NOT NULL REFERENCES orders,
++	courier_id bigint NOT NULL,
++	meters     integer NOT NULL,
++	status     text NOT NULL CHECK (status IN ('open', 'accepted', 'expired', 'closed')),
++	created_at timestamptz NOT NULL,
++	expires_at timestamptz NOT NULL,
++	UNIQUE (order_id, courier_id)
++);
++-- Whatever the code does, one order has one winner.
++CREATE UNIQUE INDEX offers_one_winner ON offers (order_id) WHERE status = 'accepted';
++CREATE INDEX offers_open ON offers (courier_id) WHERE status = 'open';
++
++-- Who carried how much of a delivered order. Most orders have one row; a
++-- handover on the road makes two, and they share the tip.
++CREATE TABLE delivery_legs (
++	order_id   bigint NOT NULL REFERENCES orders,
++	courier_id bigint NOT NULL,
++	meters     integer NOT NULL CHECK (meters >= 0),
++	PRIMARY KEY (order_id, courier_id)
++);
++
++CREATE TABLE payouts (
++	courier_id  bigint NOT NULL,
++	week        date   NOT NULL CHECK (extract(isodow FROM week) = 1),
++	deliveries  integer NOT NULL,
++	fees_minor  bigint NOT NULL,
++	tips_minor  bigint NOT NULL,
++	currency    text   NOT NULL,
++	created_at  timestamptz NOT NULL,
++	PRIMARY KEY (courier_id, week)
++);
++
++CREATE TABLE payout_lines (
++	courier_id bigint NOT NULL,
++	week       date   NOT NULL,
++	order_id   bigint NOT NULL,
++	fee_minor  bigint NOT NULL,
++	tip_minor  bigint NOT NULL,
++	PRIMARY KEY (courier_id, week, order_id),
++	FOREIGN KEY (courier_id, week) REFERENCES payouts
++);
+diff --git a/internal/platform/postgres/pgtest/pgtest.go b/internal/platform/postgres/pgtest/pgtest.go
+new file mode 100644
+index 0000000..9bf20ab
+--- /dev/null
++++ b/internal/platform/postgres/pgtest/pgtest.go
+@@ -0,0 +1,54 @@
++//go:build integration
++
++// Package pgtest gives each test a migrated database schema of its own.
++package pgtest
++
++import (
++	"context"
++	"crypto/rand"
++	"net/url"
++	"os"
++	"strings"
++	"testing"
++
++	"example.com/dispatch/internal/platform/postgres"
++	"github.com/jackc/pgx/v5/pgxpool"
++)
++
++// Open returns a pool on a fresh schema of the database in DATABASE_URL. The
++// schema is dropped when the test ends.
++func Open(t testing.TB) *pgxpool.Pool {
++	t.Helper()
++	base, err := url.Parse(os.Getenv("DATABASE_URL"))
++	if err != nil || base.Host == "" {
++		t.Fatal("set DATABASE_URL to a postgres:// URL to run integration tests")
++	}
++	admin, err := postgres.Open(t.Context(), base.String(), 4)
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(admin.Close)
++	schema := "test_" + strings.ToLower(rand.Text())
++	if _, err := admin.Exec(t.Context(), "CREATE SCHEMA "+schema); err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(func() {
++		// t.Context has already ended when cleanups run.
++		if _, err := admin.Exec(context.Background(), "DROP SCHEMA "+schema+" CASCADE"); err != nil {
++			t.Error(err)
++		}
++	})
++
++	query := base.Query()
++	query.Set("search_path", schema)
++	base.RawQuery = query.Encode()
++	db, err := postgres.Open(t.Context(), base.String(), 4)
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(db.Close)
++	if err := postgres.Migrate(t.Context(), db); err != nil {
++		t.Fatal(err)
++	}
++	return db
++}
+diff --git a/internal/platform/postgres/postgres.go b/internal/platform/postgres/postgres.go
+new file mode 100644
+index 0000000..42e4670
+--- /dev/null
++++ b/internal/platform/postgres/postgres.go
+@@ -0,0 +1,95 @@
++// Package postgres is what the Postgres adapters share: the connection pool,
++// the schema and the error codes.
++package postgres
++
++import (
++	"context"
++	"embed"
++	"errors"
++	"fmt"
++	"io/fs"
++	"time"
++
++	"github.com/jackc/pgx/v5"
++	"github.com/jackc/pgx/v5/pgconn"
++	"github.com/jackc/pgx/v5/pgtype"
++	"github.com/jackc/pgx/v5/pgxpool"
++)
++
++// Open connects to Postgres with at most maxConns connections. Timestamps come
++// back in UTC.
++func Open(ctx context.Context, url string, maxConns int32) (*pgxpool.Pool, error) {
++	config, err := pgxpool.ParseConfig(url)
++	if err != nil {
++		return nil, fmt.Errorf("parse database URL: %w", err)
++	}
++	config.MaxConns = maxConns
++	config.AfterConnect = func(_ context.Context, c *pgx.Conn) error {
++		c.TypeMap().RegisterType(&pgtype.Type{
++			Name: "timestamptz", OID: pgtype.TimestamptzOID,
++			Codec: &pgtype.TimestamptzCodec{ScanLocation: time.UTC},
++		})
++		return nil
++	}
++	db, err := pgxpool.NewWithConfig(ctx, config)
++	if err != nil {
++		return nil, fmt.Errorf("open database: %w", err)
++	}
++	return db, nil
++}
++
++//go:embed migrations/*.sql
++var migrations embed.FS
++
++// migrationLock is the advisory lock that lets one program migrate at a time.
++const migrationLock = 1048211
++
++// Migrate applies the embedded migrations that the database has not seen, in
++// name order and in one transaction.
++func Migrate(ctx context.Context, db *pgxpool.Pool) error {
++	names, err := fs.Glob(migrations, "migrations/*.sql")
++	if err != nil {
++		return fmt.Errorf("list migrations: %w", err)
++	}
++	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
++		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1)", migrationLock); err != nil {
++			return fmt.Errorf("lock migrations: %w", err)
++		}
++		if _, err := tx.Exec(ctx,
++			"CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY)"); err != nil {
++			return fmt.Errorf("create schema_migrations: %w", err)
++		}
++		for _, name := range names {
++			if err := apply(ctx, tx, name); err != nil {
++				return fmt.Errorf("migration %s: %w", name, err)
++			}
++		}
++		return nil
++	})
++}
++
++func apply(ctx context.Context, tx pgx.Tx, name string) error {
++	tag, err := tx.Exec(ctx, `
++		INSERT INTO schema_migrations (name) VALUES ($1)
++		ON CONFLICT DO NOTHING`, name)
++	if err != nil || tag.RowsAffected() == 0 {
++		return err
++	}
++	script, err := migrations.ReadFile(name)
++	if err != nil {
++		return err
++	}
++	_, err = tx.Exec(ctx, string(script))
++	return err
++}
++
++// IsUniqueViolation reports whether err is a broken unique index.
++func IsUniqueViolation(err error) bool { return hasCode(err, "23505") }
++
++// IsForeignKeyViolation reports whether err is a reference to a missing row.
++func IsForeignKeyViolation(err error) bool { return hasCode(err, "23503") }
++
++func hasCode(err error, code string) bool {
++	var pgErr *pgconn.PgError
++	return errors.As(err, &pgErr) && pgErr.Code == code
++}

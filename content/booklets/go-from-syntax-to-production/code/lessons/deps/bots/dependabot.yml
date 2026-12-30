@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directories: ["/", "/tools"]
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    allow:
+      - dependency-type: all
+    groups:
+      go-modules:
+        patterns: ["*"]
+        update-types: [minor, patch]

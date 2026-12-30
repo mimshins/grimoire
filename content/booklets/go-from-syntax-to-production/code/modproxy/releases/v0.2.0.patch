@@ -1,0 +1,162 @@
+diff --git a/allocate.go b/allocate.go
+deleted file mode 100644
+--- a/allocate.go
++++ /dev/null
+@@ -1,47 +0,0 @@
+-package money
+-
+-import (
+-	"fmt"
+-	"math"
+-)
+-
+-// Allocate splits a into one part for each ratio, in proportion, and the parts
+-// always add up to a. Units that do not divide are handed out one at a time to
+-// the first parts with a ratio above zero.
+-func (a Amount) Allocate(ratios ...int64) ([]Amount, error) {
+-	total, err := sumRatios(ratios)
+-	if err != nil {
+-		return nil, err
+-	}
+-	parts := make([]Amount, len(ratios))
+-	left := a.minor
+-	for i, r := range ratios {
+-		// r <= total, so the share is never larger than a and always fits.
+-		q, _, _ := mulDiv(magnitude(a.minor), uint64(r), total)
+-		share, _ := signed(q, a.minor < 0)
+-		parts[i] = New(share, a.currency)
+-		left -= share
+-	}
+-	step := int64(a.Sign())
+-	for i := 0; left != 0; i++ {
+-		if ratios[i] > 0 {
+-			parts[i].minor += step
+-			left -= step
+-		}
+-	}
+-	return parts, nil
+-}
+-
+-func sumRatios(ratios []int64) (uint64, error) {
+-	var total int64
+-	for _, r := range ratios {
+-		if r < 0 || r > math.MaxInt64-total {
+-			return 0, fmt.Errorf("%w: %v", ErrRatios, ratios)
+-		}
+-		total += r
+-	}
+-	if total == 0 {
+-		return 0, fmt.Errorf("%w: %v", ErrRatios, ratios)
+-	}
+-	return uint64(total), nil
+-}
+diff --git a/amount.go b/amount.go
+--- a/amount.go
++++ b/amount.go
+@@ -56,11 +56,7 @@ func (a Amount) Minor() int64 { return a.minor }
+ func (a Amount) Currency() Currency { return a.currency }
+ 
+ // CurrencyCode returns the ISO 4217 code of the amount.
+-//
+-// Deprecated: use a.Currency().Code(). Version 2 has no CurrencyCode.
+-//
+-//go:fix inline
+-func (a Amount) CurrencyCode() string { return a.Currency().Code() }
++func (a Amount) CurrencyCode() string { return string(a.currency) }
+ 
+ // Sign returns -1, 0 or +1 for a negative, zero or positive amount.
+ func (a Amount) Sign() int {
+diff --git a/amount_test.go b/amount_test.go
+--- a/amount_test.go
++++ b/amount_test.go
+@@ -118,14 +118,6 @@ func TestMulRate(t *testing.T) {
+ 	}
+ }
+ 
+-func TestAllocateRejects(t *testing.T) {
+-	for _, ratios := range [][]int64{nil, {0, 0}, {1, -1}, {math.MaxInt64, 1}} {
+-		if _, err := New(100, EUR).Allocate(ratios...); !errors.Is(err, ErrRatios) {
+-			t.Errorf("Allocate(%v) error = %v, want ErrRatios", ratios, err)
+-		}
+-	}
+-}
+-
+ func TestEncodingRoundTrip(t *testing.T) {
+ 	for _, a := range []Amount{{}, New(-4350, EUR), New(7, JPY)} {
+ 		for name, codec := range map[string]struct {
+diff --git a/currency.go b/currency.go
+--- a/currency.go
++++ b/currency.go
+@@ -44,9 +44,6 @@ func ParseCurrency(code string) (Currency, error) {
+ 	return Currency(code), nil
+ }
+ 
+-// Code returns the ISO 4217 code, or "" for no currency.
+-func (c Currency) Code() string { return string(c) }
+-
+ // Decimals returns how many digits follow the decimal point. A currency that
+ // is not supported is treated as having two.
+ func (c Currency) Decimals() int {
+diff --git a/errors.go b/errors.go
+--- a/errors.go
++++ b/errors.go
+@@ -8,7 +8,6 @@ var (
+ 	ErrCurrencyMismatch = errors.New("money: currency mismatch")
+ 	ErrOverflow         = errors.New("money: amount out of range")
+ 	ErrSyntax           = errors.New("money: invalid amount")
+-	ErrRatios           = errors.New("money: invalid allocation ratios")
+ 	ErrRounding         = errors.New("money: invalid rounding mode")
+ 	ErrDivisor          = errors.New("money: divisor must be positive")
+ )
+diff --git a/example_test.go b/example_test.go
+--- a/example_test.go
++++ b/example_test.go
+@@ -31,12 +31,6 @@ func ExampleAmount_MulRate() {
+ 	// Output: 3.46 EUR <nil>
+ }
+ 
+-func ExampleAmount_Allocate() {
+-	parts, err := money.New(500, money.EUR).Allocate(1, 1, 1)
+-	fmt.Println(parts, err)
+-	// Output: [1.67 EUR 1.67 EUR 1.66 EUR] <nil>
+-}
+-
+ func ExampleAmount_MarshalText() {
+ 	out, err := json.Marshal(struct {
+ 		Tip money.Amount `json:"tip"`
+diff --git a/fuzz_test.go b/fuzz_test.go
+deleted file mode 100644
+--- a/fuzz_test.go
++++ /dev/null
+@@ -1,31 +0,0 @@
+-package money
+-
+-import "testing"
+-
+-func FuzzAllocate(f *testing.F) {
+-	f.Add(int64(500), int64(1), int64(1), int64(1))
+-	f.Add(int64(-1), int64(0), int64(7), int64(3))
+-	f.Add(int64(-1<<63), int64(1<<61), int64(1<<61), int64(1))
+-	f.Fuzz(func(t *testing.T, minor, x, y, z int64) {
+-		whole := New(minor, EUR)
+-		parts, err := whole.Allocate(x, y, z)
+-		if err != nil {
+-			t.Skip()
+-		}
+-		var sum Amount
+-		for i, part := range parts {
+-			if part.Sign()*whole.Sign() < 0 {
+-				t.Fatalf("part %v of %v has the wrong sign", part, whole)
+-			}
+-			if []int64{x, y, z}[i] == 0 && part.Sign() != 0 {
+-				t.Fatalf("ratio zero got %v", part)
+-			}
+-			if sum, err = sum.Add(part); err != nil {
+-				t.Fatal(err)
+-			}
+-		}
+-		if sum != whole {
+-			t.Fatalf("parts of %v add up to %v", whole, sum)
+-		}
+-	})
+-}

@@ -1,0 +1,193 @@
+diff --git a/internal/app/adapters.go b/internal/app/adapters.go
+index 40f0cd3..fc39b23 100644
+--- a/internal/app/adapters.go
++++ b/internal/app/adapters.go
+@@ -24,11 +24,7 @@ func (f fleet) Located(ctx context.Context, since time.Time) ([]offers.Courier,
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	ids := make([]int64, len(open))
+-	for i, shift := range open {
+-		ids[i] = shift.Courier.ID
+-	}
+-	latest, err := f.app.tracking.Latest(ctx, ids, since)
++	latest, err := f.app.tracking.Latest(ctx, since)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+diff --git a/internal/platform/postgres/migrations/003_positions_recent.sql b/internal/platform/postgres/migrations/003_positions_recent.sql
+deleted file mode 100644
+index a407ed6..0000000
+--- a/internal/platform/postgres/migrations/003_positions_recent.sql
++++ /dev/null
+@@ -1,4 +0,0 @@
+--- Where a courier is now: the newest position within the last minutes. Leading
+--- with the time, after the courier, lets the search stop at once for a courier
+--- who has sent nothing lately, instead of walking their whole history.
+-CREATE INDEX positions_recent ON positions (courier_id, at DESC, id DESC);
+diff --git a/internal/tracking/memory/memory.go b/internal/tracking/memory/memory.go
+index 7b0fb6f..110c2f4 100644
+--- a/internal/tracking/memory/memory.go
++++ b/internal/tracking/memory/memory.go
+@@ -3,7 +3,6 @@ package memory
+ 
+ import (
+ 	"context"
+-	"slices"
+ 	"sync"
+ 	"time"
+ 
+@@ -35,14 +34,12 @@ func (r *Repository) Add(_ context.Context, courierID int64, at geo.Point, now t
+ }
+ 
+ // Latest implements [tracking.Repository].
+-func (r *Repository) Latest(
+-	_ context.Context, couriers []int64, since time.Time,
+-) (map[int64]geo.Point, error) {
++func (r *Repository) Latest(_ context.Context, since time.Time) (map[int64]geo.Point, error) {
+ 	r.mu.Lock()
+ 	defer r.mu.Unlock()
+ 	latest := map[int64]geo.Point{}
+ 	for _, p := range r.positions {
+-		if !p.At.Before(since) && slices.Contains(couriers, p.courierID) {
++		if !p.At.Before(since) {
+ 			latest[p.courierID] = p.Point
+ 		}
+ 	}
+diff --git a/internal/tracking/postgres/export_test.go b/internal/tracking/postgres/export_test.go
+deleted file mode 100644
+index c7976b6..0000000
+--- a/internal/tracking/postgres/export_test.go
++++ /dev/null
+@@ -1,4 +0,0 @@
+-package postgres
+-
+-// LatestQuery is for the test of its plan.
+-const LatestQuery = latest
+diff --git a/internal/tracking/postgres/postgres.go b/internal/tracking/postgres/postgres.go
+index 9dd809f..915c744 100644
+--- a/internal/tracking/postgres/postgres.go
++++ b/internal/tracking/postgres/postgres.go
+@@ -25,22 +25,12 @@ func (r *Repository) Add(ctx context.Context, courierID int64, at geo.Point, now
+ 	return err
+ }
+ 
+-// latest asks for each courier on its own, through positions_recent, so that
+-// the time does not depend on how many positions were ever recorded.
+-const latest = `
+-	SELECT c.id, p.lat, p.lng
+-	FROM unnest($1::bigint[]) AS c(id)
+-	CROSS JOIN LATERAL (
+-		SELECT lat, lng FROM positions
+-		WHERE courier_id = c.id AND at >= $2
+-		ORDER BY at DESC, id DESC LIMIT 1
+-	) p`
+-
+ // Latest implements [tracking.Repository].
+-func (r *Repository) Latest(
+-	ctx context.Context, couriers []int64, since time.Time,
+-) (map[int64]geo.Point, error) {
+-	rows, err := r.db.Query(ctx, latest, couriers, since)
++func (r *Repository) Latest(ctx context.Context, since time.Time) (map[int64]geo.Point, error) {
++	rows, err := r.db.Query(ctx, `
++		SELECT DISTINCT ON (courier_id) courier_id, lat, lng FROM positions
++		WHERE at >= $1
++		ORDER BY courier_id, id DESC`, since)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+diff --git a/internal/tracking/postgres/postgres_test.go b/internal/tracking/postgres/postgres_test.go
+index eeaf5aa..620f797 100644
+--- a/internal/tracking/postgres/postgres_test.go
++++ b/internal/tracking/postgres/postgres_test.go
+@@ -3,44 +3,14 @@
+ package postgres_test
+ 
+ import (
+-	"strings"
+ 	"testing"
+-	"time"
+ 
+ 	"example.com/dispatch/internal/platform/postgres/pgtest"
+ 	"example.com/dispatch/internal/tracking"
+ 	"example.com/dispatch/internal/tracking/postgres"
+ 	"example.com/dispatch/internal/tracking/trackingtest"
+-	"github.com/jackc/pgx/v5"
+ )
+ 
+ func TestRepository(t *testing.T) {
+ 	trackingtest.Run(t, func(t *testing.T) tracking.Repository { return postgres.New(pgtest.Open(t)) })
+ }
+-
+-// Offers ask where couriers are for every waiting order. Reading the whole
+-// table for that gets slower with every day of work.
+-func TestLatestGoesThroughTheIndex(t *testing.T) {
+-	db := pgtest.Open(t)
+-	_, err := db.Exec(t.Context(), `
+-		INSERT INTO positions (courier_id, lat, lng, at)
+-		SELECT 200 + i % 60, 52.09, 5.12, timestamptz '2027-01-12 18:40Z' - i * interval '1 second'
+-		FROM generate_series(1, 50000) i;
+-		ANALYZE positions`)
+-	if err != nil {
+-		t.Fatal(err)
+-	}
+-	since := time.Date(2027, 1, 12, 18, 30, 0, 0, time.UTC)
+-	rows, err := db.Query(t.Context(), "EXPLAIN "+postgres.LatestQuery, []int64{212, 213}, since)
+-	if err != nil {
+-		t.Fatal(err)
+-	}
+-	lines, err := pgx.CollectRows(rows, pgx.RowTo[string])
+-	if err != nil {
+-		t.Fatal(err)
+-	}
+-	plan := strings.Join(lines, "\n")
+-	if !strings.Contains(plan, "positions_recent") || strings.Contains(plan, "Seq Scan on positions") {
+-		t.Errorf("plan:\n%s", plan)
+-	}
+-}
+diff --git a/internal/tracking/service.go b/internal/tracking/service.go
+index 67d8b4d..8b75263 100644
+--- a/internal/tracking/service.go
++++ b/internal/tracking/service.go
+@@ -11,10 +11,8 @@ import (
+ // Repository stores positions. Its adapters must pass trackingtest.Run.
+ type Repository interface {
+ 	Add(ctx context.Context, courierID int64, at geo.Point, now time.Time) error
+-	// Latest returns the last position of each of the couriers that was seen
+-	// since then. It takes the couriers so that its cost follows their number,
+-	// and not the number of positions ever recorded.
+-	Latest(ctx context.Context, couriers []int64, since time.Time) (map[int64]geo.Point, error)
++	// Latest returns the last position of every courier seen since then.
++	Latest(ctx context.Context, since time.Time) (map[int64]geo.Point, error)
+ 	// Between returns a courier's positions after afterID that were recorded
+ 	// in [from, to], in order. A zero to means no upper bound. It may return
+ 	// only the first of many; ask again with the last ID.
+@@ -60,11 +58,9 @@ func (s *Service) Record(ctx context.Context, courierID int64, at geo.Point) err
+ 	return s.deps.Repository.Add(ctx, courierID, at, s.deps.Now())
+ }
+ 
+-// Latest returns where each of the couriers was last seen, if since then.
+-func (s *Service) Latest(
+-	ctx context.Context, couriers []int64, since time.Time,
+-) (map[int64]geo.Point, error) {
+-	return s.deps.Repository.Latest(ctx, couriers, since)
++// Latest returns where couriers were last seen, if since then.
++func (s *Service) Latest(ctx context.Context, since time.Time) (map[int64]geo.Point, error) {
++	return s.deps.Repository.Latest(ctx, since)
+ }
+ 
+ // Delivery returns what a tracking link points at.
+diff --git a/internal/tracking/trackingtest/trackingtest.go b/internal/tracking/trackingtest/trackingtest.go
+index cff6327..ad8dd7a 100644
+--- a/internal/tracking/trackingtest/trackingtest.go
++++ b/internal/tracking/trackingtest/trackingtest.go
+@@ -25,8 +25,7 @@ func Run(t *testing.T, newRepository func(*testing.T) tracking.Repository) {
+ 		}
+ 	}
+ 
+-	// 213 was seen since then too, but nobody asks about them. 214 never was.
+-	latest, err := repo.Latest(ctx, []int64{212, 214}, minute(1))
++	latest, err := repo.Latest(ctx, minute(2))
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}

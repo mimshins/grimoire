@@ -1,0 +1,18 @@
+[Unit]
+Description=Dispatch API
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+ExecStart=/opt/dispatch/current/dispatchd
+EnvironmentFile=/etc/dispatch/dispatchd.env
+DynamicUser=yes
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=30s
+MemoryMax=256M
+Environment=GOMEMLIMIT=230MiB
+
+[Install]
+WantedBy=multi-user.target

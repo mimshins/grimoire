@@ -1,0 +1,71 @@
+diff --git a/internal/dispatch/dispatch.go b/internal/dispatch/dispatch.go
+index d595d83..81efa3f 100644
+--- a/internal/dispatch/dispatch.go
++++ b/internal/dispatch/dispatch.go
+@@ -36,6 +36,7 @@ const (
+ 	Ready     Status = "ready"
+ 	Assigned  Status = "assigned"
+ 	Delivered Status = "delivered"
++	Paid      Status = "paid"
+ )
+ 
+ // Point is a place on the map.
+diff --git a/internal/dispatch/integration_test.go b/internal/dispatch/integration_test.go
+index c9e4558..803ad35 100644
+--- a/internal/dispatch/integration_test.go
++++ b/internal/dispatch/integration_test.go
+@@ -218,6 +218,9 @@ func TestOrderFromOfferToPayout(t *testing.T) {
+ 		second.Payouts[0].Tips != eur(500) {
+ 		t.Errorf("first %+v, second %+v", first, second)
+ 	}
++	if paid, err := f.Order(t.Context(), order.ID); err != nil || paid.Status != Paid {
++		t.Errorf("after the payout: %q, %v", paid.Status, err)
++	}
+ }
+ 
+ // pauseAccept holds every Accept right after it has written its own offer, at
+diff --git a/internal/dispatch/migrations/002_paid.sql b/internal/dispatch/migrations/002_paid.sql
+new file mode 100644
+index 0000000..150d8ed
+--- /dev/null
++++ b/internal/dispatch/migrations/002_paid.sql
+@@ -0,0 +1,4 @@
++ALTER TABLE orders
++	DROP CONSTRAINT orders_status_check,
++	ADD CONSTRAINT orders_status_check
++		CHECK (status IN ('ready', 'assigned', 'delivered', 'paid'));
+diff --git a/internal/dispatch/store.go b/internal/dispatch/store.go
+index 7469199..00d1f38 100644
+--- a/internal/dispatch/store.go
++++ b/internal/dispatch/store.go
+@@ -597,7 +597,7 @@ func (s *Store) RunPayouts(ctx context.Context, week Week, dryRun bool) (PayoutR
+ 	rows, err := s.db.Query(ctx, `
+ 		SELECT l.order_id, l.courier_id, l.meters, o.tip_minor, o.currency
+ 		FROM delivery_legs l JOIN orders o ON o.id = l.order_id
+-		WHERE o.status = 'delivered' AND o.delivered_at >= $1 AND o.delivered_at < $2
++		WHERE o.status IN ('delivered', 'paid') AND o.delivered_at >= $1 AND o.delivered_at < $2
+ 		ORDER BY l.order_id, l.courier_id`, week.Start(), week.End())
+ 	if err != nil {
+ 		return PayoutRun{}, fmt.Errorf("read week %s: %w", week, err)
+@@ -657,8 +657,10 @@ func (s *Store) savePayouts(
+ 		}
+ 	}
+ 	var fresh [][]any
++	var orders []int64
+ 	for _, l := range lines {
+ 		if created[l.courierID] {
++			orders = append(orders, l.orderID)
+ 			fresh = append(fresh,
+ 				[]any{l.courierID, week.Start(), l.orderID, l.fee.Minor(), l.tip.Minor()})
+ 		}
+@@ -666,6 +668,10 @@ func (s *Store) savePayouts(
+ 	_, err := tx.CopyFrom(ctx, pgx.Identifier{"payout_lines"},
+ 		[]string{"courier_id", "week", "order_id", "fee_minor", "tip_minor"},
+ 		pgx.CopyFromRows(fresh))
++	if err != nil {
++		return 0, err
++	}
++	_, err = tx.Exec(ctx, "UPDATE orders SET status = 'paid' WHERE id = ANY($1)", orders)
+ 	return len(created), err
+ }
+ 

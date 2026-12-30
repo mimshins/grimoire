@@ -1,0 +1,94 @@
+diff --git a/amount.go b/amount.go
+--- a/amount.go
++++ b/amount.go
+@@ -90,12 +90,12 @@ func (a Amount) Decimal() string {
+ 	return digits
+ }
+ 
+-// String returns the number and the code, "38.50 EUR". The zero Amount is "0".
++// String returns the code and the number, "EUR 38.50". The zero Amount is "0".
+ func (a Amount) String() string {
+ 	if a == (Amount{}) {
+ 		return "0"
+ 	}
+-	return a.Decimal() + " " + string(a.currency)
++	return string(a.currency) + " " + a.Decimal()
+ }
+ 
+ // magnitude returns |v|, which for math.MinInt64 does not fit an int64.
+diff --git a/amount_test.go b/amount_test.go
+--- a/amount_test.go
++++ b/amount_test.go
+@@ -49,11 +49,11 @@ func TestString(t *testing.T) {
+ 		want string
+ 	}{
+ 		{Amount{}, "0"},
+-		{New(0, EUR), "0.00 EUR"},
+-		{New(-5, EUR), "-0.05 EUR"},
+-		{New(7, JPY), "7 JPY"},
+-		{New(7, BHD), "0.007 BHD"},
+-		{New(math.MinInt64, EUR), "-92233720368547758.08 EUR"},
++		{New(0, EUR), "EUR 0.00"},
++		{New(-5, EUR), "EUR -0.05"},
++		{New(7, JPY), "JPY 7"},
++		{New(7, BHD), "BHD 0.007"},
++		{New(math.MinInt64, EUR), "EUR -92233720368547758.08"},
+ 	} {
+ 		if got := tt.a.String(); got != tt.want {
+ 			t.Errorf("String() = %q, want %q", got, tt.want)
+diff --git a/encoding.go b/encoding.go
+--- a/encoding.go
++++ b/encoding.go
+@@ -7,7 +7,7 @@ import (
+ )
+ 
+ // MarshalText writes the form of [Amount.String]. It makes an Amount a JSON
+-// string such as "38.50 EUR" in both encoding/json and encoding/json/v2.
++// string such as "EUR 38.50" in both encoding/json and encoding/json/v2.
+ func (a Amount) MarshalText() ([]byte, error) {
+ 	if a != (Amount{}) {
+ 		if _, err := ParseCurrency(string(a.currency)); err != nil {
+@@ -24,7 +24,7 @@ func (a *Amount) UnmarshalText(text []byte) error {
+ 		*a = Amount{}
+ 		return nil
+ 	}
+-	number, code, ok := strings.Cut(s, " ")
++	code, number, ok := strings.Cut(s, " ")
+ 	if !ok {
+ 		return fmt.Errorf("%w: %q has no currency", ErrSyntax, s)
+ 	}
+diff --git a/example_test.go b/example_test.go
+--- a/example_test.go
++++ b/example_test.go
+@@ -16,7 +16,7 @@ func ExampleParse() {
+ 	}
+ 	total, err := food.Add(money.New(500, money.EUR))
+ 	fmt.Println(total, err)
+-	// Output: 43.50 EUR <nil>
++	// Output: EUR 43.50 <nil>
+ }
+ 
+ func ExampleAmount_Add() {
+@@ -28,13 +28,13 @@ func ExampleAmount_Add() {
+ func ExampleAmount_MulRate() {
+ 	fee, err := money.New(3850, money.EUR).MulRate(9, 100, money.HalfEven)
+ 	fmt.Println(fee, err)
+-	// Output: 3.46 EUR <nil>
++	// Output: EUR 3.46 <nil>
+ }
+ 
+ func ExampleAmount_Allocate() {
+ 	parts, err := money.New(500, money.EUR).Allocate(1, 1, 1)
+ 	fmt.Println(parts, err)
+-	// Output: [1.67 EUR 1.67 EUR 1.66 EUR] <nil>
++	// Output: [EUR 1.67 EUR 1.67 EUR 1.66] <nil>
+ }
+ 
+ func ExampleAmount_MarshalText() {
+@@ -42,5 +42,5 @@ func ExampleAmount_MarshalText() {
+ 		Tip money.Amount `json:"tip"`
+ 	}{money.New(500, money.EUR)})
+ 	fmt.Println(string(out), err)
+-	// Output: {"tip":"5.00 EUR"} <nil>
++	// Output: {"tip":"EUR 5.00"} <nil>
+ }

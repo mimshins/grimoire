@@ -1,0 +1,95 @@
+diff --git a/internal/dispatch/dispatch_test.go b/internal/dispatch/dispatch_test.go
+index fc0d616..c3b2a2c 100644
+--- a/internal/dispatch/dispatch_test.go
++++ b/internal/dispatch/dispatch_test.go
+@@ -48,7 +48,7 @@ func TestNearest(t *testing.T) {
+ 
+ func TestPayoutsShareATipByDistance(t *testing.T) {
+ 	lines, err := payLines([]leg{
+-		{orderID: 1, courierID: 7, meters: 2000, tip: eur(500)},
++		{orderID: 1, courierID: 7, meters: 2000, food: eur(10000), tip: eur(500)},
+ 		{orderID: 2, courierID: 7, meters: 1000, tip: eur(100)},
+ 		{orderID: 2, courierID: 8, meters: 2000, tip: eur(100)},
+ 	})
+@@ -60,7 +60,7 @@ func TestPayoutsShareATipByDistance(t *testing.T) {
+ 		t.Fatal(err)
+ 	}
+ 	want := []Payout{
+-		{CourierID: 7, Deliveries: 2, Fees: eur(880), Tips: eur(534), Total: eur(1414)},
++		{CourierID: 7, Deliveries: 2, Fees: eur(980), Tips: eur(534), Total: eur(1514)},
+ 		{CourierID: 8, Deliveries: 1, Fees: eur(470), Tips: eur(66), Total: eur(536)},
+ 	}
+ 	if diff := cmp.Diff(want, got, cmp.AllowUnexported(money.Amount{})); diff != "" {
+diff --git a/internal/dispatch/store.go b/internal/dispatch/store.go
+index 7469199..b00dd7f 100644
+--- a/internal/dispatch/store.go
++++ b/internal/dispatch/store.go
+@@ -511,12 +511,15 @@ func (s *Store) track(ctx context.Context, token string, afterID int64) (trackUp
+ const (
+ 	baseFeeMinor  = 350
+ 	perKmFeeMinor = 60
++	// An order with this much food pays a euro more.
++	bigOrderMinor = 100_00
++	bigBonusMinor = 1_00
+ )
+ 
+ type leg struct {
+ 	orderID, courierID int64
+ 	meters             int
+-	tip                money.Amount
++	food, tip          money.Amount // of the whole order
+ }
+ 
+ type payoutLine struct {
+@@ -543,7 +546,7 @@ func payLines(legs []leg) ([]payoutLine, error) {
+ 			return nil, fmt.Errorf("tip of order %d: %w", order[0].orderID, err)
+ 		}
+ 		for i, l := range order {
+-			fee, err := legFee(l.meters, l.tip.Currency())
++			fee, err := legFee(l)
+ 			if err != nil {
+ 				return nil, fmt.Errorf("fee of order %d: %w", l.orderID, err)
+ 			}
+@@ -554,12 +557,16 @@ func payLines(legs []leg) ([]payoutLine, error) {
+ 	return lines, nil
+ }
+ 
+-func legFee(distance int, currency money.Currency) (money.Amount, error) {
+-	ride, err := money.New(perKmFeeMinor, currency).MulRate(int64(distance), 1000, money.HalfEven)
++func legFee(l leg) (money.Amount, error) {
++	currency, base := l.tip.Currency(), int64(baseFeeMinor)
++	if l.food.Minor() >= bigOrderMinor {
++		base += bigBonusMinor
++	}
++	ride, err := money.New(perKmFeeMinor, currency).MulRate(int64(l.meters), 1000, money.HalfEven)
+ 	if err != nil {
+ 		return money.Amount{}, err
+ 	}
+-	return money.New(baseFeeMinor, currency).Add(ride)
++	return money.New(base, currency).Add(ride)
+ }
+ 
+ // totals adds up lines per courier, in courier order.
+@@ -595,7 +602,7 @@ func (s *Store) RunPayouts(ctx context.Context, week Week, dryRun bool) (PayoutR
+ 		return PayoutRun{}, ErrWeekOpen
+ 	}
+ 	rows, err := s.db.Query(ctx, `
+-		SELECT l.order_id, l.courier_id, l.meters, o.tip_minor, o.currency
++		SELECT l.order_id, l.courier_id, l.meters, o.food_minor, o.tip_minor, o.currency
+ 		FROM delivery_legs l JOIN orders o ON o.id = l.order_id
+ 		WHERE o.status = 'delivered' AND o.delivered_at >= $1 AND o.delivered_at < $2
+ 		ORDER BY l.order_id, l.courier_id`, week.Start(), week.End())
+@@ -604,10 +611,10 @@ func (s *Store) RunPayouts(ctx context.Context, week Week, dryRun bool) (PayoutR
+ 	}
+ 	legs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (leg, error) {
+ 		var l leg
+-		var tip int64
++		var food, tip int64
+ 		var currency money.Currency
+-		err := row.Scan(&l.orderID, &l.courierID, &l.meters, &tip, &currency)
+-		l.tip = money.New(tip, currency)
++		err := row.Scan(&l.orderID, &l.courierID, &l.meters, &food, &tip, &currency)
++		l.food, l.tip = money.New(food, currency), money.New(tip, currency)
+ 		return l, err
+ 	})
+ 	if err != nil {

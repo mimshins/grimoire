@@ -1,0 +1,14 @@
+go 1.27.5
+
+use (
+	./dispatch
+	./lessons
+	./libs
+	./modproxy
+	./money
+	./money/v2
+)
+
+// money/v2 is not published yet. dispatch/go.mod requires it by version, and
+// the go command would go looking for that version without this line.
+replace example.com/money/v2 v2.0.0 => ./money/v2

@@ -1,0 +1,83 @@
+# golangci-lint v2. The depguard rules are the architecture: a module's core
+# knows no database and no HTTP, and no module knows another.
+version: "2"
+
+run:
+  build-tags:
+    - integration
+
+linters:
+  enable:
+    - bodyclose
+    - depguard
+    - errorlint
+    - gochecknoglobals
+    - gochecknoinits
+    - noctx
+  settings:
+    depguard:
+      rules:
+        # A module is internal/<name>. Its top directory is the domain and use
+        # cases; adapters are in the directories below.
+        core:
+          list-mode: lax
+          files:
+            - "**/internal/{access,shifts,offers,tracking,payouts}/*.go"
+            - "!**/internal/*/{postgres,memory,httpapi,*test}/*.go"
+            - "!$test"
+          deny:
+            - pkg: database/sql
+              desc: the core declares a port; a postgres adapter implements it
+            - pkg: github.com/jackc/pgx
+              desc: the core declares a port; a postgres adapter implements it
+            - pkg: net/http
+              desc: HTTP belongs in the module's httpapi adapter
+            - pkg: example.com/dispatch/internal/platform
+              desc: plumbing is for adapters
+            - pkg: example.com/dispatch/internal/config
+              desc: the core takes what it needs through Deps
+        access:
+          files: ["**/internal/access/**"]
+          deny:
+            - &shifts
+              pkg: example.com/dispatch/internal/shifts
+              desc: modules meet in internal/app
+            - &offers
+              pkg: example.com/dispatch/internal/offers
+              desc: modules meet in internal/app
+            - &tracking
+              pkg: example.com/dispatch/internal/tracking
+              desc: modules meet in internal/app
+            - &payouts
+              pkg: example.com/dispatch/internal/payouts
+              desc: modules meet in internal/app
+        shifts:
+          files: ["**/internal/shifts/**"]
+          deny:
+            - &access
+              pkg: example.com/dispatch/internal/access
+              desc: modules meet in internal/app
+            - *offers
+            - *tracking
+            - *payouts
+        offers:
+          files: ["**/internal/offers/**"]
+          deny: [*access, *shifts, *tracking, *payouts]
+        tracking:
+          files: ["**/internal/tracking/**"]
+          deny: [*access, *shifts, *offers, *payouts]
+        payouts:
+          files: ["**/internal/payouts/**"]
+          deny: [*access, *shifts, *offers, *tracking]
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      # Test requests against a test server need no context of their own.
+      - path: _test\.go
+        linters: [noctx]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

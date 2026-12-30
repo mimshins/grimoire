@@ -1,0 +1,140 @@
+diff --git a/internal/offers/memory/memory.go b/internal/offers/memory/memory.go
+index d8db932..bb8a28b 100644
+--- a/internal/offers/memory/memory.go
++++ b/internal/offers/memory/memory.go
+@@ -217,7 +217,7 @@ func (r *Repository) Deliver(
+ 	order.Status, order.DeliveredAt = offers.Delivered, now
+ 	r.orders[orderID] = order
+ 	r.legs = append(r.legs, offers.Leg{
+-		OrderID: orderID, CourierID: courierID, Meters: meters, Tip: order.Tip,
++		OrderID: orderID, CourierID: courierID, Meters: meters, Food: order.Food, Tip: order.Tip,
+ 	})
+ 	return order, nil
+ }
+diff --git a/internal/offers/offerstest/offerstest.go b/internal/offers/offerstest/offerstest.go
+index 5365336..64ef155 100644
+--- a/internal/offers/offerstest/offerstest.go
++++ b/internal/offers/offerstest/offerstest.go
+@@ -277,7 +277,8 @@ func testDeliver(t *testing.T, repo offers.Repository) {
+ 		t.Fatal(err)
+ 	}
+ 	diff(t, "Legs", []offers.Leg{
+-		{OrderID: 1, CourierID: 7, Meters: 900, Tip: money.New(500, money.EUR)},
++		{OrderID: 1, CourierID: 7, Meters: 900,
++			Food: money.New(3850, money.EUR), Tip: money.New(500, money.EUR)},
+ 	}, legs)
+ 	// The interval does not include its end.
+ 	if legs, err := repo.Legs(ctx, at, done); err != nil || len(legs) != 0 {
+diff --git a/internal/offers/order.go b/internal/offers/order.go
+index 02026ee..0c70c32 100644
+--- a/internal/offers/order.go
++++ b/internal/offers/order.go
+@@ -74,5 +74,5 @@ type Leg struct {
+ 	OrderID   int64
+ 	CourierID int64
+ 	Meters    int
+-	Tip       money.Amount // the tip of the whole order
++	Food, Tip money.Amount // of the whole order
+ }
+diff --git a/internal/offers/postgres/postgres.go b/internal/offers/postgres/postgres.go
+index 68bb0ef..d8de6e5 100644
+--- a/internal/offers/postgres/postgres.go
++++ b/internal/offers/postgres/postgres.go
+@@ -320,7 +320,7 @@ func (r *Repository) Deliver(
+ // Legs implements [offers.Repository].
+ func (r *Repository) Legs(ctx context.Context, from, to time.Time) ([]offers.Leg, error) {
+ 	rows, err := r.db.Query(ctx, `
+-		SELECT l.order_id, l.courier_id, l.meters, o.tip_minor, o.currency
++		SELECT l.order_id, l.courier_id, l.meters, o.food_minor, o.tip_minor, o.currency
+ 		FROM delivery_legs l JOIN orders o ON o.id = l.order_id
+ 		WHERE o.status = 'delivered' AND o.delivered_at >= $1 AND o.delivered_at < $2
+ 		ORDER BY l.order_id, l.courier_id`, from, to)
+@@ -329,13 +329,13 @@ func (r *Repository) Legs(ctx context.Context, from, to time.Time) ([]offers.Leg
+ 	}
+ 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (offers.Leg, error) {
+ 		var l offers.Leg
+-		var tip int64
++		var food, tip int64
+ 		var code string
+-		if err := row.Scan(&l.OrderID, &l.CourierID, &l.Meters, &tip, &code); err != nil {
++		if err := row.Scan(&l.OrderID, &l.CourierID, &l.Meters, &food, &tip, &code); err != nil {
+ 			return offers.Leg{}, err
+ 		}
+ 		currency, err := money.ParseCurrency(code)
+-		l.Tip = money.New(tip, currency)
++		l.Food, l.Tip = money.New(food, currency), money.New(tip, currency)
+ 		return l, err
+ 	})
+ }
+diff --git a/internal/payouts/payout.go b/internal/payouts/payout.go
+index 6558e72..e53fdeb 100644
+--- a/internal/payouts/payout.go
++++ b/internal/payouts/payout.go
+@@ -14,6 +14,9 @@ import (
+ const (
+ 	baseFeeMinor  = 350
+ 	perKmFeeMinor = 60
++	// An order with this much food pays a euro more.
++	bigOrderMinor = 100_00
++	bigBonusMinor = 1_00
+ )
+ 
+ // Leg is the part of a delivered order that one courier carried.
+@@ -21,7 +24,7 @@ type Leg struct {
+ 	OrderID   int64
+ 	CourierID int64
+ 	Meters    int
+-	Tip       money.Amount // the tip of the whole order
++	Food, Tip money.Amount // of the whole order
+ }
+ 
+ // Line is what one leg pays.
+@@ -97,16 +100,20 @@ func shareTip(order []Leg) ([]money.Amount, error) {
+ 	return order[0].Tip.Allocate(ratios...)
+ }
+ 
+-func legFee(meters int, currency money.Currency) (money.Amount, error) {
+-	ride, err := money.New(perKmFeeMinor, currency).MulRate(int64(meters), 1000, money.HalfEven)
++func legFee(leg Leg) (money.Amount, error) {
++	currency, base := leg.Tip.Currency(), int64(baseFeeMinor)
++	if leg.Food.Minor() >= bigOrderMinor {
++		base += bigBonusMinor
++	}
++	ride, err := money.New(perKmFeeMinor, currency).MulRate(int64(leg.Meters), 1000, money.HalfEven)
+ 	if err != nil {
+ 		return money.Amount{}, err
+ 	}
+-	return money.New(baseFeeMinor, currency).Add(ride)
++	return money.New(base, currency).Add(ride)
+ }
+ 
+ func (p *Payout) add(leg Leg, tip money.Amount) error {
+-	fee, err := legFee(leg.Meters, leg.Tip.Currency())
++	fee, err := legFee(leg)
+ 	if err != nil {
+ 		return err
+ 	}
+diff --git a/internal/payouts/payout_test.go b/internal/payouts/payout_test.go
+index a65d63d..ba6cf60 100644
+--- a/internal/payouts/payout_test.go
++++ b/internal/payouts/payout_test.go
+@@ -17,16 +17,16 @@ func eur(minor int64) money.Amount { return money.New(minor, money.EUR) }
+ func TestComputeSharesATipByDistance(t *testing.T) {
+ 	got, err := payouts.Compute([]payouts.Leg{
+ 		{OrderID: 2, CourierID: 8, Meters: 2000, Tip: eur(100)},
+-		{OrderID: 1, CourierID: 7, Meters: 2000, Tip: eur(500)},
++		{OrderID: 1, CourierID: 7, Meters: 2000, Food: eur(10000), Tip: eur(500)},
+ 		{OrderID: 2, CourierID: 7, Meters: 1000, Tip: eur(100)},
+ 	})
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+ 	want := []payouts.Payout{
+-		{CourierID: 7, Deliveries: 2, Fees: eur(880), Tips: eur(534), Total: eur(1414),
++		{CourierID: 7, Deliveries: 2, Fees: eur(980), Tips: eur(534), Total: eur(1514),
+ 			Lines: []payouts.Line{
+-				{OrderID: 1, Fee: eur(470), Tip: eur(500)},
++				{OrderID: 1, Fee: eur(570), Tip: eur(500)},
+ 				{OrderID: 2, Fee: eur(410), Tip: eur(34)},
+ 			}},
+ 		{CourierID: 8, Deliveries: 1, Fees: eur(470), Tips: eur(66), Total: eur(536),

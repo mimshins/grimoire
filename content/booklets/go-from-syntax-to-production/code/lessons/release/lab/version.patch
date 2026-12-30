@@ -1,0 +1,76 @@
+--- a/cmd/dispatchctl/run.go
++++ b/cmd/dispatchctl/run.go
+@@ -2,6 +2,7 @@
+ 
+ import (
+ 	"bytes"
++	"cmp"
+ 	"context"
+ 	"encoding/json/jsontext"
+ 	"encoding/json/v2"
+@@ -14,8 +15,13 @@
+ 	"strconv"
+ 	"strings"
+ 	"text/tabwriter"
++
++	"example.com/dispatch/internal/stamp"
+ )
+ 
++// server is the default address. A release sets it with -ldflags -X.
++var server = "http://127.0.0.1:8080"
++
+ // Exit codes.
+ const (
+ 	exitOK    = 0
+@@ -36,8 +42,9 @@
+   offers accept    --offer ID --courier ID
+   payouts run      --week MONDAY [--dry-run]
+   payouts show     --week MONDAY
++  version
+ 
+-every command takes --url (or DISPATCH_URL) and --json
++every command but version takes --url (or DISPATCH_URL) and --json
+ `
+ 
+ // params holds the flags of all commands. Each command registers its own.
+@@ -101,6 +108,11 @@
+ 	ctx context.Context, args []string, stdout, stderr io.Writer,
+ 	getenv func(string) string, client *http.Client,
+ ) int {
++	base := cmp.Or(getenv("DISPATCH_URL"), server)
++	if len(args) == 1 && args[0] == "version" {
++		fmt.Fprintf(stdout, "dispatchctl %s\nserver %s\n", stamp.Version(), base)
++		return exitOK
++	}
+ 	if len(args) < 2 {
+ 		fmt.Fprint(stderr, usage)
+ 		return exitUsage
+@@ -114,10 +126,6 @@
+ 
+ 	var p params
+ 	var asJSON bool
+-	base := getenv("DISPATCH_URL")
+-	if base == "" {
+-		base = "http://127.0.0.1:8080"
+-	}
+ 	flags := flag.NewFlagSet("dispatchctl "+name, flag.ContinueOnError)
+ 	flags.SetOutput(stderr)
+ 	flags.StringVar(&base, "url", base, "address of dispatchd")
+@@ -199,6 +207,7 @@
+ 	if err != nil {
+ 		return nil, err
+ 	}
++	req.Header.Set("User-Agent", stamp.UserAgent("dispatchctl"))
+ 	resp, err := client.Do(req)
+ 	if err != nil {
+ 		return nil, err
+--- a/internal/dispatch/middleware.go
++++ b/internal/dispatch/middleware.go
+@@ -57,6 +57,7 @@
+ 		logger.InfoContext(r.Context(), "request",
+ 			"request_id", requestIDFrom(r.Context()),
+ 			"route", r.Pattern,
++			"agent", r.UserAgent(),
+ 			"status", recorder.status,
+ 			"duration", time.Since(start))
+ 	})
