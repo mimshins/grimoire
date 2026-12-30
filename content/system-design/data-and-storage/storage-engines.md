@@ -126,6 +126,11 @@ sequenceDiagram
 _Figure: The client waits for the small log write. The large page write happens
 later, and one page write can carry many changes._
 
+Look at the gap between `committed` and the last arrow. If the engine crashes
+there, the data file still holds the old row, and recovery redoes the change
+from the log. If it crashes before the fsync finishes, the change may be lost.
+But nobody was told that it was committed.
+
 A full page has no room for a new key, so the engine does a _page split_. It
 moves about half of the entries to a new page and adds a pointer to that page in
 the parent. So one insert can dirty three pages or more. Keys that
@@ -166,15 +171,18 @@ One update in a current LSM engine goes like this:
    (sorted string table), and start a new memtable.
 
 An SSTable is never changed after it is written[^survey]. So an update does not
-find the old value. It adds a newer one, and the old one stays until a later
-merge drops it. A delete works the same way, by writing a marker called a
+find the old value. Device 42 is `idle` in a file from yesterday, and now it
+reports `busy`. The engine puts `busy` in the memtable, and `idle` stays on disk
+until a later merge drops it. A delete works the same way, by writing a marker
+called a
 [tombstone](../core-technologies/cassandra.md#deletes-and-tombstones)[^survey].
 A torn file is also less of a problem here, because nothing overwrites good
 data. After a crash the engine throws away an unfinished file and makes it
 again. A flush starts over from the log, and a merge from its input files.
 
 A read checks the memtable and then the files, from newest to oldest, and stops
-at the first version it finds. Each file usually has a
+at the first version it finds. For device 42 that is `busy`, and the read never
+reaches the older `idle`. Each file usually has a
 [Bloom filter](./probabilistic-data-structures.md#bloom-filters), a small
 summary in memory that can say "this key is surely not here". It saves most of
 the useless file reads for single-key lookups. It cannot help a plain range
@@ -204,8 +212,9 @@ Files pile up, so reads slow down and old versions waste space. _Compaction_ is
 the background job that merges sorted files into fewer, newer ones, keeping only
 the latest version of each key. Merging sorted files is a single pass from start
 to end, so it uses large sequential reads and writes[^lsm]. A tombstone can be
-dropped only when no older file can still hold its key. Dropping it earlier
-would bring the old value back.
+dropped only when no older file can still hold its key. If a merge dropped the
+tombstone of device 42 too early, the next read would find `idle` in the older
+file. The deleted device would be back.
 
 Files are organized into _levels_, each about _T_ times larger than the one
 before. _T_ is the _size ratio_, often 10[^cidr]. A _sorted run_ is one or more
@@ -218,6 +227,12 @@ a level may hold[^survey][^rocksdb-comp].
 - **Tiered compaction** lets a level collect up to about _T_ runs, then merges
   them into one run on the next level. Existing data on that next level is left
   alone, so each byte is written about once per level.
+
+Let ten batches with overlapping keys reach one level, with _T_ = 10. Leveled
+compaction merges each into the run, so it writes the first batch up to ten
+times, and a read checks one run. Tiered compaction sets each beside the others,
+so it writes the first batch to this level once. Until the tenth batch starts
+the merge, a read may have to check nine runs.
 
 Real engines mix the two. RocksDB's default, called level compaction, is tiered
 in its first level and leveled below. Its "universal" compaction is the tiered
@@ -301,6 +316,11 @@ guide:
 _Figure: The policy moves cost between writing and storing. Old versions stay on
 disk until a merge reaches them._
 
+After 96 inserts of the same 12 keys, tiered holds 48 entries, four versions of
+every key, and it wrote 312. Leveled holds only the 12 live entries, but it
+wrote 372. With 96 new keys there is nothing old to drop, so both hold 96.
+Leveled then wrote 672 entries and tiered 360.
+
 ### Crash recovery
 
 After a crash, the engine replays the log to redo changes that had not reached
@@ -349,8 +369,9 @@ That is a result from the team that built the engine, on its own workloads.
   looks like sudden write latency. Watch the backlog, and leave spare disk
   bandwidth.
 - **A storage stack that lies.** A disk with a volatile write cache can report a
-  flush done before the data is safe[^pg-rel]. No engine can repair that, so
-  test your hardware and keep [replicas](../core-concepts/replication.md) and
+  flush done before the data is safe[^pg-rel]. Nothing shows until a power cut,
+  and then committed data can be gone. No engine can repair that, so test your
+  hardware and keep [replicas](../core-concepts/replication.md) and
   [backups](../reliability/backups.md).
 
 ## In practice

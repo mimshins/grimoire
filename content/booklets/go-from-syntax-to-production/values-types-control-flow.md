@@ -993,9 +993,10 @@ _Figure: Two o'clock never comes, so at five in the afternoon this Sunday is
 only 16 hours old._
 
 `Add` moves along the lower line, and it moved exactly 168 hours, as it was
-told. People live on the upper line. `AddDate` follows them. It moves the date,
-keeps the time on the wall, and leaves it to the time zone to say how long that
-is:[^adddate]
+told. From one Sunday at five to the next there are only 167 this time, so it
+went an hour too far. People live on the upper line. `AddDate` follows them. It
+moves the date, keeps the time on the wall, and leaves it to the time zone to
+say how long that is:[^adddate]
 
 ```go
 fmt.Println(shift.AddDate(0, 0, 7)) // 2027-03-28 17:00:00 +0200 CEST
@@ -1022,12 +1023,14 @@ fmt.Println(next) // 2027-03-28 18:00:00 +0200 CEST
 ```
 
 UTC has no summer time. Every day there has 24 hours, so `AddDate` had nothing
-to correct. Convert to the city first with `In(city)`, do the calendar work, and
-then convert back. An offset such as `+01:00` in a timestamp doesn't help
-either, because an offset doesn't know when it will change. Only a zone with a
-name does. `time.LoadLocation` reads those from the system, and a very bare
-container may not have any, which [chapter 29](./building-shipping-running.md)
-takes care of.
+to correct. Wim's five o'clock on 21 March is 16:00 in UTC, and `AddDate` gave
+16:00 again for the week after. By then the city is two hours ahead of UTC and
+no longer one, so its clocks say 18:00. Convert to the city first with
+`In(city)`, do the calendar work, and then convert back. An offset such as
+`+01:00` in a timestamp doesn't help either, because an offset doesn't know when
+it will change. Only a zone with a name does. `time.LoadLocation` reads those
+from the system, and a very bare container may not have any, which
+[chapter 29](./building-shipping-running.md) takes care of.
 
 Months have a trap of their own. One month after 31 January is 31 February, and
 `AddDate` turns that into 3 March. If you bill at the end of the month, count

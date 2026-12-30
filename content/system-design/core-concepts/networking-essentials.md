@@ -122,9 +122,10 @@ it returns in the HTTP section below.
 **A new TCP connection starts slowly.** With an initial window of ten packets,
 it may send at most 14,600 bytes before it hears back, and it grows from
 there[^iw10]. A response that fits in that first flight takes one round trip,
-and a larger one takes more. TCP can also put a connection that sat idle for
-long back to a small window[^iw10]. So a connection in steady use is worth more
-than the handshake it saves.
+and a larger one takes more. For the user with the 150 ms round trip, a
+40,000-byte response takes at least 150 ms longer. TCP can also put a connection
+that sat idle for long back to a small window[^iw10]. So a connection in steady
+use is worth more than the handshake it saves.
 
 **UDP does none of this.** It sends a single message with no setup, and promises
 neither delivery nor protection against duplicates[^udp]. Reach for it when the
@@ -248,6 +249,12 @@ _Figure: Every protocol generation removes a round trip of setup, and a
 connection that is already open removes all of it. DNS and server time are not
 drawn._
 
+Try TLS 1.3 on a resumed connection without 0-RTT. The count stays at three,
+because resuming saves the certificate and not a trip. Then compare the two ways
+to reach one round trip: QUIC resumed with 0-RTT, and a connection that is
+already open. They take the same time, but only the open one can carry a payment
+safely. An attacker can replay the 0-RTT request.
+
 ### HTTP/1.1, HTTP/2, and HTTP/3
 
 Once the connection exists, a request costs one round trip, unless it has to
@@ -278,6 +285,12 @@ TCP retransmits it[^http3].
 own stream[^http3]. So a lost packet holds back only the requests whose data it
 carried[^quic]. The client also gets the rest of what QUIC offers: one handshake
 instead of two, and a connection that survives a change of network.
+
+An app asks for a map image and an order's status on one connection. The network
+loses a packet that carries part of the map. The next packet carries the whole
+status, and it arrives. Over HTTP/2, TCP holds that status back until the
+missing piece of the map comes again. Over HTTP/3, the app gets the status at
+once, and only the map waits.
 
 There are two cautions about HTTP/3. One way a client learns that a server
 speaks it is an `Alt-Svc` header on a response fetched over TCP. A client that
@@ -313,6 +326,10 @@ sequenceDiagram
 _Figure: A cold lookup costs the resolver a round trip per referral. The next
 client to ask within the TTL gets the cached answer in one._
 
+Count the pairs of arrows. The first client waits for its own round trip to the
+resolver, and also for the resolver's three round trips to the other servers.
+All four pass before the client can send the first `SYN`.
+
 The resolver looks in its cache first. If the answer is not there, it starts
 from the closest servers it knows. It then follows referrals downward until a
 server that is authoritative for the name answers[^dns]. Every record carries a
@@ -321,7 +338,9 @@ _TTL_ (time to live): the number of seconds a cache may keep it[^dns].
 For a design, the TTL is a dial with two bad ends.
 
 - A **long TTL** means few lookups, but clients keep using a changed address
-  until the cached copies expire.
+  until the cached copies expire. If the address in the figure changes one
+  minute after the resolver cached it, clients may get the old one for 240 more
+  seconds.
 - A **short TTL** means changes spread quickly, at the price of more lookups.
   Each lookup is a delay in front of a new connection.
 
@@ -424,13 +443,16 @@ balancer decides once per request._
 A **layer 4** balancer works on connections. It picks a backend when a
 connection starts and sends every packet of that connection to the same
 place[^maglev]. It never reads the requests inside, which makes it cheap and
-fast[^grpc-lb].
+fast[^grpc-lb]. In the figure, both requests of a layer 4 client would reach
+Backend 1.
 
 A **layer 7** balancer ends the client's connection, reads each HTTP request,
 and chooses a backend per request. It can route on the request's contents, such
 as a path or a cookie, and it forwards over its own connections to the
 backends[^grpc-lb]. To read a request inside TLS it has to end the TLS session
-itself. That is more work per request than layer 4[^grpc-lb].
+itself. That is more work per request than layer 4[^grpc-lb]. It is worth paying
+when a few long-lived connections carry most of the requests, or when the route
+depends on the request's contents.
 
 For round trips, what matters about a layer 7 balancer is where it stands. The
 same is true of any
@@ -494,7 +516,8 @@ the user. The latency and throughput figures to plug into these counts are in
   flight[^http3]. HTTP/3 limits the pause to the affected streams[^quic].
 - **Replayed early data.** A request sent as 0-RTT arrives twice, and the server
   performs it twice[^tls13]. Accept early data only for requests that are safe
-  to repeat[^early-data].
+  to repeat[^early-data]. Rule this one out first. The other failures here cost
+  time or availability, but this one can repeat a payment.
 - **UDP is blocked.** Where a network drops UDP, an HTTP/3 client has to fall
   back to TCP[^http3]. HTTP/3 is an optimization, so the TCP path has to keep
   working.
@@ -506,7 +529,9 @@ the user. The latency and throughput figures to plug into these counts are in
   that each carry many requests. The balancer chooses a backend once per
   connection, so
   [load follows connections, not requests](../networking-and-security/load-balancing.md#connections-versus-requests).
-  A layer 7 balancer spreads the requests instead[^grpc-lb].
+  Three clients with one connection each may send 900, 50, and 50 requests per
+  second to three backends. One backend then does 90% of the work, although each
+  has one connection. A layer 7 balancer spreads the requests instead[^grpc-lb].
 - **WebSocket and SSE stay where they started.** A layer 7 balancer does not
   help here. After a connection becomes a WebSocket, AWS's layer 7 balancer, for
   example, stops applying its routing rules to it[^elb]. An SSE stream is a
@@ -561,7 +586,8 @@ round trips: 480 ms, which is still over. A returning user can resume with 0-RTT
 and send `GET /status` in the first flight. That takes two round trips, or 320
 ms, which is inside the budget. 0-RTT is acceptable here only because the call
 is a safe read. It also does not help a first-time user, who still waits 480 ms
-for the answer. HTTP/3 would give that user two round trips, or 320 ms in all.
+for the answer. HTTP/3 would give that user two round trips, or 320 ms in all,
+if the app tries it at once instead of waiting for an `Alt-Svc` header[^http3].
 But if a network blocks UDP, the client is back on TCP and waits 480 ms again.
 So the budget can depend on neither one.
 
@@ -585,8 +611,8 @@ guide:
     step 4 buys."
 ```
 
-_Figure: At 160 ms per round trip, a new TCP connection cannot deliver the first
-byte inside 350 ms, whichever TLS version it uses._
+_Figure: At 160 ms per round trip, a new TCP connection without 0-RTT cannot
+deliver the first byte inside 350 ms, whichever TLS version it uses._
 
 **Step 4 — Make the round trips shorter.** Put a layer 7 proxy at the edge and
 end TLS there. The proxy keeps a pool of connections to the origin open. Now the
@@ -619,7 +645,7 @@ crosses the 150 ms hop._
 With TCP and TLS 1.3 to the edge, a first call costs two short round trips of
 setup. Then comes one trip through the edge to the origin and back. The total is
 2 × 20 + (20 + 150) = 210 ms. That holds for every user, new or returning, UDP
-or not. With HTTP/3 to the edge it is 20 + 170 = 190 ms.
+or not. If the app tries HTTP/3 to the edge at once, it is 20 + 170 = 190 ms.
 
 The edge is not free. A later call on an open connection now takes 170 ms
 instead of 160 ms, because the path through the edge is 10 ms longer. The design

@@ -62,7 +62,9 @@ method as
 
 A thousand pairs of ticket and category can show a model which format to use and
 where the borders between labels lie. The model already knows how to read a
-ticket.
+ticket. Ask what it lacks: a way to answer, or a fact. A border between "refund"
+and "invoice" applies to every later ticket. The price of your cheapest plan
+helps with one question, and it is wrong on the day the price changes.
 
 Facts are different. Gekhman and colleagues tuned a Google model, PaLM 2-S, to
 answer questions from memory, using some facts it did not know. It learned those
@@ -189,6 +191,11 @@ guide:
 _Figure: A small rank trains under 1% of the layer, and the saving disappears as
 the rank grows._
 
+The figure opens at rank 16, where the second bar is hardly visible. At rank
+2,048 the two bars are equal, although that rank is only half the layer's width.
+There are two matrices, so each needs only half of _W_'s numbers to use up the
+saving. At rank 4,096 LoRA trains twice as many numbers as full tuning would.
+
 The trained pair is called an _adapter_. After training you can add _BA_ into
 _W_, so it costs no extra time per request[^lora]. You can also keep it
 separate, and one server can then serve many adapters over one base model[^tml].
@@ -238,13 +245,16 @@ a little more like a 7[^hinton].
 
 To make those small probabilities visible, both models divide their raw scores
 by a [temperature](../model-foundations/sampling-and-decoding.md#temperature)
-above 1. Take three invented scores of 6, 4 and 1. At temperature 1 they become
-87.6%, 11.8% and 0.6%. At temperature 4 they become 52.8%, 32.0% and 15.1%. The
+above 1. Take one ticket with three invented scores: 6 for refund, 4 for invoice
+and 1 for login. At temperature 1 they become 87.6%, 11.8% and 0.6%, so the
+student hears little more than "refund". At temperature 4 they become 52.8%,
+32.0% and 15.1%. Now it also hears that "invoice" was the closer mistake. The
 student learns to match this softer spread, usually along with the true
 labels[^hinton].
 
 In their digit test, a large network made 67 errors and a small one trained
 alone made 146. The small one trained to match the large one made 74[^hinton].
+That removed 72 of the 79 extra errors.
 
 For language models you often have only the teacher's text. Then distillation is
 supervised fine-tuning where the teacher writes the answers.
@@ -271,6 +281,9 @@ Models with downloadable weights have their own licences, so read the one for
 your teacher.
 
 ### What tuning can break
+
+A better score on the new task can hide all three of these faults, because that
+test does not look for them.
 
 **Forgetting.** Training on a new task can erase skill at old ones, which is
 called _catastrophic forgetting_. Luo and colleagues tuned models of 1 to 7
@@ -309,6 +322,10 @@ source:
 _Figure: Harmless-looking data moved two safety-tuned models toward harmful
 answers[^qi]._
 
+Read the second pair. Llama-2 answered 0.3% of the harmful prompts harmfully
+before it was tuned on Alpaca, and 16.1% afterwards. That is about one prompt in
+six, after training on a dataset with no harmful intent.
+
 Mixing safety examples into the training data lowered the harm in their GPT-3.5
 Turbo tests but did not remove it[^qi]. These are 2023 models, so measure your
 own tuned model with harmful prompts before and after.
@@ -317,6 +334,9 @@ own tuned model with harmful prompts before and after.
 
 A prompt change takes minutes and works across models. Tuning removes tokens
 from each call and lets a smaller model do the job, but it adds the costs below.
+The saving is largest for a narrow task with high volume and rules that rarely
+change. If saving is your only reason, ask how soon the rules or the base model
+will change. Stay with the prompt if that comes before the work has paid off.
 
 ### The cost that returns
 

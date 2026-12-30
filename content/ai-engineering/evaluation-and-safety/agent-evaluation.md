@@ -42,7 +42,8 @@ To test one model answer, you send a prompt and check the reply.
 three things make it harder to test.
 
 - **Many steps.** An early mistake feeds every later step, so errors
-  compound[^anthropic].
+  compound[^anthropic]. A refund agent that opens the wrong order then reads the
+  wrong price, and pays back the wrong amount.
 - **Changes to the world.** The agent edits files or updates records. A test
   needs a copy of that world, and the copy must be reset after each attempt.
 - **Many right ways.** Two good runs may call different tools in a different
@@ -89,6 +90,11 @@ flowchart TD
 _Figure: A grader reads what the trial left behind, so the trial must record
 both the final state and the transcript._
 
+Run the refund agent through it. The final state holds the refund row, which
+shows that the money moved and how much. The transcript shows whether the agent
+checked who was asking. Drop either arrow into the graders, and one of those
+questions has no answer.
+
 ### Outcome or trajectory
 
 An _agent trajectory_ is the path the agent took: its steps and tool calls in
@@ -106,6 +112,11 @@ strictness[^google]. An exact match wants the same calls in the same order. An
 in-order match allows extra calls, and an any-order match also ignores the
 order. Precision is the share of the agent's calls that were expected. Recall is
 the share of expected calls that the agent made.
+
+The test for one refund expects `find_order`, `verify_identity`, `refund`. The
+agent calls `find_order`, `read_policy`, `verify_identity`, `refund`. The exact
+match fails it for reading the policy, and the in-order match passes it.
+Precision is 3 of 4 calls, and recall is 3 of 3.
 
 All of these need you to know the calls in advance. Anthropic reports that
 checks for an exact sequence of tool calls were too rigid. Agents found valid
@@ -131,8 +142,14 @@ or fail, and both mislead. Two measures summarize several trials.
   needs a good result[^tau].
 
 With independent trials and a per-trial chance _p_, pass^k is _p_ multiplied by
-itself _k_ times. pass@k is 1 minus the chance that all _k_ fail. At _p_ = 0.75
-and _k_ = 3, pass@3 is 98.4% and pass^3 is 42.2%.
+itself _k_ times. pass@k is 1 minus the chance that all _k_ fail. For the task
+above, with _p_ = 0.75 and _k_ = 3:
+
+- pass^3 is 0.75 × 0.75 × 0.75, or 42.2%.
+- pass@3 is 1 − 0.25 × 0.25 × 0.25, or 98.4%.
+
+A developer who can check three patches almost always finds a good one. Three
+customers who each need a refund all get it less than half the time.
 
 ```figure
 name: repeat-trials
@@ -150,6 +167,11 @@ guide:
 
 _Figure: The same agent looks near perfect or unreliable, depending on whether
 one success or every success counts._
+
+The two lines start together, because with one trial the measures are the same.
+At a 90% chance and _k_ = 10, pass@10 is almost 100%, but pass^10 is about 35%.
+An agent that rarely fails one customer still fails somebody in most groups of
+ten.
 
 A benchmark has many tasks with different chances, so compute each measure **per
 task** and then average. Take a task with _c_ successes in _n_ trials. τ-bench
@@ -254,9 +276,9 @@ simple retrieval step solved 1.96% of them[^swe]. Several problems have hit
 these benchmarks since.
 
 **Bad tests.** OpenAI audited 138 Verified tasks that its o3 model often failed.
-It found serious problems in 59.4% of them[^verified]. Some tests demanded a
-function name that the issue never mentioned. Others tested features that the
-issue did not ask for[^verified].
+It found serious problems in the tests or the task description of 59.4% of
+them[^verified]. Some tests demanded a function name that the issue never
+mentioned. Others tested features that the issue did not ask for[^verified].
 
 **Memorized tasks.** These projects are public, so models may have trained on
 the fixes. OpenAI reports that the frontier models it probed could reproduce the
@@ -357,10 +379,11 @@ All numbers below are givens of the exercise, computed by
 6. **Read the failures.** A fails the same 6 tasks every time, which points to a
    missing rule or a broken task. A task that never passes deserves a check of
    the task itself first[^anthropic]. B fails every task sometimes.
-7. **Decide.** B is cheaper and faster. Yet if three customers bring the same
-   request to B, all three get a good result only 25% of the time, averaged over
-   the tasks. So B is not ready. If each refund could be checked by code before
-   it took effect, B's high pass@3 would be worth more.
+7. **Decide.** B is cheaper and faster. But its pass^3 is 40% on a 4/5 task (4
+   of 10 picks) and 10% on a 3/5 task (1 of 10). If three customers bring the
+   same request to B, all three get a good result only 25% of the time, averaged
+   over the tasks. So B is not ready. If each refund could be checked by code
+   before it took effect, B's high pass@3 would be worth more.
 8. **Check the noise.** With 20 tasks, a 70% score has a 95% interval of roughly
    48% to 85.5%, using the
    [Wilson formula](./llm-evaluation.md#how-big-the-set-must-be) on tasks.

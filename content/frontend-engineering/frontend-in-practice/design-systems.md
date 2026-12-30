@@ -36,8 +36,10 @@ requires:
 
 One team with one product keeps its interface consistent by talking. The second
 and third teams cannot, so each one builds its own button. The copies drift in
-color, spacing, and keyboard behavior. A rebrand then means finding every copy,
-and an accessibility fix has to be made again in each one.
+color, spacing, and keyboard behavior. Then a customer reports that she cannot
+see which button has the keyboard focus. Ines fixes it in the shop. If the
+buttons on the account pages and the help site have the same fault, each needs
+its own fix. A rebrand has the same problem, since it means finding every copy.
 
 The problem grows with the number of places that repeat a decision. The sizes
 below are a rule of thumb from reasoning, not a measured threshold.
@@ -105,6 +107,11 @@ flowchart TD
 _Figure: A theme changes one arrow in the middle, so no component has to know
 which theme is active._
 
+Without the middle level, the button would read `color.blue.600` directly, and a
+dark theme would leave two bad choices. You could edit every component that
+reads the color. Or you could repaint `color.blue.600`, which would change the
+light theme too.
+
 Add a component token only when one component must differ on purpose. Each one
 is another name to document and keep, and a thousand of them hide the few
 decisions that matter.
@@ -153,9 +160,11 @@ which are variables that the browser resolves while the page runs.
 The component token here is a fallback, so it exists only when someone sets it.
 This also avoids a trap. A custom property that refers to another one resolves
 on the element that
-[declares it](../css-and-layout/css-cascade.md#custom-properties). If `:root`
-declared `--button-background` from `--color-action`, a theme set on one panel
-would not reach its buttons.
+[declares it](../css-and-layout/css-cascade.md#custom-properties). Picture a
+light page with one dark panel, where `:root` declares `--button-background`
+from `--color-action`. On `:root` that gives `#2563eb`, and the panel inherits
+the finished color. The panel sets its own `--color-action` to `#93c5fd`, but
+its buttons never look at it, so they stay in the light theme's blue.
 
 ### The component contract
 
@@ -191,7 +200,8 @@ narrow to wide:
    [behavior without looks](../components-and-state/component-design.md#behavior-without-looks).
 
 Wider hatches give more freedom and fewer guarantees, because the system can no
-longer test what goes inside.
+longer test what goes inside. So offer the first one that solves the request: a
+red delete button needs a variant, and a flag inside the button needs a slot.
 
 ### Theming
 
@@ -230,6 +240,13 @@ guide:
 _Figure: A semantic name keeps components unchanged across themes, but it cannot
 promise that a new pair is readable._
 
+In the dark theme, pointing `on-action` at white drops the button label to about
+1.8:1. The link and the focus ring stay as they were, because they set `action`
+against the surface. Now give `blue-600` another color in the same theme.
+Nothing moves here, since dark `action` reads `blue-300`, but the line above the
+rows counts three changed pairs in light. A check of only the theme on your
+screen would miss them.
+
 Your build can run the same calculation on a list of allowed pairs, in every
 theme, and fail when one drops. That list has to be written by hand, because
 tokens do not say which colors will meet on screen.
@@ -240,8 +257,10 @@ Every consumer upgrades on its own schedule, so a change to the system is a
 change to other people's code. A package uses
 [semantic versioning](../../software-engineering/delivery/monorepo.md#versions-inside-and-outside)
 to say how risky an upgrade is. In a design system, a visual change can break a
-page while the types still compile. Decide in writing whether a new padding or
-color counts as breaking.
+page while the types still compile. Add 4 pixels of padding on the left and
+right of a button, and a row of five grows by 5 × 8 = 40 pixels. On a narrow
+screen, the last button may drop to a second line. Decide in writing whether a
+new padding or color counts as breaking.
 
 _Deprecation_ means that something still works, is marked for removal, and has a
 named replacement. A safe retirement runs in this order:
@@ -344,6 +363,10 @@ The alternatives are smaller. A set of tokens with no components keeps colors
 and spacing aligned across any stack. A third-party library with your theme
 gives working components early, and its API and release schedule become yours. A
 written guideline with no code is cheap, and it drifts.
+
+Tokens alone are enough while only the look has to match. Move on to shared
+components when several teams keep making the same fix, and somebody has the
+time to own the result.
 
 ### How much time does it save?
 

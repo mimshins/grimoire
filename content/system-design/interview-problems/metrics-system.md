@@ -128,6 +128,12 @@ guide:
 
 _Figure: A threshold rule cannot tell a fixed server from a silent one._
 
+The figure opens on a server that starts failing at minute 2 and dies at
+minute 5. The alert waits one minute and pages at 3:00. At 5:00 it resolves,
+which is the moment when things got worse. Add the no data rule, and that one
+pages at 6:00. Now remove it and keep the alert firing for 5 minutes instead.
+The false resolve is gone, but nothing says that the server is dead.
+
 A firing rule is still not a notification. Suppose a network switch fails and
 500 servers become unreachable at once. Sending 500 messages hides the one fact
 that matters. So an _alert router_, such as Prometheus Alertmanager, sits
@@ -191,7 +197,9 @@ day. Time series compress very well because neighbors look alike. The _Gorilla_
 method, from Facebook's in-memory metrics database, does two things[^gorilla]:
 
 1. **Times.** Samples arrive on a regular beat. So store how much the gap
-   _changed_ since the last gap. An unchanged 15-second beat costs one bit.
+   _changed_ since the last gap. Samples at second 0, 15, 30, and 46 have gaps
+   of 15, 15, and 16, so the changes to store are 0 and 1. An unchanged
+   15-second beat costs one bit.
 2. **Values.** Compare each number's bits with the previous number's, using XOR,
    which marks the bits that differ. An identical value costs one bit.
    Otherwise, store only the stretch of bits that differs, plus its position.
@@ -226,9 +234,12 @@ looking for.
 A _percentile_, such as the p99 that 99% of requests stay under, cannot be
 rebuilt from these numbers. Averaging the p99 of several servers or intervals
 also gives a
-[wrong answer](../reliability/tail-latency.md#percentiles-not-averages). So
-latency is collected as a _histogram_, a count of requests in each latency
-range. Each count is a series, which rolls up and adds like any counter.
+[wrong answer](../reliability/tail-latency.md#percentiles-not-averages). One
+server answers 9,900 requests in 20 ms each. Another answers 100 requests in
+1,000 ms each. Of all 10,000 requests, 99% took 20 ms, so 20 ms is the real p99.
+The average of the two p99 values is 510 ms, which no request took. So latency
+is collected as a _histogram_, a count of requests in each latency range. Each
+count is a series, which rolls up and adds like any counter.
 
 | Data             | Kept for | Size per copy |
 | ---------------- | -------- | ------------- |
@@ -298,8 +309,9 @@ and 13,300 samples a second. 15 days of disk is 35 GB.
 
 ### Solution 2 — One central store, sharded and replicated
 
-Now all teams write to one cluster. _Sharding_ means splitting the series across
-machines so that each holds a part.
+In Solution 1, a question about every service meant visiting 100 servers. Now
+all teams write to one cluster, and one query can answer it. _Sharding_ means
+splitting the series across machines so that each holds a part.
 [Replication](../core-concepts/replication.md) means keeping copies of each part
 on other machines. [Sharding](../core-concepts/sharding.md) and replication
 together give capacity and survival.
@@ -335,6 +347,12 @@ flowchart TD
 ```
 
 _Figure: One view across all teams, with all history on the nodes' own disks._
+
+When a storage node restarts, it has missed some samples, so its copy of
+`http_requests_total` for `web-17` has a gap. The two other nodes that hold the
+series have those samples. A graph shows no gap, because the query node asks
+everyone and merges the copies. Writes need two of the three nodes, so with only
+one left, writes to that series fail.
 
 **Sizing.** Memory is 160 GB × 3 = 480 GB. Disk is 14 TB × 3 = 42 TB. With, for
 example, 15 nodes, each needs 32 GB for series and 2.8 TB of disk.

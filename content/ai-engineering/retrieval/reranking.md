@@ -96,6 +96,12 @@ guide:
 _Figure: Fetching more helps until it lets in passages that outscore the right
 one._
 
+The figure opens with 10 fetched and 3 kept, and the right passage waits at
+rank 17. The reranker never sees it. At a fetch of 17 it arrives, and it moves
+up to position 2. In the case with traps, the right passage starts at rank 6 and
+is kept. Fetch 31, and the third passage that outscores it comes in. That pushes
+it to position 4, one place too low.
+
 ### Cross-encoders
 
 Vector search uses a _bi-encoder_. A model turns the query into a vector, and
@@ -151,6 +157,10 @@ brought the index to 16 or 25 GiB. For comparison, one uncompressed 768-number
 vector per passage takes about 25 GiB[^colbertv2]. Single vectors can be
 compressed too, so compare both designs in the form you would run.
 
+To tell the three designs apart, ask where the query and the document meet. In a
+bi-encoder, two finished vectors meet. In late interaction, two sets of token
+vectors do. In a cross-encoder the texts themselves meet, inside the model.
+
 ### Reranking with a language model
 
 A _large language model_ (LLM) can rank without special training, if you ask it
@@ -164,8 +174,11 @@ in a prompt. There are three common ways[^prp].
 
 Listwise ranking uses windows because a long list may not fit in one prompt.
 RankGPT ranks 20 at a time, starts at the bottom and slides up by 10, so strong
-passages can climb[^rankgpt]. Pairwise ranking can also use sorting methods that
-skip most pairs[^setwise].
+passages can climb[^rankgpt]. A strong passage at position 95 is in the first
+window, 81 to 100. If it ends in that window's top half, it is also in the next
+one, 71 to 90, and so on to the top. Only ten passages can climb this way from
+each window, so an eleventh strong one stays behind. Pairwise ranking can also
+use sorting methods that skip most pairs[^setwise].
 
 The main bias is position. In 2023, RankGPT with GPT-3.5 scored 65.8 in nDCG@10
 when the input arrived in BM25's order. This graded measure is explained below,
@@ -207,6 +220,9 @@ relevant.
 | First search    | 0, 1, 0, 3, 2 | 0.5             | 2.70           | 0.57 |
 | After reranking | 3, 1, 0, 2, 0 | 1.0             | 4.49           | 0.94 |
 | Perfect order   | 3, 2, 1, 0, 0 | 1.0             | 4.76           | 1.00 |
+
+In the first search, the grade 3 passage at position 4 counts for 3 / log₂5 =
+1.29. At position 1 it counts for the full 3, which is most of the gain.
 
 Reciprocal rank is already perfect after reranking, while nDCG still shows that
 the grade 2 passage sits too low. So use MRR when one good result is enough, and
@@ -271,6 +287,9 @@ per candidate, and doubling N about doubles the bill.
 
 ## Failure modes
 
+A slow reranker shows up on a latency chart. Nothing reports the two failures
+below, where you pay for the extra step and can get a worse order than you had.
+
 ### More candidates, worse results
 
 _Drowning in Documents_, a 2024 study by Databricks researchers, reranked up to
@@ -317,6 +336,10 @@ source: Su et al., BRIGHT, Table 3.
 ```
 
 _Figure: The small cross-encoder loses to no reranker at both depths._
+
+The order from the Google model scores 19.5 by itself. Give the small
+cross-encoder 100 candidates, and the score falls to 9.4, less than half. GPT-4
+raises it to 22.6 with the same 100, so depth alone is not the fault.
 
 Other cases where reranking adds little:
 

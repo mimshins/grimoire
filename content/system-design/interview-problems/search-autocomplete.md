@@ -84,6 +84,10 @@ reported that their suggestion box stuttered when it took more than 100 ms to
 fetch a result[^fb]. With a 100 ms round trip, only a copy in the browser or
 nearby can meet that.
 
+Yusuf is typing `calendar`. At 0 ms he presses `a`, and at 50 ms the browser
+asks for `ca`. With 100 ms of network and 20 ms of server time, the list arrives
+at 170 ms and still has to be drawn. At 200 ms he presses `l`.
+
 _Decides:_ there is no time to compute much per request.
 
 **How many requests?** A day has 86,400 seconds.
@@ -263,10 +267,12 @@ is here.
 This solution does the work once per prefix instead of once per request. The
 _top-k list_ of a prefix is its k best completions. We store k = 10 and show
 eight, which leaves two spares for removals. This is the list at each node of
-the trie above. Without it, you find the best completions under `c` by walking
-everything below `c`, the same cost that sank Solution 1. To serve the list, you
-need no tree, because a lookup table from prefix to list makes one request one
-lookup.
+the trie above. There k is 2, so `c` and `ca` both hold `car` (90) and `cat`
+(70), and `cab` (10) is on neither list. Without the lists, a request for `c`
+has to visit all three queries to learn that. In a trie of 10 million queries it
+would walk everything below `c`, the same cost that sank Solution 1. To serve
+the list, you need no tree, because a lookup table from prefix to list makes one
+request one lookup.
 
 ```mermaid
 flowchart TD
@@ -289,7 +295,8 @@ would become a suggestion. A
 a finished set of data. This one runs once a day and:
 
 1. Counts each query over the last 30 days, halving a day's weight for every
-   week of age, so last week beats last month. At 200 bytes a search the log
+   week of age, so last week beats last month. A hundred searches from a week
+   ago count as 50, and from two weeks ago as 25. At 200 bytes a search the log
    grows 20 GB a day, which is too much to recount inside the serving database.
 2. Drops queries that too few people typed, or that are blocked.
 3. Hands each remaining query to each of its prefixes and keeps the ten best per
@@ -323,6 +330,12 @@ also no longer roll the table back as a file.
 3. It looks `ca` up among the trending queries.
 4. It merges the two, drops anything on the block list, and returns the best
    eight.
+
+The cable car in a city stops at 09:00, and hundreds of people search for
+`cable car closed`. Last night's table has no such query under `ca`. The stream
+job sees the jump in its five-minute window and publishes the query by 09:06.
+Copies made just before that lapse by 09:08. From then on, anyone who types `ca`
+can get it, and the big table did not change.
 
 **Typos.** The table knows only exact prefixes. But the batch job can find
 common misspellings, which are close in edit distance (the number of character
@@ -391,9 +404,10 @@ Suggestions repeat what people typed to everyone else, which creates two risks.
 
 **Private text.** Someone may submit a password, an address, or a name with an
 illness. So we keep a query only if at least 50 _different_ people typed it in
-the window (a given to tune). If you counted searches instead, one person could
-promote anything by repeating it. An exact count of users takes a set of users
-per query.
+the window (a given to tune). A friend's address that Yusuf searches for 60
+times still comes from one person, so it stays out. If you counted searches
+instead, it would pass, and one person could promote anything by repeating it.
+An exact count of users takes a set of users per query.
 [HyperLogLog](../data-and-storage/probabilistic-data-structures.md#hyperloglog),
 a structure that estimates how many different items it has seen, saves memory at
 the price of some error near the threshold. Also reject text shaped like an
@@ -419,18 +433,20 @@ cacheable. If the server ranked per user, every reply would be private.
 
 ## Failure modes
 
-- **A partition is down.** The browser shows nothing and does not retry.
-- **The batch build fails or produces nonsense.** Before switching, compare each
-  build's size and top queries with the last one. Keep the old files, and alert.
+- **The batch build fails or produces nonsense.** A bad build would reach
+  everyone. Before switching, compare each build's size and top queries with the
+  last one. Keep the old files, and alert.
+- **Someone floods searches to promote a phrase.** The distinct-user threshold
+  raises the cost, and so do [rate limits](../reliability/rate-limiting.md). The
+  fresh layer needs them most, as it acts within minutes.
+- **A partition is down.** The browser shows nothing and does not retry. People
+  can still type.
 - **The stream job stops.** Lists stay correct but miss the news. Expire
   trending entries so an old trend does not linger.
 - **A crowd types the same thing.** The CDN and three servers share the load.
   See [One Key Gets Most of the Traffic](./hot-key.md).
 - **Suggestions feed themselves.** A picked suggestion ranks higher still, so
   weigh picks less than typed searches.
-- **Someone floods searches to promote a phrase.** The distinct-user threshold
-  raises the cost, and so do [rate limits](../reliability/rate-limiting.md). The
-  fresh layer needs them most, as it acts within minutes.
 
 ## In an interview
 

@@ -220,11 +220,12 @@ and goes down a layer when it can't get any closer. At the bottom it looks
 around, keeping a list of the best candidates found so far, until none of them
 leads to a better one.[^hnsw]
 
-It never looks at most of the vectors, so it can miss one. If a dish belongs in
-the answer, but the search took a different turn, you'll get another one in its
-place. The number for this is _recall_: the share of the true nearest neighbors
-that the search found.[^hnsw] If an exact search returns ten dishes, and the
-index returns eight of them and two others, recall is 80%.
+It never looks at most of the vectors, so it can miss one. In the drawing, say
+the search stops after G, F, and H. It has never compared the query with E. If E
+is a dish that belongs in the answer, you'll get another one in its place. The
+number for this is _recall_: the share of the true nearest neighbors that the
+search found.[^hnsw] If an exact search returns ten dishes, and the index
+returns eight of them and two others, recall is 80%.
 
 Remember that those two others look fine. They're dishes, they're similar, and
 nobody who sees the page can tell. Every other index in this book changes how
@@ -339,11 +340,12 @@ CREATE OR REPLACE TRIGGER queue_embedding
 
 A new price doesn't queue anything, because the price isn't part of the text.
 
-The interesting part is what happens when Selma saves twice. The worker has read
-the first text and is waiting for the model, and meanwhile the dish changes. If
-it now stored its vector, it could overwrite the vector of the newer text. So
-the worker remembers which text it sent to the model, and stores the vector only
-if the dish still has that text:
+The interesting part is what happens when Selma saves twice. One worker has read
+the first text and is waiting for the model. She corrects the text, and a second
+worker takes the new job and happens to finish first. If the first worker now
+stored its vector, it would overwrite the newer one. The menu would show the new
+text, and the search would go by the old. So the worker remembers which text it
+sent to the model, and stores the vector only if the dish still has that text:
 
 ```go
 vector, err := model.Embed(ctx, content) // slow, and no transaction is open
@@ -685,8 +687,10 @@ words  meaning  dish
 ...
 ```
 
-The manti is fourth by meaning and first by words, and first in the end. For the
-curry, the words found nothing, and the model carries it alone.
+The manti is fourth by meaning and first by words, so its sum is 1/64 + 1/61, or
+about 0.032. The horchata is first by meaning only, and 1/61 is about 0.016. A
+decent place in both lists beats the best place in one. For the curry, the words
+found nothing, and the model carries it alone.
 
 In Go, `Search` gives the model 300 ms. If there's no answer by then, it logs a
 warning and searches by words alone. You can see that with a search of your own.

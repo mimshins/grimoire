@@ -86,7 +86,8 @@ times below are givens of this entry for one plausible system, not measurements.
 | Network and playback buffer, downward | Sound reaches the ear                                            | 100 ms   |
 | **Total**                             |                                                                  | 1,650 ms |
 
-The silence wait is the largest line, and no faster model shortens it.
+The total is about eight times the 208 ms mean between people. The silence wait
+is the largest line, and no faster model shortens it.
 [Time to the first token](../building-with-models/llm-inference.md#prefill-and-decode)
 is the next one. As with any service, watch the
 [slow percentiles](../../system-design/reliability/tail-latency.md#percentiles-not-averages)
@@ -150,6 +151,11 @@ guide:
 _Figure: Streaming saves time without cutting anyone off, while a shorter
 silence threshold saves it by interrupting people._
 
+The figure opens at 1,650 ms, with 7 of 20 turns cut off. Turn streaming off and
+the wait grows to 3,450 ms, while the 7 stays the same. The threshold behaves
+differently, because it moves both numbers. At 800 ms only 3 turns are cut off,
+but every caller waits 300 ms longer.
+
 The cascade has one large advantage, which is that there is a point where you
 can read the words. You can log them, filter them, apply rules before the agent
 answers, and replace one stage without touching the others[^oavoice].
@@ -204,9 +210,11 @@ turn is over after a set length of silence. OpenAI calls this server VAD, and
 the setting is `silence_duration_ms`. A shorter value detects the end
 sooner[^oavad].
 
-The trouble is that silence also happens inside a sentence. A caller who reads a
-number off a card, or stops to think, goes quiet for longer than your threshold.
-A longer threshold protects them and makes every other turn slower.
+The trouble is that silence also happens inside a sentence. Marta, a patient of
+the clinic, reads her insurance number off a card. She stops for 700 ms between
+two groups of digits. With a threshold of 500 ms, her turn is over, and the
+agent answers half a number. A longer threshold protects her and makes every
+other turn slower.
 
 The second approach judges meaning. A classifier estimates from the words
 whether the thought is complete. "My number is…" scores low, so the system waits
@@ -227,9 +235,11 @@ detector reports speech, do three things:
 3. Cut the history down to what was played.
 
 The third step is the one teams forget. The model writes faster than it speaks,
-so its history may hold a whole paragraph when the caller heard five words.
-Suppose the paragraph listed three appointment times. The model now believes the
-caller knows all three, and "the second one" means something else to each side.
+so its history may hold a whole paragraph when the caller heard five words. The
+agent starts to offer Marta three appointments: Tuesday at 9:00, Wednesday at
+14:00, and Friday at 11:00. She interrupts after Tuesday and asks, "Anything
+later?" The uncut history says that she has heard all three, so the model may
+search after Friday. Marta may then never hear that Wednesday was free.
 
 Providers handle this differently. As of December 2026, OpenAI's Realtime API
 trims unplayed audio by itself on WebRTC and phone connections. On a WebSocket
@@ -372,6 +382,11 @@ the comparison is not exact. Run your own tests.
 | One speech model           | Tone reaches the model, and fewer parts to join           | Less to inspect between input and output                    |
 | Full-duplex with a backend | Natural overlap, and talk continues during tool work      | Fewer timing controls, and two models that must stay agreed |
 
+Start with a cascade when the agent acts on names, numbers, or rules, as the
+clinic's does. There you can check the words before it acts. Choose a speech
+model when tone matters more than that inspection. Choose full-duplex when
+overlap and talk during tool work matter more than control over timing.
+
 In a noisy place, a push-to-talk button avoids the guess altogether, if the user
 has a screen or a key to hold.
 
@@ -408,9 +423,13 @@ one mid-sentence pause.
 | By meaning: 200 ms if complete, else 1,500 | 1,350 ms     | 2                    |
 
 No silence threshold meets the target without cutting people off often. The
-meaning-based detector meets it, on the assumption that it misjudges only two of
-the pauses as complete. That assumption is what you must measure on your own
-callers, including slow and non-native speakers.
+other stages take 1,150 ms, so a target of 1,500 ms leaves 350 ms for silence.
+At that setting, the figure above cuts off 11 of the 20 turns.
+
+The meaning-based detector meets the target when a turn sounds finished. When it
+does not, the caller still waits 2,650 ms. The result also assumes that the
+detector misjudges only two of the pauses as complete. That assumption is what
+you must measure on your own callers, including slow and non-native speakers.
 
 **Step 4: Handle the calendar lookup.** It takes 1,200 ms. Without a filler the
 caller hears nothing for 2,950 ms. A filler such as "let me check" brings the

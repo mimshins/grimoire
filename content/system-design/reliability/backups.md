@@ -53,6 +53,12 @@ after a large loss: the copies, the machines, the steps, and the people.
 
 ### Replication is not a backup
 
+Omar runs a cleanup script at 14:32, and a wrong condition deletes 4,000 orders
+from last month. The primary commits the delete, and a moment later the standby
+applies it. He can fail over to the standby, but the orders are missing there as
+well. The backup from 02:00 still has them, but it lacks everything written in
+the 12 and a half hours since.
+
 [Replication](../core-concepts/replication.md) keeps copies current, which is
 exactly what you do not want after a mistake. Google's site reliability
 engineers put it plainly. Stores that synchronize replicas push a corrupt row or
@@ -108,6 +114,12 @@ flowchart TD
 
 _Figure: The base backup gives a starting state, and the log moves it forward to
 any moment you choose[^pg-pitr]._
+
+For Omar, arrow 1 in the figure copies back the 02:00 backup, and arrow 2
+replays the day's archived log over it. Arrow 3 stops at 14:31, so the 4,000
+orders are there. The good orders that arrived after 14:31 are not, because
+replay ends at that moment. So Omar leaves production running, and copies only
+the deleted orders across.
 
 Four details decide whether this works for you:
 
@@ -235,6 +247,12 @@ guide:
 _Figure: Log shipping decides how much you lose. How recent your last backup is
 decides how much log you have to replay._
 
+The figure opens with an accident on Thursday at 15:00 and no incrementals. The
+restore replays 111 hours of log, and takes 6 h 49 min. Switch daily
+incrementals on, and only 15 hours of log remain, so it takes 2 h 43 min. Now
+switch log shipping off. The restore gets faster still, about 2 hours, but it
+loses 15 hours of writes.
+
 ### Recovering a whole system
 
 A service needs more than its database. It needs servers, network rules,
@@ -300,6 +318,11 @@ restore, but the dependency problem is the same one.
 
 A logical dump stores the commands that recreate the data, so a restore has to
 build every index again[^pg-fs].
+
+Choose a base backup plus the log when you cannot afford to lose a whole period
+of writes. It is the only row that loses less. If replay then breaks your RTO,
+take base backups or incrementals more often. A periodic full backup is enough
+for data that you can load again from its source.
 
 ### How long to keep them
 

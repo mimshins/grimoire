@@ -131,7 +131,9 @@ does[^html-timers].
 
 The quiet form of this bug is `await` in a loop over data that is already in
 memory. Each `await` of a settled promise queues only a microtask, so the loop
-never lets the browser draw.
+never lets the browser draw. Add such an `await` for every row of the 300 ms
+search filter, and the page is as frozen as before. A 60 Hz screen could have
+shown about 18 frames in that time, and it shows none.
 
 #### Timers are a lower bound
 
@@ -229,6 +231,12 @@ guide:
 _Figure: Microtasks have a fixed place in the order. A frame does not have a
 fixed place among timers._
 
+After your run, look at `t1 then` and `t2`. When `t1` starts, `t2` is already in
+the queue and `t1 then` does not exist yet. `t1 then` still prints first,
+because it is a microtask and `t2` needs a new task. Only `frame` moves when you
+change the setting. So code must not depend on a timer running before or after
+the next frame.
+
 ### Long tasks
 
 A **long task** is one that takes more than 50 ms. The Long Tasks API reports
@@ -243,7 +251,8 @@ perception. It is also far longer than a frame. A 40 ms task is not "long", yet
 it skips two frames of a 60 Hz animation.
 
 The time above 50 ms is the task's _blocking period_[^weblong], so a 300 ms task
-has 250 ms of it. The
+has 250 ms of it. A click that arrives 20 ms into that task waits 280 ms before
+its handler starts, and the 100 ms target is already missed. The
 [Interaction to Next Paint](../web-performance/core-web-vitals.md#responding)
 metric measures the delay that users see, and it has its own place in this
 handbook.
@@ -284,10 +293,12 @@ The fallback still yields, but its continuation waits behind tasks that are
 already queued[^weblong]. In a long loop it also pays the 4 ms nesting
 delay[^html-timers].
 
-Do not yield after every tiny step, since each yield has a cost. Work until a
-time slice is used up, then yield[^weblong]. A single yield also does not
-promise that a frame was drawn. To show a loading indicator first, call
-`requestAnimationFrame`, and start the slow work from a timer set inside it.
+Do not yield after every tiny step, since each yield has a cost. With the
+fallback, one yield per row over 6,000 rows would wait about 6,000 × 4 ms = 24
+seconds, for 300 ms of work. Work until a time slice is used up, then
+yield[^weblong]. A single yield also does not promise that a frame was drawn. To
+show a loading indicator first, call `requestAnimationFrame`, and start the slow
+work from a timer set inside it.
 
 `requestIdleCallback()` is for work that can wait, such as warming a cache. The
 browser calls it when the thread has nothing else to do, and passes a deadline
@@ -321,6 +332,13 @@ function debounce<A extends unknown[]>(run: (...args: A) => void, ms: number) {
   };
 }
 ```
+
+Someone types 12 letters, one every 150 ms, so 1,650 ms pass before the last. A
+200 ms debounce runs once, at 1,850 ms, and sees the whole word. A simple
+throttle runs on the first event and then ignores the next 200 ms of events. It
+runs at 0, 300, 600, and so on to 1,500. That is six runs, and none of them sees
+the last letter. If the final value matters, a throttle needs one more run at
+the end.
 
 A debounced save can be lost when the user leaves before the pause ends. So also
 save when the page becomes hidden, using the `visibilitychange` event. For a

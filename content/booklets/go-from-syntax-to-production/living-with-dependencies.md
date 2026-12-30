@@ -140,8 +140,10 @@ admits to.
 
 The scan reads source, so it knows what could be called and has no idea what is.
 A call through an interface counts for every type that might be behind it. A
-call through reflection doesn't count at all.[^scan] And it scans the code on
-your disk, which may not be what's on the server. For that, ask the binary:
+call through reflection doesn't count at all.[^scan] So an interface can cost
+you an afternoon on a false alarm. Reflection can give you a clean report while
+the vulnerable function runs. And govulncheck scans the code on your disk, which
+may not be what's on the server. For that, ask the binary:
 
 ```sh
 $ go build -o "$lab/notes-bin" .
@@ -166,7 +168,9 @@ There's no trace in this mode, because a binary doesn't record who calls whom.
 So a function that was linked in counts, even if nothing reaches it.[^scan] And
 if you strip your releases with `-ldflags=-s`, the names of the functions are
 gone as well. For the stripped version of this program the scan says 22
-vulnerabilities instead of 1. Scan it before you strip it.
+vulnerabilities instead of 1. That is the 1, the 10, and the 11 from before in
+one heap, and you're back to a scanner that only compares versions. Scan it
+before you strip it.
 
 The database changes when your code doesn't. A build that was clean on Friday
 can be affected on Monday, so we scan on a schedule as well as on every pull

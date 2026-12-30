@@ -41,8 +41,9 @@ commands. It launches each command when its time matches.
 
 Its failure domain is that machine. While the machine is down, cron schedules
 nothing and nothing runs. A classic crond also keeps no record of what it
-launched, so it cannot tell afterwards what it missed[^sre-cron]. And if you
-install the same table on two machines, every job runs twice.
+launched, so it cannot tell afterwards what it missed[^sre-cron]. If the machine
+reboots from 01:58 to 02:03, the books due at 02:00 stay open and no error says
+so. And if you install the same table on two machines, every job runs twice.
 
 ## How it works
 
@@ -83,7 +84,8 @@ schedule and the _scheduled_ time, not the time when it happened to start. The
 rest of this entry depends on that identity.
 
 For an event trigger, the job and the data change that caused it must not come
-apart. The
+apart. If a server saves the upload and dies before it writes the job, the file
+waits forever and nobody knows. The
 [outbox](../concurrency-and-transactions/transactional-outbox.md#the-outbox-table)
 idea is to write both in one database transaction.
 
@@ -117,8 +119,10 @@ minutes from the store into its wheel.
 
 Precision costs work. With a poll every `p` seconds, a job can start up to `p`
 late before any queueing. Each poller also sends `1/p` queries a second, even
-when nothing is due. Dropbox polls its task store every two seconds, and
-promises that 95% of tasks start within five seconds of their time[^atf].
+when nothing is due. At `p` = 60 that is 1,440 queries a day, and at `p` = 2 it
+is 43,200. A nightly report can wait the minute, but a login code cannot.
+Dropbox polls its task store every two seconds, and promises that 95% of tasks
+start within five seconds of their time[^atf].
 
 ### Claiming a job
 
@@ -155,6 +159,12 @@ _heartbeat_ that pushes `run_at` forward. It finishes with an update guarded by
 [fencing token](./leases-and-fencing.md#fencing-tokens), so a replaced worker
 changes no row.
 
+Worker A claims a job at 09:00:00, so the row says `claim = 1` and
+`run_at = 09:01:00`. Then A freezes and sends no heartbeat. At 09:01:00 the row
+is due again, and worker B gets it with `claim = 2`. When A wakes and reports
+success, it asks for `claim = 1` and changes 0 rows. The row is safe, but if
+both workers sent the email, it arrives twice.
+
 A queue offers the same lease ready-made. After a consumer receives an SQS
 message, the message stays in the queue, hidden for a
 [visibility timeout](../core-concepts/message-queues.md#acknowledgements-and-redelivery)
@@ -186,6 +196,12 @@ guide:
 
 _Figure: A short lease recovers fast and duplicates easily. A long one does the
 reverse, and no length rules out both._
+
+A healthy run ends at 12 seconds. With a 60-second lease and a crash, B finishes
+only at 72, and with a 5-second lease at about 20. Now pause A under a 30-second
+lease. A wakes at 24 seconds, renews, and finishes alone at 32. Turn the
+heartbeats off, and the lease ends at 30, two seconds too early. B claims the
+job, and the effect happens twice.
 
 ### Retries and idempotent jobs
 
@@ -224,6 +240,9 @@ store is the limit. Then split the jobs by queue or bucket.
 Many pollers can also create the runs of a schedule, if the store has a unique
 constraint on `(schedule, scheduled time)`: the second insert fails harmlessly.
 
+Prefer many pollers while one store can take the load, because then the
+scheduler needs no failover of its own.
+
 ### Missed and overlapping runs
 
 A _missed run_ is one whose time passed while nothing could start it, for
@@ -250,9 +269,14 @@ An _overlapping run_ happens when the next run falls due while the last one is
 still going. The _concurrency policy_ decides what happens then. Kubernetes
 offers `Allow` (the default), `Forbid`, which skips the new run, and
 `Replace`[^k8s]. Temporal skips by default, and it can also buffer the run,
-cancel the old run, or allow both[^temporal]. These policies express what the
-scheduler intends, but they are not a lock. Kubernetes says that it can still
-create two Jobs, or none, for one scheduled time[^k8s].
+cancel the old run, or allow both[^temporal].
+
+An hourly job starts at 09:00 and needs 80 minutes. Under `Allow`, two runs work
+at once from 10:00 to 10:20. Under `Forbid`, the 10:00 run is skipped. Under
+`Replace`, the 10:00 run stops the first after 60 minutes. If every run needs
+80, none ever finishes. These policies express what the scheduler intends, but
+they are not a lock. Kubernetes says that it can still create two Jobs, or none,
+for one scheduled time[^k8s].
 
 **Time zones.** Take "02:30 every day" in a zone with daylight saving time. On
 one day a year that time does not exist, and on another day it occurs twice.
@@ -289,6 +313,9 @@ unsent[^sre-cron].
 
 ## Failure modes
 
+- **A silent scheduler.** Nothing fails when nothing runs. Alert on the age of
+  the oldest due job, and on the time since each important schedule last
+  succeeded.
 - **A fast clock** takes jobs early and breaks leases, so use the store's
   `now()`.
 - **A paused worker.** It outlives its lease and finishes beside its
@@ -298,9 +325,6 @@ unsent[^sre-cron].
   completely frozen cannot run that check in time.
 - **A poison job.** It crashes each worker that claims it, so it never records a
   failure. Count attempts at _claim_ time.
-- **A silent scheduler.** Nothing fails when nothing runs. Alert on the age of
-  the oldest due job, and on the time since each important schedule last
-  succeeded.
 
 ## Worked example
 

@@ -115,6 +115,12 @@ flowchart TD
 _Figure: The loop's thread only waits and runs callbacks. Anything else that
 takes time happens somewhere else and returns as an event._
 
+Follow one request that needs a price from another service. The kernel reports
+its socket as ready, and a callback reads it, sends the price call, and returns.
+The loop is now free for other requests. When the price arrives, the kernel
+reports a second event, and a second callback sends the answer. If the first
+callback waited for the price itself, the loop would stand still.
+
 Node.js shows a concrete loop. Each turn passes through several phases, and each
 phase has a first-in, first-out queue of callbacks[^node-loop]. The table leaves
 out the phases that Node.js uses only internally. The turns repeat, so the last
@@ -181,9 +187,14 @@ request[^node-block]. The usual causes are[^node-block]:
 An attacker who can trigger one of these can stop the server with little
 traffic[^node-block].
 
-**Event loop lag** is the time between when a callback was due and when it ran.
-It is the clearest sign of a blocked loop. To measure it, set a repeating timer
-and record how late each run is. Node.js has this built in as
+On a loop that receives 100 requests a second, one callback spends 300 ms on
+parsing a large document. About 30 more requests arrive in that time, and all of
+them wait. A timer that was due 50 ms into the parsing runs at least 250 ms
+late.
+
+That delay is the **event loop lag**, the time between when a callback was due
+and when it ran. It is the clearest sign of a blocked loop. To measure it, set a
+repeating timer and record how late each run is. Node.js has this built in as
 `monitorEventLoopDelay`, which keeps a histogram of the delays. By default each
 sample includes the 10 ms timer interval, so subtract it[^node-perf].
 
@@ -217,11 +228,15 @@ guide:
 _Figure: The loop handles waiting with one thread and handles computing badly,
 because all eight requests share one core._
 
-With 10 ms of CPU and 100 ms of waiting, a pool of 2 threads needs 440 ms for
-the eight requests. Its 4 cores are almost idle. The event loop needs 145 ms on
-one core. With 40 ms of CPU and no waiting, the loop needs 320 ms. A pool of 4
-threads on 4 cores needs only 80 ms. These numbers come from the simple model in
-`scripts/experiments/event-loops-and-thread-pools.ts`.
+The figure opens with 10 ms of CPU, 100 ms of waiting, and a pool of 2 threads.
+R1 and R2 hold both threads for 110 ms, so R3 cannot start before then. Four
+such rounds take 440 ms, while the 4 cores are almost idle. The event loop
+starts R8 after 35 ms, because it computes only 5 ms for each earlier request
+before their waits. It finishes all eight in 145 ms on one core.
+
+With 40 ms of CPU and no waiting, the loop computes 8 × 40 = 320 ms in a row. A
+pool of 4 threads on 4 cores needs only 80 ms. These numbers come from the
+simple model in `scripts/experiments/event-loops-and-thread-pools.ts`.
 
 ### Sizing a pool
 
@@ -254,8 +269,10 @@ pattern.
 
 A runtime can offer threads of its own that are much cheaper than OS threads.
 Your code blocks as usual, and the runtime parks only the lightweight thread.
-The OS thread underneath picks up another one. This is often called _M:N
-scheduling_, because many (M) lightweight threads share a few (N) OS threads.
+The OS thread underneath picks up another one. If 80 requests are in flight and
+each computes for 5 ms of its 200 ms, about 2 of them compute at any moment. The
+rest are parked. This is often called _M:N scheduling_, because many (M)
+lightweight threads share a few (N) OS threads.
 
 A **virtual thread** is Java's version, final since JDK 21[^jep444]. The OS
 thread that runs it at a given moment is its _carrier_. When a virtual thread
@@ -321,6 +338,13 @@ Linux[^py-free].
 | Lightweight threads | A small stack            | Occupies a carrier or P           | No natural cap on concurrency     |
 | Several processes   | A whole process each     | Runs on any core, even with a GIL | Memory, and data must be copied   |
 
+For requests that mostly wait, a pool of OS threads is enough while the number
+in flight stays within what the server can hold. Beyond that, choose lightweight
+threads if your runtime has them and your code blocks. Choose an event loop if
+your libraries are asynchronous and each computation is short. For CPU-heavy
+work, use a pool with about one thread per core, or several processes if a GIL
+is in the way.
+
 ### Function coloring
 
 A function that uses `await` must be `async`, and its callers then have to
@@ -347,10 +371,11 @@ marker.
 
 ### Pool deadlock
 
-A pool can deadlock without any lock of your own. A task submits a second task
-to the same pool and blocks until it finishes. If every thread is running a task
-of the first kind, the second tasks sit in the queue forever. With a pool of one
-thread, the first such task already hangs.
+A pool can deadlock without any lock of your own. Four report tasks arrive at
+once and take all the threads of a pool of 4. Each submits a chart task to the
+same pool and blocks until it finishes. The four charts sit in the queue
+forever, because only a finished report would free a thread. With a pool of one
+thread, the first report already hangs.
 
 A larger pool only makes it rare, so it appears under load. Do not block on work
 from your own pool. Run the inner step directly, chain it without blocking, or

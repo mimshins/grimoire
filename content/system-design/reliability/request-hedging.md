@@ -79,6 +79,11 @@ sequenceDiagram
 
 _Figure: The client never abandons the first copy, and the hedge races it._
 
+Replica A has just begun a pause of 300 ms, the hedge delay is 25 ms, and B
+needs 10 ms. The client has its value after 25 + 10 = 35 ms, instead of more
+than 300. A retry sent to B after a 200 ms timeout would have finished at 210
+ms.
+
 Now a request is slow only if the first copy is slow _and_ the hedge is slow
 too. The hedge starts a delay _d_ later. When the two replicas' slowness is
 independent, the chances multiply:
@@ -86,6 +91,9 @@ independent, the chances multiply:
 ```text
 P(request > T) = P(call > T) × P(call > T − d)
 ```
+
+If 1 call in 100 is slower than _T_, and 2 in 100 are slower than _T_ − _d_, the
+product is 0.01 × 0.02. That is 1 request in 5,000, instead of 1 in 100.
 
 Independence is the whole condition. It holds when the cause is interference on
 one machine, the common case[^tail], and fails when both replicas share it.
@@ -139,6 +147,14 @@ p99 costs 1.5% and leaves the 303 ms p99 where it was. A hedge at the median
 sends 76% more requests, not 50%. This is because the hedges' own load lengthens
 the queues and pushes more first copies past the delay.
 
+Near saturation, that effect runs away. The servers start 75% busy, and a hedge
+at the p95 should add 5%. But each hedge lengthens the queues, so more requests
+pass the delay and send hedges too. The model settles only when 80% of requests
+send a second copy. That asks for 75% × 1.8 = 135% of capacity, and the p99
+climbs from 325 ms to about a second. Even that is flattering, because the model
+computes the queues as if the servers were at most 98% busy. At 135%, a real
+queue would keep growing.
+
 ### Tied requests
 
 A hedge still lets two servers do the same work, during the window between
@@ -168,6 +184,11 @@ sequenceDiagram
 
 _Figure: Cancellation happens between servers, when work starts, not at the
 client, when an answer arrives._
+
+In the figure, A starts first. Give its queue 5 ms and B's 80 ms, and B drops a
+copy that it never worked on. The client did not have to know which queue was
+shorter. The tie protects only the time in the queue. If A pauses after it
+starts, B's copy may already be gone, and nothing races A.
 
 If both queues are empty, both servers can still start at once, because the
 cancellations take one network delay to arrive. The client narrows that window
@@ -250,7 +271,8 @@ launching backup copies near the end of a stage. This is
 ## Failure modes
 
 - **Hedging a non-idempotent write.** Both replicas place the order, or the
-  counter goes up twice. Hedge reads, or writes with an idempotency key.
+  counter goes up twice. Of the four failures here, only this one leaves wrong
+  data behind. Hedge reads, or writes with an idempotency key.
 - **Hedges that double load during a brownout.** When every replica slows, most
   requests pass a fixed delay and each sends a copy. So a dependency already
   short of capacity gets nearly twice the requests. A failure-based throttle

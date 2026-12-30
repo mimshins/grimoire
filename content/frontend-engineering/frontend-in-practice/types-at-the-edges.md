@@ -61,7 +61,8 @@ the data you did not write.
 TypeScript is JavaScript with type annotations. The compiler checks the
 annotations and then strips them, which leaves plain JavaScript[^ts71]. This is
 _type erasure_. Type annotations never change what the program does when it
-runs[^everyday]. So no code can ask at run time whether a value "is an `Order`",
+runs[^everyday]. The line from the last section reaches the browser without its
+`as Order`. So no code can ask at run time whether a value "is an `Order`",
 because `Order` no longer exists.
 
 The compiler proves less than it seems to:
@@ -108,7 +109,9 @@ const order: Order = await response.json();
 
 `unknown` is the honest type for such a value. It holds anything, as `any` does,
 but you cannot pass it on as some other type until you have tested what it
-is[^compat].
+is[^compat]. The difference shows when you misspell a field. If `data` is `any`,
+`data.totl` compiles and gives `undefined` on the page. If it is `unknown`, even
+the correct `data.total` is refused until a test shows that the field is there.
 
 A _type assertion_, written `value as Order`, tells the compiler to treat the
 value as that type. The non-null assertion, a `!` after an expression, says the
@@ -126,9 +129,10 @@ cannot follow. At an edge they are guesses.
 
 To _validate_ is to check a value and report yes or no. To _parse_ is to check
 it and return a new value of a more precise type, or a list of problems. Alexis
-King's slogan _parse, don't validate_ asks for the second one[^king]. When the
-result of a check lives on in the type, later code cannot skip or repeat the
-check.
+King's slogan _parse, don't validate_ asks for the second one[^king]. After a
+plain "yes", the value is still `unknown`, so the next function has to check it
+again or trust that somebody did. When the result of a check lives on in the
+type, later code cannot skip or repeat the check.
 
 ```mermaid
 flowchart TD
@@ -212,6 +216,13 @@ guide:
 _Figure: A cast moves the failure away from its cause, or hides it. A parse
 keeps it at the edge._
 
+It opens with `total` as `null`. The cast column runs to the end without a
+crash, and it asks the customer to "Pay 5" where the correct page says "Pay 45".
+Now choose `id` with the wrong type, so the server sends the number 17 instead
+of `"o-17"`. Step 2 caches the order under 17, and steps 3 and 4 look normal.
+Step 5 looks up `"o-17"`, finds nothing, and crashes. Nothing in that error
+points back to the response.
+
 In this toy program, three fields and three kinds of damage make nine faulty
 responses. With the cast, five end in a crash, two or four steps after the data
 arrived. The other four only produce wrong values. The parse rejects all nine at
@@ -221,9 +232,12 @@ step 1 and names the field.
 does not name, and it offers strict and loose objects that reject or keep
 them[^zod]. Other libraries choose for themselves. A response from your own
 server can safely carry new fields, so drop or keep them. Reject them where an
-unknown key means a mistake, as in a configuration file. Keep them when you read
-an object, change it, and write it all back. Otherwise the parse deletes fields
-that another version stored.
+unknown key means a mistake, as in a configuration file.
+
+Keep unknown fields when you read an object, change it, and write it all back. A
+new version of your app adds `theme` to a saved profile. An old tab then loads
+the profile, changes the name, and saves the object that its parser returned. If
+the parser dropped `theme`, the setting is now deleted, and no error appeared.
 
 **Versions** matter for anything that outlives a deploy. Put a version number in
 what you save to [browser storage](../browser/browser-storage.md). An open tab
@@ -299,8 +313,8 @@ it[^narrowing]. When every case is handled, nothing is left for `load` in
 This _exhaustive check_ covers your types only. A new status from the network
 still reaches `default`, so the parser has to reject it or map it.
 
-Structural typing treats every string alike, so a user id can be passed where an
-order id belongs. A _branded type_ adds a compile-time marker:
+Structural typing treats every string alike, so `cancelOrder(user.id)` compiles
+although it should get an order id. A _branded type_ adds a compile-time marker:
 
 ```ts
 type OrderId = string & { readonly brand: "OrderId" };

@@ -114,12 +114,16 @@ which questionnaire applies to you.
 option, never a price, because anyone can edit a request. The server answers
 with a **quote**: lines, delivery, tax, total, and a version number that changes
 when any of them does. The order request names the version the buyer saw. If it
-is old, the server refuses and returns the new quote.
+is old, the server refuses and returns the new quote. Lena's page shows 54.90
+EUR, from version 3. While she types, delivery goes up and version 4 says 56.90.
+Her order names version 3, so she sees the new total before anyone charges her.
 
-**One intention, one order.** A buyer may double-click, or the phone may lose
-the answer and send again. An **idempotency key** is a random name for one
-attempt, sent with every copy of the request. The server stores it with the
-result and answers a repeat from that record
+**One intention, one order.** Lena presses Pay on a train. The shop charges her
+card, and the answer is lost in a tunnel. Her phone cannot tell this from a
+request that never arrived. Sending again is right for one case and charges her
+twice in the other. A double click can also charge her twice. An **idempotency
+key** is a random name for one attempt, sent with every copy of the request. The
+server stores it with the result and answers a repeat from that record
 ([retries and idempotency keys](../../system-design/core-concepts/api-design.md#retries-and-idempotency-keys),
 [submitting once](../components-and-state/forms.md#submitting-once)). The key
 stays with the cart, so a reload or a second tab gets the same one. A new key
@@ -128,10 +132,11 @@ comes only after a definite answer, such as a decline or a changed quote.
 makes the key when the buyer presses Pay. That stops a double click, and its
 rule of one open payment per order covers a reload.
 
-A key only recognizes copies of one request. So the server also allows **one
-live order for each cart**, which awaits payment, is confirming or is paid. A
-request with another key gets that order's state, not a second charge. Only an
-unpaid order can be replaced, after its payment at the provider is closed.
+A key only recognizes copies of one request. It cannot say whether the cart is
+already being paid for under another key. So the server also allows **one live
+order for each cart**, which awaits payment, is confirming or is paid. A request
+with another key gets that order's state, not a second charge. Only an unpaid
+order can be replaced, after its payment at the provider is closed.
 
 **Forms behave like forms.** Each input has a visible label, and errors appear
 [when the buyer leaves a field or submits](../components-and-state/forms.md#when-to-validate).
@@ -273,9 +278,11 @@ tells a screen reader user[^wcag].
 
 `unknown` is never shown as "failed". The page says "Checking your order", then
 calls `GET /checkout`. If the order is at the bank, confirming or paid, it shows
-that. Otherwise it sends the same request again with the same key. After a few
-tries with growing pauses, it says not to pay again. A confirmation email will
-follow if the order went through.
+that. Otherwise it sends the same request again with the same key. If only the
+answer was lost in Lena's tunnel, the first call already finds the paid order.
+If her request never arrived, it finds none, and the repeat places the order.
+After a few tries with growing pauses, the page says not to pay again. A
+confirmation email will follow if the order went through.
 
 **The bank's extra check.** A card payment may need the buyer to prove who they
 are to their bank, called **3-D Secure**. Stripe, for example, can show it over
@@ -328,6 +335,10 @@ sequenceDiagram
 ```
 
 _Figure: Nothing that matters lives in the page, so leaving it costs nothing._
+
+At `prove identity`, no page of the shop is open. If the buyer passes the check
+and the browser closes at once, the last four arrows never happen. The order is
+still settled, because the provider also notifies the shop's server.
 
 - **Good at:** reload, back, bank detours and returning tomorrow, because the
   server holds the truth. Each page is small and loads on its own, and the
@@ -411,7 +422,8 @@ _Figure: The wallet skips the typing but not the server's quote or the key._
   those right. Test the wallet sheet and provider frames on real devices,
   because you cannot change them.
 - **Breaks when:** a slow connection lets the buyer run far ahead of failing
-  saves, or third-party scripts make the single page heavy.
+  saves, or third-party scripts make the single page heavy. In the first case, a
+  buyer who is typing a card number learns only then that the address is wrong.
 
 ## Comparison
 

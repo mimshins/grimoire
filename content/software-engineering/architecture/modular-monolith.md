@@ -40,7 +40,8 @@ handling runs in one process, and you scale it by running copies behind a load
 balancer[^fowler-ms].
 
 The trouble arrives with growth. Nothing stops the shipping code from calling
-into the tax code, so it does. Shopify described the result in its own Rails
+into the tax code, so it does. A year later somebody changes how tax is rounded,
+and a shipping test fails. Shopify described the result in its own Rails
 monolith. Seemingly innocuous changes set off cascades of unrelated test
 failures, because unrelated domains had become tightly coupled[^shopify]. Foote
 and Yoder named the end state the _Big Ball of Mud_. It is a haphazardly
@@ -136,6 +137,12 @@ guide:
 _Figure: One back edge can turn a chain into a cycle. Then a change to any
 member can reach all the others._
 
+The figure opens with a change to Billing, which can break Orders, Checkout, and
+Notifications. Add **Catalog → Orders**, and it can break all five other
+modules, although neither Catalog nor Inventory calls Billing. Catalog now
+depends on Orders, and Inventory depends on Catalog. Orders already used
+Inventory, so these three form the cycle.
+
 ### Enforcing the boundaries
 
 A rule that lives in a wiki page decays. Shopify moved files into component
@@ -192,7 +199,8 @@ Then keep the two other couplings out:
 - **No cross-module foreign keys.** Store the other module's ID as a plain
   value. A foreign key ties the two schemas' migrations and deletes together.
   You give up the database's referential check, so the owner has to announce
-  deletions and the holder has to handle them.
+  deletions and the holder has to handle them. Until Orders hears that Catalog
+  deleted a product, its order lines hold an ID that leads nowhere.
 
 To react to another module, a module does not need that module to call it. The
 owner publishes an [event](./event-driven-architecture.md) and the interested
@@ -218,11 +226,15 @@ leaves work to redo, not work forgotten._
 
 You have a real choice about how to deliver the event. A plain synchronous
 listener runs inside the publisher's transaction. That is simple and atomic, but
-a failing side task rolls back the order. If the listener handles the event
-asynchronously after commit, the order is free of it. But a failed listener
-loses the event unless something records it[^modulith-ev]. Spring Modulith's
-registry writes that record in the original transaction and marks it complete
-when the listener succeeds[^modulith-ev]. This is a
+a failing side task rolls back the order. When a confirmation email fails, so
+does the purchase. If the listener handles the event asynchronously after
+commit, the order is free of it. But a failed listener loses the event unless
+something records it[^modulith-ev]. The order then stands, and its confirmation
+never goes out. Use the synchronous form only when both changes must succeed or
+fail together.
+
+Spring Modulith's registry records the event in the original transaction and
+marks the record complete when the listener succeeds[^modulith-ev]. This is a
 [transactional outbox](../../system-design/concurrency-and-transactions/transactional-outbox.md)
 without a broker. A redone listener may run twice, so make it
 [idempotent](../../system-design/core-concepts/api-design.md#retries-and-idempotency-keys).

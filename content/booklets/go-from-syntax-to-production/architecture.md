@@ -768,7 +768,7 @@ ended in the middle of a delivery.
 
 The other one is about offers. The flat version chose couriers with one query,
 so it saw one moment. Now there are four queries, and a courier may accept
-another order between the second and the third. The unique index still refuses
+another order between the third and the fourth. The unique index still refuses
 the second order, and the courier reads that they're busy. We can live with
 both.
 
@@ -965,11 +965,12 @@ the adapters for Postgres 0. That's what the ports bought.
 
 At least 220 of the new lines came after the cut, from other chapters. That's
 two whole files, and what the configuration and `dispatchctl` have grown by.
-Without them, it still takes about two thirds more code to do the same job. The
-four repositories in memory are a good part of that. Much of the rest is types
-that say almost the same thing. The flat version had one `Order`. Now there's
-the order, its JSON, a request body, a `Delivery`, and two kinds of `Leg`. Some
-service methods only pass a call along to the repository.
+Without them, at most 4,007 lines do what 2,364 did before. That's still about
+two thirds more code to do the same job. The four repositories in memory are a
+good part of that. Much of the rest is types that say almost the same thing. The
+flat version had one `Order`. Now there's the order, its JSON, a request body, a
+`Delivery`, and two kinds of `Leg`. Some service methods only pass a call along
+to the repository.
 
 One cost isn't in the table, and you'll feel it every day. "Go to definition" on
 `s.deps.Repository.Save` ends at an interface. To reach the SQL, you ask the
@@ -1063,8 +1064,9 @@ so Postgres read the whole table and threw nearly all of it away. Adding one
 takes a single statement and no change to any interface, and it brings the time
 down to 0.9 milliseconds. In the middle of the night, do that.
 
-We changed the port, because the question was still a poor one. Even with the
-new index, Postgres reads sixty positions per courier to use one, and it has to
+We changed the port, because the question was still a poor one. A phone reports
+every ten seconds and the question covers ten minutes. So even with the new
+index, Postgres reads sixty positions per courier to use one. It also has to
 update that index for every position that comes in. Now `Latest` gets the IDs of
 the couriers it should look for. Five files changed, and it takes 0.34
 milliseconds with the index we had. `dispatch/` has since got another one after

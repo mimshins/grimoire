@@ -102,6 +102,12 @@ flowchart TD
 _Figure: The two paths meet only at the index, which search reads and indexing
 keeps current._
 
+Because they meet nowhere else, one path cannot see that the other has failed.
+Suppose the returns policy changes in the morning and the sync misses the edit.
+At noon, a customer asks how long she has. Search, prompt, and citation check
+all work, and she gets yesterday's rule with a correct pointer to the old
+passage.
+
 ### Choosing how many passages
 
 A small _k_ can leave out a passage the answer needs. A large _k_ brings in text
@@ -133,12 +139,20 @@ guide:
 _Figure: The second needed passage arrives only after several passages that can
 mislead._
 
+At k = 3 the model has the 30-day rule and nothing about opened items. The 15%
+restocking fee sits at rank 6, so the answer leaves it out, and the customer
+learns about it at the counter. Move to k = 6 and recall is 100%. The old 14-day
+policy was already in the prompt, and now the phone policy is too. The input
+also grew from 1,140 to 1,830 tokens.
+
 ### Rewriting the query
 
 The user's words are often a poor search query. "Does it apply to me too?" has
 no topic, and a long message with a greeting and two complaints has too many.
 _Query rewriting_ asks a model to turn the input into a query that search can
-use, with the conversation as context.
+use, with the conversation as context. If the earlier messages were about
+returning laptops, and the user buys for a company, the query may become "return
+period for business customers, laptops".
 
 Ma and colleagues tested this in 2023, with ChatGPT (GPT-3.5) answering from web
 search results. They used HotpotQA, a set of questions that need several facts,
@@ -218,10 +232,12 @@ APIs build it for you, as of December 2026:
 With other models, ask for IDs as above. Then check in code that each ID exists
 among the passages you sent.
 
-A citation that exists can still fail to support its sentence. In the 2023 ALCE
-benchmark, even the best models tested lacked complete citation support half the
-time on one set of long-answer questions[^alce]. Models have changed since, so
-check a sample yourself.
+A citation that exists can still fail to support its sentence. With the prompt
+above, the model may reply "Yes, an opened laptop can be returned within 30 days
+[p1]". The ID is real, so the code check passes. But p1 says nothing about
+opened laptops. In the 2023 ALCE benchmark, even the best models tested lacked
+complete citation support half the time on one set of long-answer
+questions[^alce]. Models have changed since, so check a sample yourself.
 
 Declining needs more than a sentence in the prompt. Google researchers call
 context _sufficient_ when it holds enough to answer the question. Strong models
@@ -244,6 +260,7 @@ not access control.
 - Filter inside the search, using the identity of the person asking. Filtering
   after the top _k_ is chosen can leave
   [too few results](../../system-design/data-and-storage/vector-search.md#filtering).
+  If four of the top five are for managers, a regular employee gets one passage.
 - Treat stored permissions as a copy that ages. Take Azure AI Search (also
   called Foundry IQ) reading from Azure Data Lake Storage. A change to file
   permissions alone reaches the index by a roughly daily refresh on indexer

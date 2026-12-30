@@ -89,6 +89,9 @@ flowchart TD
 _Figure: The application names one table, and the partition key picks the
 physical one._
 
+A row dated 1 January 2027 does not fit `events_2026_12`, because the upper
+bound is not included. With no January partition, that insert is an error.
+
 There are three ways to draw the bounds[^pg-part]:
 
 | Method    | A partition holds                                          | Fits                                         |
@@ -140,6 +143,13 @@ guide:
 _Figure: Pruning depends on how the query is written, and removing a partition
 skips the row-by-row work that a delete pays for._
 
+With _one month_, the query reads the December box, so 10 million rows are
+candidates. With _function on the key_, it asks for the same month and reads all
+twelve boxes, or 120 million. The result is identical, so only the time or the
+plan gives the mistake away. Then retire January with `DELETE`, press reset, and
+use `DROP`. `DELETE` visits 10 million rows and leaves them dead on disk, and
+`DROP` visits none.
+
 The queries that defeat pruning share one trait: the planner cannot turn them
 into a range or list of key values.
 
@@ -170,8 +180,10 @@ partitioning expression[^mysql-keys]. MySQL also cannot combine partitioning
 with InnoDB foreign keys, in either direction[^mysql-engines].
 
 This changes what the database guarantees. `PRIMARY KEY (id, created_at)` allows
-the same `id` twice with different timestamps. If `id` must be unique, you have
-to make it unique by construction, such as from a
+the same `id` twice with different timestamps. Insert id 5012 with a date in
+November and again with one in December. Each row goes to its own partition,
+each index sees one 5012, and both inserts succeed. If `id` must be unique, you
+have to make it unique by construction, such as from a
 [sequence or a generated identifier](./unique-id-generation.md). "One account
 per email" cannot be a constraint on a table partitioned by signup date at all.
 
@@ -241,7 +253,10 @@ one table[^figma].
 
 ### Partitioning or sharding
 
-Both cut a table by a key. They differ in what the pieces share.
+Both cut a table by a key. They differ in what the pieces share. Ask whether one
+server can still take all the writes and hold all the data. If it can, and the
+pain is large indexes or slow deletes, partition. If it cannot, move table
+groups apart, and shard once a single table is too much.
 
 | Ceiling                                | Table partitioning           | Vertical split by table group | [Sharding](../core-concepts/sharding.md) |
 | -------------------------------------- | ---------------------------- | ----------------------------- | ---------------------------------------- |
@@ -276,8 +291,9 @@ many children is the documented reason to raise it from its default of
 
 **Which key.** Retention and queries should filter on the same column. If you
 partition by date, tenant queries visit everything. If you partition by tenant,
-you have to delete old data row by row. Changing your mind means moving the
-data, which can be painfully slow[^pg-part].
+you have to delete old data row by row. If you expire data, choose the date. An
+index on the tenant can still serve tenant queries, at one lookup per partition.
+Changing your mind means moving the data, which can be painfully slow[^pg-part].
 
 **Who creates partitions.** PostgreSQL does not create the next one for
 you[^pg-part]. Run a scheduled job that stays well ahead, or use the
@@ -288,11 +304,12 @@ past a retention policy[^partman].
 
 - **The missing partition.** Nobody created January, and at midnight every
   insert fails. Alert on the number of future partitions, not on the error.
-- **The default partition trap.** The job stops and rows pile into `DEFAULT`.
-  Creating the right partition now requires that the default hold none of its
-  rows, so you must move them out first. PostgreSQL scans the default partition
-  to check, under an `ACCESS EXCLUSIVE` lock on it[^pg-alter]. A default also
-  rules out `DETACH CONCURRENTLY`[^pg-alter].
+- **The default partition trap.** The job stops and rows pile into `DEFAULT`. No
+  insert fails, so the growing repair can go unnoticed. Creating the right
+  partition now requires that the default hold none of its rows, so you must
+  move them out first. PostgreSQL scans the default partition to check, under an
+  `ACCESS EXCLUSIVE` lock on it[^pg-alter]. A default also rules out
+  `DETACH CONCURRENTLY`[^pg-alter].
 - **Stale parent statistics.** Autovacuum processes partitions but never runs
   `ANALYZE` on the partitioned table itself, so plans that depend on parent
   statistics can be poor[^pg-vacuum]. Hatchet, a task queue built on PostgreSQL,

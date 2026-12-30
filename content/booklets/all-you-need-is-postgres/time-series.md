@@ -270,7 +270,8 @@ _Figure: The index can't say where a row is. It says where not to look, which in
 this table is nearly everywhere._
 
 `lossy` means that the index named whole pages, so Postgres checks every row on
-them and throws away the ones that don't match. That is the price, and it's
+them and throws away the ones that don't match. The last range begins at 18:48,
+so here that was 355 rows from just before 18:50. That is the price, and it's
 small. 35 pages, from an index that would fit on a floppy disk thirty times.
 
 The default is 128 pages per range. For ten minutes, the planner didn't trust an
@@ -520,9 +521,10 @@ ON CONFLICT (courier_id, hour) DO UPDATE
 SET pings = EXCLUDED.pings, meters = EXCLUDED.meters, ...;
 ```
 
-It replaces the old numbers and doesn't add to them. That makes it safe to
-repeat, and it's what lets a late position correct an hour that everyone thought
-was finished.
+It replaces the old numbers and doesn't add to them. Compute an hour with 60
+positions twice, and the row says 60 both times, where adding would make it 120.
+That makes it safe to repeat, and it's what lets a late position correct an hour
+that everyone thought was finished.
 
 Try it on Emil Ek, courier 4, who rode until 12:59 today:
 
@@ -580,13 +582,34 @@ Emil gets his 1,336 meters.
 
 You may have noticed that `position_changes` has no primary key, and that the
 trigger can leave the same note twice. It looks careless. Add a unique
-constraint with `ON CONFLICT DO NOTHING`, though, and you've built a trap. A
-phone's transaction finds the note already there and adds nothing. Before it
-commits, the rollup takes that note, computes the hour without the new position,
-and is done. The position then arrives in an hour that nobody will look at
-again. With duplicates allowed, each transaction leaves its own note, which
-becomes visible together with its rows. Exercise 6 lets you fall into the trap
-on purpose.
+constraint with `ON CONFLICT DO NOTHING`, though, and you've built a trap. Say
+the note for Emil's 40 positions after ten o'clock is still waiting, and his
+phone delivers one more, from 10:19:
+
+```mermaid
+sequenceDiagram
+  accTitle: A unique note loses a late position
+  accDescr: A note for Emil's ten o'clock hour is waiting. The phone's transaction adds a position, finds the note, and adds none. Before it commits, the rollup takes the note and counts 40 positions. Then the phone commits the 41st, and no note is left.
+  participant P as Phone
+  participant N as position_changes
+  participant R as Rollup
+  Note over N: one note for hour 10
+  P->>N: position 10:19, note it
+  N-->>P: already there, add nothing
+  R->>N: take the note
+  Note over R: counts 40, commits
+  Note over P: commits number 41
+  Note over P,R: 41 stored, 40 counted, no note
+```
+
+_Figure: The phone relied on a note that the rollup took before the phone's
+position was visible._
+
+The position has arrived in an hour that nobody will look at again. With
+duplicates allowed, each transaction leaves its own note, which becomes visible
+together with its rows. The rollup still takes the first note and counts 40. But
+the phone's own note appears when it commits, and the next run counts 41.
+Exercise 6 lets you fall into the trap on purpose.
 
 There's a second way into it, on the first day. The hours that already exist
 need a rollup too, so `schema.sql` writes a note for each of them. It creates

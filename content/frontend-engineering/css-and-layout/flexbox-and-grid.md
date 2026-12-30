@@ -61,15 +61,20 @@ _Normal flow_ is what you get without asking. Block boxes, such as paragraphs,
 stack from top to bottom and take the width of their container. Inline content,
 such as words and links, fills a line and wraps to the next one.
 
-A _formatting context_ is a region that is laid out by one set of these rules,
-largely sealed off from its surroundings. A _float_ is a box pushed to one side
-so that text wraps around it. It stays inside its block formatting context, and
-that context grows tall enough to contain it[^css2]. Boxes that start a new
-block formatting context include floats, absolutely positioned boxes, inline
-blocks, table cells, and boxes with `overflow` set to `hidden`, `scroll`, or
-`auto`[^css2]. The value `display: flow-root` does it on purpose, with no other
-effect[^display]. Flex and grid containers start formatting contexts of their
-own kind[^flex][^grid].
+A _float_ is a box pushed to one side so that text wraps around it. In a card, a
+picture 120px tall floats beside a single line of text. The card is only as tall
+as the text, so the picture hangs out of its bottom edge. An ordinary block does
+not grow to contain a float.
+
+Some boxes do. A _formatting context_ is a region that is laid out by one set of
+these rules, largely sealed off from its surroundings. A float stays inside its
+block formatting context, and that context grows tall enough to contain
+it[^css2]. Boxes that start a new block formatting context include floats,
+absolutely positioned boxes, inline blocks, table cells, and boxes with
+`overflow` set to `hidden`, `scroll`, or `auto`[^css2]. The value
+`display: flow-root` does it on purpose, with no other effect[^display]. Set it
+on the card, and the card grows to hold the picture. Flex and grid containers
+start formatting contexts of their own kind[^flex][^grid].
 
 _Margin collapsing_ is the rule that surprises people most. In block layout,
 vertical margins that touch merge into one margin[^css2]:
@@ -143,7 +148,8 @@ size its content can take[^flex]. That size is the longest word or the widest
 fixed element. A `width` set on the item caps this minimum[^flex]. Suppose the
 first item has no `width` and holds a 180px unbreakable string. It cannot shrink
 to 133.3px, so it is frozen at 180px. The other two now share 420px while asking
-for 700px, and they end at 180 and 240px[^flex].
+for 700px. The missing 280px is split 300 to 400, so they lose 120 and 160px,
+and they end at 180 and 240px[^flex].
 
 This is the overflow surprise. When the minimums add up to more than the line,
 the items stick out of the container. A long address inside a nested element
@@ -180,6 +186,12 @@ guide:
 
 _Figure: A minimum can override the shrink arithmetic, and the other items pay
 for it._
+
+The figure opens on the case above, at 180, 180, and 240px. Compare that with
+133.3, 200, and 266.7px: A kept 46.7px, of which B paid 20 and C paid 26.7. The
+row is still exactly full. Now leave A alone and set the `min-width` of B and C
+to 250. Nobody is left to pay, because the minimums need 180 + 250 + 250 =
+680px, and the row overflows by 80px.
 
 Three smaller rules complete the picture. If the flex factors of the unfrozen
 items add up to less than 1, only that fraction of the space is handed
@@ -320,7 +332,9 @@ later[^status].
 measuring anything yourself, but the result depends on what the content is. A
 [translated label that is longer](../accessibility-and-languages/internationalization.md#longer-shorter-taller)
 can move everything beside it. Grid with fixed or `minmax(0, …)` tracks is
-predictable, but long content must then wrap, scroll, or be cut.
+predictable, but long content must then wrap, scroll, or be cut. Choose such
+tracks when columns must hold still whatever arrives, and decide first which of
+those three happens to long content.
 
 **Source order against visual order.** `order`, `row-reverse`, `column-reverse`,
 and grid placement change where a box is drawn. They do not change what a
@@ -328,8 +342,10 @@ and grid placement change where a box is drawn. They do not change what a
 announces or
 [where the Tab key goes](../accessibility-and-languages/keyboard-and-focus.md#everything-by-keyboard)[^display][^flex][^grid].
 The specifications say to use them only for visual changes, and to reorder the
-source when the meaning changes[^display][^flex][^grid]. A keyboard user
-otherwise sees focus jump around the screen.
+source when the meaning changes[^display][^flex][^grid]. A toolbar written as
+Help, Cancel, Save and drawn with `row-reverse` shows Save on the left. The
+first press of Tab lands on Help, at the far right, and focus then runs
+backward. With `order` on a few items, it jumps around the screen.
 
 The `reading-flow` property lets reading and focus order follow a flex or grid
 layout, with `reading-order` to adjust single items[^display]. As of December
@@ -353,8 +369,9 @@ rows.
 ## Failure modes
 
 - **A column flex child does not scroll.** In a column, the automatic minimum is
-  a height, so a list grows instead of scrolling. Set `min-height: 0` on the
-  item that holds it[^flex].
+  a height, so a list grows instead of scrolling. If the panel around it hides
+  its overflow, the last rows are cut off. Set `min-height: 0` on the item that
+  holds it[^flex].
 - **`flex: 1` items are unequal.** Their minimums differ, or their padding and
   borders differ, because those add to a basis of 0. When they must be equal,
   set `min-width: 0` and give them the same padding and borders.

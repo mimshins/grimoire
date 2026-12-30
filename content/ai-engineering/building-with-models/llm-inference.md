@@ -60,6 +60,10 @@ GPU can work on them in parallel, and it ends by producing the first output
 token. **Decode** produces the rest, one token per step, because each step needs
 the token before it[^sarathi].
 
+A question of 2,000 tokens gets an answer of 400. Prefill can read all 2,000 in
+one pass over the weights, and that pass also gives the first answer token.
+Decode then needs 399 more passes, one for each token that is left.
+
 The two phases run out of different things. Every decode step has to move the
 weights from GPU memory to the arithmetic units. For one request, it does only a
 little arithmetic with them. The AWQ authors put it at about one operation for
@@ -116,8 +120,10 @@ cache. It takes about 38 ms but produces 50 tokens, about 1,300 a second. These
 are rough limits that ignore all other work. They show why batching pays.
 
 A naive server reserves one continuous block per request, sized for the longest
-possible answer. In the systems that the vLLM authors measured, only 20% to 38%
-of the KV memory held real token data[^paged]. **PagedAttention** borrows paging
+possible answer. If it reserves 32,000 tokens and the request ends at 2,400,
+then 92.5% of the block goes unused. The GPU above would hold 5 such requests
+instead of 75. In the systems that the vLLM authors measured, only 20% to 38% of
+the KV memory held real token data[^paged]. **PagedAttention** borrows paging
 from operating systems. It cuts the cache into small fixed-size blocks that can
 sit anywhere in memory, and it allocates a new block only when tokens need
 one[^paged]. Waste is then limited to the unfilled part of the last block, and
@@ -169,6 +175,12 @@ guide:
 _Figure: Static batching makes every request wait for the longest one, and
 continuous batching fills the gap._
 
+The figure opens with an answer of 12 tokens for A. Follow B, which needs
+only 3. In the static timeline its answer is ready at step 3 and returns at step
+12, together with A. In the continuous one it returns at step 3, and F takes its
+slot. The whole job ends at step 12 instead of 18, with 11 idle slot-steps
+instead of 35. Both timelines write the same 37 tokens.
+
 The Orca authors report 36.9 times the throughput of a static-batching engine at
 the same latency. They measured a 175-billion-weight model in 2022[^orca], and
 the gain depends on how much answer lengths differ.
@@ -181,12 +193,13 @@ authors call this a _generation stall_ and saw stalls of several
 seconds[^sarathi].
 
 **Chunked prefill** cuts a long prompt into pieces and processes one piece per
-step, next to the ongoing decodes[^sarathi]. Each step stays short, and the
-compute-heavy piece uses arithmetic units that decode leaves idle. The cost is
-that the long prompt itself takes more steps. The authors report 2.6 times the
-serving capacity of vLLM for Mistral-7B on one A100, under latency
-limits[^sarathi]. vLLM has since made chunked prefill its default where the
-model allows it (as of December 2026)[^vllmopt].
+step, next to the ongoing decodes[^sarathi]. With an 8,000-token prompt in 16
+pieces of 500, every other user gets a token with each piece. Each step stays
+short, and the compute-heavy piece uses arithmetic units that decode leaves
+idle. The cost is that the long prompt itself takes more steps. The authors
+report 2.6 times the serving capacity of vLLM for Mistral-7B on one A100, under
+latency limits[^sarathi]. vLLM has since made chunked prefill its default where
+the model allows it (as of December 2026)[^vllmopt].
 
 **Disaggregation** goes further and runs prefill and decode on different GPUs.
 Each pool can then be sized for its own limit, and prompts cannot interrupt
@@ -214,6 +227,11 @@ tries to get several tokens from one read.
 4. At the first rejection, it picks a replacement token from a corrected set of
    probabilities and drops the later guesses. If all guesses pass, it takes one
    more token from the same pass.
+
+Count each word as one token. The draft guesses "will arrive on Monday". The
+server accepts "will", "arrive" and "on", rejects "Monday", and picks "Friday"
+instead. One pass of the target gave four tokens. If "arrive" had been rejected,
+"on" and "Monday" would be dropped too, because they were guessed to follow it.
 
 The correction in steps 3 and 4 is what keeps the output honest. Leviathan and
 colleagues proved that the result has the same probability distribution as the
@@ -277,6 +295,11 @@ unless the server also stores it in fewer bits.
 | Disaggregation     | Prompts stop interrupting answers   | A cache transfer and two pools to size         |
 | Speculative decode | Faster answers at low load          | A second model or method, and wasted guesses   |
 | Quantized weights  | Less memory and fewer bytes to read | Possible quality loss that you have to measure |
+
+Let the limit you hit decide. If memory fills first, consider quantized weights
+or a shorter context. If decode is slow and the GPU has arithmetic to spare, try
+speculation. If long prompts stall other people's answers, chunk the prefill
+before you split the pools, because chunking needs no transfer.
 
 ### When not to run it yourself
 

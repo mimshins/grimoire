@@ -58,8 +58,12 @@ simplest rule deletes the oldest turns until the session is small enough. It
 needs no extra model call, and what remains is word for word.
 
 The weakness is that age says little about value. The oldest turn often holds
-the goal. If you use this rule, keep the system prompt and the first request out
-of its reach.
+the goal, and sometimes a limit too. Priya opens a coding session with "fix the
+timeout, and do not touch the public API". Many turns later, that message is the
+oldest one, so this rule deletes it first. The failing test is still in the
+recent turns, so the agent keeps working. It may now change the API, and nothing
+in its context says that a limit is missing. If you use this rule, keep the
+system prompt and the first request out of its reach.
 
 ### Clearing tool results
 
@@ -138,6 +142,12 @@ guide:
 _Figure: A fact survives when its block is left alone, when someone copies it,
 or when it lives outside the conversation._
 
+The figure opens with a rule in the first message, like Priya's, and a session
+of 160,000 tokens. Dropping old turns leaves 30,000, and the rule is gone.
+Clearing tool results leaves 70,000 and keeps the rule word for word. A summary
+gets down to 24,000, but now the rule survives only if the summary writer copies
+it. Move the rule to the rules file, and all of these choices keep it.
+
 ### What a summary keeps and loses
 
 Tell the summarizer what to keep. Anthropic's built-in prompt for its SDK
@@ -213,8 +223,12 @@ normal input price for their default, short lifetimes. Both document reads at
 0.1 times on most models, and 0.05 times on some newer ones[^cache][^oaicache].
 
 Compaction changes old tokens, so everything after the change must be written
-again. Anthropic's clearing has a `clear_at_least` setting for this reason, so
-that the cache is not broken to save only a few tokens[^editing].
+again. An agent removes one old result of 1,000 tokens, and 100,000 cached
+tokens come after it. Reading those 100,000 would cost as much as 10,000
+uncached tokens, at 0.1 times the price. Writing them again costs as much as
+125,000. Keeping the old result would have cost only 100 per request.
+Anthropic's clearing has a `clear_at_least` setting for this reason, so that the
+cache is not broken to save only a few tokens[^editing].
 
 A 2026 preprint by Yang and colleagues shows how much this matters. They removed
 old command output a little at every step, in agents on open models. With cached

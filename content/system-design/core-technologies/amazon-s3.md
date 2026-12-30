@@ -87,7 +87,14 @@ A PUT to an existing key replaces the object, because S3 is designed for
 full-object updates, not partial ones or appends[^s3-faq]. An update to one key
 is atomic: a concurrent reader gets the old object or the new one, never a mix.
 Nothing is atomic across keys, though, and when two PUTs to one key race, the
-one with the latest timestamp wins[^s3-overview]. Three features soften that:
+one with the latest timestamp wins[^s3-overview].
+
+Lena and Omar both download `reports/november.csv`. She adds a row and uploads
+the file. One second later he uploads his own copy, which never had her row.
+Both PUTs succeed, and every reader gets a complete file. But Lena's row is
+gone, and nothing tells her.
+
+Three features soften the rule that the last write wins:
 
 - **Versioning** keeps every version of an object under its key, so you can undo
   an overwrite or a delete[^s3-overview].
@@ -106,6 +113,10 @@ any later GET, HEAD, or LIST reflects it, in every region. Bucket configuration
 is the exception, because it is eventually consistent[^s3-overview].
 [CAP and consistency](../core-concepts/cap-and-consistency.md) defines both.
 
+Strong consistency does not join two writes into one. If a program replaces a
+video and then its subtitles, a reader in between gets the new video with the
+old subtitles.
+
 ### Durability
 
 AWS publishes only the outline of the design. The service has these
@@ -122,7 +133,10 @@ availability zones[^s3-faq]. Some of that redundancy is plain
 erasure coding, the service splits an object into _k_ data shards and computes
 _m_ parity shards from them. Any _k_ of the _k + m_ shards rebuild the object.
 That survives the same number of failures as full copies with less
-capacity[^warfield].
+capacity[^warfield]. For example, split a 60 MB object into four data shards of
+15 MB, and add two parity shards. The six take 90 MB, and any two of them can be
+lost. Three full copies also survive two losses, but they take 180 MB. These
+shard counts are givens, not the ones S3 uses.
 
 S3 checks integrity at both ends. It verifies a
 [checksum](../networking-and-security/checksums.md#verify-on-write-on-read-and-in-the-background)
@@ -189,6 +203,11 @@ guide:
 _Figure: One dropped connection costs a single PUT everything sent so far, and a
 multipart upload at most one part._
 
+The figure opens with 1 GiB in 64 MiB parts and a drop at 60%. The single PUT
+sends 614.4 MiB again. The multipart upload has nine parts stored, so it sends
+only the tenth again. Move the drop to 90%: the first cost grows to 921.6 MiB,
+and the second is still 64 MiB.
+
 ### Presigned URLs
 
 Buckets and objects are private unless you grant access[^s3-overview]. A
@@ -243,8 +262,9 @@ part[^aws-presigned-parts], as the [worked example](#worked-example) does.
   complete or abort does not expire, and AWS charges for its parts until you
   do[^s3-mpu].
 - **Public-bucket mistakes.** The classic leak is a policy that opens a bucket
-  to everyone to make one link work. Share a short-lived presigned URL instead,
-  but remember that it too works for anyone who has it[^s3-presigned].
+  to everyone to make one link work. Closing it again does not take back a file
+  that a stranger has downloaded. Share a short-lived presigned URL instead, but
+  remember that it too works for anyone who has it[^s3-presigned].
 
 ## Operating it
 

@@ -98,7 +98,10 @@ far more often, and they only need the feed.
 An _audit log_ is a record of who changed what, kept for somebody who will ask
 later. _Change data capture_ is the practice of reading a database's changes as
 a stream, so that another system can follow along. They look alike, since both
-are a list of changes, and teams often buy one and expect the other.
+are a list of changes, and teams often buy one and expect the other. To tell
+which one you need, ask who will read it. Ines has a question about one price on
+one Thursday, so she needs an audit log. A search service that has to show the
+new price needs change capture, and it doesn't care whose idea the price was.
 
 What changed is something Postgres can't help knowing. A trigger is handed the
 old row and the new one. The write-ahead log has the change too, or a crash
@@ -395,6 +398,9 @@ answer is in the table itself.
 _Figure: Each entry closes the stretch before it, and the row itself is the last
 stretch._
 
+For one o'clock, the first entry to the right is entry 2, and its old row says
+1.20. For three o'clock there is none, so `menu_items` answers with 12.00.
+
 This also means we never had to copy 40,000 dishes into the log on the first
 day. `row_as_of` in the schema file does the lookup for any table with an `id`,
 and `jsonb_populate_record` turns the document back into a row:
@@ -414,9 +420,11 @@ FROM jsonb_populate_record(
 
 A row that didn't exist yet comes back as null. The function has two limits you
 should know. It goes by the moment a row was written, and in a long transaction
-that's well before anyone else could see it. And if you ask about a time before
-the log began, or before the oldest month you still keep, it returns the oldest
-thing it knows. It doesn't tell you that it's guessing.
+that's well before anyone else could see it. If an import writes 1.20 at 12:00
+and commits at 12:05, the function says 1.20 for 12:03. A customer who looked at
+12:03 saw 12.00. And if you ask about a time before the log began, or before the
+oldest month you still keep, it returns the oldest thing it knows. It doesn't
+tell you that it's guessing.
 
 #### Give the log to nobody
 
@@ -723,10 +731,13 @@ $ go run ./cmd/change-feed
 
 Go by the commit, the line with `"C"`. The receiver remembers the position of
 the last commit it stored, and skips a transaction whose commit isn't later than
-that. Don't compare single lines. The first line of a transaction can have the
-same position as the commit before it, and you'd throw away a change you never
-saw. Compare as `pg_lsn` or as numbers, because as text `1/9F000` comes after
-`1/1000000`.
+that. Here it remembers `0/B1AA8760`. If this transaction comes again, it ends
+in the same commit, and the receiver skips all three lines.
+
+Don't compare single lines. The first line of a transaction can have the same
+position as the commit before it. The next price change may begin at
+`0/B1AA8760` too, and you'd throw away a change you never saw. Compare as
+`pg_lsn` or as numbers, because as text `1/9F000` comes after `1/1000000`.
 
 If you have a standby, as in [chapter 21](./from-one-instance-to-many.md), it
 doesn't know your slot by itself. The slot has to be created with `failover`,
@@ -882,8 +893,9 @@ and no menus. Make the next partitions from a schedule
 
 **The wrong name.** An actor set for the session, and not for the transaction,
 stays on the pooled connection for the next request. Nothing fails, and the log
-looks complete. A test in [`audit_test.go`](./code/audit/audit_test.go) runs two
-transactions on one connection for this reason, and yours should too.
+looks complete, with an innocent person's name in it. A test in
+[`audit_test.go`](./code/audit/audit_test.go) runs two transactions on one
+connection for this reason, and yours should too.
 
 ## Observe it
 

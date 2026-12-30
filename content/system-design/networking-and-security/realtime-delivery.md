@@ -44,8 +44,12 @@ it[^rfc6202].
 
 Keeping it open changes the shape of the system. A stateless fleet can send any
 request anywhere, but a held connection lives on one machine. So the publisher
-has to find that machine, and a deploy disconnects people. Whatever the server
-sends during a gap is gone unless something kept it.
+has to find that machine, and a deploy disconnects people.
+
+Bo's train enters a tunnel just as messages 3 and 4 arrive in his chat room. The
+server writes them to a connection that no longer leads anywhere. When he
+reconnects, perhaps to another machine, message 5 appears right after message 2.
+Whatever the server sends during a gap is gone unless something kept it.
 
 ## How it works
 
@@ -73,7 +77,9 @@ e<sup>−λH</sup>)/_λ_ seconds on average, which is 23.6 s here for _H_ = 30 s
 | Push (16,667 msg/s) |                 0 | about one network hop |
 
 The figures here and in the sizing below come from
-`scripts/experiments/realtime-delivery.ts`.
+`scripts/experiments/realtime-delivery.ts`. Compare the two 30-second rows. The
+long poll sends about a quarter more requests than the plain poll, and it
+removes nearly all of the 15 seconds.
 
 Long polling is not free of delay. After one response, the next event waits
 until the client's next request arrives, so the worst case is over three network
@@ -161,6 +167,10 @@ period. In LinkedIn's design, the first heartbeat with no live entry publishes
 "online" and later ones refresh the entry. A delayed trigger that finds it
 expired publishes "offline"[^linkedin-presence].
 
+With a heartbeat every 30 s and a time-to-live of 40 s, Bo beats at 0 s and
+loses his signal at 10 s. If he is back at 35 s, his entry is still alive. If
+his battery died instead, his friends see him online until 40 s.
+
 A reconnect inside the time-to-live therefore causes no event at all. Without
 that grace, a mobile user on a bad network _flaps_ between online and offline,
 which looks wrong and sends every change to every watcher[^linkedin-presence]. A
@@ -239,6 +249,12 @@ guide:
 _Figure: A push that nobody received is lost for good unless the client says
 where it stopped and a log still has the rest._
 
+The figure opens with Bo off, **cur** at 2, and two crosses under 3 and 4.
+Reconnect him without the cursor and publish message 5. It arrives, but his
+cursor stays at 2, because 3 and 4 are still missing. A client that stored the
+highest number it had _seen_ would send 5, and the log would never replay the
+other two.
+
 SSE builds this in. Events may carry an `id`, and when the browser reconnects it
 sends the last one in a `Last-Event-ID` header[^sse]. With WebSocket you design
 it yourself. Two details matter:
@@ -263,8 +279,10 @@ _Figure: Subscribe first, then read the log. You can remove an overlap, but not
 a gap._
 
 - **Order of operations.** Reading the log before subscribing leaves a window in
-  which a message reaches neither path. Subscribing first produces duplicates,
-  which sequence numbers remove.
+  which a message reaches neither path. The read returns 42, then 43 is
+  published, and only then does the gateway subscribe. The client gets 42
+  and 44. Subscribing first produces duplicates, such as the second 43 in the
+  diagram, which sequence numbers remove.
 - **Gaps while connected.** If 45 follows 43, something got lost on the way.
   Fetch 44 from the log without waiting for a disconnect.
 
@@ -303,8 +321,9 @@ is needed.
   comment line every 15 seconds or so keeps legacy proxies from dropping an idle
   stream[^sse].
 - **Slow consumers.** A client that reads slower than you write makes its
-  outbound buffer grow until the gateway runs out of memory. Bound each buffer
-  and decide what happens when it fills
+  outbound buffer grow until the gateway runs out of memory. One client then
+  takes down everyone connected to that gateway. Bound each buffer and decide
+  what happens when it fills
   ([backpressure](../reliability/backpressure.md#three-answers-to-a-fast-producer)).
   Drop typing indicators and keep only the newest presence state. For real
   messages, disconnect and let the cursor recover them.
@@ -334,8 +353,9 @@ pipeline is
 
 **The situation.** Live comments on a sports site: 2,000,000 viewers at peak
 across many matches, the biggest with 500,000. A comment should appear within
-two seconds, and a viewer whose train enters a tunnel should not lose any. These
-are givens of the exercise.
+two seconds. A viewer whose train enters a tunnel should afterwards be able to
+read every comment, if need be by scrolling back. These are givens of the
+exercise.
 
 **Step 1: rule out polling.** Two seconds of delay means polling every 2 s or
 faster: 1,000,000 requests a second, nearly all empty on quiet matches.
@@ -358,7 +378,7 @@ a second, and the two-second budget still has a second to spare.
 sequence number used as the SSE `id`. After the tunnel the browser sends
 `Last-Event-ID` and the gateway replays from a small in-memory tail of the log.
 If more than a few hundred were missed, send the latest 50 and let the viewer
-scroll for the rest.
+scroll for the rest, which comes from the log.
 
 **Step 6: check the failure.** One gateway of 15 dies with 133,000 viewers. With
 a 10 s reconnect window that is 13,300 reconnects a second across 14 survivors,
@@ -369,8 +389,8 @@ than anyone can read is a product and ranking question. Batching only moves the
 bytes.
 
 **The result.** The design is SSE through 15 gateways, one topic per match,
-one-second batches, and a numbered log. It delivers inside two seconds, and a
-tunnel costs a replay instead of lost comments.
+one-second batches, and a numbered log. It delivers inside two seconds. A tunnel
+costs a replay, or some scrolling after a long one, and no comment is lost.
 
 ## In an interview
 

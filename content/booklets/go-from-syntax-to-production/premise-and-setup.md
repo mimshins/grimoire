@@ -292,9 +292,10 @@ func TestMinutes(t *testing.T) {
 }
 ```
 
-There is no assertion library here, just an `if`. Suppose Kofi writes the
-obvious `meters / metersPerMinute`. Integer division drops the remainder, and
-the test says so:
+There is no assertion library here, just an `if`. Wim's 1,900 meters at 250 a
+minute take 7.6 minutes, and Bram should read 8. Suppose Kofi writes the obvious
+`meters / metersPerMinute`. Integer division drops the remainder, and the test
+says so:
 
 ```text
 --- FAIL: TestMinutes (0.00s)

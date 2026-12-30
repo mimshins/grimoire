@@ -32,6 +32,11 @@ requires:
 
 ## Why it matters
 
+Hanna answers support emails, and a model drafts her replies. One draft tells a
+customer that his parcel arrives on Friday. The sentence is clear and polite,
+but the date belongs to another order. Nothing on the screen looks broken, so
+she sends it.
+
 A normal function returns the right value or throws an error. A model returns
 something that looks right either way, and it sometimes
 [makes things up](../model-foundations/hallucination.md). So the screen around
@@ -73,8 +78,8 @@ errors are expensive _and_ checking is as slow as the work, the draft adds
 little. Then the model can help people find and read the material instead of
 answering for them.
 
-You can put rough numbers on this. Suppose a person checks every draft, redoes
-by hand the wrong ones they notice. Each wrong draft that they miss costs
+You can put rough numbers on this. Suppose a person checks every draft and
+redoes by hand the wrong ones they notice. Each wrong draft that they miss costs
 something later. The expected minutes per task are:
 
 ```text
@@ -108,6 +113,12 @@ guide:
 
 _Figure: Less checking makes a feature look faster at the desk while the cost
 moves to later. The numbers are givens you choose, not measurements._
+
+The figure opens with a 2-minute check against 6 minutes by hand. Of 100 drafts,
+20 are wrong and 8 of those get through. The total is 5.12 minutes, and 2.4 of
+them are the amber part. Now set **errors noticed** to 100%, and the total falls
+to 3.2. That gains 1.92 minutes, almost as much as a check that took no time at
+all. So helping people see the error can be worth as much as helping them hurry.
 
 Microsoft researchers published 18 guidelines for this kind of design in 2019.
 The first two ask you to say what the system can do and how often it may be
@@ -146,10 +157,11 @@ cuts the wait before the first word, though not the wait for the last one. The
 usual transport is a
 [long-lived connection](../../system-design/core-concepts/networking-essentials.md#long-lived-connections).
 
-Streaming has a cost for checking. A person may start to act on a half answer,
-and a check that needs the whole output cannot run until the end. So show free
-text as it arrives, and hold anything that a program will execute until it is
-complete and [validated](./structured-outputs.md).
+Streaming has a cost for checking. A person may start to act on a half answer.
+They read "You can return it" and leave before "if the seal is unbroken"
+appears. Also, a check that needs the whole output cannot run until the end. So
+show free text as it arrives, and hold anything that a program will execute
+until it is complete and [validated](./structured-outputs.md).
 
 For a run of minutes, a spinner is not enough. Apple advises messages that name
 the real step, such as "Summarizing key themes from your notes", over
@@ -176,6 +188,11 @@ sequenceDiagram
 
 _Figure: The run lives on the server, so the screen can leave, come back, and
 stop it._
+
+After the tab closes, the server can keep recording steps while nobody watches.
+On reconnect, the browser needs only the run id to get them. Without an id it
+would have nothing to ask for. The person would probably start the task again,
+and the model would do the same work twice.
 
 The server side of this is the subject of
 [Long-Running Agents](../agents/long-running-agents.md#progress-that-survives).
@@ -250,9 +267,11 @@ Words can work too. In a 2024 experiment, 404 people answered medical yes-or-no
 questions with help from a fictional AI search tool. The tool was right only
 half the time. Some people saw an opening such as "I'm not sure, but" on half of
 the answers. They agreed with the tool less, and they scored 72.8% against 63.9%
-without any such wording. A group with no AI at all scored 74.2%. A version
-without "I" had a weaker effect that was not statistically significant. The
-wording with "I" also lowered trust in the tool[^kim24].
+without any such wording. A group with no AI at all scored 74.2%. So people with
+the tool that never hedged scored about 10 points below people with no tool, and
+the hedge closed most of that gap. A version without "I" had a weaker effect
+that was not statistically significant. The wording with "I" also lowered trust
+in the tool[^kim24].
 
 ### Undo before confirm
 
@@ -363,7 +382,8 @@ have their own rules, and this entry is not legal advice.
 - **Friction against automation bias.** You can ask people for their own answer
   before they see the model's. In a 2021 experiment with 199 people, forced
   steps like this reduced overreliance. People also rated the most effective
-  designs worst[^bucinca].
+  designs worst[^bucinca]. So keep such steps for decisions where a missed error
+  is expensive, and leave them out where a wrong draft costs seconds.
 - **Hedging against usefulness.** Express doubt only where you have a reason,
   because it costs trust[^kim24].
 - **No AI at all.** A search box, a template, or a rule may give the same value

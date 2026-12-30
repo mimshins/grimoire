@@ -38,9 +38,11 @@ This page is the browser half, so the server is one address that takes the typed
 text and returns a short list.
 
 Three things make it hard. A reply can arrive for text that is **no longer in
-the box**. Waiting before you ask saves requests but **delays the suggestion**.
-And a list of plain `<div>` elements **does not exist** for a _screen reader_, a
-program that reads the page aloud.
+the box**. Nadia types `ca`, then `cat`. The reply for `ca` is slow and lands
+last, so the box says `cat` above a list that starts with "car seat". Waiting
+before you ask saves requests but **delays the suggestion**. And a list of plain
+`<div>` elements **does not exist** for a _screen reader_, a program that reads
+the page aloud.
 
 ## Requirements
 
@@ -96,13 +98,18 @@ With no suggestions for a single character, a script counts:
 | 150 ms | 9                   | 1,563                  | 296 ms              |
 | 300 ms | 3                   | 521                    | 446 ms              |
 
+Follow the 150 ms row. The first key sends nothing, because it is a single
+character, so the first gap does not count. Of the other ten, only 120 and 130
+ms are shorter than the wait. The remaining eight each let a request out, and
+the last key adds the ninth.
+
 The peak is three times the average. That is 5,000,000 ÷ 86,400 × 3 ≈ 174
 searches a second. The last column adds the wait, 100 ms of network, 30 ms of
 server, and 16 ms to draw, about one screen refresh.
 
 _Decides:_ a 300 ms wait breaks the 300 ms target. The wait is at most about 150
 ms, which leaves only 4 ms spare on a 100 ms network. It saves just 2 requests
-in 11, because most gaps are longer. Size the server for that.
+in 11. Size the server for that.
 
 ## Three solutions
 
@@ -142,8 +149,10 @@ behaves._
 
 You give up control of the list. The standard encourages the browser to filter a
 long list by the typed text[^datalist]. So it can hide a suggestion that your
-server matched despite a typo. You cannot mark the matching letters or put
-"Loading" in the list, so any state must be written beside the box.
+server matched despite a typo. A reader types `cst`, the server answers "cat
+food", and the browser may drop it because the label does not contain `cst`. You
+cannot mark the matching letters or put "Loading" in the list, so any state must
+be written beside the box.
 
 As of December 2026, `<datalist>` is still not
 [_Baseline_](../frontend-in-practice/browser-support.md#baseline), the mark for
@@ -282,8 +291,10 @@ lists. A `Cache-Control: max-age=60` header also lets the browser's
 [HTTP cache](../../system-design/core-concepts/caching.md) answer repeats across
 pages. Mark personal suggestions `private`.
 
-Filtering the reply for `ca` to answer `cat` is safe only if the server says the
-`ca` list was complete, because the best `cat` items may rank below eighth.
+It is tempting to answer `cat` by filtering the reply for `ca`. That is safe
+only if the server says the `ca` list was complete, because the best `cat` items
+may rank below eighth. If "cat litter" ranks tenth for `ca`, it is not in the
+reply, and no filter can bring it back.
 
 **States.** Each needs its own words, as in
 [loading, empty, and failed](../components-and-state/server-state.md#loading-empty-and-failed).
@@ -387,14 +398,16 @@ framework, you can put the same contract around a tested
 - **Costs:** the interaction code above, and a test matrix of browsers, screen
   readers, IMEs, and phones.
 - **Breaks when:** the network is slow or absent, because each new prefix waits
-  a full round trip.
+  a full round trip. If that trip takes 400 ms instead of 100, a suggestion
+  appears after 150 + 400 + 30 + 16 = 596 ms, about twice the target.
 
 ### Solution 3 — A local index with the server as backup
 
-Download the suggestions before the reader types, and search them in the
-browser. An _index_ is a copy of the data arranged for fast lookup. Here it is a
-sorted array with one entry for each word start, so `foo` finds "cat food". Each
-entry holds the lowercased text and the item it belongs to.
+To take the network out of that sum, download the suggestions before the reader
+types, and search them in the browser. An _index_ is a copy of the data arranged
+for fast lookup. Here it is a sorted array with one entry for each word start,
+so `foo` finds "cat food". Each entry holds the lowercased text and the item it
+belongs to.
 
 **Can the data fit?** Take 40 bytes an item, compressed to a third when sent, on
 a link of 10 megabits a second. Then 20,000 items are 267 KB and arrive in 0.2
@@ -473,11 +486,12 @@ team's items, goes stale, and adds a build job for each team.
 
 ## Failure modes
 
-- **The server is slow or down.** The five-second limit in the code ends
-  "loading" and shows "failed". Each new pause still sends a request, so the
-  server should refuse early when overloaded.
 - **A release breaks one browser.** Twenty pages fail together, so
   [test by typing and pressing keys](../frontend-in-practice/testing-user-interfaces.md).
+  The script also handles Enter, so a fault there can stop the plain search too.
+- **The server is slow or down.** The five-second limit in the code ends
+  "loading" and shows "failed", and Enter still searches. Each new pause still
+  sends a request, so the server should refuse early when overloaded.
 
 ## In an interview
 

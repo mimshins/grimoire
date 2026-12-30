@@ -79,6 +79,12 @@ _Figure: Each tier narrows the choice to a site, then a proxy, then a server.
 Whoever can see individual requests makes the finest decision, and makes it
 last._
 
+Ana's phone looks up an order. The DNS answer sends it to one site, and the
+phone keeps that answer until the TTL ends. The L4 balancer picks a proxy, and
+every request on that connection goes there. The proxy picks a Service A
+instance for this request alone, and that instance picks a B for this call. So a
+poor choice near the top spoils more requests than one near the bottom.
+
 | Where       | Decides once per            | Sees                                       | Blind to                                         |
 | ----------- | --------------------------- | ------------------------------------------ | ------------------------------------------------ |
 | DNS         | lookup, then cached for TTL | the resolver's address, site load          | the client, answers cached past it[^sre-fe]      |
@@ -102,11 +108,17 @@ carries one request. The trouble starts when one long-lived
 [HTTP/2](../core-concepts/networking-essentials.md#http11-http2-and-http3)
 connection multiplexes many requests, as
 [gRPC](../core-concepts/api-design.md#three-styles-of-contract)'s does[^grpc].
-Load then follows connections, not requests. A busy client's connection lands on
-one server however many there are. A server added to the pool gets nothing until
-some client opens a new connection. When load varies a lot between connections,
-gRPC's guidance is to balance per request, at an L7 proxy or in the
-client[^grpc]. The same pinning affects long-lived sockets, which is why
+Load then follows connections, not requests.
+
+Three clients share a pool of four servers, with one connection each. One client
+sends 900 requests a second, and the others send 50 each. At least one server
+sits idle, while another carries at least 900 of the 1,000. Balanced per
+request, each would get about 250. A fifth server gets nothing until some client
+opens a new connection.
+
+When load varies a lot between connections, gRPC's guidance is to balance per
+request, at an L7 proxy or in the client[^grpc]. The same pinning affects
+long-lived sockets, which is why
 [connection gateways](./realtime-delivery.md#connection-gateways) rebalance by
 closing some connections.
 
@@ -145,12 +157,15 @@ backend's reported utilization and error rate[^sre-dc].
 
 Scanning every server for the least busy one costs _O(n)_ per
 request[^envoy-lb]. As the worked example shows, it also concentrates traffic on
-whichever server looks emptiest. The _power of two choices_ (P2C) samples two
-servers at random and takes the less busy one. Mitzenmacher analyzed it as the
-_supermarket model_, where each arriving customer picks _d_ queues at random and
-joins the shortest. Going from one choice to two improves the expected time in
-the system exponentially. Going from two to three improves it only by a constant
-factor[^mitzenmacher].
+whichever server looks emptiest. Ten balancers each have requests open on nine
+servers and none on a new tenth, so all ten send it their next request. If each
+samples only two servers, the new one appears in about two of the ten samples.
+
+The _power of two choices_ (P2C) samples two servers at random and takes the
+less busy one. Mitzenmacher analyzed it as the _supermarket model_, where each
+arriving customer picks _d_ queues at random and joins the shortest. Going from
+one choice to two improves the expected time in the system exponentially. Going
+from two to three improves it only by a constant factor[^mitzenmacher].
 
 Envoy's least-request balancer is P2C by default. Its documentation names
 resistance to herding as the reason it suits load balancers[^envoy-lb]. NGINX
@@ -233,7 +248,8 @@ off a failed region is
   every language and clients that must be trusted[^grpc].
 - **L4 or L7.** L4 does little work per packet, so it adds less latency and
   costs less. L7 parses every request and can then spread and route each one on
-  its contents[^grpc].
+  its contents[^grpc]. Choose L7 when connections live long or requests differ
+  in cost, and L4 when each connection carries about the same load.
 - **Balancer or gateway.** A balancer spreads load over copies of one service. A
   [gateway](../core-technologies/api-gateway.md#gateway-balancer-proxy-mesh)
   routes to many services and knows who the caller is.
@@ -319,6 +335,11 @@ sends it 49.1% of all requests. P2C sends it 30.7%, under its 2 ÷ 6 = 33%
 ceiling, which is still nearly twice round robin's 16.7%. So P2C alone is not
 the fix. Outlier detection must eject S2 after a few errors, and the health
 endpoint must test the database so active probes agree.
+
+Look at the p99 in the figure while S2 fails under least outstanding. It drops
+from 130 ms to 113 ms, because S2 draws half the requests away from the other
+servers. The errors are not in that number. A dashboard that shows only latency
+would report an improvement.
 
 **Step 4 — Rule out hashing by client.** Per-client affinity would warm caches,
 but hashing ignores speed and load. The largest client sends 23.4% of requests,

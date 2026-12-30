@@ -155,11 +155,13 @@ If you would rather keep the old URL until the data is ready, `intercept` also
 takes a `precommitHandler`. That option is newer: Chromium 141, Firefox 147 and
 Safari 27.3[^support].
 
-A second click makes the first load useless. The event's `signal` aborts when
-that happens, so pass it to `fetch`[^navguide]. Without it, a slow first
-response can paint over the second page, which is a
-[race condition](./server-state.md#race-conditions). Cancelling in the browser
-does not stop work that the server already started.
+A second click makes the first load useless. Ravi opens order 41, sees that it
+is the wrong one, and clicks order 42. Order 42 answers first and appears. If
+nothing stops the first load, the slow answer for 41 then paints over it. The
+address says 42 above the details of 41. This is a
+[race condition](./server-state.md#race-conditions). The event's `signal` aborts
+when a newer navigation starts, so pass it to `fetch`[^navguide]. Cancelling in
+the browser does not stop work that the server already started.
 
 ### The history stack
 
@@ -181,7 +183,8 @@ Otherwise the user presses Back eight times to delete an eight-letter word.
 Filters are the unclear case. The filter belongs
 [in the URL](./client-state.md#state-in-the-url) either way, so that a reload or
 a shared link shows the same list. Whether each change also deserves an entry is
-a product decision. Try both:
+a product decision. Push if users want Back to undo one filter, and replace if
+they flip through filters and want Back to leave the list. Try both:
 
 ```figure
 name: history-stack
@@ -205,11 +208,17 @@ guide:
 _Figure: Push makes Back undo the change. Replace makes Back skip past it, to
 whatever came before the list._
 
+The figure opens with two entries, a search page and the shoe list. Push the
+filter twice and there are four, so Back shows red, then all colors, and only
+the third press returns to the search page. Replace twice and there are still
+two entries. One press leaves, but no press can bring the red list back.
+
 ### What the browser did for you
 
 **Server fallback.** `pushState` can invent a path such as `/orders/42` that no
-file on the server matches. A reload, a bookmark or a shared link then asks the
-server for that path. So the host must answer app paths with the app's
+file on the server matches. Clicking to it works, because the router is already
+running and the server is never asked for the page. A reload, a bookmark or a
+shared link does ask. So the host must answer app paths with the app's
 `index.html`, or render them on the server. Without that rule, valid routes
 return 404[^spa]. Keep real 404s for missing files. An HTML page served in place
 of a missing script fails in a confusing way, and an unknown route still needs a
@@ -313,6 +322,11 @@ flowchart TD
 _Figure: A move from task to settings replaces one box, so the sidebar above it
 keeps its state and does not reload._
 
+What survives is the part of the path that both URLs share. A move from
+`/projects/7/settings` to the settings of project 8 changes a higher segment.
+The sidebar then needs the data of another project, and only the top bar is
+untouched.
+
 A route tree also tells the router which data a URL needs before it renders
 anything. It can then start all the
 [loaders](./component-design.md#effects-and-the-outside-world) at once, where
@@ -374,6 +388,10 @@ code. The two mix, and in either a
 can make documents cheap to fetch again.
 
 ## Failure modes
+
+Look first at the old page over the new one, because someone may edit or delete
+the wrong record. A missing fallback comes next, because it breaks reloads and
+shared links for everyone.
 
 | What the user sees                        | Likely cause                                  | Fix                                            |
 | ----------------------------------------- | --------------------------------------------- | ---------------------------------------------- |

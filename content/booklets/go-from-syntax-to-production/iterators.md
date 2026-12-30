@@ -904,6 +904,12 @@ for id := range Missing(old, dispatch) {
 5014
 ```
 
+Follow the two positions. Both lists start at 5010, so the first turn yields
+nothing. Then `w` is 5011, and `h` moves up to 5012. It has jumped over 5011, so
+Dispatch can't have that shift, and `Missing` yields it. The next two ids match.
+For 5014, `h` moves on to 5015, and 5014 comes out too. This works only because
+both lists are sorted. In an unsorted one, 5011 could still come later.
+
 A map with all of Dispatch's ids would do the job as well, and in half the
 lines. Use the map while the ids fit in memory. This version keeps two of them
 at a time, however long the lists are.
@@ -923,6 +929,10 @@ flowchart LR
 
 _Figure: `iter.Pull` puts your code back in charge, so it can wait for two
 sequences at a time._
+
+`Missing` uses both halves of the figure. It ranges over `want`, so that
+iterator calls its loop body once for each id. It pulls from `have`, so it can
+ask for no id in one turn, and for several in another.
 
 ### What stop is for
 

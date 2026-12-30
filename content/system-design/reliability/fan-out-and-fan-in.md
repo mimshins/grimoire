@@ -101,6 +101,12 @@ good enough to answer? There are three usual choices[^eip-agg].
 - Wait a fixed time and use what arrived.
 - Take the first reply and drop the rest.
 
+Suppose the three shards in the figure reply after 12, 15, and 900 ms. If the
+aggregator waits for all, it needs 900 ms. A wait of 100 ms is quicker, but the
+answer lacks shard 3, which may hold the best hit. The first reply covers one
+shard of three, so that choice fits only recipients that can each give the whole
+answer.
+
 A page that you assemble from many services is the same shape. When a gateway
 does the assembling, it is
 [request aggregation](../core-technologies/api-gateway.md#aggregation-and-backends-for-frontends).
@@ -143,8 +149,11 @@ choice is _when_ the fan-in happens[^feeding-frenzy]:
   fetches the recent posts of every followed account and merges them.
 
 Twitter's 2012 slides put it as _O(n)_ write and _O(1)_ read against _O(1)_
-write and _O(n)_ read[^krikorian]. Which one wins depends on rates. Push when
-the consumer looks often, and pull when new posts arrive faster than that.
+write and _O(n)_ read[^krikorian]. Which one wins depends on rates. Ravi follows
+a news account that posts 40 times a day, and he looks twice a day. For this
+pair, pushing costs 40 inserts, and pulling adds 2 list reads. If he looks 100
+times a day, pushing still costs 40 inserts, but pulling adds 100 reads. Push
+when the consumer looks often, and pull when new posts arrive faster than that.
 
 What you compare depends on the feed. If it shows recent posts from each author,
 decide per producer and consumer pair. If it is strictly newest first, decide
@@ -176,6 +185,10 @@ _Figure: Push makes the celebrity's post the expensive action, while pull makes
 the heavy follower's read the expensive one. The hybrid caps both, and in this
 mix also does the least work in total._
 
+Post as A and read as L under each strategy. Fan-out on write costs 12 and then
+1, and fan-out on read costs 1 and then 8. The hybrid costs 1 and then 2,
+because L reads its own timeline and A's list.
+
 ### The celebrity problem and the hybrid
 
 Follower counts are skewed, so the average fan-out hides the worst. In 2010 one
@@ -193,21 +206,25 @@ knob, and the rate comparison above is the principled version[^feeding-frenzy].
 ### What fan-out costs
 
 - **Load amplification.** One request becomes _N_, and _a_ attempts per leaf
-  make it _N_ × _a_. That is before the layer-by-layer
+  make it _N_ × _a_. If every call needs three attempts, the 40,000 calls a
+  second above become 120,000. That is before the layer-by-layer
   [retry amplification](./timeouts-and-retries.md#retry-amplification).
 - **Tail-latency amplification.** A request that waits for all _N_ replies is as
   slow as the slowest, so a rare slow server becomes a common slow request.
   [Tail Latency](./tail-latency.md#fan-out-amplifies-the-tail) covers this
   effect.
 - **Partial failure.** With _N_ branches, some branch is likely to fail, and the
-  aggregator must fail the request or answer without a part.
+  aggregator must fail the request or answer without a part. If each of 20 calls
+  succeeds 99.9% of the time, independently, then 1 − 0.999²⁰ ≈ 2% of requests
+  lose a branch.
 - **Ordering and duplicates at fan-in.** Replies and messages from independent
   sources arrive in any order and, under at-least-once delivery, more than
   once[^sqs-once]. Kafka's ordering guarantee is per partition[^kafka-intro].
 - **Aggregator memory.** The merging node holds every branch's results at once.
   To return page 100 of 10 hits, each shard must load its hits for all earlier
   pages. That is why Elasticsearch caps `from + size` at 10,000 by
-  default[^es-paginate].
+  default[^es-paginate]. Over 50 shards, page 100 means up to 50 × 1,000 =
+  50,000 hits, to show 10.
 
 ### Keeping it bounded
 
@@ -243,7 +260,9 @@ Synchronous fan-out answers now, but it ties the caller to every callee's
 health. Fan-out through a broker decouples them and delivers later, at least
 once. Waiting for every branch gives the best answer and the worst tail. A
 deadline with partial results gives predictable latency, and the price is an
-answer that is sometimes partial.
+answer that is sometimes partial. Wait for all when a missing part makes the
+answer wrong, such as an account's total. Use the deadline when less is still
+useful, such as search hits.
 
 ## Failure modes
 

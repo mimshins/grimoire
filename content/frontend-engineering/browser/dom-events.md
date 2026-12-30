@@ -43,10 +43,14 @@ the page. Several pieces of code may care. The button deletes, the row opens a
 detail view, an analytics script counts clicks, and an open menu closes itself.
 
 The browser needs a fixed rule for who hears the click and in what order.
-Without knowing the rule, you get bugs that look random. Deleting a row also
-opens it. A menu stays open after a click elsewhere. A scroll handler makes a
-phone stutter. A Japanese user presses Enter to pick a word, and the form sends
-a half-written message.
+Without knowing the rule, you get bugs that look random. Priya deletes an order,
+and the order's detail view opens on top of the table. A developer stops the
+click inside the button, which cures that. Now the open menu no longer closes
+when she presses delete, and the analytics count is too low.
+
+Other bugs come from the same gap. A scroll handler makes a phone stutter. A
+Japanese user presses Enter to pick a word, and the form sends a half-written
+message.
 
 ## How it works
 
@@ -87,6 +91,11 @@ sequenceDiagram
 _Figure: Every ancestor gets two chances to hear an event, one before the target
 and one after it._
 
+Put an ordinary listener on the `list` and another on the `button`. The click
+passes the list at step 2, and nothing runs there, because that listener waits
+for the way up. The button's listener runs at the target, and the list's runs at
+step 4. Add `capture: true` to the list's listener, and it runs first.
+
 Inside a listener, `event.target` is where the event happened, and
 `event.currentTarget` is the node whose listener is running. A click on an icon
 inside a button has the icon as `target`, although your listener sits on the
@@ -99,7 +108,8 @@ others still run[^dom].
 
 ### Stopping and preventing
 
-Two methods sound alike and do unrelated things.
+Two methods sound alike and do unrelated things. `stopPropagation` holds back
+other listeners, and `preventDefault` holds back the browser itself.
 
 `event.stopPropagation()` ends the walk. The other listeners on the current node
 for the same pass still run, and `stopImmediatePropagation()` skips those
@@ -142,6 +152,11 @@ guide:
 
 _Figure: Stopping the walk and canceling the default action are separate
 switches._
+
+Prevent the default in _card, bubble_, which is the last listener to run. The
+box still goes back to its old state, because the browser waits for the whole
+walk before it settles the default action. So a distant ancestor can cancel what
+a checkbox does.
 
 #### Why stopPropagation is a trap
 
@@ -262,10 +277,11 @@ it was. The specification became a W3C Recommendation as Level 3 in June
 Calling `preventDefault` on `pointerdown` suppresses most of those, but never
 `click`[^pointer].
 
-A drag shows the problem that _pointer capture_ solves. The user presses on a
-slider handle and moves fast, and the pointer leaves the handle. Later events
-would go to whatever is underneath. `setPointerCapture` sends every later event
-of that pointer to the handle until release[^pointer].
+A drag shows the problem that _pointer capture_ solves, which is unrelated to
+the capture phase in spite of its name. The user presses on a slider handle and
+moves fast, and the pointer leaves the handle. Later events would go to whatever
+is underneath. `setPointerCapture` sends every later event of that pointer to
+the handle until release[^pointer].
 
 Touch and pen on a touchscreen should capture implicitly, so events keep going
 to the element where the finger went down[^pointer]. A mouse normally does not.
@@ -306,8 +322,10 @@ So write `passive` explicitly. Use `true` for a listener that only watches. Use
 ### Listeners that go away
 
 A listener keeps its function, and everything the function refers to, reachable
-for as long as its node lives. A listener on `window` added by a closed dialog
-stays, runs again on every event, and is a
+for as long as its node lives. A dialog adds a `resize` listener to `window` and
+does not remove it when it closes. After Priya has opened the dialog ten times,
+each `resize` event runs ten listeners, and nine or more of them position a
+dialog that is gone. This is a
 [memory leak](../../software-engineering/runtime-and-performance/garbage-collection.md#leaks-in-a-managed-language).
 
 `removeEventListener` needs the same function and the same `capture` value, so
@@ -387,7 +405,9 @@ listeners, which keeps the order right[^svelte].
 | A custom event               | The child does not need to know parents | The contract is a string, so a typo fails silently             |
 
 Delegation is worth it for long or changing lists. For three buttons, a listener
-on each is easier to read.
+on each is easier to read. Use the capture phase when you cannot change the code
+that stops the event. `stopPropagation` is the last choice, because its damage
+appears in code that you were not looking at.
 
 ## Worked example
 

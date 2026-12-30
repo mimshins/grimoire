@@ -777,13 +777,16 @@ layout/findings/roster.go:49:2: this value of err is never used (SA4006)
 ```
 
 There they both are. `strings.TrimSpace` returns a new string, and `Load` threw
-it away. Every name kept its newline, `Save` added another, and the file got
-empty lines between the couriers. That was Lotte's turn.
+it away. So when Tomasz added Lotte, `Load` returned each name with its newline,
+as in `"Aya;201\n"`, and `Save` wrote another one behind it. The file now began
+with `"Aya;201\n\nJoost;207\n\n"`. All four couriers were still in it, with
+empty lines between them.
 
-Then came Hamza's. `Load` found a line without a semicolon and returned an
-error, exactly as it should. `Add` stored the error in `err`, and two lines
-later it stored something else there. The compiler was content, because `err` is
-used at the end. `names` was nil, so the new list was Hamza.
+Then came Hamza's turn. `Load` read Aya, found an empty second line without a
+semicolon, and returned nil and an error, exactly as it should. `Add` stored the
+error in `err`, and two lines later it stored something else there. The compiler
+was content, because `err` is used at the end. `names` was nil, so the new list
+was Hamza, and `Save` wrote it over the other four.
 
 `go vet` can't flag this kind of thing, because `strings.TrimSpace` isn't on its
 list of functions whose result must be used. For the lost error it has no check
@@ -1100,8 +1103,10 @@ be remembered by everybody, every time, so change the tag once:
 ```
 
 `omitzero` (Go 1.24) leaves out a field whose Go value is zero.[^go124] It works
-in both JSON packages, and `go fix` doesn't touch it. For `Stop` the output is
-the same as before.
+in both JSON packages, and `go fix` doesn't touch it. To keep the two words
+apart, ask what each one looks at. `omitzero` looks at the value in Go. On a
+struct, `omitempty` in v2 looks at the JSON that would come out. Both leave out
+an empty note, so for `Stop` the output is the same as before.
 
 > [!NOTE]
 > Go 1.28: `go fix` is expected to drop this fixer, for the reason above, and to

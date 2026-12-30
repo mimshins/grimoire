@@ -42,9 +42,13 @@ latitude and one on longitude. A composite
 on `(lat, lon)` handles that badly. A range on the first column limits the part
 of the index that the database scans. It checks conditions on columns further
 right only inside that part[^pg-multi]. So the scan walks every row in the
-latitude band, all the way around the globe, and throws most of them away. Two
-separate indexes have the same kind of problem: each returns a long strip, and
-the database has to intersect them.
+latitude band, all the way around the globe, and throws most of them away.
+
+A table that covers one city, 30 km wide, does not escape this. The band is 1 km
+tall, so it covers 30 km², and the circle covers 0.785 km². With restaurants
+spread evenly, the scan reads about 38 for each one that it keeps. Two separate
+indexes have the same kind of problem: each returns a long strip, and the
+database has to intersect them.
 
 The root problem is order. A B-tree keeps keys on a line, and a map is a plane.
 The inventor of the R-tree rejected one-dimensional ordering for exactly this
@@ -61,6 +65,11 @@ that half by latitude and record another bit. Keep alternating. Each bit halves
 the area, and the _interleaved_ bits name one rectangle. A **geohash** writes
 those bits as text. Its alphabet has 32 characters[^mysql-geohash], so each one
 holds five bits.
+
+Follow a point at 51° north, just west of the prime meridian. It is west, so 0,
+and north, so 1. Then it is east of 90° west, north of 45° north, and east of
+45° west, so 1 three times. The bits `01111` are 15, which a geohash writes as
+`g`.
 
 The useful property is the **prefix**. If you drop characters from the end, you
 get the larger cell that contains the point. So all points in a cell sit in one
@@ -82,7 +91,8 @@ case[^es-grid].
 The converse of the prefix property is false. Take two points a few meters
 apart, on either side of the prime meridian near London. They encode as
 `gcpuzgrb` and `u10hb520`, with not one character in common (computed by
-`scripts/experiments/geospatial-indexing.ts`). Every cell edge is a smaller
+`scripts/experiments/geospatial-indexing.ts`). The very first cut runs between
+them, so one starts with 0 and the other with 1. Every cell edge is a smaller
 version of that seam. So "shares a long prefix" means near, but near does not
 mean "shares a long prefix".
 
@@ -113,6 +123,9 @@ flowchart TD
 ```
 
 _Figure: Depth follows density, so every leaf holds a bounded number of points._
+
+The leaf with 50 points is exactly full. One more point there splits it, and the
+rest of the tree stays as it is.
 
 The name comes from Finkel and Bentley, whose original tree splits at the stored
 points themselves, one record per node[^finkel]. Its shape therefore depends on
@@ -156,11 +169,13 @@ encloses everything under it[^guttman]. A search descends into every child whose
 box overlaps the query. Boxes may overlap one another, so one search can follow
 several branches[^guttman].
 
-The box is only a stand-in for the shape. PostGIS implements an R-tree on
-PostgreSQL's [GiST](../core-technologies/postgresql.md#index-types) framework.
-The index is a first filter on boxes, and an exact geometric test then checks
-the survivors[^postgis]. For its `geography` type it builds a sphere-based
-index, and `ST_DWithin` uses it for a radius query in meters[^postgis].
+The box is only a stand-in for the shape. An L-shaped delivery zone leaves one
+corner of its box empty, and an address in that corner matches the box without
+being in the zone. PostGIS implements an R-tree on PostgreSQL's
+[GiST](../core-technologies/postgresql.md#index-types) framework. The index is a
+first filter on boxes, and an exact geometric test then checks the
+survivors[^postgis]. For its `geography` type it builds a sphere-based index,
+and `ST_DWithin` uses it for a radius query in meters[^postgis].
 
 ### Searching nearby cells
 
@@ -213,6 +228,12 @@ guide:
 _Figure: Without neighbors, you lose matches across an edge. With them, you pay
 in false positives that only a distance check removes._
 
+The figure opens on one cell of length 6. It finds 7 of the 13 points in the
+circle and misses 6. With the neighbors, it finds all 13, but it reads 118
+candidates to do so. Length 7 with neighbors has no false positives, which looks
+better. It also misses 7 points, because nine small cells do not cover the
+circle.
+
 ## Trade-offs
 
 | Scheme   | Follows density?  | Polygons and shapes   | Cost of moving a point                  | Where you get it                                                |
@@ -245,7 +266,8 @@ How to choose, as a rule of thumb:
 - **Missed matches at edges.** A search of one cell works in every test where
   the point is central, then fails beside an edge. In the script's run of 500 m
   searches over length-6 cells, reading only the query's own cell loses 47% of
-  the true matches on average.
+  the true matches on average. Nothing reports the loss, because the user sees a
+  normal list.
 - **Radius outgrows the cell size.** A 3×3 block silently stops covering the
   circle when someone raises the maximum radius. Derive the cell size from the
   radius.

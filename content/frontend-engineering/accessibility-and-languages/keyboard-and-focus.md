@@ -47,10 +47,11 @@ as blind people[^input]. They rely on a
 [screen reader](./semantic-html-and-aria.md#what-assistive-technology-receives),
 software that reads the page aloud.
 
-For these users, a control that only reacts to a click does not exist. A dialog
-that leaves focus behind it looks open and cannot be used. A deleted row can
-take their place on the page with it. A mouse user never notices any of this,
-which is why these bugs survive review.
+Ines answers support requests in an issue tracker, and she works by keyboard. A
+control that only reacts to a click does not exist for her. A dialog that leaves
+focus behind it looks open, but she cannot use it. When she deletes an issue,
+the row can take her place on the page with it. A mouse user never notices any
+of this, which is why these bugs survive review.
 
 The Web Content Accessibility Guidelines (WCAG) 2.2 are the usual yardstick.
 Each rule in them has a level: A, AA, or AAA, from basic to strictest. At level
@@ -194,15 +195,17 @@ hand-built modal has to intercept `Tab` and also hide the page from screen
 readers.
 
 The `popover` attribute is a different tool, for menus, hints, and other
-overlays that do not block the page. A popover does not make the page inert.
-With `popover="auto"`, `Escape` or a click outside closes it, and with
-`popover="manual"` neither does. Opening one moves focus only if it, or
-something in it, has `autofocus`[^dialog]. Popover became available in all major
-engines in January 2025. Two newer options, `popover="hint"` and the dialog's
-`closedby` attribute, followed only in December 2026 with Safari 27.3[^status],
-so older browsers in your traffic lack them. `closedby="any"` lets a click
-outside close a dialog, and `closedby="none"` turns `Escape` off[^dialog]. With
-`none`, your close button is the only exit.
+overlays that do not block the page. To choose, ask whether the user may carry
+on with the page while the box is open. If not, use a modal dialog. If so, a
+popover fits, because it does not make the page inert. With `popover="auto"`,
+`Escape` or a click outside closes it, and with `popover="manual"` neither does.
+Opening one moves focus only if it, or something in it, has
+`autofocus`[^dialog]. Popover became available in all major engines in
+January 2025. Two newer options, `popover="hint"` and the dialog's `closedby`
+attribute, followed only in December 2026 with Safari 27.3[^status], so older
+browsers in your traffic lack them. `closedby="any"` lets a click outside close
+a dialog, and `closedby="none"` turns `Escape` off[^dialog]. With `none`, your
+close button is the only exit.
 
 ### Widgets with arrows
 
@@ -224,10 +227,17 @@ There are two ways to build this[^apg]:
 The second suits a
 [_combobox_](../interview-problems/autocomplete-box.md#solution-2--a-cached-asynchronous-combobox),
 a text field with a list of suggestions. The cursor must stay in the field while
-the arrows move through the list. It only works on
+the arrows move through the list. Someone who types `par` and presses the down
+arrow can then still type a fourth letter. The attribute only works on
 [roles](./semantic-html-and-aria.md#name-role-and-state) that support it. The
 active item must also be inside the focused element, or linked to it by
 ARIA[^apg]. Roving tabindex is the simpler choice elsewhere.
+
+Here is roving tabindex on a text toolbar with Bold, Italic, and three more
+buttons. Focus is on Bold, which holds the `0`. The right arrow gives Bold `-1`
+and Italic `0`, and moves focus to Italic. `Tab` then leaves the toolbar,
+because every other button has `-1`. `Shift+Tab` comes back to Italic, so the
+`0` also remembers where the user was.
 
 ```ts
 toolbar.addEventListener("keydown", event => {
@@ -283,6 +293,11 @@ guide:
 
 _Figure: One stop with arrows saves presses, but without the arrow code four
 buttons cannot be reached at all._
+
+From the search field, the editor is 6 presses of `Tab` away in the first mode
+and 2 in both others. So the count alone makes the broken toolbar look as good
+as the correct one. Deleting is worse. With one stop, Bold holds the only `0`.
+When Bold goes and no script moves the `0`, the other four buttons keep `−1`.
 
 ### When the page changes
 
@@ -364,7 +379,9 @@ movement[^wcag]:
 | Move focus after a change         | The user keeps their place           | A wrong guess pulls them somewhere else          |
 
 As a judgment, composite widgets suit groups used like desktop controls. Three
-links in a row are better left in the `Tab` order.
+links in a row are better left in the `Tab` order. For a modal, build your own
+only when `<dialog>` cannot do what the design needs, because all four duties
+are then yours.
 
 ## Worked example
 

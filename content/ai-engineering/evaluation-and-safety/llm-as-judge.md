@@ -139,12 +139,17 @@ These have been measured:
 | **Authority**       | Is moved by citations, even invented ones | Check citations with code, and test with added fake ones    |
 | **Self-preference** | Favors text from itself or its family     | Use a judge from another family than the models under test  |
 
-**Position** was large in early judges. In the MT-Bench test, two similar
-answers were swapped, and GPT-4 kept the same verdict in only 65% of cases.
-GPT-3.5 did so in 46% and Claude v1 in 24%[^zheng]. Wang and colleagues tested
-GPT-4 on 80 cases. For a close pair of models, swapping changed its verdict in
-46% of them, and for an unequal pair in 5%[^wang]. So close calls suffer most.
-Judging both orders costs two calls[^zheng][^wang].
+**Position** shows up when you ask twice. A judge reads two replies to an upset
+customer and prefers the first. You swap them, and it prefers the first again,
+which is now the other reply. Both verdicts followed the order, so together they
+do not tell you which reply is better.
+
+The effect was large in early judges. In the MT-Bench test, two similar answers
+were swapped, and GPT-4 kept the same verdict in only 65% of cases. GPT-3.5 did
+so in 46% and Claude v1 in 24%[^zheng]. Wang and colleagues tested GPT-4 on 80
+cases. For a close pair of models, swapping changed its verdict in 46% of them,
+and for an unequal pair in 5%[^wang]. So close calls suffer most. Judging both
+orders costs two calls[^zheng][^wang].
 
 **Length** can move a whole benchmark. In AlpacaEval, asking one fixed model to
 be concise or verbose moved its win rate from 23% to 64%. Its authors fit a
@@ -250,9 +255,13 @@ fix the rubric before you blame the judge.
 
 ### Correcting a pass rate
 
-Suppose the judge passes a share of your outputs. Some of those passes are bad
-answers it let through, and some good answers are missing because it failed
-them. The two errors do not cancel.
+Some of the outputs that a judge passes are bad answers it let through. Some
+good answers are missing, because it failed them. The two errors do not cancel.
+
+Give 100 answers, 85 good and 15 bad, to a judge that passes 92% of good answers
+and fails 75% of bad ones. It passes about 78 of the good ones (85 × 0.92) and
+about 4 of the bad ones (15 × 0.25). So it reports 82%, although 85% are good.
+It lost seven good answers and let in only four bad ones.
 
 With sensitivity _q₁_ and specificity _q₀_, the judge is expected to report
 _true × q₁ + (1 − true) × (1 − q₀)_. Solving for the true rate gives an old
@@ -361,6 +370,11 @@ guide:
 _Figure: A weak judge can be corrected on average, but its interval becomes too
 wide to decide anything._
 
+The figure opens on the judge that this team will measure below. At a true rate
+of 95% it reports about 89%, because there are few bad answers to let through
+and many good ones to fail. At 50% it reports 58.5%, which is too high. So you
+cannot learn one fixed offset for a judge and add it to every report.
+
 1. **Choose the grader.** Code cannot tell whether a claim follows from the
    policy, so the team writes a judge with the prompt shown earlier. Tone gets a
    separate judge.
@@ -455,8 +469,8 @@ keep a pass-or-fail check, because B can win and still be bad.
 ## Sources
 
 [^anthropic]:
-    Anthropic. "Demystifying evals for AI agents." Anthropic Engineering, 2026.
-    <https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents>
+    Anthropic. "Demystifying evals for AI agents." 2026.
+    <https://www.anthropic.com/research/demystifying-evals-for-ai-agents>
 
 [^openai]:
     OpenAI. "Evaluation best practices." OpenAI API documentation. Accessed

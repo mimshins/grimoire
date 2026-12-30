@@ -157,6 +157,13 @@ guide:
 _Figure: A dead node is noticed, waited for, and only then replaced. A node that
 returns after that comes back empty._
 
+Follow p2 and p5, the two pods on node B. After the power cut they are gone, yet
+the first step only marks B **not ready**, and both stay listed. The second step
+evicts them. Then the controllers create p7 and p8, the scheduler sends them to
+A and C, and the kubelets start them. Until that last step, four pods carry the
+load. p7 and p8 are new pods with a home elsewhere, so restoring B brings
+nothing back to it.
+
 ### Scheduling
 
 The scheduler watches for pods with no node and picks one for each[^arch]. A
@@ -170,7 +177,9 @@ A container can state two numbers for each resource[^resources]:
 - A **limit** is what the kubelet and the Linux kernel enforce while the
   container runs.
 
-CPU is counted in cores, and `500m` means half of one core. Scheduling uses the
+CPU is counted in cores, and `500m` means half of one core. Picture a node with
+2.3 cores left to request. Three pods that request `600m` each fit, and a fourth
+does not, even if the first three are doing nothing. Scheduling uses the
 requests, so an idle node can be "full" on paper, and a busy node can be far
 over its requests. If you set a limit and no request, the request is usually
 copied from the limit[^resources].
@@ -207,10 +216,11 @@ limit yourself is an early (alpha) feature[^swap].
 
 #### When a node runs short
 
-Requests can leave a node overcommitted on real usage. When free memory or disk
-crosses a threshold, the kubelet **evicts** pods: it ends them to protect the
-node[^eviction]. On Linux the default hard threshold for memory is less than 100
-MiB available[^eviction].
+An OOM kill at the limit concerns one container. A node can also run short while
+every container stays under its own limit, because requests can leave it
+overcommitted on real usage. When free memory or disk crosses a threshold, the
+kubelet **evicts** pods: it ends them to protect the node[^eviction]. On Linux
+the default hard threshold for memory is less than 100 MiB available[^eviction].
 
 For memory, it picks victims in this order[^eviction]:
 
@@ -218,8 +228,10 @@ For memory, it picks victims in this order[^eviction]:
    rank that you can give a pod.
 2. Pods that stay within their requests, again by priority. They go last.
 
-So an honest memory request is your main protection. A pod with no requests at
-all is always over them. A hard eviction gives no grace period, and
+Between two pods of equal priority, one requests 640 MiB and uses 450, and the
+other requests 100 MiB and uses 300. The second goes first, although it uses
+less. So an honest memory request is your main protection. A pod with no
+requests at all is always over them. A hard eviction gives no grace period, and
 node-pressure eviction ignores your disruption budget[^eviction].
 
 If memory runs out faster than the kubelet can react, the kernel's OOM killer
@@ -268,9 +280,13 @@ storage[^sts]. A replacement pod takes over the identity of the one it replaces.
 The set also promises that at most one pod holds an identity at a time. That
 promise has a price when a node is unreachable. Kubernetes cannot know whether
 the old pod is still writing, so it does not delete it automatically[^sts]. A
-person or a tool has to confirm that the machine is gone. Forcing the deletion
-while the pod still runs can give two members one identity, and lose data[^sts].
-This is the problem that
+person or a tool has to confirm that the machine is gone.
+
+The node under database member 0 drops off the network. Omar, in a hurry, forces
+the deletion without checking, and a new member 0 starts elsewhere. If only the
+network failed, the old one may still be writing. Forcing the deletion while the
+pod still runs can give two members one identity, and lose data[^sts]. This is
+the problem that
 [fencing](../distributed-coordination/leases-and-fencing.md#fencing-tokens)
 addresses.
 

@@ -76,9 +76,10 @@ reduces to a short one, where _ρ_ is the utilization:
 $$\text{mean wait} = S \cdot \frac{\rho}{1 - \rho}$$
 
 At 50% busy the mean wait equals one service time. At 80% it is four, and at 90%
-it is nine. The divisor is the idle share, so each step closer to 100% costs
-more than the last. With more servers behind the same queue, a new request is
-more likely to find one free.
+it is nine. If serving a request takes 100 ms, the wait is 400 ms at 80% busy
+and 900 ms at 90%. The divisor is the idle share, so each step closer to 100%
+costs more than the last. With more servers behind the same queue, a new request
+is more likely to find one free.
 
 ```chart
 type: line
@@ -167,7 +168,10 @@ in the system instead. It needed a correction, because that number grows faster
 than the load while servers are short[^autoscale].
 
 Whatever you choose, also watch latency and errors. With a slow dependency, CPU
-can stay low, so a CPU rule removes instances while users wait.
+can stay low, so a CPU rule removes instances while users wait. Imagine nine
+instances at their target of 60%. The database slows down, requests sit waiting
+for it, and CPU falls to 20%. The rule sees three times too many instances and
+cuts the fleet to three.
 
 For queue workers, derive the target from the wait you accept. A given of this
 example: each message takes 0.2 s, one worker handles one at a time, and a
@@ -188,8 +192,9 @@ HPA checks every 15 seconds by default. Several details keep it from
 overreacting[^hpa]:
 
 - **Tolerance.** By default, nothing happens while the ratio is within 0.1 of
-  1.0. In version 1.37 (current in December 2026), the setting that changes it
-  for scaling out or in became stable.
+  1.0. The same 10 Pods at 65% CPU give 65 ÷ 60 = 1.08, so they stay 10. In
+  version 1.37 (current in December 2026), the setting that changes it for
+  scaling out or in became stable.
 - **Caution with new Pods.** It can set aside the CPU reading of a Pod that is
   still starting. When a scale-out is in question, it counts that Pod as using
   nothing.
@@ -259,10 +264,22 @@ guide:
 _Figure: A lower target cannot cover a sudden spike that is five times the base
 load. Capacity that exists before the spike can._
 
+The figure opens with 7 ready instances, which can serve 700 requests a second.
+At minute 10 demand climbs to 2,000. The dashed line jumps within a minute,
+because the autoscaler notices quickly and you start paying. The thick line
+stays at 700 for about three minutes more, so 1,300 requests a second have
+nowhere to go.
+
+Set the target to 50% and the fleet starts with 8 instances, which changes
+little. Set the rise to 8 minutes instead, and most of the filled area
+disappears, because the loop can now almost keep up.
+
 **Flapping** is the opposite fault: the count swings up and down because the
-loop reacts to noise or to its own recent changes. Tolerances and stabilization
-windows damp it[^hpa]. AWS also blocks scale-in while new instances are still
-warming up[^aws-tt].
+loop reacts to noise or to its own recent changes. Demand dips for a minute, the
+loop removes five instances, and demand returns. The five must now start again,
+and the lag is back. With a 300-second stabilization window, that dip removes
+nothing. Tolerances and stabilization windows damp flapping[^hpa]. AWS also
+blocks scale-in while new instances are still warming up[^aws-tt].
 
 ### Scaling before the load arrives
 
@@ -335,9 +352,10 @@ AWS describes building for this in advance, as a case of
 [static stability](../distributed-coordination/service-discovery.md#when-the-registry-fails).
 Enough instances already run, so recovery does not depend on launching new ones.
 With three zones it provisions 50% extra, so each zone runs at about 66% of its
-load-tested level[^static]. With two zones the extra would be 100%. Scaling
-after the failure is weaker, because launching depends on more systems at a bad
-moment[^static]. For losing a whole region, see
+load-tested level[^static]. If the peak needs 20 instances, you run 30, with 10
+in each zone. Lose a zone and exactly 20 are left. With two zones the extra
+would be 100%. Scaling after the failure is weaker, because launching depends on
+more systems at a bad moment[^static]. For losing a whole region, see
 [Multi-Region Architecture](../reliability/multi-region.md).
 
 ### Load tests
@@ -358,8 +376,13 @@ time the lag.
 | Predictive scaling   | Repeating daily or weekly load | Needs history, and can forecast wrongly | The pattern changes                    |
 | Scale to zero        | Rare, patient work             | A full start on the first request       | A caller cannot wait                   |
 
-These combine. A common arrangement is a safe minimum, a reactive loop, a
-schedule for known events, and load shedding as the last defense.
+Two questions choose between the first three. Can load rise faster than an
+instance starts? If not, a reactive loop with headroom is enough. If it can, do
+you know when? Schedule the rises that you know, and pay for a higher minimum
+against the ones you do not.
+
+The approaches combine. A common arrangement is a safe minimum, a reactive loop,
+a schedule for known events, and load shedding as the last defense.
 
 Cost is mostly the area under your paid capacity. A higher target shrinks it and
 also shrinks headroom, so the saving is paid for in waiting time and risk.

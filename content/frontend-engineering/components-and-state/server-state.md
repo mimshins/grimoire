@@ -117,6 +117,12 @@ As of December 2026, TanStack Query 5 defaults to a `staleTime` of zero and a
 `gcTime` of 5 minutes[^tq-defaults]. So every cached answer counts as stale at
 once, yet stays available to show for five minutes.
 
+Fresh time decides whether the page asks the server. Kept time decides whether
+there is anything to show while it waits. With those defaults, Hana leaves the
+order list and returns after 2 minutes. The old rows appear at once, and a
+request goes out behind them. If she returns after 10 minutes, the entry is
+gone, and she waits in front of a placeholder.
+
 Showing the stale answer while fetching a new one is _stale-while-revalidate_.
 HTTP caches can
 [do the same](../../system-design/reliability/cache-stampede.md#serving-stale-while-revalidating).
@@ -222,6 +228,12 @@ guide:
 
 _Figure: Without a rule, the slowest request wins the screen, however old it
 is._
+
+With the default times, the answers arrive at 250 ms for `ca`, 500 ms for `cat`,
+and 600 ms for `c`. So the right results are on screen for 100 ms, and then the
+results for `c` replace them and stay. _Ignore old answers_ shows nothing until
+500 ms. _Never go backwards_ shows the results for `ca` at 250 ms, then those
+for `cat`, and drops `c`.
 
 A page can defend itself in three ways:
 
@@ -357,6 +369,11 @@ errors by default[^swr].
 | Query library (per-query)         | Sharing, freshness, retries | Invalidation rules you maintain         |
 | Normalized client (often GraphQL) | One copy of each object     | Identifiers, cache rules, more concepts |
 
+Route loaders are enough when each page shows its own data and a return visit
+may wait. Add a query library when several components share an answer, or when
+going back should be instant. Normalize when the same objects appear in many
+lists and change often, because there invalidation is easiest to get wrong.
+
 The fresh time is the main dial. Zero means a request whenever someone looks,
 which costs server load. An hour means few requests, and a wrong value can stay
 on screen for an hour or longer, because nothing refetches until something
@@ -368,7 +385,8 @@ a wrong value costs.
 - **A key that omits an input.** One user's, filter's, or language's data
   appears under another. Put every input in the key.
 - **Data that survives sign-out.** The cache is in memory and does not know who
-  is logged in. Clear it when the account changes.
+  is logged in, so the next user can see the last one's data. Clear it when the
+  account changes.
 - **Refetch storms.** Many tabs return at once, or thousands of pollers share
   one timer. Add jitter, lengthen the fresh time, or push instead.
 - **The edit that vanishes.** A background refetch replaces a form's contents

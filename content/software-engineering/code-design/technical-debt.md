@@ -90,7 +90,8 @@ Martin Fowler gives a small example. A feature would take four days in a clear
 module, but takes six in a confusing one, so the interest is two days[^fowler].
 Cleaning the module first would take five days. For one feature that is a loss,
 nine days against six, but with two more similar features coming it pays
-off[^fowler].
+off[^fowler]. Three features cost 5 + 3 × 4 = 17 days with the cleanup, and 3 ×
+6 = 18 without it.
 
 The example also shows where money and code differ. A bank charges interest as
 time passes. Code charges it only when you work with it, so messy code that
@@ -118,6 +119,12 @@ flowchart TD
 
 _Figure: The first question is about the future of the code, and its current
 quality comes second._
+
+Run the copied tax logic from the opening through it. The code will change,
+because the team expects six tax changes this year. At two extra days each, that
+is 12 days of interest. If the shared function still costs a week, five working
+days, the path ends at "fix it with the next change". With only two changes
+ahead, the interest is four days, and paying it is cheaper.
 
 ### Kinds of debt
 
@@ -181,8 +188,10 @@ function hotspots(log: string, lines: Map<string, number>) {
 }
 ```
 
-The score only orders your reading list, so ask the people who work in the top
-files what slows them. Leave out
+A file of 2,000 lines that changed 3 times scores 6,000. One of 400 lines that
+changed 40 times scores 16,000, so you read the smaller file first. The score
+only orders your reading list, so ask the people who work in the top files what
+slows them. Leave out
 [lock files](../../system-design/security/software-supply-chain.md#pinning-and-updating)
 and generated files, which can rank high although nobody edits them by hand. A
 renamed file also starts again from zero here, because `--no-renames` counts its
@@ -294,6 +303,11 @@ it in their terms:
 - **The cost to fix:** "about one week"
 - **What else is at risk:** "two of those changes caused wrong prices"
 
+Now the listener can do the sum. Twenty changes at three hours are 60 hours a
+year, against about one week, or 40 hours, to fix it. If pricing changes as
+often next year, and the repair removes the extra hours, it pays for itself
+within the year.
+
 Keep a short list of known debt with these fields. Record deliberate debt the
 day you take it, with the condition for repaying it.
 
@@ -330,6 +344,8 @@ The last row is why some debt is much more expensive to repay than to take. A
 shortcut behind a narrow interface stays local. A shortcut in a data model or a
 public API spreads to everything that uses it, so the principal grows with each
 new user. Low [coupling](./coupling-and-cohesion.md) keeps the principal small.
+So take the debt when the early release teaches you something and the shortcut
+can stay behind one interface.
 
 Nobody sends a bill, so both interest and principal are estimates, and Fowler
 warns that their accuracy is low[^fowler].

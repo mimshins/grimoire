@@ -665,6 +665,10 @@ flowchart LR
 _Figure: The interface sits next to the code that calls it, so neither package
 has to import the other._
 
+The test stands where `main` is, and passes `fakeTexter` in place of the client.
+`offer.Service` is the same code in both, so the test runs the real service. It
+says nothing about whether a text reaches a phone.
+
 ### Where the interface goes
 
 The interface belongs to the package that uses it. This is the opposite of what
@@ -887,8 +891,9 @@ With many constants, the `stringer` tool writes this method for you
 ### Numbers move, words stay
 
 Next month somebody adds `Withdrawn`, and puts it after `Open`, where it
-belongs. Every state below it moves up by one. Inside the program that's
-harmless. In a database that stores the numbers, all the offers that were
+belongs. Every state below it moves up by one. `Accepted` was 2 and becomes 3,
+and 2 now means `Withdrawn`. Inside the program that's harmless. In a database
+that stores the numbers, the old rows still say 2, so all the offers that were
 accepted have now been withdrawn.
 
 So numbers don't leave the program. For anything that is stored or sent, use a

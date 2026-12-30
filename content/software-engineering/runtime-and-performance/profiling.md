@@ -85,8 +85,8 @@ applies the same arithmetic to adding workers.
 If a part is 5% of the time, removing it entirely gives 1.05×. If it is 50%,
 making it twice as fast gives 1.33×, and removing it gives 2×.
 
-So the profile's first job is to find a large _p_. A brilliant fix to a 5% part
-cannot save more than 5% of the time.
+So the profile's first job is to find a large _p_. In a request of 480 ms, a 5%
+part is 24 ms, so even a perfect fix leaves 456 ms.
 
 ### Sampling and instrumenting
 
@@ -102,6 +102,11 @@ _call stack_. That is the function running now, its caller, and so on back to
 the start of the thread. A function that appears in 30% of the stacks was on the
 stack, itself or through its callees, for about 30% of the profiled time. The
 cost depends mainly on how often you sample.
+
+Ten samples of a small program show how to read the stacks. In 6 of them,
+`render` had called `template`, and in 3, `query` was running. In the last one,
+`render` was running its own code. So `render` is in 7 of 10 stacks, but its
+_self time_, when it ran itself, is 1 of 10.
 
 **How many samples you need.** One sample every 10 ms is 100 samples per second
 for each busy core. A 30 second profile of one busy core therefore holds about
@@ -182,7 +187,9 @@ readable. His description gives the rules[^flamegraphs]:
 
 So look for a wide _plateau_ on the top edge. That is a function doing much work
 itself. A wide box low down is expected, because it includes everything it
-called.
+called. In the simulated program above, `render` has a true share of 57.4%, but
+its self time is only 4%. One box on top of it, `template`, has 49% and nothing
+above it, so look there first.
 
 Tools do not all follow the original design. The flame graph in pprof, the Go
 profile viewer, puts the most expensive sibling first instead of sorting by
@@ -200,7 +207,8 @@ These are the usual misreadings:
 - **"A missing function cost nothing."** It may have had no sample, or the
   compiler may have merged it into its caller.
 - **"It grew, so it got slower."** Width is a share, so when one part gets
-  faster, every other box grows.
+  faster, every other box grows. If a fix cuts a request from 480 to 220 ms, an
+  untouched 40 ms part grows from 8% to 18%.
 
 ### Time spent waiting
 
@@ -221,6 +229,11 @@ stateDiagram-v2
 _Figure: A CPU profiler sees only Running. Time in the other two states still
 delays the request._
 
+A thread that queries a database moves to Blocked until the reply arrives. Then
+it is Ready, but if every core is busy, it still waits. The two waits need
+different fixes. Long Blocked time points at whatever the thread waits for, here
+the database. Long Ready time points at too few free CPUs.
+
 A CPU profile samples only running threads, so a request that waits 400 ms for a
 database looks free. Two other views cover it:
 
@@ -238,11 +251,13 @@ processed the results[^offcpu].
 
 **Lock contention** is a common cause of waiting: threads queue for a
 [mutex](../../system-design/concurrency-and-transactions/concurrency-primitives.md#mutex)
-that another thread holds. The sign is a low CPU use together with a throughput
-that stops rising as you add threads. A lock profile shows how long threads
-waited to get each lock, and from which code[^asyncprofiler]. Go has separate
-block and mutex profiles, both off by default[^godiag]. The fix is to hold the
-lock for less time, split it, or stop sharing the data.
+that another thread holds. If every request holds the same lock for 2 ms, at
+most 500 requests can pass in a second, with 8 threads or with 80. The sign is a
+low CPU use together with a throughput that stops rising as you add threads. A
+lock profile shows how long threads waited to get each lock, and from which
+code[^asyncprofiler]. Go has separate block and mutex profiles, both off by
+default[^godiag]. The fix is to hold the lock for less time, split it, or stop
+sharing the data.
 
 An [event loop](./event-loops-and-thread-pools.md#blocking-the-loop) needs extra
 care. A CPU profile can show which function blocks the loop, and only a delay
@@ -259,6 +274,11 @@ Memory questions come in two kinds, and they need different numbers.
   period, including objects that are already gone. Use it when garbage
   collection takes too much CPU or causes
   [pauses](./garbage-collection.md#pauses).
+
+A service fills a 300 MiB cache once, at startup. A heap profile of live objects
+shows it all day. An allocation profile that covers one minute in the afternoon
+does not. A handler that builds and drops a 1 MiB string on each request does
+the opposite.
 
 Go's heap profile reports sampled allocations for both current and historical
 use[^godiag]. The sampling is by volume: by default the runtime records on
@@ -369,6 +389,11 @@ whole system. A load test has its own trap, called
 | Instrumentation            | Exact call counts and durations  | Grows with the call rate     | Behavior without the probes |
 | Distributed trace          | Which service or step took time  | Per recorded request         | Code with no span           |
 | Microbenchmark             | Which of two versions is cheaper | Time to make it trustworthy  | Effects of the real program |
+
+**Choose by where the time is.** Compare the request's CPU time with its total
+time first. If most of it is CPU, take a sampling CPU profile. If most of it is
+waiting, take a wall-clock profile or a trace. Leave the microbenchmark until a
+profile has shown that the function matters.
 
 **Stop when it is fast enough.** Each further gain tends to need more complex
 code, which someone has to read and maintain. Once the target is met with some

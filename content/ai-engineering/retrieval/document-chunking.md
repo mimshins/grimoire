@@ -67,6 +67,12 @@ Four things go wrong:
 - **Headers and footers.** A running title can land inside a sentence, so the
   Docling parser drops recognized ones from its Markdown output[^docling].
 
+Put the refund rule in the left column of a page, broken after "refunded". The
+right column says "Monthly plans renew on the first day", broken after "renew".
+A parser that reads straight across writes "Annual plans can be refunded Monthly
+plans renew within 30 days on the first day". Every word survived, and both
+rules are gone.
+
 There are three families of parser, and tools often combine them:
 
 | Approach     | How it works                                                                                        | Typical weakness                                       |
@@ -79,7 +85,8 @@ A broken text layer often looks broken. A vision model can fail fluently. The
 olmOCR team tested GPT-4o as a page reader in 2024, and on dense or complex
 pages it tended to omit or rewrite content[^olmocr]. Such
 [invented text](../model-foundations/hallucination.md) looks correct in your
-index.
+index. Anyone who reads the mixed columns sees the fault, but "within 60 days"
+in place of 30 reads like any other rule.
 
 Which parser errs least depends on the page. OmniDocBench, a benchmark of 2024
 tools, scored the distance from the correct reading order, where 0 is perfect.
@@ -148,6 +155,12 @@ guide:
 
 _Figure: A small overlap can rescue an answer by luck. Only a large one
 guarantees it._
+
+The figure opens at size 16 with no overlap. Chunk 2 ends with "You can refund",
+and chunk 3 starts with "an annual plan within 30 days". A question about
+refunds may match chunk 2, which never says how long. At overlap 2, chunk 3
+starts four words earlier and holds the whole sentence. At overlap 6 the cuts
+split it again.
 
 The guarantee is simple arithmetic, for chunks at least as long as the answer.
 An answer of _a_ tokens is sure to be whole in some chunk when the overlap is at
@@ -221,6 +234,11 @@ flowchart TD
 
 _Figure: Search matches the small piece, and the model reads the large one._
 
+For example, child 2 says that annual plans can be refunded, and child 3 says
+"except for suspended accounts". The question matches child 2 alone. Without the
+arrow back to the parent, the model could promise a refund to a suspended
+account. The parent brings child 3 along, because both sit in the same section.
+
 The parent costs context tokens. Several children may share one parent, so you
 can get fewer results than you asked for[^bedrock].
 
@@ -261,6 +279,11 @@ text was unrelated to the sentence sought, and with large chunks it lost on some
 tasks[^late]. It needs a long-input embedding model that lets you average this
 way. A document longer than the model's limit has to be processed in overlapping
 parts[^late].
+
+To choose among the last three methods, ask whether the search fails or the
+reading fails. If the right chunk is found but says too little, return its
+parent. If the chunk is not found because it lacks context, no parent comes back
+either. Then put the context into its vector, with a note or late chunking.
 
 ### Tables and code
 
@@ -353,6 +376,11 @@ Overlap buys whole answers with more vectors and embedding work. It can also
 return the same sentences twice, which wastes places in the top results. The
 vector figures exclude the index structure around them, which
 [vector search](../../system-design/data-and-storage/vector-search.md) covers.
+
+Two rows keep every answer whole. The 800 / 400 row needs the fewest vectors,
+but each question carries 4,000 tokens. The 200 / 80 row carries 1,000 and needs
+more than three times the vectors. On cost alone, prefer it when many questions
+share the index, because you pay for tokens on every question.
 
 "Answer whole" is not the same as "answer found", because a large chunk mixes
 topics and may rank lower. In Chroma's 2024 test, the recursive splitter

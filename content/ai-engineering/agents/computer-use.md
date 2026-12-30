@@ -134,8 +134,11 @@ and still ground it wrong.
 
 With coordinates, the first trap is scale. Claude answers in pixels of the
 screenshot you sent. If you shrank it, you must scale the answer back before you
-click[^claude]. Gemini instead answers on a grid from 0 to 999 on each axis,
-which your code converts to screen pixels[^gemini].
+click[^claude]. Say that a screen 2,560 pixels wide went out as an image 1,280
+wide. A button at 1,800 on the screen is then at 900 in the image. A click at
+900 on the screen misses it by about a third of the screen's width. Gemini
+instead answers on a grid from 0 to 999 on each axis, which your code converts
+to screen pixels[^gemini].
 
 The second trap is time. Seconds pass between the screenshot and the click,
 because the model is thinking. Try the toy page below: it changes in that gap.
@@ -164,11 +167,17 @@ guide:
 _Figure: A reference turns many wrong clicks into errors, but neither a point
 nor a reference notices that a button has changed its meaning._
 
-An error is the good outcome here, because the agent can look again. A wrong
-click without an error changes the system, and the agent may carry on as if all
-went well. How long a reference lasts depends on the tool. Anthropic's browser
-tool, for example, keeps one valid until the tab navigates or the page's
-structure changes materially. Your code has to detect a stale one and return the
+The figure opens with a banner that loads above the list and pushes each row
+down one place. The agent chose the point where "Send report" was, and "Delete
+report" is there now. The click lands on it, and nothing returns an error. By
+reference, the click follows `e2` to its new place. If the page redraws, `e2` no
+longer exists, and the tool returns an error instead of clicking.
+
+That error is the good outcome, because the agent can look again. A wrong click
+without an error changes the system, and the agent may carry on as if all went
+well. How long a reference lasts depends on the tool. Anthropic's browser tool,
+for example, keeps one valid until the tab navigates or the page's structure
+changes materially. Your code has to detect a stale one and return the
 error[^browser].
 
 So make the target check itself. Name an element by what it is and says, and
@@ -209,6 +218,11 @@ source:
 
 _Figure: History length drives the total, and a large text snapshot can cost
 more than a picture._
+
+The first bar is mostly old pictures. Call 1 sends one screenshot and call 20
+sends twenty, which adds up to 210. At 1,196 tokens each, they are 251,160 of
+the 374,060 tokens. If only the latest three are kept, the run sends 57
+screenshots, and the total falls to about half.
 
 Text is therefore not automatically cheaper. Playwright's own README calls
 accessibility trees verbose[^mcp], while Anthropic says that a tree read of a
@@ -343,6 +357,11 @@ actions that are hard to undo[^openai][^browser].
 | Scripts written live       | Bulk work in one call                | Harder to approve and to contain       |
 | Recorded script and repair | Cheap, repeatable runs               | Maintenance, and review of each repair |
 
+To point at things, start with text structure if the page gives its elements
+real roles and names. Your code can then check the target. Use screenshots for a
+canvas, a remote desktop or a desktop program. Once the same path repeats,
+record it.
+
 A plain scripted bot suits a stable screen and a fixed path. A model copes with
 a changed layout or an unexpected dialog, but not the same way every time.
 
@@ -375,9 +394,11 @@ state with code or a model.
   2026, has 108 long workflows that take a skilled person a median of about 1.6
   hours. Its authors ran agents on screenshots with a budget of 500 steps. In
   July 2026, their best setup completed 20.6% of tasks. Its partial score, which
-  also credits steps passed along the way, was 54.8%. By 23 December, on a later
-  release of the tasks, the project's leaderboard showed 44.3% completed for its
-  best official run on all 108. Other submitters claimed up to 47.2%[^osworld].
+  also credits steps passed along the way, was 54.8%. An agent that does most of
+  a workflow and misses the last step raises only the second number. By 23
+  December, on a later release of the tasks, the project's leaderboard showed
+  44.3% completed for its best official run on all 108. Other submitters claimed
+  up to 47.2%[^osworld].
 - **WebArena** tests agents on self-hosted copies of websites.
   **WebArena-Verified** is a release in which each of its 812 tasks, reference
   answers and graders was reviewed by hand[^webarena].

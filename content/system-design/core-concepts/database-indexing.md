@@ -139,6 +139,12 @@ guide:
 _Figure: An insert usually writes one page. A split writes three, and a split
 that reaches the root adds a level for every key at once._
 
+After you insert 85, the root holds the separators 40 and 70, above three
+leaves: 10 and 20, 40 and 55, 70 and 85. To find 55, the search goes between 40
+and 70 and reads the middle leaf. A range from 55 to 80 starts the same way.
+Then it follows the link to the next leaf, reads 70, and stops at 85. It never
+goes back to the root.
+
 ### Where the row lives
 
 An index entry has to lead to the row. There are two designs.
@@ -169,6 +175,12 @@ flowchart LR
 
 _Figure: A clustered table pays a second tree descent on secondary lookups. A
 heap table pays a separate page fetch on every lookup._
+
+Count the pages for one user, with trees that are three levels deep. By email,
+the clustered table reads 3 pages for the primary key and 3 more for the row.
+The heap table reads 3 and then 1. By primary key, the order reverses: 3 pages
+in the clustered table and 4 in the heap table. So a clustered table suits
+queries that mostly arrive with the primary key.
 
 Either way, a secondary index returns its matches in index order. The rows they
 point to can be anywhere in the table, so fetching them is random
@@ -213,6 +225,12 @@ guide:
 
 _Figure: A composite index is used from the left. A filter that skips the
 leading column cannot narrow anything._
+
+Five of the eighteen entries are returned orders: one for seller A, three for B,
+and one for C. They sit in three separate places, so a filter on status alone
+has no single run to read. Fix the seller to B, and the three entries are
+neighbors. Add `day ≥ 21`, and the run shrinks to two, because within one seller
+and status the entries are sorted by day.
 
 Three consequences:
 
@@ -262,6 +280,8 @@ behind this entry applies those weights to 1,000,000 rows stored 50 to a page
 | 10,109 (1%)  | 7,987                                 | 31,980                 | 20,000              | 32                                 |
 | 50,174 (5%)  | 18,455                                | 73,930                 | 20,000              | 110                                |
 
+At 1%, the matching rows are scattered over 7,987 pages. At 4.0 each, those
+pages alone cost 31,948, while the full scan reads all 20,000 pages at 1.0 each.
 In this model the index stops paying between 0.5% and 1% of the table. At 5% it
 touches 92% of the table's pages, one at a time. The last column shows why
 covering matters: with no row fetches, the same index stays cheap at any share.
@@ -316,6 +336,13 @@ flowchart TB
 
 _Figure: Writes only ever append and flush. Compaction does the sorting work
 later, and reads have several places to look._
+
+Order 42 is written as `paid`, and a flush puts it in an SSTable. An hour later
+it becomes `returned`. The new value goes into the memtable, and the old file
+stays as it is. A read checks the memtable first, finds `returned`, and stops. A
+read of an order that has not changed for a month may have to look in every
+level. The old `paid` takes space until a compaction meets both versions and
+keeps the newer one.
 
 Three ratios describe what an LSM tree costs[^rocksdb-tuning]:
 
@@ -423,8 +450,9 @@ has[^dynamodb-gsi]. For what that staleness means for callers, see
   InnoDB's pages end up about 15/16 full when keys arrive in order, and between
   half and 15/16 full when they arrive at random[^mysql-physical].
 - **An index build that stops writes.** By default PostgreSQL blocks inserts,
-  updates, and deletes on a table while it builds an index on it. A concurrent
-  build avoids that, with caveats of its own[^pg-intro].
+  updates, and deletes on a table while it builds an index on it. The other
+  failures here make a service slower, but this one stops its writes. A
+  concurrent build avoids that, with caveats of its own[^pg-intro].
 - **Compaction falls behind.** In an LSM tree, flushed files accumulate faster
   than they are merged. Reads must merge more and more files[^bigtable], and
   write amplification can make disk throughput the limit on

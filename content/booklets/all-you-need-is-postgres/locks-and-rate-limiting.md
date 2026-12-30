@@ -538,8 +538,14 @@ RETURNING true;
 ```
 
 The long expression is the multiplication from before: old tokens, plus the rate
-times the seconds since, up to the size of the bucket. If that leaves less than
-one token, no row comes back, and the request is refused.
+times the seconds since, up to the size of the bucket. The till's row says 0.4
+tokens, and its next request comes 0.1 seconds later. At ten a second that adds
+1, so there are 1.4. The request passes and leaves 0.4.
+
+Had it come after 0.05 seconds, there would be only 0.9. That is less than one
+token, so no row comes back, and the request is refused. A refusal leaves the
+row as it was. The time since `updated_at` goes on counting, and a till that
+keeps asking doesn't push its next token away.
 
 You might write this as a `SELECT`, an `if` in Go, and an `UPDATE`. Most people
 do, the first time. [`cmd/hammer`](./code/cmd/hammer/main.go) runs both versions
@@ -554,8 +560,10 @@ read, then write   181689      124      100
 one statement      162796       99      100
 ```
 
-In the first version, several requests read the same token before any of them
-has written back that it's gone. It's worst on the evening you need it.
+In the first version, several requests read the same last token before any of
+them has written back that it's gone, and all of them pass. The more requests
+arrive together, the more of them share a token. It's worst on the evening you
+need it.
 
 For an HTTP server, [`Middleware`](./code/limit/rate.go) puts it in front of any
 handler. This is what happens to each request:

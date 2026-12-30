@@ -244,6 +244,11 @@ with a compressed list of the rows where it occurs.[^gin-types]
 _Figure: A search for "tomato basil" reads two short lists and keeps the rows
 that are in both._
 
+The list for "basil" starts with 81 and 88. The one for "tomato" has 81 but no
+88, so row 81 stays and row 88 drops out. Now look for row 83. Its text says "no
+tomato", and it stands under `tomato` all the same, because the "no" never got
+an entry.
+
 So matching is the cheap part. Notice what the index doesn't hold, however. It
 has the words, and neither their positions nor their weights. For those,
 Postgres has to visit the row.
@@ -397,8 +402,9 @@ distance from [chapter 15](./geospatial.md) you can do better.
 
 **A typing error** needs a different tool, because "margerita" is a perfectly
 good lexeme that happens to be in no row. The extension `pg_trgm` compares words
-by their trigrams.[^trgm] Both spellings share most of theirs. The obvious thing
-is to compare the input with the names:
+by their trigrams.[^trgm] Both spellings share most of theirs, such as `mar` and
+`rit`. Only the ones around the missing `h` differ, such as `rge` in one and
+`rgh` in the other. The obvious thing is to compare the input with the names:
 
 ```sql
 SELECT DISTINCT typed, name, similarity(name, typed)

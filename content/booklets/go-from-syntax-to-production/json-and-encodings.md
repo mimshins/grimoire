@@ -529,8 +529,9 @@ decoder does for you, and what it leaves to you:
 - **Depth.** Ten thousand nested brackets are accepted, and one more is an
   error.[^depth]
 - **Count.** `[{},{},{}]` is cheap to send. A megabyte of it is a third of a
-  million claims, at 32 bytes each before you've looked at one. The limit on the
-  size is the limit on this too, so keep it small.
+  million claims. At 32 bytes each, they take more than 10 MB before you've
+  looked at one. The limit on the size is the limit on this too, so keep it
+  small.
 - **Half a value.** v2 decodes as it reads. When it meets an error, the fields
   before it are already filled in, so never use the value after an error. That's
   why `parseClaim` returns `claim{}`.
@@ -769,6 +770,10 @@ and keeps track of where it is:
 
 _Figure: The decoder always knows its depth and its path, so it can say where a
 mistake is without having kept the document._
+
+Look at the column of `"hot"`. The bracket before it raised the depth to 2, and
+the path now ends in the position in the array, `/tags/0`. If a 5 stood there
+and your type wanted a string, that path would be in the error.
 
 Commas and colons aren't tokens. The decoder checks them and keeps them to
 itself. We take the first bracket by hand, let `UnmarshalDecode` read one report
@@ -1190,9 +1195,10 @@ consider it for a cache on disk that we can delete, and for nothing else.
 **Protocol Buffers** start from a schema, and a compiler turns that into Go,
 Java, or Python code. Fields travel as numbers, which makes messages small and
 lets you rename a field. In return, you must never give an old number to a new
-field.[^proto] It pays off when many services in several languages talk a lot.
-If you need such a message as JSON, use `protojson`, because `encoding/json`
-gets those types wrong.[^protojson]
+field.[^proto] If 3 was the tip and becomes the delivery fee, a program with the
+old schema can read the fee as a tip. The format pays off when many services in
+several languages talk a lot. If you need such a message as JSON, use
+`protojson`, because `encoding/json` gets those types wrong.[^protojson]
 
 ## Cheat sheet
 

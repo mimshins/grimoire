@@ -697,6 +697,9 @@ source: Our run of the three `publish` scripts in `code/bus` with pgbench, count
 _Figure: A `NOTIFY` inside the transaction ends the sharing, and each commit
 pays for its own flush._
 
+Without a `NOTIFY`, 2,000 commits needed 999 flushes, so about two of them
+shared each one. Ringing the bell after the commit leaves that as it was.
+
 To count them yourself, run each of the three scripts, and ask for the flushes
 before and after. The difference is the bar in the chart:
 
@@ -949,9 +952,11 @@ DETAIL:  This replication slot has been invalidated due to "wal_removed".
 That's harsh for the reader, who has to start over from the table. But you've
 chosen which of the two systems breaks. The 64 MB was for the demonstration. In
 real life, take the longest outage you want to survive, multiply it by the WAL
-you write in an hour, and check that the disk has room for it. Version 18 adds a
-second limit, `idle_replication_slot_timeout`, which gives up on a slot that
-nobody has used for a while.[^repl-config]
+you write in an hour, and check that the disk has room for it. At 2 GB an hour,
+a weekend of 60 hours takes 120 GB. If only 80 are free, plan for a shorter
+outage or buy a larger disk. Version 18 adds a second limit,
+`idle_replication_slot_timeout`, which gives up on a slot that nobody has used
+for a while.[^repl-config]
 
 Put everything back, and restart once more:
 
@@ -1039,8 +1044,13 @@ Queue a job instead.
 Transaction numbers belong to one server. Restore a dump on a new one, and its
 counter starts low again, while the rows and offsets carry the old, high
 numbers. The copied events are above the line and invisible. New events get low
-numbers, below every offset, and are skipped. It's the bug from the start of the
-chapter, for everyone at once.
+numbers, below every offset, and are skipped.
+
+On the old server `notifications` stopped at `(565726, 3)`, and the new one has
+only got to transaction 900. Freya delivers an order, and its event is stored
+with `xid` 900. That sorts before 565726, so the consumer takes it as read, and
+the customer never gets the message. It's the bug from the start of the chapter,
+for everyone at once.
 
 When you move `events` this way, let all consumers finish first. On the new
 server, before anyone publishes, set `xid` to 0 in every event. Set every offset

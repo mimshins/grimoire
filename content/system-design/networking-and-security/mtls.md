@@ -91,7 +91,8 @@ costs an extra round trip[^rfc9846]:
    in clear[^rfc9846].
 3. **CertificateVerify.** The client signs a hash of the handshake so far with
    its private key. This proves that it holds the key and not merely a copy of
-   the certificate[^rfc9846].
+   the certificate[^rfc9846]. A signature recorded from an earlier handshake
+   does not help a thief, because the hash is different this time.
 
 The server then validates the chain. The client may send no certificate, or one
 that does not chain to a trusted CA. The server may then continue with an
@@ -126,6 +127,12 @@ guide:
 _Figure: mTLS adds three messages and four server-side checks. Each
 misconfiguration fails at a different check, with its own alert. Without mTLS,
 nothing catches any of them._
+
+Choose the fault **server clock 1 h slow**. The caller's certificate is valid
+from 11:50 and the time is 12:00, but the server believes that it is 11:00. The
+chain passes, the date check fails, and the caller receives
+`certificate_expired` for a certificate that is ten minutes old. An engineer who
+trusts the alert renews the certificate, and the new one fails too.
 
 ### From identity to permission
 
@@ -187,9 +194,13 @@ instance when its key leaks[^rfc5280].
 
 The CA/Browser Forum is cutting public TLS certificates from 398 days to 47 by
 March 2029. It calls relying solely on revocation "untenable" and names shorter
-lifetimes as the remedy[^cab-sc081]. Inside a company the logic goes further. A
-certificate that expires in a day needs no list, because a stolen one is useless
-by tomorrow.
+lifetimes as the remedy[^cab-sc081]. Inside a company the logic goes further.
+
+A thief copies the key of `orders` at 09:00. With a list published each
+midnight, verifiers accept the thief until 00:00 at best. If nobody revoked the
+certificate that day, they accept him for longer. A one-day certificate issued
+at 02:00 that day stops working at 02:00 the next, and nobody has to notice. It
+needs no list, because a stolen one is useless by tomorrow.
 
 ### Where mTLS terminates
 
@@ -219,6 +230,10 @@ flowchart TD
 _Figure: The handshake authenticates the two proxies. The application takes its
 own proxy's word for who called, so that word must never come from the caller._
 
+The last arrow is the weak one. A compromised `reports` service can send a
+request that already carries an identity header naming `orders`. If the payments
+sidecar passes that header on instead of replacing it, the app admits the call.
+
 ## Trade-offs
 
 **What it costs.** You pay in four places:
@@ -242,6 +257,8 @@ but they are
 [Authentication and Authorization](./authentication-and-authorization.md#service-to-service)).
 Within mTLS itself, a mesh applies it transparently to every service[^linkerd],
 at the price of a proxy per instance and a control plane. A library avoids both.
+Prefer the mesh when services use several languages, because each language would
+need its own library. When they share one language, a library can be enough.
 
 ## Failure modes
 
@@ -250,7 +267,8 @@ at the price of a proxy per instance and a control plane. A library avoids both.
   rotated by hand[^linkerd], so someone has to remember the date.
 - **Authentication without authorization.** The server accepts any certificate
   from the company CA, so every workload it ever signed, including a compromised
-  batch job, can call `payments`.
+  batch job, can call `payments`. Every handshake succeeds, so nothing looks
+  wrong until someone abuses it.
 - **Trusting a header after the proxy.** If the proxy forwards an identity
   header that the client supplied instead of replacing it, the client names
   itself. Envoy's `x-forwarded-client-cert` carries the client's subject, URI
@@ -305,8 +323,10 @@ This is the "SAN not on the allow-list" fault in the figure above.
 to absorb small skew. A node whose clock runs an hour slow sees any certificate
 issued in the last 55 minutes as not yet valid. Renewals spread over the 12-hour
 cycle, so about 55/720 of workloads hold such a certificate at any moment. That
-is 240 × 55 / 720 ≈ 18 workloads that cannot call into that node. Alert on clock
-offset, not on the handshake errors it causes.
+is 240 × 55 / 720 ≈ 18 workloads that cannot call into that node. The node
+cannot call them either, because a client checks the server's dates against its
+own clock[^rfc5280]. Alert on clock offset, not on the handshake errors it
+causes.
 
 **Step 5 — Plan the root's replacement.** The trust anchor outlives every leaf,
 so its expiry can stop all 240 workloads at once. A verifier must trust a CA
@@ -326,6 +346,9 @@ flowchart TD
 _Figure: Trust before you issue, and stop trusting only after the last old
 certificate expires. Issuing early, or removing the old root early, breaks
 handshakes._
+
+If the CA switches roots while 20 workloads still hold the old bundle, those 20
+answer every renewed caller with `unknown_ca`.
 
 **The result.** Every call into `payments` authenticates as one of two SPIFFE
 IDs, with certificates that renew 480 times a day and need no revocation
@@ -387,10 +410,11 @@ a caller can name itself.
 <details>
 <summary>One node's clock runs an hour slow. Which connections fail, and with what alert?</summary>
 
-The failing connections are those into that node from callers whose certificates
-the CA issued in the last hour, less any backdating. The node sees their
-`notBefore` in the future and sends `certificate_expired`, which covers "not
-currently valid". Older certificates still work, so the failure looks random.
+Connections fail in both directions when the CA issued the other side's
+certificate in the last hour, less any backdating. The node checks its callers
+and the servers it calls against the same slow clock. It sees their `notBefore`
+in the future and sends `certificate_expired`, which covers "not currently
+valid". Older certificates still work, so the failure looks random.
 
 </details>
 

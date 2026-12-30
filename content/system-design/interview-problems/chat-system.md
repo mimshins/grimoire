@@ -249,14 +249,18 @@ each recent conversation for messages newer than the newest ID it holds.
   gateway servers whose users are in that channel[^slack].
 - **Costs:** a registry to keep, and careful catch-up. The IDs come from
   different clocks, so a message can be saved just after another with a slightly
-  higher ID. A device that asks "after the newest I have" would skip it. So it
-  must ask from a few seconds earlier and discard what it already holds. That
-  overlap is a guess about the worst clock and the slowest write.
+  higher ID. If message 1007 is saved first, Bob's phone reads it. A moment
+  later 1005 is saved, and its push is lost. When the phone next asks for
+  messages "after the newest I have", it asks for more than 1007 and skips 1005
+  for good. So it must ask from a few seconds earlier and discard what it
+  already holds. That overlap is a guess about the worst clock and the slowest
+  write.
 - **Breaks when:** a push is lost while the device stays connected: the chat
-  server crashes after saving, or the registry is briefly wrong. The message is
-  safe in the store, but nothing tells Bob to look. He sees it at his next
-  reconnect, which may be hours away. To fix that, you need a list of what each
-  device is still owed, which is Solution 3.
+  server crashes after saving, or the registry is briefly wrong. In the figure,
+  that crash falls between "sent" and "where is Bob?". Alice sees "sent" and the
+  message is safe in the store, but nothing tells Bob to look. He sees it at his
+  next reconnect, which may be hours away. To fix that, you need a list of what
+  each device is still owed, which is Solution 3.
 
 ### Solution 3 — A log and a per-user inbox
 
@@ -317,6 +321,11 @@ delivered. The gateways serve reads from the inboxes._
 6. A device reads "entries after my cursor", saves them, moves its cursor, and
    tells the server.
 
+Bob's inbox holds entries at 318, 325, and 331. His laptop has saved all three,
+so its cursor is 331. His phone was in a tunnel after 318 and missed both hints.
+When it is back, it asks for entries after 318 and gets 325 and 331. The server
+never had to know which pushes had failed.
+
 "Sent" comes before the number exists, so the answer in step 2 carries none.
 Alice's app shows the message last until its number arrives through her inbox.
 
@@ -335,6 +344,13 @@ An entry whose ID is recorded with the _same_ offset was started before the
 crash, so it keeps its recorded number. The count never goes down, and a
 recorded number above it moves it up. The new worker therefore writes the same
 rows with the same keys.
+
+Alice's message sits at offset 905. The worker numbers it 41, saves it, and dies
+after it wrote Alice's entry but not Bob's. The new worker finds 41 as the
+highest number and reads offset 905 again. The ID is recorded with offset 905,
+so the message stays 41, and Bob gets his entry. Alice's app had also sent the
+message again, and that copy sits at 908. Its ID is recorded with 905, so the
+worker drops it. The next new message becomes 42.
 
 An old worker that was only paused, and wakes up, computes the same numbers, but
 only because of that order. If it looked up the ID first, it could find nothing,
@@ -449,13 +465,15 @@ clients is a [thundering herd](../reliability/thundering-herd.md).
 - **The phone is asleep.** The phone maker's push service is a courtesy, not the
   delivery. Google's can discard an app's waiting messages when more than 100
   pile up, and expects the app to sync with its server[^fcm].
-- **The partition count changes.** Keys then move to other partitions, so choose
-  a generous count once, say 1,000. If either log must change, stop appending to
-  it, let its workers finish, and only then switch. Otherwise two workers could
-  number one conversation at once, or a new inbox entry could overtake an old
-  one. In the user log, the new offsets may also be lower than a device's
-  cursor. Prefix every inbox position with a generation, a counter that grows
-  with each change, so that new positions still sort after old ones.
+- **The partition count changes.** Keys then move to other partitions. Unlike
+  the other failures here, this can put messages out of order or hide them
+  behind a cursor. So choose a generous count once, say 1,000. If either log
+  must change, stop appending to it, let its workers finish, and only then
+  switch. Otherwise two workers could number one conversation at once, or a new
+  inbox entry could overtake an old one. In the user log, the new offsets may
+  also be lower than a device's cursor. Prefix every inbox position with a
+  generation, a counter that grows with each change, so that new positions still
+  sort after old ones.
 - **One conversation is very busy.** All its reads and writes land on the same
   partition and the same storage machines. Discord met this as
   [hot partitions](../core-concepts/sharding.md#hot-shards-and-skew) and put a

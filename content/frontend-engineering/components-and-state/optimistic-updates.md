@@ -114,15 +114,18 @@ Take a task that is not done. The user clicks twice:
 The server never changed, yet the screen says "done". The second snapshot
 contained the first guess, and restoring it brought that rejected guess back.
 
-A snapshot of a whole list is worse. It records every other item too, so
-restoring it erases changes that had nothing to do with the failure.
+A snapshot of a whole list is worse, because it records every other item too.
+Priya ticks "Send invoice" and then "Book room". The first request fails, and
+the screen restores the list from before both clicks. The tick on "Book room"
+disappears, although its request is still on the way and may succeed.
 
 There is also a problem of order. Two requests sent in parallel can reach the
-server, or finish there, in either order. The server can then keep the older
-value. A _mutation queue_ prevents this: the client sends the changes to one
-item one at a time, and starts the next after the previous answer. TanStack
-Query runs mutations in parallel by default, and runs those that share a
-`scope.id` in series[^tanstack-mutations].
+server, or finish there, in either order. If "done" and then "not done" are
+handled in reverse, the server keeps "done", the value the user took back. A
+_mutation queue_ prevents this: the client sends the changes to one item one at
+a time, and starts the next after the previous answer. TanStack Query runs
+mutations in parallel by default, and runs those that share a `scope.id` in
+series[^tanstack-mutations].
 
 A queue has costs. One stuck request blocks everything behind it, so give each
 request a [timeout](../../system-design/reliability/timeouts-and-retries.md).
@@ -201,8 +204,14 @@ guide:
 _Figure: A saved copy can hold a guess that later fails. A replay holds only
 confirmed data and changes that are still open._
 
-This is called a _client rebase_, after the Git command that moves commits onto
-a newer base. Libraries build the layer for you in different ways:
+Two toggles can end in four ways, so try the other three as well. If the first
+request, the second, or both succeed, the snapshot screen ends up right. Only
+two failures in a row leave it wrong, so a test with one failed request passes
+and misses the bug.
+
+Replaying the pending changes on newer data is called a _client rebase_, after
+the Git command that moves commits onto a newer base. Libraries build the layer
+for you in different ways:
 
 - React 19's `useOptimistic(value, reducer)` shows the reducer's result while an
   _Action_ (an async function that React tracks) is pending. If `value` changes
@@ -215,7 +224,8 @@ a newer base. Libraries build the layer for you in different ways:
 Replay needs care. Suppose the confirmed data already includes a change that is
 still pending, for example through a refetch. Replaying "set done to true" does
 no harm, and `put` replaces a task with the same ID. Replaying "add 1 to the
-count" counts twice. For such changes the server has to say which ones its data
+count" counts twice: a count of 5 is already 6 in the refetched data, and the
+screen shows 7. For such changes the server has to say which ones its data
 includes. Replicache, a sync library, does this by returning the ID of the last
 change it processed for each client[^replicache].
 
@@ -250,7 +260,10 @@ incoming server values that conflicted with its own unacknowledged property
 changes, to avoid flicker[^figma].
 
 The layer does not cover a stale read that arrives after the write was confirmed
-and dropped. Three defenses help:
+and dropped. Swap the last two answers in the diagram. "Done" is confirmed, so
+nothing is pending when the old "not done" arrives and replaces the base. That
+is worse than a flicker, because the wrong value stays until the next refetch.
+Three defenses help:
 
 - Cancel reads that are in flight when a write starts, as the TanStack Query
   guide does[^tanstack-optimistic].

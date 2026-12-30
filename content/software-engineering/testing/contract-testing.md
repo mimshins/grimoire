@@ -113,6 +113,11 @@ the store, each on its own schedule._
 (_CI_, [continuous integration](../delivery/continuous-integration.md), is the
 automated build and test run that follows each change.)
 
+Put the rename from the opening through it. The contract says that the web app
+needs `total`. The orders build fetches it and replays it against its own code,
+which now returns `amount`. The replay fails there, before any deploy, and
+nobody had to start the web app.
+
 The mechanism fits in a few lines. This sketch is not a tool's API. It shows
 type matching on a response, where every listed field must be there with the
 right type and extra fields are ignored. Pact compares a value exactly unless
@@ -137,6 +142,12 @@ function broken(expected: Shape, body: Record<string, unknown>): string[] {
   );
 }
 ```
+
+A body of `{ status: "paid", amount: 30 }` makes `broken` return `["total"]`, so
+the build fails. A body with `status`, `total`, and an extra `note` returns an
+empty list, because the contract never mentions `note`. A `total` of 300 for an
+order of 30 passes as well. The check promises a number, and it does not promise
+the right one.
 
 Robinson's point was that consumers should also be tolerant when they read. A
 consumer that validates the whole document breaks on changes to parts it never
@@ -234,9 +245,12 @@ runs there. Pact calls the command `can-i-deploy`, and the recording step
 | 24          | 56             | fail     | 56                   |
 | 24          | 58             | pass     | not yet deployed     |
 
-Here web 24 has to wait until orders 58 is out. The gate is only as good as its
-records. A deploy or rollback that nobody records leaves it answering about a
-system that no longer exists.
+Here web 24 has to wait until orders 58 is out. Orders 58 has a check of its own
+to pass. If web 23 is still live, the gate needs a result for web 23 against
+orders 58, and the table has none yet.
+
+The gate is only as good as its records. A deploy or rollback that nobody
+records leaves it answering about a system that no longer exists.
 
 ### Schema checks instead
 
@@ -248,7 +262,9 @@ written in OpenAPI for HTTP APIs or in Protobuf for
 and messages.
 
 A _schema compatibility check_ compares the new schema with the previous one in
-the build, and fails on a breaking change.
+the build, and fails on a breaking change. It asks what the provider used to
+promise and no longer does, while a contract asks what one consumer reads. So
+the check can report that `total` is gone, but not that the web app needs it.
 [API Design](../../system-design/core-concepts/api-design.md#changing-the-contract)
 covers which changes break, and
 [schema evolution](../../system-design/core-concepts/data-modeling.md#schema-evolution)
@@ -330,6 +346,9 @@ So a contract test is overkill when:
 
 ## Failure modes
 
+Only the first of these turns a build red. With the other four, every check can
+pass while production breaks.
+
 - **Brittle contracts.** Exact values and full payloads turn harmless provider
   changes into red builds. Teams then stop trusting the red. Loosen the
   matching.
@@ -343,7 +362,8 @@ So a contract test is overkill when:
   it answers the same whatever the body says. Put the contract between the
   consumer and the service that does read it[^good-for].
 - **Same shape, new meaning.** `total` starts to include tax. The type is still
-  a number, so every check passes. Give a new meaning a new name.
+  a number, so every check passes. A billing job that adds the tax itself now
+  charges it twice. Give a new meaning a new name.
 
 ## Worked example
 

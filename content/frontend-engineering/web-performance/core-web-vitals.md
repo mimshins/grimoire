@@ -82,9 +82,9 @@ A page passes when at least three of four page views meet the "good"
 value[^thresholds]. You count mobile and desktop separately[^vitals].
 
 Google's reasons are two. A high percentile covers most visits. A very high one,
-though, moves with a few broken connections[^thresholds]. With 100 visits, 5 bad
-samples can set the 95th percentile, while it takes 25 to set the 75th. In
-effect this is a
+though, moves with a few broken connections[^thresholds]. With 100 visits, about
+5 bad samples can change the 95th percentile, while it takes about 25 to change
+the 75th[^thresholds]. In effect this is a
 [service level objective](../../system-design/operations/slos-and-error-budgets.md#sli-slo-and-sla),
 and it says nothing about how slow the other quarter is.
 
@@ -130,6 +130,11 @@ flowchart TD
 _Figure: The four parts have no gaps and no overlap, so their sum is the LCP of
 that visit[^optlcp]._
 
+Put the times of the [worked example](#worked-example) on the four arrows: 800,
+1,500, 900, and 600 ms, which add up to 3,800. The second arrow is the longest.
+For those 1,500 ms nothing downloads the image, because the browser does not
+know about it yet. A smaller file cannot shorten that arrow.
+
 | Part                   | What makes it long                        | Usual fix                            |
 | ---------------------- | ----------------------------------------- | ------------------------------------ |
 | Time to first byte     | Redirects, slow server, far from the user | Cache near the user, fewer redirects |
@@ -174,11 +179,15 @@ so an interaction has three parts[^inp].
   [forces layout](../browser/layout-paint-composite.md#reading-that-forces-layout)
   adds to processing duration instead.
 
-So a fast handler still scores badly when the tap waits or the frame is
-expensive. INP also stops at the next paint. A save button that shows "Saving"
-at once scores well even if the server takes three seconds[^inp]. On a busy page
-INP ignores one of the worst interactions for every 50, so one freak delay does
-not decide the value. A visit without input has no INP at all[^inp].
+Imagine a tap on a menu that lands while a script still has 250 ms to run. The
+menu's handler needs 10 ms, and the frame that shows the menu needs 40. The tap
+takes 300 ms, and "good" ends at 200. So a fast handler still scores badly when
+the tap waits or the frame is expensive.
+
+INP also stops at the next paint. A save button that shows "Saving" at once
+scores well even if the server takes three seconds[^inp]. On a busy page INP
+ignores one of the worst interactions for every 50, so one freak delay does not
+decide the value. A visit without input has no INP at all[^inp].
 
 ### Staying still
 
@@ -202,10 +211,13 @@ the 0.1 limit.
 
 **Cumulative Layout Shift (CLS)** is not the sum over the whole visit, despite
 its name. Shifts less than 1 s apart form a group that lasts at most 5 s. CLS is
-the total of the worst group[^cls]. The score skips shifts within 500 ms of a
-tap, click, or key press, since the user asked for a change. Scrolling does not
-earn that exemption. Animating with `transform` moves pixels without causing a
-layout shift[^cls].
+the total of the worst group[^cls]. One visit has shifts of 0.05 at 1.0 s, 0.04
+at 1.6 s, and 0.07 at 10 s. The first two form a group of 0.09, and the third
+stands alone. So CLS is 0.09 and not 0.16.
+
+The score skips shifts within 500 ms of a tap, click, or key press, since the
+user asked for a change. Scrolling does not earn that exemption. Animating with
+`transform` moves pixels without causing a layout shift[^cls].
 
 ```figure
 name: shift-score
@@ -225,6 +237,12 @@ guide:
 
 _Figure: Reserve room for everything that arrives late, because one unreserved
 banner or image can miss the limit alone._
+
+Step through the figure with nothing reserved. The banner scores 0.114, the
+image 0.215, and the font 0.034, so the sum is 0.363, which is poor. The image
+moves less of the screen than the banner does, but it pushes content 200 units
+instead of 80. Reserve room for the banner and the image, and only the font's
+0.034 is left, which is good.
 
 The usual causes are images and embeds without dimensions, inserted banners or
 ads, and web fonts that differ in size from the fallback[^cls]. The fixes are to
@@ -303,7 +321,8 @@ reproduce it and to catch regressions before release[^lab].
 The **Chrome UX Report (CrUX)** is Google's public dataset of field measurements
 from Chrome users[^crux]. It feeds Google's PageSpeed Insights and Search
 Console tools[^vitals]. It reports over a 28-day window[^lab], so a fix shows up
-gradually. It includes only users who opted in through their settings, and only
+gradually. A week after a release, 21 of the 28 days still describe the old
+page. It includes only users who opted in through their settings, and only
 public sites with enough visitors. It leaves out Chrome on iOS, Android WebView,
 and other Chromium browsers such as Edge[^crux]. Collect your own field data as
 well, the subject of
@@ -329,7 +348,9 @@ A _single-page app_ changes its content and URL with JavaScript, without
 [loading a new page](../components-and-state/client-side-routing.md#a-page-change-without-a-page-load).
 This is a _soft navigation_. The stable metrics count the whole session as one
 page view. So one LCP comes from the landing view, while INP and CLS pile up
-across every view[^softnav].
+across every view[^softnav]. Priya lands on a product list that paints in 1.9 s,
+then opens five products that take 4 s each. The visit reports an LCP of 1.9 s,
+and the five slow screens leave no trace in that number.
 
 Chrome 151, released in July 2026, added an API that detects soft
 navigations[^softnav][^softsupport]. No other engine had it as of December
@@ -480,8 +501,8 @@ on a very large page.
 <summary>Why the 75th percentile and not the average or the 95th?</summary>
 
 The average lets fast visits cancel slow ones. The 75th still means most visits
-did at least that well. The 95th can be decided by a small number of outliers, 5
-in 100 visits.
+did at least that well. The 95th can be decided by a small number of outliers,
+about 5 in 100 visits.
 
 </details>
 

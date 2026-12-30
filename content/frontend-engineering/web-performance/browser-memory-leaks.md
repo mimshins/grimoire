@@ -112,7 +112,10 @@ Memory tools report two sizes for each object:[^terms]
 A listener function is tiny in shallow size. Its retained size can be the whole
 panel. So sort by retained size to find what matters, with one caution. When two
 paths lead to the same big object, neither holder owns it alone, so neither is
-charged for it.[^bleak]
+charged for it.[^bleak] Give the panel in the diagram a timer as well as its
+listener. Removing the listener alone would not free the panel, because the
+timer still leads to it. So both holders look small in the tool, while the 5,000
+rows stay.
 
 ### Four usual causes
 
@@ -142,7 +145,12 @@ While the function lives, those variables can live too. V8, the JavaScript
 engine in Chrome, can also keep a variable that no living function reads.
 Functions created in the same scope share one internal record, so a long-lived
 function can keep a variable that only its short-lived sibling used.[^snapshots]
-So a retaining path can run through a function that never mentions the object.
+
+Picture a screen whose setup code loads a 5 MB report and creates two functions.
+`print` reads the report, runs once, and goes. `fit` never mentions the report,
+but it is a `resize` listener on `window`. The shared record stays as long as
+`fit` does, and the 5 MB can stay with it. So a retaining path can run through a
+function that never mentions the object.
 
 #### Detached DOM nodes
 
@@ -181,9 +189,10 @@ and works like this:
    2.[^snapshots]
 
 The idea is that the second round should replace everything from the first
-round. What survives from the first round is suspect. In practice the list also
-holds many objects that the app reuses on purpose. The authors of the BLeak
-paper say that the assumption fails for this reason.[^bleak]
+round. What survives from the first round is suspect. If a listener kept the
+first dialog, step 4 shows it. In practice the list also holds many objects that
+the app reuses on purpose. The authors of the BLeak paper say that the
+assumption fails for this reason.[^bleak]
 
 So repeat more than once and count. Open and close seven times, then compare
 snapshots. An object type whose count grew by 7 or 14 is following your clicks.
@@ -335,6 +344,9 @@ not prove that your page leaks, since other programs use memory too.
 
 ### The page crashes on a phone
 
+A discard takes a tab in the background, but a crash can hit the page that the
+user is working in.
+
 Devices differ in memory, and a page that runs well on a high-end phone may
 crash on a low-end one.[^devtools] A comment in WebKit's bug tracker explains
 one such iPhone crash: the system may kill the page's process past a soft limit
@@ -390,6 +402,12 @@ guide:
 ```
 
 _Figure: A closed dialog is freed only when every path to it is cut._
+
+The third column opens at 1.35 MB: three dialogs of 0.40 MB and three cached
+records of 0.05 MB. Tick the listener and timer boxes, and rounds 4 and 5 still
+add a full dialog each. Their letter is a lone S, so one holder costs as much as
+three did. Tick unsubscribe, and round 6 says freed. The solid block does not
+shrink, because the first five dialogs are still held.
 
 The fix is one `AbortController` per dialog, as in the code above, so that all
 three registrations end with the same `abort()`.

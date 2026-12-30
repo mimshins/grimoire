@@ -39,10 +39,16 @@ terms:
 A remote call can fail in two ways: quickly, with an error, or slowly, by not
 answering until a [timeout](./timeouts-and-retries.md#timeouts) fires. The slow
 way is worse. Each waiting call holds a thread, a connection, and memory in the
-caller. Martin Fowler describes the result: many callers waiting on an
-unresponsive supplier run out of critical resources, and the failure cascades
-across systems[^fowler]. Requests that never needed the dependency fail too, for
-want of a free thread.
+caller. A checkout service with 200 threads gets 250 requests a second, and each
+one asks a recommendations service first. When that service hangs, each request
+holds its thread for a 1 s timeout. The threads run out in less than a second,
+and checkouts fail, although the payments service that they call next is
+healthy.
+
+Martin Fowler describes the result: many callers waiting on an unresponsive
+supplier run out of critical resources, and the failure cascades across
+systems[^fowler]. Requests that never needed the dependency fail too, for want
+of a free thread.
 
 That is a _cascading failure_: a failure that grows through positive feedback,
 where one part failing makes the others more likely to fail[^sre-cascading]. The
@@ -86,11 +92,13 @@ breaker opens after five, and any success resets the count[^fowler]. Envoy's
 outlier detection uses the same idea per host, by default after five consecutive
 5xx responses[^envoy-outlier-config].
 
-One success among many failures resets a consecutive count, so the common
-alternative is a **failure rate over a sliding window**. Resilience4j records
-the outcomes of the last _N_ calls (a count-based window) or of the last _N_
-seconds (a time-based one). It opens when the failure rate reaches a threshold,
-which is 50% by default[^resilience4j].
+One success among many failures resets a consecutive count. A dependency that
+fails four calls, answers one, and repeats this fails 80% of its calls. The
+count reaches four and starts again, so a breaker set to five never opens. The
+common alternative is a **failure rate over a sliding window**. Resilience4j
+records the outcomes of the last _N_ calls (a count-based window) or of the last
+_N_ seconds (a time-based one). It opens when the failure rate reaches a
+threshold, which is 50% by default[^resilience4j].
 
 A rate needs a sample. Resilience4j computes no rate until it records a
 **minimum number of calls**. For example, with a minimum of 10, nine failures
@@ -151,6 +159,11 @@ _Figure: The breaker cannot avoid the timeouts that trip it, or one per failed
 probe. Everything between is cheap, and the open duration decides how late it
 notices recovery._
 
+The requests at ticks 6, 7, and 8 time out, which is half of the six-call
+window, so the breaker opens. The probes at 13 and 18 also time out. The
+dependency is back at tick 20, but the breaker still rejects the requests at 20,
+21, and 22. Those three rejections are the price of nine timeouts avoided.
+
 ### When the breaker is open
 
 An open breaker returns an error at once. The design decision is what the caller
@@ -197,7 +210,9 @@ connections by default. It is a concurrency limit, and the
 entry covers it[^envoy-cb]. **_Outlier detection_** is the state machine. It
 ejects a failing host for a while and returns it automatically, which is a form
 of passive
-[health checking](../operations/health-checks.md#trade-offs)[^envoy-outlier].
+[health checking](../operations/health-checks.md#trade-offs)[^envoy-outlier]. To
+tell them apart, ask what each one counts. Circuit breaking counts what is open
+or pending now, and outlier detection counts how past calls ended.
 
 ## Trade-offs
 
@@ -212,6 +227,10 @@ three places:
   never reach a minimum of 100 calls in a useful window.
 - **A fallback to build and test** for every call site — a path that rarely runs
   in production.
+
+That price buys the most where waiting calls could use up the caller's threads.
+A dependency that you call a few times an hour fills the window too slowly, so
+there the timeout does the protecting.
 
 It works beside its neighbors rather than replacing them.
 [Timeouts and retries](./timeouts-and-retries.md) decide how long one call waits
@@ -229,10 +248,12 @@ describes a smoother alternative, _client-side throttling_ by adaptive
 throttling[^sre-overload]. Each client tracks two counts over the last two
 minutes: the requests that it attempted, and the ones that the backend accepted.
 It then rejects new requests locally with probability
-`max(0, (requests − K × accepts) / (requests + 1))`. With the multiplier _K_ at
-2, the book reports that even under heavy overload, backends reject about one
-request for each one that they process[^sre-overload]. There is no open state to
-wait out, because the share sent rises as soon as accepts do.
+`max(0, (requests − K × accepts) / (requests + 1))`. Set the multiplier _K_
+to 2. A client with 100 requests and 90 accepts gets a negative number, so it
+rejects nothing. With 20 accepts it gets (100 − 40) ÷ 101, so it rejects about
+59%. At this _K_, the book reports that even under heavy overload, backends
+reject about one request for each one that they process[^sre-overload]. There is
+no open state to wait out, because the share sent rises as soon as accepts do.
 
 ## Failure modes
 

@@ -72,6 +72,10 @@ runs. A _sandbox_ is a set of limits that the operating system or a virtual
 machine puts on the running program. It does not care how the command was
 written.
 
+An agent asks to run `npm test`. The rule allows it, because those two words are
+on the list. One of the tests then opens a connection to a server that nobody
+listed. The rule has already given its answer, so only the sandbox can refuse.
+
 |                        | Permission rule                 | Sandbox                             |
 | ---------------------- | ------------------------------- | ----------------------------------- |
 | Question it answers    | May this request run?           | What can the running program reach? |
@@ -158,6 +162,10 @@ flowchart TD
 _Figure: A rule decides before a command runs and the sandbox decides while it
 runs, until someone approves a way around it._
 
+The same `npm test` takes the "allow" arrow into the sandbox, which blocks the
+connection. A no at the last diamond ends it there, and nothing leaves. A yes
+runs the test again outside the sandbox, and the connection goes through.
+
 Try the limits on the nine actions below. The toy's rules are simpler than any
 real system.
 
@@ -184,6 +192,12 @@ guide:
 
 _Figure: Each limit stops something the others miss, and a person cannot refuse
 harm that the command does not show._
+
+With no limits and nobody asked, all six harmful actions succeed. A careful
+person refuses four of them. The two that remain are both `npm test`: the
+network limit stops the one that sends code away, and the file limit stops the
+one that edits `~/.zshrc`. Now try the tired person with all three limits on.
+The approvals stop nothing, and still no harm is done.
 
 ### Which wall
 
@@ -234,9 +248,14 @@ program that sits between the sandbox and the service, does this.
 Anthropic describes this for its web version of Claude Code. The Git client in
 the sandbox holds a scoped key that only the proxy accepts. The proxy checks the
 request, such as which branch is pushed, and only then attaches the real
-token[^sbx]. Codex Cloud, in its older form, took a different route. Secrets
-were available while the environment was set up and were removed before the
-agent started[^codex].
+token[^sbx]. If the agent may push only to `agent/fix-login`, a hijacked run
+that pushes to `main` is refused, and the real token is not there to steal. The
+proxy does not judge the code, so a bad commit on the allowed branch still goes
+through.
+
+Codex Cloud, in its older form, took a different route. Secrets were available
+while the environment was set up and were removed before the agent
+started[^codex].
 
 When the agent must hold a token, make it short-lived and narrow: one service,
 one resource, read-only if possible, expiring within the hour. Then a leaked
@@ -382,8 +401,8 @@ There, no approval inside the agent can move a command outside the wall.
   to a place the command could not reach[^link]. Anthropic fixed it. Check what
   unsandboxed programs do with files the agent wrote.
 - **An allowed host is still a way out.** If the list includes a code host or a
-  paste service, data can leave through it. Allow hosts for what the task needs,
-  and check what each one accepts.
+  paste service, data can leave through it, and nobody can call it back. Allow
+  hosts for what the task needs, and check what each one accepts.
 - **The damage is inside the limits.** An agent allowed to edit the project can
   put a bug or a back door in it. Only
   [review](../agentic-coding/reviewing-agent-code.md) and

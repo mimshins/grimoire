@@ -153,7 +153,8 @@ the row and commit. The cache is never touched.
 value, not when it _read_ it. Say a reader reads just before the commit and
 stores the value _d_ seconds later. The old price then stays for _T_ more, so
 the bound is _d_ + _T_. Usually _d_ is milliseconds, but a paused process
-stretches it.
+stretches it. With _T_ = 50, a reader that stalls for 3 seconds leaves the old
+price up until 53 seconds after its read.
 
 **What _T_ costs.** Shoppers read each product 2,000 ÷ 100,000 = 0.02 times a
 second, which is once in 50 seconds. A stored price serves for _T_ seconds, and
@@ -166,6 +167,10 @@ costs one database read every _T_ + 50 seconds, and all of them together cost
 | 1 s          | 1,961                   | 2%                      |
 | 50 s         | 1,000                   | 50%                     |
 | 600 s        | 154                     | 92%                     |
+
+The first row comes closest to the 1-second target, and it asks for nearly twice
+what the database can spare. The second row just fits, but an editor who saves
+and reloads may look at the old price for most of a minute.
 
 **Good at** needing no coordination, so crashes and outside writers change
 nothing. **Costs** database load for freshness. **Breaks when** edits must show
@@ -199,6 +204,12 @@ keeps a crowd from filling one key together.
 
 **Editing:** update the row, commit, `DEL price:42`, then answer the editor. If
 the delete fails, the application retries it and logs it.
+
+Run the first race again with a lease. The reader misses, puts in `lease:7f3a`,
+and reads 10. The writer commits 12, and its delete removes the token. When the
+reader comes back with 10, its token is gone, so the script stores nothing. The
+next reader takes a new token and fetches 12. The slow reader still shows its
+own shopper 10, because a lease protects the cache and not a page in progress.
 
 **Why the slow reader cannot win.** Its token went in before its database read.
 If that read returned the old price, the commit came later, so the delete came
@@ -326,15 +337,18 @@ keep.
 - **A fill from a lagging replica.** A _read replica_ is a copy of the database
   that applies changes after a delay _L_, its
   [lag](../core-concepts/replication.md#replication-lag). A fill from it can
-  store the old price under a valid lease. So the bound becomes _L_ + 602
+  store the old price under a valid lease. The writer commits 12 and deletes the
+  key, and only then does a reader take its token. The replica still answers 10,
+  and no later delete comes to refuse the store. So the bound becomes _L_ + 602
   seconds, even when every delete works. Fill from the primary, which can take
   154 reads a second. Facebook runs in several regions (separate locations), and
   one holds the primary. It sets a marker, a flag that says the local replica
   may be behind for this key, to send such fills to the primary region. It also
   drives deletes from each replica's own log[^memcache].
 - **The cache is down.** 2,000 reads a second head for a database that can spare
-  1,000. Cap what goes through and fail the rest fast[^aws]. Deletes fail too,
-  so entries that survive may be old until they expire.
+  1,000. This is worse than a stale price, because the overload can take the
+  whole page with it. Cap what goes through and fail the rest fast[^aws].
+  Deletes fail too, so entries that survive may be old until they expire.
 - **Nobody notices,** because a stale price raises no error. Compare sampled
   keys with the database. Meta built a service to measure inconsistency as a
   client sees it[^meta].

@@ -95,13 +95,23 @@ await db.query(`SELECT * FROM users WHERE name = '${name}'`);
 await db.query("SELECT * FROM users WHERE name = $1", [name]);
 ```
 
+Somebody types `' OR '1'='1` as the name. The unsafe form then sends this text:
+
+```sql
+SELECT * FROM users WHERE name = '' OR '1'='1'
+```
+
+The first quote of the input closed the string, so the rest is SQL. The
+condition is now true for every row, and the query returns every user. One value
+became an `OR` and a comparison, which is the change of structure that the
+definition describes.
+
 The second form is a _parameterized query_, often built on a _prepared
 statement_. The `$1` is a _placeholder_, a marked slot for one value.
 PostgreSQL's C library can send the command string and the parameter values
 separately, so no quoting or escaping is needed[^libpq]. Because the value is
-never part of the text that gets parsed as SQL, a name such as `' OR '1'='1` is
-only a strange name. The database compares it with the stored names and finds no
-match[^sqli].
+never part of the text that gets parsed as SQL, the same input is only a strange
+name. The database compares it with the stored names and finds no match[^sqli].
 
 A placeholder in your code does not prove that the value travels apart. Some
 libraries fill the placeholders themselves. The Node.js `mysql` package, for
@@ -130,6 +140,13 @@ guide:
 
 _Figure: With joined strings the input can change the shape of the query. With a
 bound parameter the shape is fixed before the input arrives._
+
+The query in the figure also asks for `active = true`. Pick `ada' --` while
+joining strings. The quote closes the name, and the two dashes turn the rest
+into a comment, so a deactivated `ada` comes back too. Nothing fails, which
+makes this input harder to notice than `O'Brien`. Then switch to **bind
+parameter**. The boxes stay the same for all four inputs, because only the value
+beside the text changes.
 
 Parameters have a limit. A placeholder stands for a value only. It cannot stand
 for a table name, a column name, or a keyword such as `ASC` or `DESC`[^sqli]. A
@@ -163,10 +180,12 @@ missed flaw reaches less[^sqli].
 
 ### Second-order injection
 
-Data can be safe on the way in and dangerous later. Suppose you store a user's
-display name with a bound parameter, which is correct. A nightly report then
-reads that name and joins it into another query. The stored text now runs, in a
-job that nobody thought of as facing users.
+Data can be safe on the way in and dangerous later. A user picks the display
+name `' OR '1'='1`. You store it with a bound parameter, which is correct, and
+nothing happens. At night a report reads that name and joins it into
+`WHERE author = '…'`. Now the condition is true for every row, and the user's
+report lists what everybody wrote. The stored text ran in a job that nobody
+thought of as facing users.
 
 This is _second-order_ injection: the application first stores the payload, and
 later uses it in a sensitive operation[^dahse]. In 2014, Dahse and Holz wrote
@@ -214,6 +233,11 @@ sequenceDiagram
 _Figure: The attacker never touches the victim. Your server delivers the script,
 and the victim's browser runs it as your site._
 
+Look at the third arrow, because the repair belongs there. The first arrow
+carries only text, and storing it does no harm. The script becomes code when the
+server sends the comment raw. If the server had encoded it, the victim would
+read the script as text, and the last arrow would never happen.
+
 ### Escaping depends on the place
 
 _Output encoding_, also called _escaping_, rewrites characters so that the
@@ -232,10 +256,11 @@ its own treatment[^xss].
 | Event handlers such as `onclick`, tag names, CSS source, comments | Do not put outside text there                                |
 | HTML that users may write                                         | A maintained _sanitizer_, which removes the dangerous markup |
 
-Encoding for the wrong place gives false safety. HTML encoding leaves a
-`javascript:` link dangerous, because the browser decodes the entities before it
-reads the URL. Encode when you write the output, since only then do you know the
-place.
+Encoding for the wrong place gives false safety. A user enters
+`javascript:alert('hi')` as the address of their website, and you HTML-encode it
+into an `href`. The quotes become entities, but the browser decodes them before
+it reads the URL. A click still runs the script, so you must check the scheme
+too. Encode when you write the output, since only then do you know the place.
 
 Modern frameworks and template engines escape ordinary values by default, which
 removes most of the work. They stop at their _escape hatches_ and at places they
@@ -353,9 +378,12 @@ on whether you know the destinations[^ssrf]:
 3. **In both cases,** block internal ranges at the network too, including all
    link-local addresses.
 
-A second lookup is dangerous because of _DNS rebinding_. A name that the
-attacker controls answers with a public address for your check, and with an
-internal one a moment later[^ssrf].
+"The address you checked" matters because a name can change its answer. Your
+code looks up `pics.evil.example`, gets a public address, and approves it. Then
+it hands the name to an HTTP client, which looks it up again. This time the
+attacker's name server answers `169.254.169.254`, so the client connects to the
+metadata service. This trick is _DNS rebinding_[^ssrf]. It fails when the client
+connects to the address from the first lookup.
 
 On AWS, require version 2 of the metadata service (IMDSv2). A caller must first
 obtain a token with an HTTP `PUT` request, and then send it in a header[^imds].

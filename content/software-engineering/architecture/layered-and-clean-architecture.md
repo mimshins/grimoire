@@ -32,8 +32,8 @@ terms:
 ## Why it matters
 
 Without any split, the code that answers a request also checks the business rule
-and builds the SQL. You then cannot test the rule without a server and a
-database.
+and builds the SQL. An order with no lines must be refused, for example. You
+cannot test even that rule without a server and a database.
 
 Layers fix most of that, but they leave one problem behind. In a traditional
 stack, the user interface depends on the business logic, which depends on data
@@ -169,6 +169,12 @@ guide:
 _Figure: Inversion does not remove a dependency. It chooses which side is
 exposed to the other's changes._
 
+At first, a change to the DB driver reaches all four other modules, even Web,
+which contains no SQL. Invert, and it stops at SqlOrders and Main. Main is still
+hit because it wires the pieces together. Now change the order rule instead.
+Before the inversion it reached Web and Main. After it, SqlOrders must follow
+too. That is a good exchange when the rules matter more than the SQL.
+
 ### The dependency rule
 
 Onion and clean architecture apply that one move to every boundary. They draw
@@ -222,8 +228,9 @@ outside[^clean].
 The data that crosses is a simple structure or plain arguments, in whatever form
 suits the inner side. A database row object passed inward would make the core
 know the database's types, which breaks the rule even if no interface was
-skipped[^clean]. So the adapter converts rows into the core's own types on the
-way in and back again on the way out.
+skipped[^clean]. If `placeOrder` took the row itself, a renamed column could
+force an edit in the use case. So the adapter converts rows into the core's own
+types on the way in and back again on the way out.
 
 ### How hexagonal compares
 
@@ -237,6 +244,10 @@ also owns the vocabulary of ports and adapters.
 | Database sits          | At the bottom            | At the edge                         | In the outermost ring           | Behind an adapter |
 | Business code names it | Yes, through data access | No                                  | No                              | No                |
 | Prescribes inside      | Three or so layers       | Domain model, then layers around it | Entities and use cases, at core | Nothing           |
+
+Ask first whether the business code names the database. Only the plain stack
+says yes. The other three keep the same rule, and what separates them is how
+much structure they prescribe inside the core.
 
 ## Trade-offs
 
@@ -316,18 +327,18 @@ that needs.
 steps of placing an order are policy. SQL and the request format are mechanism.
 The order list is a query with formatting, with no rule in it.
 
-**Step 2 — Put the discount in a plain function.** It takes order lines and
-returns a total. It needs no interface at all. Nothing about it touches the
-outside, so tests call it directly.
+**Step 2 — Put the discount in a plain function.** It takes the order lines and
+the customer's order count, and returns a total. It needs no interface at all.
+Nothing about it touches the outside, so tests call it directly.
 
 **Step 3 — Invert the one dependency that blocks testing.** Declare `OrderStore`
 beside `placeOrder`. Give it only the two operations the use case calls: load
 the customer's order count, and save the order. Move the SQL into
 `SqlOrderStore`.
 
-**Step 4 — Keep database types out.** The store returns the core's `Order`, not
-a row. The mapping lives in `SqlOrderStore`, so a renamed column edits that one
-file.
+**Step 4 — Keep database types out.** The store takes the core's `Order`, not a
+row, and returns the count as a plain number. The mapping lives in
+`SqlOrderStore`, so a renamed column no longer edits `placeOrder`.
 
 **Step 5 — Leave the order list alone.** The handler calls a query function
 directly. Routing it through a use case and a repository would add two

@@ -118,10 +118,15 @@ Some APIs store the history for you. OpenAI's `previous_response_id` is one, and
 all earlier input in the chain is still billed as input[^openai-state]. Storing
 saves your code work, and the model still reads the whole sequence.
 
-The cost follows from this. Say every request carries $F$ fixed tokens of
-instructions, each new message is $m$ tokens, and each answer is $a$ tokens.
-Request $k$ then holds the fixed part, the new message, and $k - 1$ earlier
-exchanges:
+The cost follows from this. Give the support assistant 2,000 fixed tokens of
+instructions, 200-token messages, and 800-token answers. Request 1 sends 2,200
+tokens. Request 2 sends 3,200, because the first exchange goes along, and
+request 3 sends 4,200. By then the user's first message has been billed three
+times.
+
+In general, say every request carries $F$ fixed tokens of instructions, each new
+message is $m$ tokens, and each answer is $a$ tokens. Request $k$ then holds the
+fixed part, the new message, and $k - 1$ earlier exchanges:
 
 $$
 \text{input}_k = F + m + (k - 1)(m + a)
@@ -169,6 +174,11 @@ guide:
 
 _Figure: The window limits one request, while the bill adds up all of them._
 
+On its opening settings, the figure gets into trouble at turn 14. That request
+holds 15,200 tokens, so only 800 of the 1,400 reply tokens fit and the answer is
+cut. Turn 18 is rejected. With **drop oldest turns**, turn 14 looks healthy. It
+sends 14,200 tokens and gets a full reply, but turn 1 is no longer in it.
+
 Real APIs do one of these things, as of December 2026:
 
 | API                | Input too large for the window              | Reply reaches the limit                                                       |
@@ -184,9 +194,11 @@ conversation instead of failing[^openai-create]. Chat applications can do
 something similar, removing the oldest messages first[^anthropic].
 
 Dropping is the risky choice, because nothing fails. The model answers without
-the instruction you gave on turn one, and it may not say so. Summarizing old
-turns or clearing old tool results keeps more of what matters. Those techniques
-belong to [Context Compaction](../agents/context-compaction.md) and
+the instruction you gave on turn one, and it may not say so. If Omar wrote on
+turn 1 that he runs the old version of the product, he may now get help for the
+new one. A rejected request is a nuisance, but somebody notices it. Summarizing
+old turns or clearing old tool results keeps more of what matters. Those
+techniques belong to [Context Compaction](../agents/context-compaction.md) and
 [Context Engineering](../agents/context-engineering.md).
 
 ### Lost in the middle
@@ -211,12 +223,17 @@ is worth testing on your own model.
 
 _Context rot_ is the loss of quality as the request grows, even though it still
 fits. Anthropic's documentation warns that accuracy and recall degrade as the
-token count grows[^anthropic].
+token count grows[^anthropic]. To separate it from the last problem, ask what
+changed. If the text is the same length and the fact moved, position did the
+damage. If the fact kept its relative place and the text grew, length did.
 
 The classic test hides it. A _needle-in-a-haystack_ test plants one sentence,
 the needle, in a long unrelated text and asks for it. Models can score almost
 perfectly[^ruler], because one distinctive fact that shares words with the
-question is easy to find. Harder tests change that:
+question is easy to find. "The reset code of the gateway is 4471" almost answers
+a question about the gateway's reset code. "Rosa flies home on Friday" is harder
+to find when the question is who will miss Saturday's meeting. Harder tests use
+such a gap, or add another difficulty:
 
 | Test                  | What makes it harder                                    | What it found                                                                          |
 | --------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -285,10 +302,12 @@ and it allows long agent sessions.
 
 Google reports about 99% accuracy for a single lookup, with lower accuracy for
 several facts at once. You also pay for the whole input on every query[^gemini].
-So choosing what goes in still decides cost and often quality.
-[Caching](../../system-design/core-concepts/caching.md) a repeated prefix lowers
-its price, which [Prompt Caching](../building-with-models/prompt-caching.md)
-covers.
+So choosing what goes in still decides cost and often quality. Send everything
+when the text fits and you have a few questions, each about a single fact.
+Select first when the conversation is long. When answers combine facts, test
+both ways. [Caching](../../system-design/core-concepts/caching.md) a repeated
+prefix lowers its price, which
+[Prompt Caching](../building-with-models/prompt-caching.md) covers.
 
 ## Worked example
 

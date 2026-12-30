@@ -218,6 +218,11 @@ numbers you choose, keep that order: the work gives up first, and the connection
 later. The context stops a query, but it doesn't stop a slow body. That is still
 the job of `ReadTimeout`.
 
+The clocks overlap, and a slow body shows how. Let one take eight seconds to
+arrive, which `ReadTimeout` allows. The handler's five seconds began with the
+headers, so they are over before the first query, and that query fails. Seven of
+the fifteen seconds are left to send the 504.
+
 ### One route needs longer
 
 Couriers take a photo when they leave food at a door. Uploading it from a
@@ -1195,7 +1200,9 @@ numbers vary a little from run to run:
 A thousand requests, and 859 new connections. Zero means the default, and the
 default is to keep two idle connections per host.[^transport-src] Twenty come
 back, two stay, most of the others are closed, and the next round has to open
-them again. That's sensible for a program that visits many sites.
+them again. The first round opens 20. If each of the 49 after it opened 18 more,
+that would make 902. Keeping two is sensible for a program that visits many
+sites.
 
 A server talks to three or four others all day. Raise it to the number of calls
 you make at once, for each client that is busy. `MaxConnsPerHost` is the ceiling
@@ -1265,9 +1272,11 @@ telling you. It doesn't repeat a `PUT` or a `DELETE`. A `POST` with an
 promised.[^transport] So set that header only if the server on the other side
 does something with it.
 
-And Wim? No client can fix his problem. The server has to recognize that the
-courier who is asking already has the order, and answer 200 again. Ours answers
-409 to this day, and exercise 7 is where you repair it.
+And Wim? His second request changed nothing in the database, and its answer
+still sent him away. The word "idempotent" is about the effect, and it promises
+nothing about the answer. No client can fix that. The server has to recognize
+that the courier who is asking already has the order, and answer 200 again. Ours
+answers 409 to this day, and exercise 7 is where you repair it.
 
 ## HTTP/2 comes with the certificate
 

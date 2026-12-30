@@ -557,11 +557,14 @@ func Shorten(s string, n int) string {
 }
 ```
 
-It stops as soon as it has counted enough, so a long text costs no more than a
-short one, and it allocates nothing. It isn't perfect. Some things that a person
-sees as one character are several runes. A flag is one example, and Selma's ü is
-another if her keyboard sent a plain u and the two dots as a separate mark.
-Splitting those correctly needs a library. For our display this will do.
+`Shorten(dish, 2)` counts the K at 0 and the ü at 1, and reaches 3 with nothing
+left to count. So it returns `dish[:3]`, which is `Kü`, and the display has its
+two letters. The loop stops as soon as it has counted enough, so a long text
+costs no more than a short one, and it allocates nothing. It isn't perfect. Some
+things that a person sees as one character are several runes. A flag is one
+example, and Selma's ü is another if her keyboard sent a plain u and the two
+dots as a separate mark. Splitting those correctly needs a library. For our
+display this will do.
 
 ### Cutting text up
 
@@ -599,7 +602,9 @@ On a good Friday that's 5,000 names. Our first version built the line with
 `s += name`, and it needed 40 MB of memory to make 15 KB of text.
 
 Strings can't be changed, so each `+=` allocates a new string and copies
-everything that was there before. A `strings.Builder` appends to one buffer:
+everything that was there before. On average the line is half finished, at 7.5
+KB, and 5,000 strings of that size come to 37.5 MB. That is nearly all of
+the 40. A `strings.Builder` appends to one buffer:
 
 ```go
 var b strings.Builder

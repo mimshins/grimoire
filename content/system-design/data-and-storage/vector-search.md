@@ -69,6 +69,10 @@ thousands. The index never sees the text or image, only the numbers.
 | Dot product       | `Σ aᵢ bᵢ`                          | larger    | yes                 |
 | Cosine similarity | dot product of `a/‖a‖` and `b/‖b‖` | larger    | no                  |
 
+The choice can change the winner. Compare the query `(1, 1)` with `A = (3, 3)`
+and `B = (1, 0)`. By Euclidean distance B wins, at 1 against 2.83. By cosine A
+wins, at 1 against 0.71, because it points the same way as the query.
+
 For vectors scaled to length 1 the three give the same ranking, since
 `‖a − b‖² = 2 − 2 a·b`. That is why systems normalize once at write time and use
 the cheaper dot product[^pgvector]. Otherwise, use the measure that the
@@ -118,6 +122,13 @@ flowchart TD
 
 _Figure: The upper layers only find a good starting point. The width of the
 search at layer 0 decides recall._
+
+A purely greedy walk can stop too early. It reaches a node with no closer
+neighbor, although a better one lies two links away. The node between them is
+slightly farther from the query, so the walk never tries it. That is why layer 0
+keeps a list. The search also continues from its second-best and third-best
+candidates, so it can go around such a dead end. A longer list survives more of
+them and costs more comparisons.
 
 Three settings matter[^hnsw]:
 
@@ -169,9 +180,16 @@ guide:
 _Figure: A neighbor just across a cell boundary is invisible until you probe its
 cell. More probes buy recall with more comparisons._
 
+On query 1, one probe compares 30 of the 300 points and finds 4 of the true 10.
+The second cell raises that to 58 points and 9 neighbors, and the third to 84
+points and all 10. A fourth probe compares 25 more points and finds nothing new.
+The index cannot tell that three were enough, which is why you measure recall.
+
 With equal lists, a query costs about `nlist + nprobe × n / nlist` distance
 computations, and this is smallest near `nlist = √(nprobe × n)`. Uneven lists
-cost more[^faiss]. Next to HNSW, pgvector's IVF builds faster and uses less
+cost more[^faiss]. For 5 million vectors and `nprobe` = 20, that is 10,000 lists
+of 500 vectors. A query then makes 10,000 + 20 × 500 = 20,000 comparisons
+instead of 5 million. Next to HNSW, pgvector's IVF builds faster and uses less
 memory, but gives worse recall for the same speed[^pgvector]. Its centroids
 describe the data they were trained on. So build it after the data is
 there[^pgvector], and retrain if the distribution drifts[^faiss].
@@ -238,7 +256,9 @@ A filter (this tenant, this language) can apply in three places.
 The arithmetic of post-filtering is the trap. Suppose a filter matches a
 fraction _s_ of the rows, independently of position. Then _e_ candidates contain
 about _s × e_ matches. With pgvector's default `hnsw.ef_search` of 40[^pgvector]
-and a filter matching 10% of rows, that is 4, when you asked for 10.
+and a filter matching 10% of rows, that is 4, when you asked for 10. The other
+matches exist, but they were not among the 40 candidates, so the filter never
+saw them.
 
 Engines work around it, so learn what yours does:
 
@@ -306,21 +326,23 @@ The other choice is where the index lives, and mechanism decides it:
 
 A second store gets its data from the system of record, usually by
 [change data capture](./change-data-capture.md), and it lags behind. A deleted
-document that users can still search is a real bug.
+document that users can still search is a real bug. So start in the database
+that already holds the data. Add a second store when that one misses your
+recall, latency, or memory target.
 
 ## Failure modes
 
 - **Silent recall loss.** Nothing raises an error when the index returns the
   wrong neighbors. Data drift, heavy deletes, or a bad setting show up only if
   you compare against exact search on a schedule.
+- **Mixed models.** A half-finished re-embedding compares vectors from different
+  spaces and returns plausible nonsense, not an error.
 - **Too few rows.** A selective filter after an approximate search returns a
   short or empty page[^es-filter].
 - **One tenant hurts another.** In a shared approximate index, other tenants'
   vectors affect a tenant's recall and speed[^pgvector]. Partition or separate.
 - **Falling out of memory.** Once the graph and vectors no longer fit in cache,
   queries read from disk and latency climbs sharply[^es-tune].
-- **Mixed models.** A half-finished re-embedding compares vectors from different
-  spaces and returns plausible nonsense, not an error.
 - **IVF built too early.** If there is too little data for the number of lists,
   you get fewer results than you asked for[^pgvector].
 
@@ -346,12 +368,13 @@ transactions are already there, so you need no sync pipeline. Index unit-length
 vectors with HNSW on `halfvec`[^pgvector].
 
 **Step 4 — Handle the small tenants.** At 0.1% selectivity, 40 candidates hold
-0.04 matching rows on average. Even the iterative scan's 20,000-tuple budget
-holds only about 20[^pgvector]. So index `tenant_id` with a B-tree. The smallest
-tenant has 5,000 passages, and an exact search over them is 3.84 million
-multiply-adds. That is one thousandth of the full scan, with recall 1.0. Large
-tenants use the HNSW index. Check with `EXPLAIN` that the planner picks each
-path[^pgvector].
+0.04 matching rows on average. The iterative scan's 20,000-tuple budget holds
+about 20[^pgvector], enough for 10 results. But finding 10 takes about 10 ÷
+0.001 = 10,000 visited tuples, and the smallest tenant has only 5,000 passages.
+So index `tenant_id` with a B-tree. An exact search over those passages is 3.84
+million multiply-adds. That is one thousandth of the full scan, with recall 1.0.
+Large tenants use the HNSW index. Check with `EXPLAIN` that the planner picks
+each path[^pgvector].
 
 **Step 5 — Add keywords.** Support queries contain error codes. Run PostgreSQL
 full-text search beside the vector query and fuse the two ranks with

@@ -43,6 +43,9 @@ this video and finished it". The outcome, "finished", is its _label_. The facts
 the model reads, such as the video's length or the last 50 videos watched, are
 its _features_.
 
+Amara usually watches football. At noon she opens the feed, and she finishes and
+likes three pottery videos in a row. A good second page has pottery in it.
+
 Three things pull against each other. A better model costs more time per video,
 while millions of videos wait and so does the user. Interests change as the user
 scrolls, so work done in advance goes stale. And the system learns only from
@@ -149,7 +152,9 @@ videos by the share of views watched to the end. It writes the top 1,000 into a
 
 The share needs care, because one finished view is 100% and would beat 80
 of 100. So add 100 imaginary views at the segment's usual share to every video
-before dividing. Count only recent days, or old hits never leave.
+before dividing. If that share is 50%, the first video now has 51 of 101, about
+50%. The second has 130 of 200, or 65%, and wins. Count only recent days, or old
+hits never leave.
 
 **Walking a request:**
 
@@ -178,7 +183,8 @@ segments. All the lists then take 1.6 MB, so every feed server can also keep a
 copy in memory and survive the peak without the cache.
 
 - **Good at:** new users, speed, and cost. Every result is easy to explain.
-- **Costs:** everyone in a segment sees the same videos.
+- **Costs:** everyone in a segment sees the same videos. Amara's three likes
+  change nothing on her next page.
 - **Breaks when:** a user reaches the end of the list. A new video also has no
   views, so it needs a reserved slot to ever get one. Fake views can push a
   video up, so count each user once per video.
@@ -222,15 +228,16 @@ lists take 200 GB. Only 20 million users open the app in a day, so at least 60%
 of the night's lists go unread.
 
 - **Good at:** personal results from a slow model, with a simple request path.
-- **Costs:** staleness. A new interest at noon shows up tomorrow, and a video
-  uploaded after the job is on nobody's list.
+- **Costs:** staleness. Amara gets football all afternoon, and the pottery she
+  liked at noon shows up tomorrow. A video uploaded after the job is on nobody's
+  list.
 - **Breaks when:** the job fails or overruns. Serve yesterday's lists and alert.
 
 ### Solution 3 — Retrieval and ranking while the user waits
 
-The server gathers candidates from several _sources_ in parallel when the
-request arrives, then ranks them using the user's latest behavior. Four parts
-are new:
+A list made last night cannot know about noon. So the server gathers candidates
+from several _sources_ in parallel when the request arrives, then ranks them
+using the user's latest behavior. Four parts are new:
 
 - A **ranking server** holds the ranking model and the video features in memory.
 - A **vector index** finds videos that resemble a user or another video.
@@ -268,8 +275,15 @@ crash.
 computes each side alone[^ig]. The ranking model predicts several chances:
 finish, like, share, and skip. A weighted sum makes one number, as Instagram and
 X describe[^ig][^x]. An invented example is _finish + 2 × like + 4 × share −
-skip_. The weights are product choices, tuned by experiment. One outcome alone
-is risky: YouTube found that ranking by click chance often promoted misleading
+skip_. The weights are product choices, tuned by experiment.
+
+| Video, with invented chances | Finish | Like | Share | Skip | Sum  |
+| ---------------------------- | ------ | ---- | ----- | ---- | ---- |
+| A glazing lesson             | 0.60   | 0.10 | 0.02  | 0.30 | 0.58 |
+| A teaser with no ending      | 0.65   | 0.01 | 0.00  | 0.35 | 0.32 |
+
+Ranked by finishing alone, the teaser would win. One outcome alone is risky:
+YouTube found that ranking by click chance often promoted misleading
 videos[^yt].
 
 **Walking a request:**
@@ -306,6 +320,10 @@ sequenceDiagram
 
 _Figure: The expensive model sees 500 videos, never the 10 million._
 
+Amara's second request carries her three likes, so they count even if the user
+store does not have them yet. The source for recently liked videos looks for
+others like them, and pottery is among the 500 that the ranking server scores.
+
 The code X published for its For You feed shows this shape, as of October 2026.
 It assembles each request from several sources, ranks with one model, filters,
 and records what it served[^x].
@@ -322,7 +340,8 @@ share. These are targets of the exercise:
 | Video features, from memory                             | 10 ms  |
 | Ranking                                                 | 40 ms  |
 | Rules and response                                      | 5 ms   |
-| Spare, for [slow cases](../reliability/tail-latency.md) | 70 ms  |
+| Saving the 10 seen IDs, before the response             | 10 ms  |
+| Spare, for [slow cases](../reliability/tail-latency.md) | 60 ms  |
 
 Each source gets a
 [deadline](../reliability/timeouts-and-retries.md#deadline-propagation), the

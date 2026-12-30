@@ -144,6 +144,12 @@ flowchart TD
 _Figure: A new snapshot reuses what did not change. Readers plan from the tree
 and never list a folder._
 
+A query on the current table goes from the catalog to the metadata file, and
+then to the manifest list of snapshot 2. Manifests A and B lead it to both data
+files. A query that started before the commit still reads snapshot 1, so it
+reaches only manifest A and data file 1. The commit changed neither of them.
+That query gets an older answer, but a complete one.
+
 Delta Lake keeps a `_delta_log` directory next to the data. Entry
 `00000000000000000007.json` records what version 7 added, removed, or changed.
 Replaying entries in order gives any version. Checkpoint files summarize the log
@@ -162,6 +168,8 @@ must apply it, and the rows are still physically in the
 file[^delta-protocol][^iceberg]. Iceberg versions 2 and 3 also allow an
 _equality delete_ file, which removes rows by value, such as `id = 5`. It is
 cheap to write, and the reader pays by matching it against the data[^iceberg].
+The difference is who finds the rows. A deletion vector needs positions, so the
+writer finds them first. An equality delete leaves that work to every reader.
 
 ### Commits on object storage
 
@@ -220,9 +228,11 @@ sequenceDiagram
 
 _Figure: The loser redoes work instead of overwriting the winner._
 
-A delete that only adds a deletion vector leaves the old file in place. The
-compaction must notice that too, or its output would bring the deleted rows
-back.
+The compaction built its output from version 5, which still had the deleted
+rows. If the catalog had accepted the late swap, the table would list that
+output, and the rows would be back. Neither job would see an error. A delete
+that only adds a deletion vector leaves the old file in place. The compaction
+must notice that too, or its output would bring the deleted rows back.
 
 A commit covers one table in the plain formats. The Iceberg REST catalog
 protocol also defines an atomic commit across several tables[^iceberg-rest].
@@ -256,6 +266,11 @@ guide:
 
 _Figure: A delete changes what the newest version lists. The bytes leave storage
 only when the last version that lists them expires._
+
+The table opens at version 2, where files f1 and f2 each hold one row of Ana's.
+Deleting her writes f3 and f4 without those rows, and version 3 lists only the
+new files. Now expire version 1. Nothing is freed, because version 2 also lists
+f1. Only when version 2 expires too do f1 and f2 leave storage.
 
 **Small files.** Frequent writes produce many small files, and each one adds a
 metadata entry and a file to open. _Compaction_ rewrites them into fewer large
@@ -352,6 +367,12 @@ came from.
 | Managed warehouse               | Storage, layout, and upkeep handled for you            | A second copy if you also keep a lake, one vendor's path |
 | Warehouse for reports plus lake | Each tool does what it is best at                      | Two copies, a pipeline, two sets of permissions          |
 
+A folder is enough while files are only added and a half-finished load harms
+nobody. Once jobs change data that others are reading, use a table format. A
+managed warehouse is the better choice when SQL reports are the main use and
+nobody has time for the upkeep. The lake earns that upkeep when several engines
+need the same data.
+
 Between the two formats, pick by what your engines and catalog can write, since
 support for optional features varies. Check a feature such as deletion vectors
 before you turn it on. A reader that does not support it cannot read the
@@ -370,7 +391,8 @@ table for the writes your application waits on.
   people are still in old files.
 - **Cleanup that is too eager.** If `VACUUM` or orphan removal deletes files
   that a slow reader or writer still needs, the query fails or the table is
-  corrupted[^delta-vacuum][^iceberg-maintenance].
+  corrupted[^delta-vacuum][^iceberg-maintenance]. A later job can still fix a
+  pile-up of files, but no snapshot can bring back a deleted one.
 - **Writers that fight.** A long compaction and a frequent delete job keep
   invalidating each other. Narrow each one to a partition, or schedule them
   apart.

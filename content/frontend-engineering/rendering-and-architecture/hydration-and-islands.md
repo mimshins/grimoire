@@ -44,11 +44,13 @@ components and sends the resulting HTML, so the user sees content before any
 script arrives. A _component_ is a function or template that turns data into a
 piece of page.
 
-The catch is that HTML carries no functions. The button is on screen, but
-nothing listens to it yet. web.dev, a site run by Google's Chrome team, warns
-that such pages can look loaded while they cannot respond to input[^webdev]. It
-also names a second cost. The response holds the rendered markup and the data
-behind it, and the browser downloads the component code as well[^webdev].
+The catch is that HTML carries no functions. Ines opens a shop's product page on
+her phone, and the "Buy" button is on screen after half a second. She taps it at
+one second. Nothing happens, because the script that would listen is still on
+its way. web.dev, a site run by Google's Chrome team, warns that such pages can
+look loaded while they cannot respond to input[^webdev]. It also names a second
+cost. The response holds the rendered markup and the data behind it, and the
+browser downloads the component code as well[^webdev].
 
 So the question for a design review is how much of the page needs script, and
 when. A product page with three controls and a long description has a very
@@ -107,8 +109,11 @@ drawn as markup, and once as data[^webdev].
 
 That block sits inside a `<script>` element, and the HTML parser has odd rules
 there. A `</script>` inside a string ends the element early, and `<!--` with
-`<script` can stop it from ending at all[^spec]. If a user's name can contain
-those characters, a user can inject their own script. This is
+`<script` can stop it from ending at all[^spec]. The state may hold the names of
+reviewers, and one of them signs as `</script><script>steal()</script>`. The
+parser ends the state block at the first `</script>`, although it is inside a
+JSON string. Then it meets a new script element, and the browser runs it for
+every visitor. This is
 [cross-site scripting](../../system-design/security/injection-attacks.md#cross-site-scripting).
 Replacing every `<` with its JSON escape removes all three sequences:
 
@@ -138,8 +143,11 @@ The price has three parts:
   a responsiveness metric[^webdev].
 - **State.** The embedded data adds to the HTML response.
 
-A faster network does nothing for the second part. So a slow phone on a good
-connection can still have a long gap.
+Take a page with 190 KB of script, where each KB takes 5 ms to download and 2 ms
+to run. That is 950 ms of download and 380 ms of running. A faster network
+shrinks only the first number. On a phone that runs script four times slower,
+running takes 1,520 ms instead. So a slow phone on a good connection can still
+have a long gap.
 
 The gap is easy to miss on a developer's laptop, where the script arrives almost
 at once. What can a click do there? Before any listener exists, only what HTML
@@ -151,12 +159,15 @@ before hydration and runs them again afterwards. Angular does this, and it is
 enabled together with incremental hydration, its lazy form, which is on by
 default in Angular 22[^angular]. Replay keeps the click from being lost, but the
 user still waits. It also runs late, so a handler that assumes an instant
-response may surprise the user.
+response may surprise the user. If Ines taps "Buy" twice because nothing seemed
+to happen, and the script replays both taps, she may buy two.
 
 ### When the two disagree
 
-A _hydration mismatch_ happens when the browser's render differs from the HTML
-it received. The usual causes are:
+Someone posts a review when the server's clock says 23:30 on 4 March. The server
+renders "4 March". Ines's phone is nine hours ahead, so the same component
+renders "5 March" there. This is a _hydration mismatch_: the browser's render
+differs from the HTML it received. The usual causes are:
 
 - **Time and time zone.** "3 minutes ago" or a local date differs, because the
   server renders earlier and often in another zone[^vue].
@@ -175,7 +186,8 @@ it received. The usual causes are:
 The fix is to make both runs see the same inputs. Put the value in the embedded
 state, for example the render time or a random seed[^vue]. If the server cannot
 know a value, such as the reader's time zone, render a neutral placeholder and
-fill it after hydration[^vue][^react].
+fill it after hydration[^vue][^react]. The review date is such a case, because
+both runs have the same moment and differ only in the zone.
 
 Frameworks react differently, so check yours. As of December 2026:
 
@@ -186,8 +198,9 @@ Frameworks react differently, so check yours. As of December 2026:
 | Svelte 5   | Warns. It keeps the server value for some attributes, such as an image `src`, and for raw `{@html}` blocks[^svelte]        | Change the value after mount               |
 | Angular 22 | Expects the same DOM structure, and reports a mismatch error when native DOM code or third parties changed it[^angular]    | `ngSkipHydration` renders that part again  |
 
-React's documentation says to treat mismatches as bugs[^react]. A warning that
-everyone ignores hides the one that moves a click handler to the wrong button.
+React's documentation says to treat mismatches as bugs[^react]. A wrong date is
+usually a nuisance, but a click handler on the wrong button makes a tap do
+something else. A team that ignores every warning misses that one too.
 
 ### Hydrating less
 
@@ -204,10 +217,11 @@ page[^islands]. Fresh, built on Preact, uses a folder instead, and files under
 `islands/` run in both places. Their props must be serializable, so you cannot
 pass a function[^islands].
 
-Islands have real costs. Two islands do not share a component tree, so shared
-data needs a separate store or a custom event. The page still pays for the
-framework runtime as soon as one island needs it. A page where nearly everything
-is interactive gains almost nothing.
+Islands have real costs. Two islands do not share a component tree. If "Buy" is
+one island and the cart count in the header is another, the count does not learn
+about a purchase by itself. Shared data needs a separate store or a custom
+event. The page still pays for the framework runtime as soon as one island needs
+it. A page where nearly everything is interactive gains almost nothing.
 
 [Server Components](./streaming-and-server-components.md#components-that-stay-on-the-server)
 reach a similar goal inside one tree, by keeping the code of some components on
@@ -304,6 +318,11 @@ The costs come from the same design:
 | Resumability            | A small loader         | Waits for that handler, unless fetched early | New apps that accept serialization rules     |
 | HTML plus small scripts | Only what you write    | Server round trip for server-driven changes  | Forms, lists and admin screens               |
 
+Look first at how much of the page has controls. If nearly all of it does,
+hydrate fully, because islands would save little and split your state. If only a
+few parts do, use islands, and add a lazy trigger to the parts that many readers
+never reach.
+
 The choices combine. An island page can use lazy triggers, and an application
 can hydrate fully on one route and stay static on another.
 
@@ -370,6 +389,11 @@ guide:
 _Figure: Deferring a part removes its cost from the start of the page and can
 put that cost on the first click._
 
+With full hydration and a click at 1 s, all four controls lose the click,
+because they are ready at 1.83 s. Switch to islands on load, and only Reviews
+still loses it, because it is ready at 1.24 s. For step 5 below, choose islands
+on visible and move the click to 1.5 s. At 1 s the reviews are still loading.
+
 1. **Start with full hydration.** All 190 KB must arrive and run first, so the
    page responds at $500 + 190 \times 5 + 190 \times 2 = 1{,}830$ ms. That
    misses the one-second goal for "Buy" by 830 ms. The article's 60 KB is almost
@@ -378,7 +402,9 @@ put that cost on the first click._
    The model loads islands in page order, so the menu answers at 800 ms and
    "Buy" at 810 ms. The goal for "Buy" is met.
 3. **Defer the lower parts.** Gallery and reviews together are 75 KB, so the
-   start now needs only 55 KB. The question is which trigger to use.
+   start now needs only 55 KB. "Buy" stays at 810 ms, because it already loaded
+   before them, so this step saves bytes and not time for "Buy". The question is
+   which trigger to use.
 4. **Try interaction.** The first click on the reviews must fetch and run 45 KB,
    which takes $45 \times 7 = 315$ ms. That breaks the 250 ms goal. The
    gallery's 210 ms passes. Without replay, that first click would also be lost.

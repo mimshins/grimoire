@@ -77,8 +77,12 @@ case, while a high percentile shows a plausible worst case[^sre-slo].
 
 Latency is skewed by nature. Nothing finishes in less than zero time, but a
 request can take far longer than usual. So the distribution has a short left
-side and a long right one[^sre-slo]. A few huge values pull the mean, so the
-mean describes nobody.
+side and a long right one[^sre-slo].
+
+A few huge values pull the mean, so the mean describes nobody. Of 100 requests,
+let 95 take 50 ms and 5 take 1,000 ms. The mean is (95 × 50 + 5 × 1,000) ÷ 100 =
+97.5 ms, and not one request took that long. The p50 is 50 ms and the p99 is
+1,000 ms, and both are times that somebody waited.
 
 ### Where the tail comes from
 
@@ -111,8 +115,10 @@ remedies below rely on that[^tail].
 A request _fans out_ when it sends sub-requests to many servers in parallel.
 These may be the shards of an index or the services behind a page. It _fans in_
 when it waits for their answers. Suppose that each call is slow with probability
-_p_, independently of the others. The request then escapes only if all _N_ calls
-are fast:
+_p_, independently of the others. With one slow call in 100, a request that
+makes two calls is fast 0.99 × 0.99 ≈ 98% of the time. Each further call
+multiplies by 0.99 again, because the request escapes only if all _N_ calls are
+fast:
 
 ```text
 P(request is slow) = 1 − (1 − p)^N
@@ -149,12 +155,22 @@ guide:
 _Figure: The backend never changes, and only the number of calls per request
 does. That alone moves the user's median into the backend's tail._
 
+Watch the user's median as you slide _N_ at 1% slow calls. It creeps up for a
+long time and then jumps from about 40 ms to 100 ms. The jump comes at _N_ = 69,
+because 0.99^69 is just under one half. From there on, most requests contain a
+slow call, so the typical request is a slow one.
+
 ### Measuring it: histograms
 
 You cannot average percentiles, because the mean of ten hosts' p99s is not the
-cluster's p99[^prom]. What you can combine is a **histogram**, which counts the
-requests in each latency bucket. Add the buckets from every host and read the
-percentile from the sum. That is why Prometheus recommends
+cluster's p99[^prom]. One host serves 9,900 requests, and each takes 20 ms.
+Another serves 100, and each takes 2,000 ms. The average of the two p99s is
+1,010 ms, a time that nobody waited. The cluster's p99 is 20 ms, because 99% of
+all 10,000 requests took no longer.
+
+What you can combine is a **histogram**, which counts the requests in each
+latency bucket. Add the buckets from every host and read the percentile from the
+sum. That is why Prometheus recommends
 [histograms](../operations/observability.md#latency-histograms-not-summaries)
 whenever you must combine results from many instances[^prom].
 
@@ -174,9 +190,11 @@ with the server to avoid measuring exactly the slow periods[^wrk2].
 
 The HdrHistogram documentation gives the size of the error. A system answers in
 1 ms, sampled every 10 ms for 100 seconds, then freezes for 100 seconds. The raw
-record shows about 99.99% of samples at 1 ms or below. Had samples kept arriving
-every 10 ms, half of them would have landed in the freeze. So only about 50% of
-requests were actually fast[^hdr].
+record holds 10,000 fast samples and a single slow one, the request that was
+waiting during the freeze. So it shows about 99.99% of samples at 1 ms or below.
+Had samples kept arriving every 10 ms, another 10,000 would have landed in the
+freeze, which is half of them all. So only about 50% of requests were actually
+fast[^hdr].
 
 The fix is to time each request from when the tester _should_ have sent it. wrk2
 sends at a constant rate and does exactly that. With a 1.4-second stall, its p99

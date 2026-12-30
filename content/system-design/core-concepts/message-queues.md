@@ -109,6 +109,11 @@ flowchart TD
 _Figure: A queue divides the messages among its consumers. A log shows all of
 them to every group, and each group remembers how far it read._
 
+In the queue, Worker 1 takes `m1`, and after its acknowledgement nobody else can
+read it. In the log, the email group has read five records that analytics has
+not, and they are still there. One question separates the shapes: does anybody
+need the message after the first consumer finishes with it?
+
 A queue-shaped broker gets fan-out through _publish-subscribe_: each subscriber
 receives its own copy of every message[^eip-competing].
 
@@ -125,7 +130,9 @@ failed, it delivers the message again. Brokers decide that in one of two ways.
 - **Time runs out.** Amazon SQS hides a received message from other consumers
   for a _visibility timeout_, 30 seconds by default. If no consumer deletes the
   message in that time, it becomes visible again, and any consumer may receive
-  it[^sqs-visibility]. The timeout is a lease on the message (see
+  it[^sqs-visibility]. If a worker takes a message at 12:00:00 and dies five
+  seconds later, the message stays hidden until 12:00:30. The timeout is a lease
+  on the message (see
   [Leases and Fencing](../distributed-coordination/leases-and-fencing.md)). A
   scheduler's
   [job claim](../distributed-coordination/job-scheduling.md#claiming-a-job)
@@ -168,6 +175,14 @@ guide:
 _Figure: The order of two steps is the whole difference between losing a message
 and repeating it. No order gives exactly one run on its own._
 
+The figure opens with two messages delivered, and the consumer crashed between
+its steps both times. `m1` was acknowledged first, so the broker had already
+dropped it, and its row ends in "lost". `m2` was processed first, so the broker
+sent it again, and the work ran twice. If each was a confirmation email, one
+customer gets nothing and the other gets two copies. A repeat can be made
+harmless, but nothing brings `m1` back. So process first whenever a loss
+matters.
+
 No broker can deliver exactly-once processing alone, because a crash after the
 work and before the acknowledgement looks to it like no work at all. Systems
 that advertise [exactly-once](../interview-problems/process-exactly-once.md)
@@ -190,13 +205,16 @@ covered only if its receiver is idempotent too.
 ### Ordering and partitions
 
 One consumer reading one queue sees messages in order and is a throughput
-ceiling. Competing consumers lift the ceiling and lose the order: two workers
-that take `m1` and `m2` together finish them in either order.
+ceiling. Competing consumers lift the ceiling and lose the order. A customer
+pays for order 1042 and cancels it a minute later. During a backlog, two workers
+take the two messages together, and `cancelled` finishes first. The warehouse
+then handles `paid` last and packs an order that nobody wants.
 
 A log keeps both by splitting a topic into _partitions_, each an ordered log of
 its own. The producer picks the partition from a key, so records with the same
 key land in the same partition. Consumers always read a partition in the order
-it was written[^kafka-intro]. Across partitions there is no order at
+it was written[^kafka-intro]. With the order id as the key, `paid` for order
+1042 is read before its `cancelled`. Across partitions there is no order at
 all[^kafka-paper]. That trades one total order for many small ones that run in
 parallel. It is the same decision as
 [choosing a shard key](./sharding.md#choosing-a-shard-key), with the same
@@ -212,8 +230,9 @@ consumers[^kafka-paper].
 When a consumer joins, leaves or crashes, the group _rebalances_: it reassigns
 partitions among its members. A consumer that takes over a partition starts from
 the last committed offset. So it processes again whatever the previous owner
-processed after that commit[^kafka-paper]. Routine deploys cause reassignments
-too[^kafka-design].
+processed after that commit[^kafka-paper]. If the old owner had finished records
+0 to 7 but last committed offset 5, the new one repeats records 5, 6, and 7.
+Routine deploys cause reassignments too[^kafka-design].
 
 ### Poison messages and dead-letter queues
 
@@ -281,7 +300,7 @@ to slow the producers down, which is
   consumer. That partition lags while the others sit idle.
 - **Lag past retention.** A log deletes by age, no matter who read the records.
   So a group that falls behind by more than the retention window loses unread
-  records.
+  records. The other three make work late or repeat it, but this one loses it.
 
 ## In practice
 
@@ -299,7 +318,8 @@ to slow the producers down, which is
 order: a confirmation email, a pick request to the warehouse, and a row for
 analytics. Orders arrive at 50 per second and jump to 400 per second for the ten
 minutes of a sale. A worker handles 25 messages per second, an order event is 1
-kB, and an email may be up to five minutes late. These are the givens of the
+kB, and an email may be up to five minutes late. The email provider ignores a
+request whose idempotency key it has already seen. These are the givens of the
 exercise, not measurements of a real system.
 
 **Step 1 — Level the load.** If checkout calls the email service directly, you
@@ -325,10 +345,11 @@ source: Simulation, `scripts/experiments/message-queues.ts`.
 _Figure: Both pools survive the sale. Twelve workers clear it in 4 minutes
 instead of 25._
 
-Six workers let the backlog reach 150,000 messages, and the unluckiest order
-waits 1,000 seconds. With twelve, the backlog peaks at 60,000 and the longest
-wait is 200 seconds. That is inside the five-minute limit, with four fewer
-workers than the direct design.
+Six workers handle 150 messages per second, so during the sale another 250 per
+second pile up. After 600 seconds the backlog is 150,000 messages, and the
+unluckiest order waits 150,000 ÷ 150 = 1,000 seconds. With twelve, the backlog
+peaks at 60,000 and the longest wait is 200 seconds. That is inside the
+five-minute limit, with four fewer workers than the direct design.
 
 **Step 2 — Choose the shape.** Three consumers need every order, and analytics
 wants to recompute after a bug. That is a log with three consumer groups. The
@@ -363,8 +384,9 @@ already paid, something has to undo the payment across services. That is the
 
 **The result.** The design is a 24-partition log keyed by order id, with 12
 workers per group that commit after processing and deduplicate by event id. The
-sale's backlog peaks at 60,000 and clears 4 minutes after the sale ends. No
-email is silently lost, and none is sent twice.
+sale's backlog peaks at 60,000 and clears 4 minutes after the sale ends. Once
+checkout has published an event, its email is not silently lost, and the
+provider drops any repeat.
 
 ## In an interview
 

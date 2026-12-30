@@ -40,8 +40,11 @@ An order service writes an order to its database and then to a search index.
 This is a
 [_dual write_](../concurrency-and-transactions/transactional-outbox.md#why-it-matters).
 A failure between the two leaves one system without the order[^outbox-blog].
-Concurrent requests that arrive in different orders can also leave the index
-holding the older value.
+
+Two requests can also race. One marks order 42 `paid`, and another marks it
+`shipped` a moment later. The database applies them in that order, but the two
+index writes arrive the other way round. The index now says `paid`, the older
+value. Both requests succeeded, so nobody repairs it.
 
 The fix is to write once. The database already records every committed change,
 in order, in its
@@ -81,8 +84,13 @@ database's log, so all of them see the same changes in the same order._
 Polling more often loads the source, and polling less often adds
 delay[^log-advantages]. There is also a subtler gap. PostgreSQL's `now()` is the
 start time of the current transaction[^pg-datetime]. So a long transaction that
-commits after a poll can carry an `updated_at` below the poll's high-water mark.
-The next poll then skips it for good.
+commits after a poll can carry an `updated_at` below the poll's high-water mark,
+the newest timestamp it has seen.
+
+A transaction starts at 12:00:00, marks order 42 `shipped`, and commits at
+12:00:06. Its `updated_at` is 12:00:00. In between, a poll at 12:00:05 cannot
+see the uncommitted change, but it finds a row stamped 12:00:04. The next poll
+asks only for rows after 12:00:04, so it skips order 42 for good.
 
 **Triggers** write the old and new row into a change table. A trigger runs
 inside the transaction of the statement that fired it[^pg-trigger]. It therefore
@@ -125,6 +133,11 @@ guide:
 _Figure: Polling sees states, not changes, so deletes and intermediate versions
 never reach the copy. The log emits every change, and a paused consumer makes
 the source hold them._
+
+Delete row 2 and update row 1 twice under polling, and two things go missing.
+The lost v2 of row 1 matters only to a consumer that needs every version. The
+ghost of row 2 is wrong for any consumer, because no later poll can find that
+row either.
 
 ### The change event
 
@@ -219,6 +232,11 @@ So every consumer must be
 event as an upsert or delete by key. Also keep the source position of the last
 applied event, so that you skip an older or repeated event.
 
+The key alone does not prevent a step backward. Order 42 became `paid` at
+position 100 and `shipped` at position 110, and the index applied both. Then the
+connector restarts and sends both again. Without a stored position, the index
+says `paid` until the second event arrives. With 110 stored, it skips both.
+
 ### Schema changes in the stream
 
 MySQL writes schema changes (DDL) into the binlog. Debezium parses them and
@@ -253,11 +271,11 @@ compatibility in mind[^outbox-blog].
 
 - **A stalled consumer fills the source's disk.** A slot keeps every WAL file
   its consumer did not confirm, connected or not[^pg-logical]. So a crashed or
-  forgotten connector grows WAL until the volume is full.
-  `max_slot_wal_keep_size` caps it (unlimited by default)[^pg-config].
-  `pg_replication_slots` shows each slot's `wal_status` and
-  `safe_wal_size`[^pg-slots]. A quiet captured database on a busy server retains
-  WAL too, and Debezium's heartbeats let its slot advance[^debezium-pg].
+  forgotten connector grows WAL until the volume is full, which threatens the
+  source database itself. `max_slot_wal_keep_size` caps it (unlimited by
+  default)[^pg-config]. `pg_replication_slots` shows each slot's `wal_status`
+  and `safe_wal_size`[^pg-slots]. A quiet captured database on a busy server
+  retains WAL too, and Debezium's heartbeats let its slot advance[^debezium-pg].
 - **A lost position forces a re-snapshot.** Past the cap, the server removes the
   WAL anyway and the slot becomes `lost`, no longer usable[^pg-slots]. A MySQL
   binlog purged before the connector read it has the same
@@ -390,7 +408,8 @@ the source until a cap invalidates the slot or the disk fills.
 
 It applies each event as an upsert or delete by key and stores, per key, the LSN
 of the last event applied. Resent events carry positions at or below it, so the
-indexer skips them. Reapplying one would give the same document anyway.
+indexer skips them. Without that check, a document could go back to an older
+value until the indexer had reapplied all ten in order.
 
 </details>
 

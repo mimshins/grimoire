@@ -42,6 +42,10 @@ A monolith ships as one unit. That is a strength until many teams share it. Then
 the change cycles are tied together. A small change to one part means that you
 rebuild and redeploy all of it, and to scale one part you scale all of it[^lf].
 
+In a shop with one weekly release, the loyalty team finishes a one-line fix on
+Monday. The release also carries a checkout change, and that change fails its
+tests. The fix now waits for a team that has nothing to do with loyalty.
+
 Uber describes the pressure from the inside. As it grew from tens to hundreds of
 engineers, two main monolithic services tied the fate of teams together. One
 regression could bring everything down. Deployments were risky and needed
@@ -80,6 +84,11 @@ other. So an interface changes in three releases, none of which needs a partner:
 1. The provider adds the new field or endpoint and keeps the old one.
 2. Each consumer moves over, on its own schedule.
 3. The provider removes the old one once nothing calls it.
+
+A pricing team wants to replace the field `price` with `amount`. It first sends
+both. Checkout switches to `amount` two weeks later, and then `price` can go. A
+rename in one release would break checkout at that moment. To avoid that, the
+two teams would have to release together, which is the queue again.
 
 Lewis and Fowler recommend two things. Design consumers to tolerate changes in
 their suppliers. Run
@@ -215,6 +224,13 @@ guide:
 _Figure: A boundary through data that must change together costs a transaction
 as well as availability. A boundary beside it costs only the call._
 
+Unsplit, the checkout takes 50 ms and has one transaction. Split after every
+step, and it takes 70 ms, with four calls and three transactions. The request
+now fails for 216 minutes in 30 days, up from 43 minutes. Merge stock and order,
+and move points to an event. The request is back at 50 ms and fails for 129
+minutes. A late loyalty point is the price, and stock and order can no longer
+disagree.
+
 A call that does not need an answer now can become an event, which takes its
 target off the request path. To choose between the two, read
 [Should Services Call Each Other or Publish Events?](../../system-design/interview-problems/service-to-service-calls.md).
@@ -297,8 +313,9 @@ Each split also turns function calls into problems of their own:
 - **Debugging by committee.** Uber, at about 2,200 critical services, gives a
   case where finding one root cause meant working through about 50 services
   across 12 teams[^uber].
-- **Half-done business actions.** A step commits and the next fails. Without a
-  designed saga, the data stays wrong.
+- **Half-done business actions.** A step commits and the next fails. Stock is
+  reserved in one service, and the order is never created in another. Without a
+  designed saga, the data stays wrong, even after both services recover.
 
 ## In practice
 

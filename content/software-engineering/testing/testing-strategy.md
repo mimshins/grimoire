@@ -35,6 +35,11 @@ terms:
 
 ## Why it matters
 
+Lena tidies the shipping rule of a checkout, where orders of 50 euros or more
+ship free. She writes `> 50` where the code said `>= 50`. She tries a basket of
+60 euros by hand, and it ships free. The next customer whose basket comes to
+exactly 50 euros pays for shipping.
+
 Every change can break something that worked yesterday. A person can click
 through the application after each change, but that is slow and people skip
 steps. _Automated tests_ are programs that run your code and compare what
@@ -111,10 +116,11 @@ allowed to use while it runs[^size]:
 | Medium | Several processes and threads on one machine                   | Slower, with more sources of chance |
 | Large  | Several machines and real networks                             | Slowest and least predictable       |
 
-Size and scope usually grow together, but they are separate choices. A test can
-cross many parts of your code and stay small, if the database and the provider
-are in-memory stand-ins. A test of one query is medium if it needs a real
-database server. Google prefers the smallest size that can test a given piece of
+Size and scope usually grow together, but they are separate choices. Scope asks
+how much code is checked, and size asks what the test may use. A test can cross
+many parts of your code and stay small, if the database and the provider are
+in-memory stand-ins. A test of one query is medium if it needs a real database
+server. Google prefers the smallest size that can test a given piece of
 behavior, whatever its scope, because speed and repeatability depend mostly on
 size[^size].
 
@@ -155,8 +161,11 @@ the weight in the middle:
 
 These shapes look like a fight about proportions, but the words differ. Fowler
 thinks the disagreement is probably an illusion, because the two sides define
-"unit test" differently[^pyramid]. Before you argue about a ratio, ask what one
-test of each kind runs.
+"unit test" differently[^pyramid]. Picture 80 tests that call the checkout with
+its real pricing rules and an in-memory database. One team counts them as
+sociable unit tests, and another counts them as integration tests. The two teams
+report different shapes for the same suite. Before you argue about a ratio, ask
+what one test of each kind runs.
 
 ### What to assert
 
@@ -174,6 +183,11 @@ assert.equal(shippingCalculator.addFee.mock.callCount(), 1);
 // Tied to what a caller sees: an order of 40 euros pays 5 for shipping.
 assert.equal(checkout([{ price: 20, quantity: 2 }]).total, 45);
 ```
+
+Break the fee, so that `addFee` adds 50 instead of 5. The first test still
+passes, because the function was called once. The second gets 90 and fails. Now
+repair the fee and rename the function. The first test fails although nothing is
+wrong, and the second still gets 45.
 
 Three habits follow from the same idea[^unit-book]:
 
@@ -254,6 +268,11 @@ coverage_ counts lines, and _branch coverage_ counts the outcomes of each
 decision, such as both sides of an `if`. A line can run without any assertion
 about its effect, so coverage shows that code ran and not that it was
 checked[^size].
+
+Assertions alone do not close the gap. Test Lena's rule with baskets of 20 and
+60 euros, and check the fee each time. Both sides of the `if` have run, so its
+branch coverage is complete. Both tests pass with `> 50` and with `>= 50`. Only
+a basket of exactly 50 euros tells the two apart.
 
 Researchers generated 31,000 test suites for five large Java programs. With the
 number of tests held equal, coverage had only a low to moderate correlation with

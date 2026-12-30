@@ -36,12 +36,12 @@ The **payment provider** is a company that connects the shop to the card
 networks and banks. The shop asks it to take money, and later it sends the money
 on to the shop's bank account, minus its fee.
 
-The hard part is the network in between. The shop sends "charge this card 50
-euros" and no answer comes back. Either the request was lost, or the card was
-charged and the answer was lost, and from the shop's side the two look
-identical[^stripe-errors]. Assume failure and send it again as a new request,
-and the customer may pay twice. Assume success, and the shop may ship goods for
-nothing.
+The hard part is the network in between. Jonas presses Pay. The shop sends
+"charge this card 50 euros" and no answer comes back. Either the request was
+lost, or the card was charged and the answer was lost, and from the shop's side
+the two look identical[^stripe-errors]. Assume failure and send it again as a
+new request, and Jonas may pay 100 euros for one order. Assume success, and the
+shop may ship goods for nothing.
 
 ## Requirements
 
@@ -187,6 +187,11 @@ sequenceDiagram
 
 _Figure: The second call is safe only because it carries the first call's key._
 
+The shop does not need to know what happened to the first call. If it was
+completed, the provider finds key `p81` and returns the saved result. If it was
+lost, the provider has never seen the key, so the second call does the work.
+With a new key, the provider could not tell a repeat from a second purchase.
+
 The rules for an unknown outcome are the heart of this problem, and all three
 solutions follow them:
 
@@ -261,6 +266,11 @@ flowchart TD
 _Figure: Three separate routes bring the truth back: the call's answer, the
 webhook, and the report._
 
+The worker asks for the capture of `p81`, and the answer is lost. The payment
+stays `capturing` until a retry gets the answer or the webhook moves it to
+`captured`. If the retries fail and the webhook never arrives, the reconciler
+finds the capture in the daily report.
+
 A checkout runs like this:
 
 1. In one transaction the API saves payment `p81` as `authorizing`, with the
@@ -324,6 +334,10 @@ as a decimal, never through floating point.
 | In the report, not captured in ours | A success was never recorded            | Move the state forward          |
 | Captured in ours, not in the report | Too recent, or the shop is wrong        | Wait a day, then alert a person |
 | Both, amounts differ                | A bug, or a change made at the provider | Alert a person                  |
+
+In the first row the money is there, and only the shop's record is late. If the
+second row is still there after a day, the shop may have shipped goods for money
+that never arrived.
 
 - **Good at:** finishing by itself. Crashes, lost answers, and lost webhooks are
   all repaired by one of the three routes.
@@ -399,9 +413,13 @@ lacks: fees, payouts, and reversals of failed refunds.
 **Why it catches errors.** The ledger function rejects a transaction with a
 forgotten side before the database saves it. Some balances should return to
 zero, such as "Provider owes us" after every payout arrives. If one does not,
-that proves something is missing, and shows how much. The ledger does **not**
-catch a wrong amount entered on both sides, or a transaction never written at
-all. The unique names stop duplicates, and only reconciliation finds the rest.
+that proves something is missing, and shows how much. If the payout above were
+only 3799, the account would still hold 100.
+
+The sum-to-zero rule does **not** catch a wrong amount entered on both sides, or
+a transaction never written at all. A balance that should be zero can reveal
+such an error, but not every one. The unique names stop duplicates, and only
+reconciliation finds the rest.
 
 - **Good at:** answering "who owes what" from two balances, explaining every
   cent, and exposing its own gaps.
@@ -471,8 +489,9 @@ name `capture:p81` refuses a second booking.
 <summary>Every ledger transaction sums to zero. Can the books still be wrong?</summary>
 
 Yes. A missing transaction, or a wrong amount on both sides, still sums to zero.
-Only comparison with an outside record, the provider's report and the bank
-statement, finds those.
+A balance that should return to zero reveals some of these errors. Only
+comparison with an outside record, the provider's report and the bank statement,
+finds the rest.
 
 </details>
 

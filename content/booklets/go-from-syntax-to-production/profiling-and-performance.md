@@ -44,12 +44,12 @@ terms:
 ## Three days on the wrong function
 
 Nadia Rahman closes the books, and in January the tax adviser wants a line for
-every delivery of the past year: order, time, courier, kilometers, euros. A
-small internal server writes that statement. Nadia's accounting program fetches
-it over HTTP and gives up after three seconds. In December she had tried it with
-one week, 2,300 deliveries, and it took 2.4 seconds. On Monday 4 January she
-asked for the whole of 2026, about 120,000 deliveries. That takes 4.3, so the
-import failed.
+every delivery to a business in the past year: order, time, courier, kilometers,
+euros. That's about one delivery in six. A small internal server writes the
+statement. Nadia's accounting program fetches it over HTTP and gives up after
+three seconds. In December she had tried it with one week, 2,300 deliveries, and
+it took 2.4 seconds. On Monday 4 January she asked for the whole of 2026, about
+120,000 deliveries. That takes 4.3, so the import failed.
 
 Ines wrote the server, and she knew the reason before she had opened the file.
 Every delivery has 24 positions from the courier's phone. The program measures
@@ -585,9 +585,10 @@ took it out again.
 
 Some loops really are hot. Leyla, who decides what gets built, wants a map of
 where couriers ride. It has 40 zones, sliders for the weekday and the hour, and
-numbers that follow the slider. That means 2.88 million positions of the past
-year, each tested against zones until one contains it, every time her mouse
-rests. A second is too long for that. Half a second she can live with.
+numbers that follow the slider. The deliveries in Nadia's statement are enough
+for a first version. That means 2.88 million positions, each tested against
+zones until one contains it, every time her mouse rests. A second is too long
+for that. Half a second she can live with.
 
 A zone is a list of 200 corners. A point is inside if a line from it to the east
 crosses the border an odd number of times, so the first version walks all
@@ -760,9 +761,10 @@ type Corner struct {
 _Figure: The loop reads the marked bytes. In a slice of corners, seven of every
 ten bytes are carried past it for nothing._
 
-Memory arrives in the cache in blocks, whole or not at all. The border of one
-zone takes 11 kilobytes as corners and 3 as points, and the loop wants only the
-points. So `NewZone` copies them out once:
+Memory arrives in the cache in blocks, whole or not at all. The first 112 bytes
+of the upper slice bring the loop two points, and those of the lower bring
+seven. The border of one zone takes 11 kilobytes as corners and 3 as points, and
+the loop wants only the points. So `NewZone` copies them out once:
 
 ```go
 type Zone struct {
@@ -908,7 +910,8 @@ container has 256 MB, and the last two rows are one run each:
 Without the limit, Go lets the heap double before it collects, and twice 150
 doesn't fit. With it, the collector comes earlier, and the same program lives.
 But compare the second row with the third. It needs more than twice as many
-collections and twice the time for the same garbage.
+collections and twice the time for the same garbage. With 150 MiB kept, at most
+80 are left for garbage below the limit. With 100 kept, it's up to 130.
 
 The nearer the memory in use comes to the limit, the more often the collector
 runs, for less and less. That's the _death spiral_, and Go refuses to follow it
@@ -1138,7 +1141,9 @@ goroutine profile: total 5
 ```
 
 The `2` in front is the number of goroutines with this same stack. Both stand at
-line 23, the second lock. Take the profile twice, and be suspicious of a group
+line 23, the second lock. One moves an order from Wim's bag to Aya's, and the
+other from Aya's to Wim's. So each holds the lock that the other is waiting for,
+and neither will let go. Take the profile twice, and be suspicious of a group
 that only grows or never leaves.
 
 The newer `goroutineleak` (Go 1.27) says `total 0` about this server, because a

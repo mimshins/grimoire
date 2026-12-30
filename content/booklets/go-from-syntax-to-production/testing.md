@@ -987,7 +987,8 @@ Where do they belong, next to the fast ones? People draw a pyramid and put a few
 slow tests at the top. We measured ours. With the race detector on, all tests of
 the service took 1.7 seconds without the database and 3.1 with it, the medians
 of three runs. Half a second of the difference is a pause that one test makes on
-purpose. The other four database tests need 0.22 seconds together.
+purpose. The other four database tests need 0.22 seconds together. That leaves
+about 0.7 seconds, which we haven't traced.
 
 So the tag says what a test _needs_. It isn't there because the test is slow. If
 Postgres is up on your machine, run everything, always. In CI, run everything on
@@ -1007,7 +1008,9 @@ see whether a test complains.
 
 Emptying the tables between tests would be simpler than a schema for each. But
 `go test ./...` runs the tests of several packages at the same time,[^gotest]
-and one would empty the tables of the other.
+and one would empty the tables of the other. A test stores the soup, a test in
+another package empties `orders`, and the first test reads its soup back and
+finds nothing. Its code is right, and on the next run it may pass.
 
 The other well-known trick wraps each test in a transaction and rolls it back.
 It is quick, but our code begins its own transactions, on several connections.
@@ -1202,8 +1205,10 @@ go test -tags broken -run TestPageAll -count=10000 ./testing/flaky
 
 These are the ranges of several rounds. On our machine it was usually one run in
 a hundred or so, and one in eighty on the first day. That's about right for
-ruining a week. You'll run the test ten times at your desk and call it fine.
-Forty tests like that, and about a third of all builds are red for no reason.
+ruining a week. You'll run the test ten times at your desk and call it fine. At
+one failure in a hundred, all ten runs pass nine times out of ten. CI has worse
+luck. With forty tests like that, all of them pass in about 67 builds of a
+hundred (0.99^40 is 0.67). So about a third of all builds are red for no reason.
 The race detector slows the program down and shakes up its timing, so it is
 worth trying first. One core hides the problem almost completely, and your CI
 may be a machine with one core.

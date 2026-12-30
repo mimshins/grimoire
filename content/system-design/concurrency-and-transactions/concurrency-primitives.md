@@ -135,6 +135,11 @@ _Figure: The same turn-taking schedule loses two increments unprotected and none
 under either guard. A mutex makes the second thread wait before it reads, while
 compare-and-swap lets it read and refuses its stale write._
 
+With no protection, A and B both read 0. A writes 1, and at step 4 B writes 1 as
+well. The second round repeats this from 1, so four increments leave the counter
+at 2. With compare-and-swap, B is refused at that same step 4 and has to read
+again. The run takes 12 steps instead of 8, and the counter ends at 4.
+
 ### Mutex
 
 A _mutex_ (mutual exclusion lock) has one owner at a time. A thread locks it
@@ -156,7 +161,9 @@ when none is left, and a release returns one. Where a mutex admits one thread, a
 semaphore admits _N_, which makes it the tool for
 [capping concurrent use](../reliability/bulkhead.md#semaphore-or-thread-pool) of
 a resource. In Go a buffered channel serves as one, with its capacity as the
-limit[^go-mem].
+limit[^go-mem]. Permits do not protect the data behind them. Ten permits let ten
+threads into a connection pool at once, so the pool's list of free connections
+still needs a mutex.
 
 ### Condition variable
 
@@ -164,9 +171,13 @@ A _condition variable_ lets a thread sleep inside a critical section until
 something about the shared state becomes true[^posix-defs]. For example, a queue
 is no longer empty, or a pool has a free connection. A wait releases the mutex
 and suspends the thread as one atomic step, and it takes the mutex again before
-it returns. Other threads ran in between, so the condition may be false again.
-That is why the wait sits in a loop, `for len(queue) == 0 { ready.Wait() }`,
-never under an `if`[^go-sync].
+it returns.
+
+Other threads ran in between, so the condition may be false again. Worker 1
+finds the queue empty and waits. A producer adds one job and wakes it, but
+worker 2 gets the mutex first and takes that job. If worker 1 does not look
+again, it takes from an empty queue. That is why the wait sits in a loop,
+`for len(queue) == 0 { ready.Wait() }`, never under an `if`[^go-sync].
 
 ### Atomic variables and compare-and-swap
 
@@ -194,6 +205,11 @@ func reserve() bool {
 	}
 }
 ```
+
+With one seat left, two threads both load 1. The first swaps 1 for 0 and returns
+`true`. The second still expects 1, finds 0, and writes nothing. It goes around
+the loop, loads 0, and returns `false`. The plain `if seats > 0 { seats-- }`
+could have let both of them in.
 
 An atomic covers one variable. Two variables that must change together are two
 steps again, so they need a lock. Go's documentation says these functions
@@ -226,7 +242,12 @@ A lock is _blocking_: if something delays its holder, everyone who waits for it
 is delayed too. An algorithm is _lock-free_ if some thread always makes progress
 however the others are delayed. It is _wait-free_ if every thread
 does[^herlihy]. The `reserve` loop is lock-free, because a swap fails only when
-another thread's swap succeeded. Lock-free is a progress guarantee, not a speed
+another thread's swap succeeded.
+
+The difference shows when the scheduler pauses a thread for a second. If that
+thread holds a mutex, every other buyer waits out the second. If it stops
+between the load and the swap in `reserve`, the others keep selling, and only
+its own swap may fail later. Lock-free is a progress guarantee, not a speed
 claim, and it still allows one unlucky thread to starve in principle[^herlihy].
 
 ## Trade-offs
@@ -291,7 +312,7 @@ the others.
 **Step 1 — Find the race.** The first version reads the count and, if it is
 above zero, writes back one less. With one seat left and two threads there are 6
 orders for their two reads and two writes. In 4 of them both threads read 1 and
-both sell. With three threads, both or all three sell in 72 orders out of 90
+both sell. With three threads, two or all three sell in 72 orders out of 90
 (`scripts/experiments/concurrency-primitives.ts`). The count ends at 0 every
 time, so the stored state looks right.
 

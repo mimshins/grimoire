@@ -468,6 +468,12 @@ sequenceDiagram
 _Figure: Each gap has a commit on either side, so a crash in a gap means that
 something is done twice._
 
+Look at the last gap. The worker has written the courier and the key on main,
+and it dies before it can delete the job. The lease runs out, another worker
+claims the job, finds the key, and only deletes. Now swap the last two arrows. A
+crash in the same place would leave an order without a courier, and no job
+anywhere that remembers it.
+
 The key is a new column, and it's all that
 [`ops/schema.sql`](./code/ops/schema.sql) adds:
 
@@ -1175,10 +1181,31 @@ If the pooler is down, everything is, because every service goes through it. Run
 two of them, or one on each application server.
 
 The nastiest one didn't exist before the split. The main instance fails over and
-loses a second, and in that second a worker had assigned a courier. The result
-is gone from `orders`. The job is gone too, because the queue instance deleted
-it and never had a problem. No key and no retry will bring it back. It works in
-the other direction too. A queue instance that fails over forgets jobs that the
+loses a second, and in that second a worker had assigned a courier:
+
+```mermaid
+sequenceDiagram
+  accTitle: A failover on main that loses a finished job
+  accDescr: A worker commits the courier and the job's key on the main instance. The log with that commit never reaches the standby. The worker deletes the job on the queue instance. Main dies and the standby takes over without the courier, without the key, and without a job.
+  participant W as Worker
+  participant M as Main
+  participant S as Standby
+  participant Q as Queue
+  W->>M: courier and key, one commit
+  M--xS: log, never arrives
+  W->>Q: delete job
+  Note over M: dies
+  Note over S: promoted, no courier, no key
+  Note over Q: no job
+```
+
+_Figure: The worker took both steps in the right sequence, and the order still
+has no courier._
+
+The result is gone from `orders`, and so is the key. The job is gone too,
+because the queue instance deleted it and never had a problem. A retry would
+write the courier again, but there's nothing left to retry. It works in the
+other direction too. A queue instance that fails over forgets jobs that the
 relay has already deleted on the main one.
 
 Luckily the orders are the truth, and the queue is only a to-do list that you

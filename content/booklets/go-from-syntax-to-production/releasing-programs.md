@@ -577,9 +577,10 @@ people's Windows laptops, which have no such files, and
 has the tag, although `dispatchctl` prints all times in UTC so far.
 
 Be slow to invent tags of your own. Each one doubles the number of programs that
-somebody has to test, while a setting leaves you with one. And don't use a tag
-to keep `payouts run` out of the copy for customer support. Ruben could still
-send that request with `curl`. Who may pay couriers is for the server to decide.
+somebody has to test. Three tags make eight programs for each system you ship,
+while a setting leaves you with one. And don't use a tag to keep `payouts run`
+out of the copy for customer support. Ruben could still send that request with
+`curl`. Who may pay couriers is for the server to decide.
 
 ## The same bytes twice
 
@@ -868,6 +869,11 @@ flowchart LR
 
 _Figure: Each step trusts the one before it, so a mistake in the build ends up
 on the web page with a valid signature._
+
+Put the test server's 10.0.4.17 into the `-X` line by mistake. The tests still
+pass, because they run before the builds and without that flag. All six programs
+get the wrong address, the hashes match, and the signature is good. No later
+step runs the program, so do that yourself on the snapshot.
 
 For the real thing you push the tag and run `goreleaser release` in CI, with a
 token that may write to the repository. We haven't run that part. It refuses to

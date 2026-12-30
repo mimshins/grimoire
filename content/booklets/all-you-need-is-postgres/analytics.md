@@ -509,6 +509,13 @@ have committed. When it reads the day, that payment is there. If another one
 commits a moment later, its event is still ahead in the log, and the day will be
 computed again.
 
+The condition matters. Suppose a refund publishes its event first, in a
+transaction of its own. The consumer can read it, compute the day without the
+refund, and move on. When the refund commits, its event has been used up. The
+day's net stays too high until something else makes the consumer compute that
+day again. In the other order, a crash between the two commits leaves a refund
+that no event mentions.
+
 ```mermaid
 sequenceDiagram
   accTitle: A refund reaches the rollup

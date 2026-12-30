@@ -75,14 +75,16 @@ and how to revoke it. A leak is a bad time to find out.
 
 ### How secrets leak
 
-The usual path is a commit. A developer pastes a key into the code to try
-something, and Git keeps every version of every file.
+The usual path is a commit. Ines pastes a payment key into the code to try
+something, and pushes it at 10:00. At 10:05 she notices, deletes the line, and
+pushes again. The file now looks clean, but Git keeps every version of every
+file. Anyone who opens the 10:00 commit still finds the key, and the payment
+provider still accepts it.
 
-Removing the line in a later commit leaves the old version in history. Rewriting
-history does not fully help either. GitHub says the old commits can stay
-reachable in clones, in forks, in its cached views, and through pull requests
-that reference them[^ghremove]. Its advice is to revoke the secret first, after
-which you usually do not need to rewrite anything[^ghremove].
+Rewriting history does not fully help either. GitHub says the old commits can
+stay reachable in clones, in forks, in its cached views, and through pull
+requests that reference them[^ghremove]. Its advice is to revoke the secret
+first, after which you usually do not need to rewrite anything[^ghremove].
 
 Other paths bypass Git:
 
@@ -228,11 +230,13 @@ against a trust rule that you write[^ghoidc]. Two claims matter most. The
 _audience_ says whom the token is for. The _subject_ (`sub`) says which job it
 describes, for example one branch of one repository[^ghoidc].
 
-The rule is the security boundary. If it accepts any subject from the CI
-provider, another customer's job can pass it[^ghoidc]. Name the repository and
-the branch or environment, because a wildcard lets in everything that it
-matches. On GitHub, a job that uses an environment carries the environment in
-its subject instead of the branch[^ghoidc].
+The signature only proves that the CI provider wrote the token, so the rule is
+the security boundary. If it accepts any subject from the CI provider, another
+customer's job can pass it[^ghoidc]. Name the repository and the branch or
+environment, because a wildcard lets in everything that it matches. A rule that
+ends in `octo-repo:*` accepts a job on `main`, and also one on a branch that
+nobody has reviewed. On GitHub, a job that uses an environment carries the
+environment in its subject instead of the branch[^ghoidc].
 
 As of December 2026, GitHub.com has two default subject formats[^ghoidc]. The
 older one uses names only. Repositories created after 15 July 2026, and those
@@ -286,6 +290,12 @@ guide:
 
 _Figure: A second valid password removes the failures only if every server
 reloads before you remove the first one._
+
+With one password, all four servers are refused the moment you set the new one.
+Every reload rescues one more server, so the counter ends at 4 + 3 + 2 + 1 = 10.
+With two passwords and four reloads, it stays at 0. If you remove the old
+password after only two reloads, servers C and D are refused, because they still
+hold v1.
 
 Many systems give one user one password. The way around that is two users with
 the same permissions. Each rotation changes the password of the idle user and
@@ -349,6 +359,10 @@ If the harm is under way, run it as an
 | Secret store            | Scattered copies                | A critical service to run or pay for   | Many services, audit requirements |
 | Dynamic secrets         | Long-lived passwords            | Store permissions to create users      | Databases with many clients       |
 | Identity and federation | The stored credential itself    | Trust rules that are easy to overwiden | Cloud workloads and CI            |
+
+Where the platform can vouch for the workload, as in a cloud or in CI, prefer
+the last row, because no long-lived credential is stored. Keep a store for what
+remains, such as the key of a payment provider that only accepts a fixed string.
 
 The store concentrates risk, so guard its access rules and backups with care.
 Cache values in the program to survive a short outage, and remember that a

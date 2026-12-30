@@ -580,6 +580,11 @@ ORDER BY xact_start LIMIT 1;
  1162 | support-tool     | idle in transaction | 00:00:21 |       11729
 ```
 
+Ruben's transaction is number 11729, and every order placed since then has a
+higher one. The readers can't know whether 11729 is going to publish something
+too. If they read past it and it did, that event would be skipped for good. So
+they wait, and here they wait for a tool that has nothing to say.
+
 Roll it back, and a few seconds later there's nothing unread. Our
 `idle_in_transaction_session_timeout` would have done it after ten minutes. That
 protects the disk and the vacuum. For a message that says "your food is here",
@@ -629,10 +634,13 @@ This is the last query at the start, after each copy, and after the checkpoint:
 ```
 
 `safe_wal_size` is how much can still be written before the slot is in
-danger.[^slots] We set `max_slot_wal_keep_size` to 256 MB, which is small on
-purpose. Without that setting the slot would keep everything, and you'd learn
-about the unplugged standby when the primary ran out of disk. With it, Postgres
-gives up on the standby and saves the primary, which is the one taking orders.
+danger.[^slots] Each copy used up about 210 MB of it. The first one fitted into
+the 265 MB, and the second went 156 MB over. The slot was still `unreserved`
+then, and only the checkpoint made it `lost`. We set `max_slot_wal_keep_size` to
+256 MB, which is small on purpose. Without that setting the slot would keep
+everything, and you'd learn about the unplugged standby when the primary ran out
+of disk. With it, Postgres gives up on the standby and saves the primary, which
+is the one taking orders.
 
 Is the standby lost, then? Start it again and read its log:
 
@@ -789,8 +797,9 @@ docker compose exec -T restored psql -U delivery \
 Eighty people have paid. They have a confirmation on their phone, and they're
 waiting for food that no kitchen knows about. They ordered after the last piece
 of log was copied and before the lights went out. We set `archive_timeout` to a
-minute, and we were lucky, because the last piece was only 20 seconds old. At
-this pace, a full minute is more than two hundred dinners.
+minute, and we were lucky, because the last piece was only 20 seconds old. In
+100 seconds we had 392 confirmations, or almost four a second. That makes about
+80 in 20 seconds, and more than two hundred dinners in a full minute.
 
 The orders that did come back are in good shape. No job, event, or workflow step
 points at an order that's gone, because they were lost with it, in the same

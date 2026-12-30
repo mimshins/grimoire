@@ -95,7 +95,8 @@ export function simulate(policy: string, capacity: number, ramp: boolean) {
 }
 
 function wave(clients: number, firstWindow: number, seconds = 600) {
-  const capacity = (t: number) => (t < 20 ? 1000 : 2000);
+  // Seconds count from 1, so the cold ones are 1 to 20.
+  const capacity = (t: number) => (t <= 20 ? 1000 : 2000);
   const queue = Array.from({ length: seconds + 1 }, (): number[] => []);
   const state = Array.from({ length: clients }, (_, i) => {
     const random = mulberry32(SEED * 1_000_003 + i);

@@ -108,7 +108,12 @@ sequenceDiagram
   M->>H: Release notes
 ```
 
-_Figure: Each step enters context only after the model asks for it._
+_Figure: Steps 2 and 3 enter context only after the model asks for them._
+
+The first arrow back from the model is the fragile one. If the model does not
+ask for `SKILL.md`, it writes release notes its own way, and nothing reports an
+error. No arrow mentions `references/breaking.md`, because in this run no change
+was breaking.
 
 Anthropic's documentation says that a script's code does not enter context when
 the model runs it. Only the output does[^anthropic]. Files that nobody opens
@@ -134,9 +139,10 @@ A description therefore has to say two things: what the skill does, and when to
 use it[^spec]. The format's authoring guide adds that you should write it around
 what the user wants, including requests that never name the topic[^describe].
 
-"Helps with releases" says nothing about when. "Writes release notes from merged
-changes. Use when someone asks what is new for users" names the task and the way
-people ask for it.
+A request arrives: "Tell users what is new since Friday". It never says
+"release", and the description "Helps with releases" says nothing about when.
+"Writes release notes from merged changes. Use when someone asks what is new for
+users" names the task and the way people ask for it.
 
 Two limits apply even to a good description. An agent may skip a skill for a
 task it can do with its basic tools[^describe]. And the list has a budget, so
@@ -177,6 +183,13 @@ guide:
 _Figure: A vague description misses requests and catches wrong ones, and the
 extra words that fix it are cheap next to loading everything._
 
+With vague descriptions, the request for a required column loads `csv-cleanup`,
+whose description says "Works with data and tables". The skill it needs,
+`db-migration`, stays closed. Detailed descriptions raise the list from 100 to
+400 tokens and load the right skill. The total grows too, from 1,300 to 5,400
+tokens, mostly because the right procedure is longer. Pasting everything into
+the prompt would take 12,900.
+
 ### What belongs in a script
 
 The model interprets instructions, so it can follow them differently each time.
@@ -186,11 +199,12 @@ exact behavior or an external tool[^codex].
 
 Put in a script what has one right procedure, such as parsing a file format or
 checking a schema. It also saves tokens, because the model does not write that
-code again[^anthropic]. Keep judgment in the instructions, such as which changes
-a user will care about. A script for an agent cannot stop to ask a question, so
-take input from flags, environment variables or standard input. Explain usage in
-`--help`, make errors say what to try next, and keep output short, because it
-enters context[^scripts].
+code again[^anthropic]. Keep judgment in the instructions. In the release notes
+skill, which changes were merged is a matter of fact, so `scripts/merged.sh`
+lists them. Which of them a user will care about is judgment. A script for an
+agent cannot stop to ask a question, so take input from flags, environment
+variables or standard input. Explain usage in `--help`, make errors say what to
+try next, and keep output short, because it enters context[^scripts].
 
 ## Trade-offs
 
@@ -262,6 +276,10 @@ source: Liu et al., 2026, arXiv 2604.04323, Figure 2.
 _Figure: Choosing and finding the right skill loses most of the gain that the
 right skill can give._
 
+The top bar is 20 points above the bottom one, and that is the gain when the
+agent is told which skills to load. When it must find the same skills in a large
+pool, it scores 40.1%, and 4.7 points of the gain are left.
+
 With the right skills installed and nothing else, only 49% of Claude's runs
 loaded all of them[^wild]. The two other models in the study fell below their
 no-skill result when the pool held no skill made for the task[^wild].
@@ -291,7 +309,9 @@ longer need the skill.
 A skill can fail without any error. The agent may not load it and still give a
 reasonable answer, so check the logs for the load. A broad description can do
 the reverse and pull a procedure into an unrelated task. Instructions also go
-stale, so review a skill in the same change as the code it describes.
+stale, so review a skill in the same change as the code it describes. These
+failures usually cost you a worse answer. A hostile skill can cost you your
+data.
 
 ### Installing a stranger's skill
 
@@ -310,7 +330,8 @@ The second ran suspicious skills in a sandbox to see what they did. Out of
 98,380 skills, it confirmed 157 as malicious, about 0.16%. One actor was behind
 54% of them. The registries removed all 157 after the report[^malicious]. The
 authors call their count a lower bound, because a payload that waits or detects
-the sandbox would pass[^malicious].
+the sandbox would pass[^malicious]. So the 26.1% counts skills flagged for a
+risky pattern, and the 0.16% counts skills confirmed as malicious.
 
 The attack does not need code. Some of the confirmed skills carried hostile
 instructions in their documentation[^malicious]. This is

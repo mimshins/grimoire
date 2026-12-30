@@ -90,6 +90,11 @@ guide:
 _Figure: Gossip starts slowly, explodes in the middle, and drags at the end,
 where the last few nodes wait to be picked by chance._
 
+If no message were wasted, the count would double five times, to 32. The figure
+opens at 23, because some messages reached a node that already knew, or one that
+two nodes picked in the same round. Run it to the end, and the last round sends
+62 messages to teach two nodes.
+
 ### Why about log n rounds
 
 While few nodes know, almost every message lands on a node that does not. So at
@@ -97,9 +102,10 @@ fanout 1, the informed set doubles each round and reaches half the cluster in
 about log₂ _n_ rounds. Then the odds flip. Most messages land on nodes that
 already know, and each remaining node waits for somebody to pick it. When each
 informed node tells one peer per round, the whole spread takes log₂ _n_ + ln
-_n_ + O(1) rounds[^demers]. In a simulation of 1,024 nodes it takes 18.1 rounds
-on average. It takes 7.0 rounds to reach the first tenth, 6.0 to go from a tenth
-to nine tenths, and 5.1 for the last tenth.
+_n_ + O(1) rounds[^demers]. For 1,024 nodes, the two logarithms give 10 + 6.9 =
+16.9 rounds. In a simulation of that cluster it takes 18.1 rounds on average, so
+the constant is small. It takes 7.0 rounds to reach the first tenth, 6.0 to go
+from a tenth to nine tenths, and 5.1 for the last tenth.
 
 ```chart
 type: line
@@ -139,6 +145,11 @@ nobody does is near 1/e. Under pull, the uninformed node asks a random peer, who
 almost certainly knows. So if a share _p_ of the nodes is still uninformed, _p_²
 is left after one more round[^demers].
 
+Follow the last 100 nodes of 10,000. Under push, about 37 are left after one
+more round, then 14, then 5. Under pull, one in a hundred happens to ask another
+uninformed node, so about 1 is left. After the next round, everybody almost
+certainly knows.
+
 | 1,024 nodes, fanout 1 | Rounds to reach 90% | Rounds for the last 10% | Total |
 | --------------------- | ------------------- | ----------------------- | ----- |
 | Push                  | 13.0                | 5.1                     | 18.1  |
@@ -170,11 +181,12 @@ prefer a [logical clock](./time-and-clocks.md) that the node described by the
 state keeps. Examples are SWIM's _incarnation number_, which only that member
 may raise[^swim], and the version in Cassandra's gossip state[^cassandra].
 
-Deletions need care too. If a node simply drops an item, a peer that still has
-it teaches it to the node again. So a deletion spreads as a _death certificate_,
-which nodes keep for a while[^demers]. Dynamo-style stores also use the word
-anti-entropy for repairing replicated data. They use hash trees (Merkle trees)
-to find the ranges that differ[^dynamo].
+Deletions need care too. Node A drops the retired member `cache-17` from its
+list, but node B still has it. When they next talk, A finds an item that it
+lacks, takes it for news, and adds it again. So a deletion spreads as a _death
+certificate_, which nodes keep for a while[^demers]. Dynamo-style stores also
+use the word anti-entropy for repairing replicated data. They use hash trees
+(Merkle trees) to find the ranges that differ[^dynamo].
 
 ### Heartbeat counters and accrual detectors
 
@@ -228,6 +240,11 @@ sequenceDiagram
 _Figure: One node's silence is not enough to remove a member. A second path and
 a waiting period come first._
 
+Each step gives B a way out. If only the path from A to B is broken, C gets the
+ack and passes it on, so A gossips nothing. If B only paused, it can wake in
+time and hear that it is suspect at incarnation 4. It answers "alive" at
+incarnation 5, and the higher number wins.
+
 ## Trade-offs
 
 Gossip gives you a constant load per node at any cluster size, no single point
@@ -246,8 +263,15 @@ four costs:
 - **It is probabilistic and never quiet.** "About log _n_" is an average with a
   tail, and the traffic flows whether or not anything changed.
 
+A small cluster does not need this. At 10 nodes, telling everyone costs 10 × 9 =
+90 messages per interval, and nobody waits for a rumor. Choose gossip when the
+cluster is too large for that and can work with views that differ for seconds.
+
 ## Failure modes
 
+- **Islands.** Two groups started apart never meet, however many rounds they
+  run, because each gossips only with members it knows. _Seeds_ — a few
+  well-known nodes that everybody contacts — join them[^dynamo][^cassandra].
 - **False accusations.** A node that is slow, not dead, can miss its probes. The
   cluster then declares it dead, and it rejoins later. Suspicion reduces this
   but does not eliminate it[^swim]. With Serf's Lifeguard, a node that may
@@ -260,9 +284,6 @@ four costs:
   tells it about the member again. So nodes remember dead members for a cleanup
   period, which the heartbeat design sets to twice the failure
   timeout[^vanrenesse].
-- **Islands.** Two groups started apart never meet, because each gossips only
-  with members it knows. _Seeds_ — a few well-known nodes that everybody
-  contacts — join them[^dynamo][^cassandra].
 
 ## In practice
 

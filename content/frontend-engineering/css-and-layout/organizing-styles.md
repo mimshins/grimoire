@@ -138,12 +138,14 @@ through an import, deleting a component also points you at its stylesheet.
 
 The scoping is by name only. Inherited properties such as `color` still flow
 down from parents, and a global rule such as `h2 { margin: 0 }` still matches.
+The heading above would lose its margin, however unique its class is.
 
 ### Styles in JavaScript
 
 _CSS-in-JS_ means writing styles in JavaScript or TypeScript, next to the
 component. The name covers two mechanisms that behave very differently, so say
-which one you mean.
+which one you mean. One question separates them: is the CSS text made while the
+app runs, or during the build?
 
 **Runtime CSS-in-JS** ships a library to the browser. When a component renders,
 the library turns its style object or string into CSS text. It then makes a
@@ -170,8 +172,11 @@ CSS, or the page appears unstyled. When the server renders everything first, the
 library can collect the rules and put them in the page's head. A
 [_streaming_ server](../rendering-and-architecture/streaming-and-server-components.md#sending-html-in-pieces)
 sends HTML in pieces as it renders, so the full list of rules does not exist
-yet. The library has to inject each new batch of rules into the stream, ahead of
-the HTML that needs them[^react18].
+yet. An article goes out first, and its comments render a second later. The
+page's head has already left, without any rule for a comment. If the comments
+followed alone, the reader would see them unstyled. So the library has to inject
+each new batch of rules into the stream, ahead of the HTML that needs
+them[^react18].
 
 React's _server components_, which run only on the server, added another limit.
 A component there cannot use React's context feature, which styled-components
@@ -246,6 +251,12 @@ source: Script, `scripts/experiments/organizing-styles.ts`.
 _Figure: Atomic CSS saves little in a small app, and more as shared declarations
 repeat. Its unique declarations still add up._
 
+With 10 components, atomic classes save 200 of 1,239 bytes, or 16 percent. With
+200 they save 66 percent, and with 1,000 they save 67 percent. The saving hardly
+improves after 200, because the shared declarations are all in the file. From
+there on, a new component adds its 2 unique rules to the atomic file, and all 8
+declarations to the other one.
+
 CSS is only part of the bill, because the class lists moved into the HTML.
 Operate the figure to see both sides.
 
@@ -278,6 +289,13 @@ guide:
 _Figure: Atomic CSS trades stylesheet bytes for HTML bytes, so the winner
 depends on reuse and on how often each component repeats._
 
+It opens with 200 components, 2 own declarations, and one copy. The atomic
+stylesheet is 25,395 − 8,702 = 16,693 bytes smaller. Its class attributes take
+7,152 bytes instead of 2,364, so every copy of the page's components costs 4,788
+bytes more. The control jumps from 1 copy to 10, but the turning point follows
+from the sum. Three copies cost 3 × 4,788 = 14,364 bytes, so atomic is still
+ahead. A fourth makes that 19,152, which is more than the saving.
+
 Compression changes the picture again. Servers normally
 [compress](../../system-design/networking-and-security/compression.md) text, and
 repeated class lists compress well. The worked example below shows the
@@ -297,7 +315,10 @@ when it ties each style to something a tool can follow.
 
 The utility row has a sharp edge. Tailwind reads source files as plain text and
 does not run them, so a class name built as `` `text-${color}-600` `` is never
-generated. Write whole class names and choose between them[^twdetect].
+generated. An error label that asks for red this way has the class name in its
+HTML. If no source file spells out that name, there is no rule for it, and the
+text does not turn red. Write whole class names and choose between
+them[^twdetect].
 
 Recording which rules a page visit used helps less than it seems. The recording
 covers only the screens, sizes and states that somebody visited, so an error
@@ -342,10 +363,10 @@ inherit too, so they are a common way to theme such a component.
 [Cascade layers](./css-cascade.md#layers) let you declare that component rules
 beat base rules, whatever their [specificity](./css-cascade.md#specificity). The
 [`@scope` rule](./css-cascade.md#scope-and-nesting) limits selectors to a
-subtree. It reached Chromium 143 and Firefox 146 in December 2025, and Safari
-26.4 in March 2026[^scope], so check which browsers you still support. Neither
-feature renames classes, so two files that both say `.title` still collide
-unless a scope separates them.
+subtree. Full support is counted from Chromium 143 and Firefox 146 in December
+2025, and Safari 26.4 in March 2026[^scope], so check which browsers you still
+support. Neither feature renames classes, so two files that both say `.title`
+still collide unless a scope separates them.
 
 ## Worked example
 

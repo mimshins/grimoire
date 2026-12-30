@@ -451,8 +451,10 @@ as in [chapter 8](./goroutines-channels-select.md).
 
 We now decide it by asking who'd miss the result. Reading dies with the
 customer. Writing down something that has happened gets `WithoutCancel` and five
-seconds. The phone should also try again when it gets no answer, and then the
-server must cope with hearing the same news twice. That's in
+seconds. That protects the delivery from an elevator. It doesn't help when the
+database stays silent for all five, or when the server crashes. So the phone
+should also try again when it gets no answer, and then the server must cope with
+hearing the same news twice. That's in
 [chapter 23](./patterns-and-antipatterns.md).
 
 ### Things that have never heard of contexts
@@ -625,10 +627,10 @@ The new recap had gone out on Friday 18 December. At seven, Marit called again.
 The hum had become more of a whine.
 
 We had put a limit of four into `Recap`, so each customer read four files at a
-time. At seven o'clock there were 70 customers. The limit was per call, and the
-thing that suffers is a single computer that couldn't care less how many calls
-there are. The number we needed was one for all of them together, and it belongs
-next to the computer:
+time. At seven o'clock there were 70 customers, so up to 4 × 70 = 280 reads
+competed for one disk. The limit was per call, and the thing that suffers is a
+single computer that couldn't care less how many calls there are. The number we
+needed was one for all of them together, and it belongs next to the computer:
 
 ```go
 // Archive reads trips from the old files. It is safe for concurrent use and
@@ -653,9 +655,10 @@ func (a *Archive) Month(
 
 `slots` is a buffered channel of size eight, used as a _semaphore_: something
 that lets a fixed number of goroutines in at a time. Sending takes a slot, and
-receiving gives it back. When all eight are taken, the ninth caller waits, and
-it can stop waiting when its customer leaves. Forget the second case, and the
-queue fills up with people who have gone home.
+receiving gives it back. The same 70 customers now cause at most eight reads at
+a time. When all eight are taken, the ninth caller waits, and it can stop
+waiting when its customer leaves. Forget the second case, and the queue fills up
+with people who have gone home.
 
 This is also one of the few buffered channels whose size needs no defense. The
 number is the whole point of it. We found the eight by trying: with more, the
@@ -797,9 +800,10 @@ versions, in a test with a simulated clock and exactly the times from above:
 | Pipeline with batches of 20        | 2.7 s  | 10                    |
 
 The step from the first row to the third is worth having. The last row saves
-another second, for twice the code. We took it because of the right-hand column,
-since the database had other things to do. Without the batches we would have
-stopped at the third row.
+another second, for twice the code. No arrangement will save much more, because
+shrinking 200 photos at 50 ms each keeps four cores busy for 2.5 seconds. We
+took the last row because of the right-hand column, since the database had other
+things to do. Without the batches we would have stopped at the third row.
 
 So start with a loop, an `errgroup`, and a limit. Goroutines are cheap enough to
 start one per photo. A pool of workers that lives on makes sense when the work
@@ -808,8 +812,8 @@ never ends, or when each worker owns something expensive, like a connection.
 ## Ten texts a second
 
 When Wim turns into your street, you get a text. The company that delivers those
-accepts ten a second from us, and refuses the rest. On a rainy Friday we have
-more than that.
+takes five at once from us and ten a second after that, and refuses the rest. On
+a rainy Friday we have more than that.
 
 A semaphore doesn't help. It limits how many are under way at once, and says
 nothing about how many there are per second. If a text takes 20 milliseconds to
@@ -846,7 +850,9 @@ We sent nine at once, and these are the moments at which they left:
 ```
 
 The first five empty the bucket. After that there's a new token every tenth of a
-second.
+second. So as many as 14 texts can leave before the first second is over, and
+our company allows that. If yours counts strictly by the second, burst and rate
+together must stay within its limit.
 
 `Wait` is clever about deadlines. If the token would come too late, it doesn't
 wait for the deadline to pass. It fails right away, with

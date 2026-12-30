@@ -511,8 +511,11 @@ v1.1.0. A requirement on an excluded version is ignored, and has been since Go
 1.16.[^mod-exclude] What remained were the two requests for v1.1.0.
 
 So `zones`, which had asked for v1.2.0 or higher, now runs with less than it
-asked for. Here nothing breaks. In general nobody has promised you that. Had
-nobody else asked for `units`, `go mod tidy` would have fetched the latest
+asked for. Here nothing breaks. In general nobody has promised you that. If
+`zones` called a function that v1.2.0 had added, the build would stop. If it
+relied on a repair, the old bug would come back without a message.
+
+Had nobody else asked for `units`, `go mod tidy` would have fetched the latest
 version. Two sections of the Modules Reference still say that Go moves to the
 next higher version. It stopped doing that in 1.16. To get past a bad version,
 raise the floor with `go get`, and use `exclude` to keep the bad one from coming
@@ -675,7 +678,9 @@ same file:
 **The oldest Go that will do.** A Go that is older than the line refuses the
 module. This one spreads. Your line has to be at least as high as the highest
 line among your dependencies, and `go get` raises it if necessary.[^toolchain]
-So a library that says `go 1.27.5` pushes everybody who uses it to 1.27.5.
+So a library that says `go 1.27.5` pushes everybody who uses it to 1.27.5. If
+the kiosk, at `go 1.26.0`, adds that library, its own line goes up too. A
+pipeline like Friday's, with 1.27.1 and `local`, then refuses the kiosk.
 
 That matters because `go mod init` writes the exact version you happen to run.
 Go 1.26.0 wrote an older one, to be gentle with users of libraries. Enough
@@ -887,8 +892,9 @@ it.
 
 One trap is left for people with several modules. In a workspace, the `godebug`
 lines and the version come from `go.work`, and those in `go.mod` are
-ignored.[^godebug] So a program can behave one way on your machine, with the
-workspace, and another in the pipeline.
+ignored.[^godebug] Put `printer`, still at `go 1.25.0`, into a workspace that
+says 1.27.0. On your machine the program refuses Selma's old address. In the
+pipeline, without the workspace, it accepts the same address.
 
 ## What go.sum remembers
 

@@ -36,13 +36,14 @@ terms:
 
 ## Why it matters
 
-A service runs one pool of worker threads, and each request holds a thread while
-it calls a dependency. A slow answer holds the thread longer, but requests keep
-arriving. So the calls to the slow dependency take every free thread, and then
-every request waits, including requests for healthy dependencies. In the same
-way, one unresponsive service can exhaust a consumer's connection pool, and then
-the consumer cannot call any other service either[^azure]. One sick dependency
-becomes an outage of its caller, and then of the caller's callers.
+A shop's website runs one pool of worker threads, and each request holds a
+thread while it calls a dependency. One evening the recommendations service
+becomes slow. Each call to it holds its thread longer, but requests keep
+arriving, so these calls take every free thread. Lena presses Pay. The payments
+service is healthy, but no thread is free to call it, so she waits too. In the
+same way, one unresponsive service can exhaust a consumer's connection pool, and
+then the consumer cannot call any other service either[^azure]. One sick
+dependency becomes an outage of its caller, and then of the caller's callers.
 
 The fix takes its name from a ship's hull. Watertight compartments divide the
 hull, so a breach floods one section and the ship stays afloat[^azure]. Michael
@@ -100,6 +101,11 @@ _Figure: In a shared pool, a slow dependency takes most of the slots, and the
 pool turns healthy calls away. With a wall per dependency, only the slow one
 loses._
 
+Follow the shared pool in the ten steps after C becomes slow. C gets two calls a
+step, the same as A and B. But it holds 8 of the 12 slots after four steps, and
+all 12 after ten. In that tenth step A and B each have two calls refused,
+although both are healthy. With three pools of 4, A and B lose nothing.
+
 The slow calls win because they stay, not because they are numerous. Each freed
 slot that goes to a slow call is gone for ten steps. A pool of four holds C to
 four slots. A cap of six is the same wall drawn more loosely: C may take more,
@@ -117,8 +123,9 @@ one [tenant](../security/multi-tenancy.md#one-loud-tenant) or several[^azure].
 
 A per-tenant bulkhead caps how much capacity a tenant can _occupy_, while a
 [rate limit](./rate-limiting.md#rate-limits-and-quotas) caps how fast it can
-_ask_. A tenant under its rate can still fill every worker with slow queries, so
-you usually need both.
+_ask_. A tenant can keep to its limit of 5 requests a second and still do harm.
+If each query runs for 20 seconds, it holds 5 × 20 = 100 workers. So you usually
+need both.
 
 ### Cells
 
@@ -166,7 +173,9 @@ AWS Builders' Library explains it with eight workers[^shuffle]:
 
 Every customer on a different pair shares at most one worker with that customer.
 They keep working if the client retries on its other worker[^shuffle]. Of the 28
-pairs, 12 share exactly one worker with a given pair and 15 share none.
+pairs, 12 share exactly one worker with a given pair and 15 share none. For
+example, a flood at a games site kills workers 2 and 7. A bakery has workers 2
+and 5, so its client fails on 2, tries 5, and gets an answer.
 
 ```chart
 type: bar
@@ -206,6 +215,10 @@ dependency hangs.
   fast calls, such as calls that memory serves[^hystrix]. But nothing can walk
   away. If the dependency hangs, the caller's threads stay blocked until the
   network call itself times out[^hystrix].
+
+One question separates them: can the caller give up before the network call
+does? If the caller wants to stop after 300 ms and the network timeout is 2 s,
+only the thread pool lets it.
 
 Resilience4j ships both: a `SemaphoreBulkhead` (25 concurrent calls by default)
 and a `FixedThreadPoolBulkhead` with a bounded queue. The semaphore kind works
@@ -252,24 +265,30 @@ Against the alternatives:
   ([rate limiting](./rate-limiting.md#load-shedding)) protects the service as a
   whole. It cannot tell which work to keep when one dependency is the problem.
 
+Build the wall when one pool serves work that you can lose and work that you
+cannot, such as recommendations and payments. If every request needs every
+dependency, a wall saves less, because the request fails anyway.
+
 ## Failure modes
 
-- **Partitions too small.** If you size a partition for the mean, it refuses
-  calls on an ordinary busy minute, so you see rejections while the dependency
-  is healthy. Size from the 99th percentile and watch the rejection count.
+The first two stay hidden until the outage that the walls were built for.
+
 - **The shared resource left unpartitioned.** Each endpoint has its own thread
   pool, but all of them draw from one database connection pool, or from one
   database. A slow query behind one endpoint drains the connections that the
   others need. Trace every call down to the last shared thing.
   [PostgreSQL](../core-technologies/postgresql.md) is a common one.
-- **Too many partitions.** Each carries its own headroom, so dozens of small
-  ones waste capacity, and each is too small to absorb its own bursts. Azure
-  names cost, performance, and manageability as the overheads to weigh[^azure].
 - **A bulkhead without a timeout.** The wall stops slow calls from spreading but
   does not empty the partition. If calls can hang, the partition fills and stays
   full. Client code must time out or respond to interrupts, or it saturates its
   pool despite the isolation[^hystrix]. See
   [timeouts and retries](./timeouts-and-retries.md#timeouts).
+- **Partitions too small.** If you size a partition for the mean, it refuses
+  calls on an ordinary busy minute, so you see rejections while the dependency
+  is healthy. Size from the 99th percentile and watch the rejection count.
+- **Too many partitions.** Each carries its own headroom, so dozens of small
+  ones waste capacity, and each is too small to absorb its own bursts. Azure
+  names cost, performance, and manageability as the overheads to weigh[^azure].
 
 ## In practice
 
@@ -280,10 +299,10 @@ Against the alternatives:
   per upstream cluster and priority, so each backend has its own wall at the
   proxy[^envoy]. See [API gateway](../core-technologies/api-gateway.md).
 - **Amazon Route 53** gives each domain a shuffle shard of four out of 2,048
-  virtual name servers. That makes about 730 billion possible shards, so no two
-  domains share more than two. AWS can move an attacked domain's four to
-  dedicated capacity[^shuffle]. AWS teams have built services as cells for over
-  a decade[^cells].
+  virtual name servers. That makes about 730 billion possible shards. AWS
+  assigns them so that no two domains share more than two servers. AWS can move
+  an attacked domain's four to dedicated capacity[^shuffle]. AWS teams have
+  built services as cells for over a decade[^cells].
 
 ## Worked example
 

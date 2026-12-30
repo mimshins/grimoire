@@ -79,6 +79,12 @@ flowchart TD
 
 _Figure: The first step that differs decides, and every later step is ignored._
 
+Send the two rules for the `save` button through it. Both are normal author
+declarations, and neither comes from a shadow tree, a `style` attribute, or a
+layer. Steps 1 to 4 tie, so step 5 decides, and the ID in `#toolbar button`
+wins. Moving `.save` to the end of the file changes nothing, because the sort
+never reaches step 7.
+
 **1. Origin and importance.** An _origin_ says who wrote the style sheet. The
 _author_ origin is the site, the _user_ origin is the person reading it, and the
 _user agent_ origin is the browser's default style sheet[^c5]. A declaration
@@ -135,6 +141,11 @@ guide:
 
 _Figure: A stronger selector helps only after origin, importance, and layer have
 tied._
+
+The figure opens with A, `#bar .save` in the layer `components`, below B, a
+plain `.save` outside any layer. Set A to unlayered. The layers now tie, so A's
+ID counts, and A moves to the top. Then mark B as important. B wins again at
+step 1, and the ID is not compared at all.
 
 ### Specificity
 
@@ -233,18 +244,19 @@ adds no specificity to `img`, which stays `(0,0,1)`[^c6].
 
 Scope adds step 6. When two scoped declarations tie on specificity, the one
 whose root is fewer elements away from the styled element wins. Unscoped rules
-count as infinitely far[^c6]. A dark panel inside a light panel then styles its
-own links, whatever the order of the two rules. Specificity still comes first,
-so a stronger selector from a farther scope wins[^scope].
+count as infinitely far[^c6]. In a dark panel inside a light panel, a link may
+be one element away from the dark root and three from the light one. The dark
+panel's rule wins, whatever the order of the two rules. Specificity still comes
+first, so a stronger selector from a farther scope wins[^scope].
 
 A scope limits matching, and it does not stop [inheritance](#inheritance). A
 `color` set inside the scope still passes to elements past the limit[^scope].
 
 As of December 2026, nesting works in Chromium, Firefox, and Safari and is
-widely available. `@scope` became available in all three in March 2026, with
-Chrome 143, Firefox 146, and Safari 26.4 counted as full support[^status].
+widely available. `@scope` has had full support in all three since March 2026,
+counted from Chrome 143, Firefox 146, and Safari 26.4[^status].
 [Older browsers that are still in use](../frontend-in-practice/browser-support.md#working-without-it)
-ignore it.
+may ignore it.
 
 ### Inheritance
 
@@ -306,6 +318,12 @@ The first concerns failure. A normal typo such as `color: gren` is dropped at
 parse time, and an earlier declaration still applies. A `var()` value cannot be
 checked so early. If it turns out to be invalid, the property behaves as
 `unset`, and the earlier declaration does **not** come back[^values].
+
+A rule for `.save` says `background-color: navy` and then
+`background-color: var(--brand)`, while `--brand` holds `12px` by mistake. The
+second line wins by order, so navy is out. Only then does the browser find that
+`12px` is not a color, and the button ends up transparent. A fallback inside
+`var()` would not help, because `--brand` does have a value.
 
 The second concerns derived values. A custom property's own `var()` references
 are resolved on the element that declares it, and children inherit the

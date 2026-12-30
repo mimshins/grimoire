@@ -37,6 +37,9 @@ The stored list of posts to show one user is that user's _feed_. The person who
 opens it is the _reader_, and the person who posts is the _author_. The authors
 a reader follows are the reader's _followees_.
 
+Ines follows 200 accounts and opens the app over breakfast. Any of the 200 may
+have written one of the 20 newest posts, so something has to combine them all.
+
 The difficulty is _when_ to combine those authors. Do it **when the reader opens
 the app**, and every opening asks for the posts of hundreds of authors, although
 openings far outnumber posts. Or do it **when the author posts**, by adding the
@@ -177,7 +180,8 @@ _Figure: A post is written once, and every opening gathers it again._
 - **Costs:** read work. At the peak it reads 6.9 million lists a second. With
   authors spread over, say, 32 machines, 200 followees touch nearly all 32, and
   the page waits for the slowest. If each machine is slow once in 100 requests,
-  1 − 0.99³² ≈ 28% of pages meet at least one slow machine. See
+  1 − 0.99³² ≈ 28% of pages meet at least one slow machine. If slow means past
+  200 ms, that misses the target, which allows 1% of pages. See
   [Tail Latency](../reliability/tail-latency.md#fan-out-amplifies-the-tail).
 - **Breaks when:** readers follow thousands of accounts, or openings grow faster
   than the machines holding the lists.
@@ -190,8 +194,9 @@ privacy checks depend on who is looking[^tao].
 
 ### Solution 2 — Copy each post into every follower's feed
 
-Now each active user has a stored feed: a sorted set of up to 500 post IDs. The
-work moves from reading to writing.
+Solution 1 repeats the whole merge at each of Ines's ten openings a day, even
+when nobody has posted in between. Now each active user has a stored feed: a
+sorted set of up to 500 post IDs. The work moves from reading to writing.
 
 The copying must not happen while the author waits, so it goes through a
 [message queue](../core-concepts/message-queues.md). A queue is a buffer that
@@ -214,8 +219,10 @@ workers_.
    many followers without waiting for each answer, which is called
    [pipelining](../core-technologies/redis.md#transactions-scripts-and-pipelining).
 
-A queue may deliver a task twice, say after a worker crashes halfway. That is
-harmless, because a sorted set holds each member once[^zadd].
+A queue may deliver a task twice. A worker adds post 981 to the first 90 feeds
+and crashes, and the next worker starts again from the first follower. That is
+harmless, because a sorted set holds each member once[^zadd]. The 90 feeds stay
+as they were, and the rest get the post.
 
 **Opening the feed:**
 
@@ -296,6 +303,11 @@ flowchart TD
 
 _Figure: Each post is delivered one way or the other, and the read is where the
 two meet._
+
+About 180 of Ines's followees are ordinary, and 20 are large. When a friend
+writes post 981, it goes down the "no" branch, and a worker puts it in her
+stored feed. A post by a large account goes down the "yes" branch. Her stored
+feed does not change, so her next read has to fetch that post.
 
 A read now costs two network lookups (the feed and the followee IDs), some work
 in memory, and hydration. Without the copy in each server's memory, it would
@@ -380,8 +392,9 @@ every machine, each time.
 
 ### Paging with a cursor
 
-"Page 2" cannot mean "entries 21 to 40", because new posts push everything down
-and posts would repeat. Use
+"Page 2" cannot mean "entries 21 to 40", because new posts push everything down.
+Three posts arrive while Ines reads page 1. The last three posts that she read
+become entries 21 to 23, so page 2 repeats them. Use
 [cursor pagination](../core-concepts/api-design.md#pagination) instead. Each
 page returns a token, the _cursor_, that names its last post, and the next
 request asks for older ones.
@@ -439,6 +452,8 @@ store scores at write time instead, you must rescore stored feeds when the model
 changes[^followfeed].
 
 ## Failure modes
+
+None of these failures loses a post, because the posts are in the database.
 
 - **A feed server is lost.** A replica, a second up-to-date copy, takes over.
   You can also rebuild feeds from posts, but do it at a limited rate, or the

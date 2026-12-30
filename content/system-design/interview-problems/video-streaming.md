@@ -170,16 +170,21 @@ files, called objects, under names, such as
    [durability](../core-technologies/amazon-s3.md#durability) protects the file.
 
 We use 16 MiB parts (about 17 MB). The store requires at least 5
-MiB[^s3-limits], and one repeat takes about 13 seconds on a 10 Mbit/s uplink. A
-rule deletes unfinished uploads, whose parts are otherwise billed[^s3-mpu].
+MiB[^s3-limits], and one repeat takes about 13 seconds on a 10 Mbit/s uplink. An
+average upload of 600 MB takes 8 minutes on that uplink. Sent in one piece, it
+would start again from zero after a break in the last minute. A rule deletes
+unfinished uploads, whose parts are otherwise billed[^s3-mpu].
 
 **The publish state machine.** A _state machine_ is a fixed list of states and
 the allowed moves between them. A video row holds exactly one state:
 `uploading`, then `uploaded`, then `processing`, then `ready` or `failed`. A
 `ready` video can become `removed`. The API shows viewers only `ready` videos.
 Each move is a conditional update, which changes the row only if it is still in
-the expected state: "set `ready` only where the state is `processing`". So a
-late or repeated message cannot bring a removed video back.
+the expected state: "set `ready` only where the state is `processing`". Say two
+workers were given the same video. The first marks it `ready`, and the uploader
+removes it. Then the second worker finishes and tries to mark it `ready` too.
+The row says `removed`, so the update changes nothing. A late or repeated
+message cannot bring a removed video back.
 
 ### Solution 1 — One file, served as uploaded
 
@@ -302,6 +307,14 @@ sequenceDiagram
 _Figure: The server never chooses a quality. The player starts low and climbs or
 falls with the network._
 
+The player asks for 234p first, because it does not know the network yet. After
+that, each choice is a sum. Suppose the viewer's train leaves the city and the
+connection drops to 1 Mbit/s. A 6-second segment at 720p, with audio, holds 6 ×
+3.128 ≈ 18.8 Mbit and would take almost 19 seconds to arrive. At 432p it holds 6
+× 0.858 ≈ 5.1 Mbit and arrives in about 5 seconds, so playback keeps up. The
+viewer sees a softer picture and no pause, if the buffer lasts until the player
+has reacted.
+
 - **Good at:** viewing. It serves slow and fast connections from one set of
   files. At 3 Mbit/s on average, it sends less than half of Solution 1's bytes.
 - **Costs:** 17.5 core-seconds per second of video, about 12,200 cores busy on
@@ -316,10 +329,12 @@ falls with the network._
 **Split each video.** Cut the source at key frames into _chunks_ of about one
 minute. You can encode each chunk independently[^vcu][^sve], so give each one to
 any free worker. An hour becomes 60 pieces, and each is about 20 seconds of work
-for a 16-core worker that makes the first three rungs[^script]. A minute is a
-whole number of 6-second segments. Do not make the chunks tiny, because that
-limits what the compressor can reuse across frames. Facebook used 10 seconds
-where speed mattered and 2 minutes where quality did[^sve].
+for a 16-core worker that makes the first three rungs[^script]. With 60 free
+workers, the encoding takes about 20 seconds. With 10, it takes six rounds, or
+two minutes. A minute is a whole number of 6-second segments. Do not make the
+chunks tiny, because that limits what the compressor can reuse across frames.
+Facebook used 10 seconds where speed mattered and 2 minutes where quality
+did[^sve].
 
 The work is now a _job graph_, which is a set of tasks plus the order between
 them. It is also called a DAG (directed acyclic graph, meaning no task waits on
@@ -345,8 +360,10 @@ now free to start. It puts free tasks on the queue. A worker renews its claim
 while it works, so the scheduler hands out a dead worker's chunk again. See
 [claiming a job](../distributed-coordination/job-scheduling.md#claiming-a-job).
 The "all done?" step counts finished chunks by name, not by number of messages,
-because a message can arrive twice. If a task is far slower than its siblings,
-you can start it a second time elsewhere, as batch systems do with
+because a message can arrive twice. If chunk 7 reports twice and chunk 8 is
+still running, a plain counter reaches 60 too early. The video would then go out
+with a minute missing. If a task is far slower than its siblings, you can start
+it a second time elsewhere, as batch systems do with
 [stragglers](../data-and-storage/batch-processing.md#stragglers-and-speculative-execution).
 
 **Encode in two tiers.** The graph above makes only 234p, 360p, and 720p, and
@@ -484,8 +501,9 @@ watch the slowest viewers rather than the average.
 - **A worker dies mid-chunk.** Its claim lapses and the chunk is encoded again,
   overwriting any partial file under the same name.
 - **A source file is broken or hostile.** Facebook reports repairing 3% of
-  uploads[^sve]. Check before splitting, isolate the decoder, and limit its time
-  and memory.
+  uploads[^sve]. A hostile one is more serious, because our decoder reads it on
+  machines that also handle other people's videos. Check before splitting,
+  isolate the decoder, and limit its time and memory.
 - **Uploads spike.** Run first-tier tasks first and pause the second tier.
 - **A new video goes viral.** Its first requests miss at many CDN locations. The
   shield keeps the origin from seeing each one.

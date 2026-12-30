@@ -36,10 +36,12 @@ requires:
 
 ## Why it matters
 
-A developer who has just written a change is a poor reader of it. They know what
-they meant, so they may read the intent into the code, even where the code says
-something else. A colleague has only the code and the description, which is also
-all that the next maintainer will have.
+A developer who has just written a change is a poor reader of it. Omar gives a
+background worker a retry that should stop after five attempts, but his code
+never counts them. He knows what he meant, so he may read the limit into the
+code although it is not there. His colleague Jun has only the code and the
+description, which is also all that the next maintainer will have. She asks
+where the attempts are counted.
 
 So many teams make review a gate. A _change_ is proposed as a set of edits,
 often called a _pull request_, and it cannot merge until a reviewer approves it.
@@ -64,6 +66,10 @@ flowchart TD
 
 _Figure: Every round of comments sends the change back to wait for the reviewer
 again._
+
+Count the visits to the waiting box. A change that gets comments twice waits
+three times before it merges, however short each reading is. So a reviewer who
+gives all the comments in the first round can save the author a whole wait.
 
 People often expect review to be a bug hunt. In a 2013 study at Microsoft,
 Bacchelli and Bird observed, interviewed and surveyed developers, and sorted 570
@@ -144,13 +150,18 @@ Write each comment so that the author can act on it:
   order[^comments].
 - **Praise what is good**, and say why, because it teaches too[^comments].
 
+Jun has two remarks on Omar's change: a variable has a vague name, and the retry
+has no limit. Written in the same tone, they look equally urgent, although only
+one of them can hurt anybody.
+
 A **review nit** is a minor point that should not block approval. Google's guide
 suggests the labels `Nit:` for polish, `Optional:` or `Consider:` for ideas and
 `FYI:` for reading[^comments]. Any clear set works, as long as the team knows
 which comments block.
 
-For example: "Blocking: this retry has no limit, so an outage would keep every
-worker busy."
+Jun writes "Nit: `d` could be `delay`" and "Blocking: this retry has no limit,
+so an outage would keep every worker busy." Now Omar knows which one he has to
+fix before the merge.
 
 ### Being reviewed
 
@@ -224,7 +235,9 @@ one server and random arrival and service times, the mean wait is this[^mm1].
 $$\text{wait} = \frac{\rho}{1-\rho} \times \text{service time}$$
 
 Here $\rho$ is the _load_, the share of the available time that is busy. At 50%
-load the wait equals one service time. At 90% it is nine. At 100% or more the
+load the wait equals one service time. At 80% it is 0.8 ÷ 0.2 = 4 service times,
+and at 90% it is nine. If a change occupies the reviewers for one hour, those
+last ten points of load add five hours to the average wait. At 100% or more the
 queue only grows.
 
 Size enters on both sides. A large change takes long to review, which raises the
@@ -260,6 +273,12 @@ guide:
 
 _Figure: The more it costs to pick up a change, the sooner smaller changes stop
 helping._
+
+In the figure as it opens, pick 200 lines and the wait becomes _never_. The
+reading has not grown: 1,500 lines still take 150 minutes a day. But 7.5 changes
+at 20 fixed minutes add another 150, and the team has only 240. Now lower the
+fixed cost to 5 minutes, and 200 lines has the shortest wait of all the sizes
+shown.
 
 So the advice "make changes smaller" has a condition. It works when the fixed
 cost of a change is low, which is why fast checks, clear descriptions and quick
@@ -346,7 +365,8 @@ strong ownership and tooling, so it does not prove that one is enough for you.
 ## Failure modes
 
 - **Rubber stamping.** Approvals arrive in seconds on large changes. The gate
-  still costs waiting but no longer reads the code.
+  still costs waiting but no longer reads the code. Look for it on purpose,
+  because from outside it resembles a healthy, fast review.
 - **Style fights.** Comments argue about taste while a design problem passes.
   Move style into tools and a written guide.
 - **The single expert.** One person reviews everything in an area, so their

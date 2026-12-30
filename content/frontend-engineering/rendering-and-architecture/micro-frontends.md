@@ -34,9 +34,11 @@ requires:
 ## Why it matters
 
 Picture an online shop with one frontend application. Six teams change it, and
-it ships as one build. A broken test in search stops the checkout team's fix,
-because both travel in the same release. The more teams share the build, the
-more often somebody else's work decides when yours goes out.
+it ships as one build. Priya, on the checkout team, fixes a wrong delivery fee
+in the morning. A broken test in search stops her fix, because both travel in
+the same release. Customers keep seeing the wrong fee until another team repairs
+code that she has never opened. The more teams share the build, the more often
+somebody else's work decides when yours goes out.
 
 Backend engineers know this problem as the reason for
 [microservices](../../software-engineering/architecture/microservices.md#independent-deployability).
@@ -95,7 +97,8 @@ so the documentation advises keeping pages that are visited together in the same
 one[^next].
 
 That full load is the main cost. The browser discards the old document, so the
-new application starts again and in-memory state is lost. State that must
+new application starts again and in-memory state is lost. If `/search` keeps the
+basket only in memory, `/checkout` opens with an empty one. State that must
 survive goes into the URL, a cookie, or
 [browser storage](../browser/browser-storage.md#five-places-to-keep-data).
 [View transitions](../css-and-layout/motion-and-transitions.md#view-transitions)
@@ -105,7 +108,9 @@ The other choice is a small shared application, a _shell_, that owns
 [client-side routing](../components-and-state/client-side-routing.md#a-page-change-without-a-page-load)
 and loads each team's code on demand. Navigation stays in one document, so the
 teams now share everything in
-[Sharing without coupling](#sharing-without-coupling).
+[Sharing without coupling](#sharing-without-coupling). To choose, ask how often
+one visit crosses from one team's pages to another's. Once per order, a full
+load is acceptable. On every second click, a shell may earn its cost.
 
 ### Split inside a page
 
@@ -213,6 +218,11 @@ sequenceDiagram
 _Figure: The page's status follows the primary fragment, and a slow secondary
 fragment does not take the page down._
 
+Here the product fragment is the primary one. It answers 200, so the page is a
+200, although reviews never arrived in time. If reviews were primary, the slow
+service would decide the status of a page whose product is ready. So mark the
+fragment that the page exists for.
+
 The same joining can happen at an
 [edge server](../../system-design/networking-and-security/cdn.md), close to the
 user.
@@ -251,8 +261,12 @@ it can force the coordinated release that the split set out to avoid[^jackson].
 Module federation makes that choice a setting. By default, parts with different
 versions can each load their own copy. With `singleton: true`, only one copy
 loads. The higher version wins, and the side with the lower one gets a
-warning[^mf]. So a team's code can run in production against a version that it
-never tested.
+warning[^mf].
+
+Say the product details were built and tested with version 5.1 of a singleton
+library. The reviews team releases a part that brings 5.3, and the page now
+loads only 5.3. So the product details run in production against a version that
+their team never tested, on a day when that team released nothing.
 
 An
 [import map](../web-performance/bundling-and-code-splitting.md#without-a-bundler)
@@ -289,10 +303,10 @@ dependency too, so decide how far behind a team may fall.
 
 [Tests](../frontend-in-practice/testing-user-interfaces.md#what-to-test-in-an-interface)
 follow the same split. Each team tests its own part fully. A few tests run the
-assembled page, to check that the parts load and the main journeys work. A
-_consumer-driven contract_, a test in which the user of an interface states what
-it relies on, catches a broken event or URL before release[^jackson]. Without
-it, nobody's pipeline sees the assembled page until users do.
+assembled page, to check that the parts load and the main journeys work. Without
+them, nobody's pipeline sees that page until users do. A _consumer-driven
+contract_, a test in which the user of an interface states what it relies on,
+catches a broken event or URL before release[^jackson].
 
 ### What users pay
 
@@ -329,6 +343,12 @@ guide:
 _Figure: A shared framework turns duplicated bytes into a coordinated upgrade.
 You choose which of the two to pay._
 
+The figure opens on the 300 kB page. The shared copy saves three frameworks, or
+135 kB, and team 1 can still release a feature alone. The bill comes with a new
+framework major, when the release grows from one team to all four. So share the
+copy if the bytes break your budget and the teams can plan that upgrade
+together. If they cannot, pay for own copies.
+
 ### Before you split
 
 The default alternative is a _modular frontend_: one repository and one build,
@@ -362,6 +382,10 @@ Every part that releases alone also needs a pipeline and monitoring of its own.
 
 ## Failure modes
 
+- **A new supply path.** Run-time loading executes whatever the remote URL
+  serves, with your page's rights. So a tampered file there can do whatever your
+  own scripts can. Load only from origins you control, and limit them with a
+  [Content Security Policy](../../system-design/security/injection-attacks.md#a-second-line-of-defense).
 - **Distributed monolith.** Parts must still ship together, because they share a
   store, an unversioned event, or a framework upgrade. You pay for the split and
   get one release.
@@ -369,10 +393,6 @@ Every part that releases alone also needs a pipeline and monitoring of its own.
   for years. Codat found one part still on a React version that had been out of
   support for almost five years[^codat]. Set a window, such as one major behind
   at most, and check it in the pipeline.
-- **A new supply path.** Run-time loading executes whatever the remote URL
-  serves, with your page's rights. Load only from origins you control, and limit
-  them with a
-  [Content Security Policy](../../system-design/security/injection-attacks.md#a-second-line-of-defense).
 
 ## In practice
 

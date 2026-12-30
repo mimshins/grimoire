@@ -74,11 +74,15 @@ and many do not publish their recipe[^tulu]._
 _Pretraining_ is the first and largest stage. The model reads real text, guesses
 each next token, and is scored on the probability it gave to the true one. The
 score is the _loss_: the negative natural logarithm of that probability, so
-lower is better. A probability of 0.5 gives a loss of 0.69, 0.25 gives 1.39, and
-0.01 gives 4.61. So a confident wrong guess costs much more than a hesitant one.
-After each batch of text, the training program nudges every parameter in the
-direction that lowers the average loss. Nobody labels anything, because the next
-token is already in the text.
+lower is better.
+
+The real text says `restart the worker`, and the model has read `restart the`.
+If it gave `worker` a probability of 0.5, the loss is 0.69, and at 0.25 it is
+1.39. If it was almost sure of `server` and left `worker` only 0.01, the loss is
+4.61. So a confident wrong guess costs much more than a hesitant one. After each
+batch of text, the training program nudges every parameter in the direction that
+lowers the average loss. Nobody labels anything, because the next token is
+already in the text.
 
 The scale is what makes this work. Meta reports that its Llama 3 405B model was
 pretrained on 15.6 trillion tokens, using $3.8 \times 10^{25}$ arithmetic
@@ -106,7 +110,9 @@ compute on a bigger model[^kaplan].
 Hoffmann and colleagues revisited the question in 2022 with over 400
 models[^chinchilla]. For ten times the compute, Kaplan's law suggested a model
 5.5 times larger with only 1.8 times more text. The new work found that the two
-should grow in equal proportion[^chinchilla].
+should grow in equal proportion[^chinchilla]. That makes each about 3.2 times
+larger. Both plans spend the same budget, because 5.5 × 1.8 and 3.2 × 3.2 are
+each about 10.
 
 To test it, they trained **Chinchilla**: 70 billion parameters on 1.4 trillion
 tokens, or 20 tokens per parameter. It used the same compute as their earlier
@@ -138,6 +144,11 @@ guide:
 
 _Figure: At a fixed budget, a smaller model trained on more text can beat a
 bigger one. The bottom of the valley is wide._
+
+The figure opens at Gopher's size, 280 billion, with the middle budget. That
+leaves money for 345 billion tokens, and the short text adds 0.13 to the loss.
+At 70 billion, the same budget buys 1.4 trillion tokens. The text part falls to
+0.08, while the model part rises only from 0.05 to 0.08.
 
 The wide valley matters in practice. In this fit, 40 to 140 billion parameters
 differ by only 0.005 in loss at the middle budget, as computed from the refit by
@@ -217,6 +228,11 @@ what this kind of training produces at length.
 | Preference         | Which answer is better      | Tone, length, what it refuses |
 | Checked rewards    | Pass or fail from a program | Skills with checkable answers |
 
+One prompt shows what each later stage asks for: "How do I stop a hung worker?"
+For instruction tuning, a person writes the whole answer. For preference tuning,
+a person reads two answers and picks the clearer one. For a checked reward, a
+program runs the suggested command and tests whether the worker stopped.
+
 The table is a simplification, because the stages overlap. Llama 3, for example,
 added tool use and improved coding during post-training[^llama3].
 
@@ -240,10 +256,11 @@ source:
 _Figure: In 2022, shaping the assistant took a small fraction of the compute of
 building its knowledge._
 
-Do not assume today's split matches the chart. For its 8-billion model, the 2024
-Tülu 3 recipe reports 192 GPU-hours of supervised tuning and 80 of DPO. Its
-checked-reward stage, which the 2022 recipe did not have, took 520[^tulu]. Human
-labeling is a further cost.
+The two later stages add up to 64.9 petaflop/s-days, which is 1.8% of the 3,640
+for pretraining. Do not assume today's split matches the chart. For its
+8-billion model, the 2024 Tülu 3 recipe reports 192 GPU-hours of supervised
+tuning and 80 of DPO. Its checked-reward stage, which the 2022 recipe did not
+have, took 520[^tulu]. Human labeling is a further cost.
 
 ### The knowledge cutoff
 
@@ -255,8 +272,10 @@ Makers report it differently. OpenAI's model pages give one date, such as June
 1, 2026 for GPT-6.2 Sol[^openai-model]. Anthropic gave two for Claude Opus 4 and
 Sonnet 4: training data up to March 2025, and a _reliable_ knowledge cutoff of
 January 2025[^cutoffs]. The second is the date up to which knowledge is most
-extensive and reliable. For newer models such as Claude Opus 5, the same page
-gives one date with that meaning[^cutoffs].
+extensive and reliable. A library released in February 2025 falls between the
+two, so Sonnet 4 may know its name and still get its options wrong. For newer
+models such as Claude Opus 5, the same page gives one date with that
+meaning[^cutoffs].
 
 Two findings explain the patchy edge:
 
@@ -312,6 +331,10 @@ Several stages may produce it, so test your model instead of guessing.
 | Pairs directly (DPO)  | Ranked pairs              | Simpler, cheaper training    | Same data biases                                                                                    |
 | AI judge (RLAIF)      | Principles and a judge    | Scale, visible rules         | The judge's blind spots                                                                             |
 | Program check (RLVR)  | Checkable tasks           | Math, code, strict formats   | The model [games the check](../agentic-coding/verification-loops.md#when-the-agent-games-the-check) |
+
+Choose by what you can supply. If a program can check the answer, prefer that
+signal, because it is cheap and harder to flatter than a learned judge. If
+people can only recognize a good answer, collect rankings.
 
 Tuning can also take something away. InstructGPT saw scores drop on some
 language benchmarks after RLHF, and mixing pretraining text back into training

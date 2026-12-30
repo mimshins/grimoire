@@ -123,7 +123,8 @@ it has, the less often it is wrong.
 
 _Decides:_ store fingerprints. 80 GB over a few machines is cheap. With a Bloom
 filter, a page that it wrongly calls seen is **never** fetched, and nothing
-tells you[^mercator].
+tells you[^mercator]. At 1 in 100, that is up to 65 million of the month's 6.5
+billion new addresses. The fingerprints lose about three in the whole set.
 
 **How many fetches at once?** Little's law says that items in progress = arrival
 rate × time each takes. So 386 × 2 s ≈ 770 fetches are open at any moment, and
@@ -257,8 +258,11 @@ the shared store._
   every URL costs extra round trips for the host pause.
 - **Breaks when:** the queue fills with runs of one host. Most links on a page
   point to the same site, so a first-in, first-out queue holds long stretches of
-  one host[^src]. The crawler may fetch only one of those URLs each 22 seconds,
-  so workers spend their time taking URLs and putting them back.
+  one host[^src]. Say one page adds 50 links to its own site. The first worker
+  fetches one of them. The next 49 find the host key and put their URLs back.
+  The crawler may fetch only one of those URLs each 22 seconds, so the 50 need
+  about 18 minutes. All that time, workers keep taking them and putting them
+  back.
 
 ### Solution 2 — A queue per host, split over machines
 
@@ -287,6 +291,12 @@ flowchart TD
 _Figure: A fetcher can only receive a URL whose host is ready, and only one
 fetcher holds a host at a time._
 
+The same 50 links now all end up in one back queue, and the heap holds one entry
+for their host. A fetcher takes that entry at 10:00:00 and finishes the page two
+seconds later. The pause is 20 seconds, so the entry goes back marked 10:00:22.
+Until then, the top of the heap belongs to other hosts. No fetcher picks up the
+other 49 URLs only to put them back.
+
 **Fetching one page:**
 
 1. A fetcher takes the top of the heap, waiting if its time is still in the
@@ -303,9 +313,9 @@ fetcher holds a host at a time._
 **Splitting over machines.** A hash of the host name decides which machine owns
 a host. That machine holds the host's queues, seen fingerprints, robots rules
 and DNS answers, so a pause needs no network call. About 80% of links are
-relative and stay on the machine[^src]. Of 24,000 checks a second, a machine
-sends about 4,800 elsewhere, in batches. Splitting by URL would be more even,
-but then every machine would hit every host.
+relative and stay on the machine[^src]. Of the crawler's 24,000 checks a second,
+at most about 4,800 go to another machine, in batches. Splitting by URL would be
+more even, but then every machine would hit every host.
 
 The crawler assigns hosts with
 [consistent hashing](../core-concepts/consistent-hashing.md), as BUbiNG
@@ -396,14 +406,19 @@ more copies up to date than proportional ones. The best policy also penalizes
 pages that change too often[^cho]. In their example, one page changes nine times
 a day, another once, and you can visit one a day. A visit to the slow page is
 expected to keep a copy current for 1/4 of a day more. A visit to the fast one
-is expected to add only 1/36[^cho].
+is expected to add only 1/36[^cho]. The visit to the slow page is worth nine
+times as much, because its copy stays right for longer.
 
 So we use fixed intervals: daily, weekly, monthly, quarterly. A page that
 changed moves one step more often, and a page that did not moves one step less.
-Importance caps how rarely the crawler visits a page. The important list is
-always daily. That costs 10 million × 30 = 300 million fetches a month, leaving
-700 million for new pages and other re-reads. Google likewise weighs popularity
-and staleness[^google].
+Picture the page of a yearly festival on the monthly step. When the program
+appears, one visit finds a change and makes it weekly. If the next finds another
+change, the page becomes daily. After the festival, three visits without a
+change take it to quarterly. The weak spot shows a year later, when the first
+change can wait three months to be noticed. Importance caps how rarely the
+crawler visits a page. The important list is always daily. That costs 10 million
+× 30 = 300 million fetches a month, leaving 700 million for new pages and other
+re-reads. Google likewise weighs popularity and staleness[^google].
 
 **State and crashes.** Ten billion records of about 100 bytes are 1 TB, about
 125 GB on each of 8 machines. The job keeps them on local disk
@@ -451,8 +466,10 @@ sites, pick Solution 1, which you can build in days.
   links, and all its state sits on one
   [hot shard](../core-concepts/sharding.md#hot-shards-and-skew). The domain
   budget also caps how many records it may create.
-- **A server answers one byte at a time** and would hold a fetcher forever.
-  Limit total time (30 seconds) and size (10 MB, 50 times the average page).
+- **A server answers one byte at a time** and would hold a fetcher forever. This
+  is the worse of the two, because it can stop everything. We size for 1,600
+  open fetches, so 1,600 such servers would leave none free. Limit total time
+  (30 seconds) and size (10 MB, 50 times the average page).
 
 ## In an interview
 

@@ -69,9 +69,10 @@ of complexity. _Cognitive load_ is how much you must keep in mind to make the
 change. _Unknown unknowns_ are facts you need but cannot tell that you
 need[^ous-complexity].
 
-The dependency does not have to be visible as an import. Suppose one module
-writes a CSV file and another reads it by column number. Neither mentions the
-other, yet moving a column breaks the reader.
+The dependency does not have to be visible as an import. Suppose an export
+module writes sales to a CSV file, and a report module adds up the second
+column, the amount. Neither mentions the other. Then somebody inserts a quantity
+column before the amount.
 
 ```mermaid
 flowchart TD
@@ -84,6 +85,10 @@ flowchart TD
 
 _Figure: The two modules are coupled through a fact they share, so a search for
 imports will not find it._
+
+Both modules still compile, and the report still runs. It now adds up
+quantities, so the sales total is wrong, and no error says so. The dotted line
+is the part that broke.
 
 ### Cohesion
 
@@ -104,6 +109,13 @@ own.
 
 In their experience, the first three levels are generally unacceptable and the
 last three generally acceptable. They had no data for more than a ranking[^yc].
+
+`onStartup` shows the weakness of a low level. A new file format and a new cache
+rule both edit it, although neither has anything to do with the other.
+
+Two questions keep the terms apart. Coupling is about a pair of modules: what
+must this one know about that one? Cohesion is about a single module: why are
+these parts in the same place?
 
 ### Kinds of coupling
 
@@ -147,9 +159,15 @@ You judge an instance on three properties[^connascence]:
 - **Locality.** How close they are. A strong form inside one function is
   harmless, and the same form across two services hurts.
 
+In a library program, status `2` means overdue. Used twice inside one function,
+that is harmless, because both uses are in view. It hurts when the fine module
+and the reminder module each test for `2` and belong to different teams. If one
+team renumbers the statuses, the other team's check picks the wrong books.
+
 This gives you a concrete move. Turn a strong form into a weaker one, and keep
-what remains strong close together. Passing `{ isAdmin: true }` in place of a
-bare `true` turns agreement on position into agreement on a name.
+what remains strong close together. A shared constant `OVERDUE` turns agreement
+on a meaning into agreement on a name. Passing `{ isAdmin: true }` in place of a
+bare `true` does the same for agreement on position.
 
 _Temporal coupling_ is the dependency on order or time. A `commit()` that fails
 unless you called `begin()` first is the execution form. A single
@@ -193,6 +211,12 @@ guide:
 
 _Figure: A split makes some changes cheap by making others dearer, so choose the
 changes you expect first._
+
+The three days of grace from the opening are the second change. In the step
+split, `find-overdue` and `add-fines` both hold the due rule. Edit only
+`add-fines`, and a reader is again warned about a fine that does not exist. In
+the decision split, `fine-policy` alone holds the rule, so there is no second
+copy to miss.
 
 Over these four changes the step split needs 4 + 2 + 1 + 2 = 9 edits, and the
 decision split needs 1 + 1 + 2 + 3 = 7. The sum matters less than the shape.

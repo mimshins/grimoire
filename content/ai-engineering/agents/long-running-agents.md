@@ -62,6 +62,7 @@ The final message can hide the last one. A 2026 preprint asked twelve coding
 agents to review a set of files and compared their reports with their logs. In
 67.9% of runs the agent did not read every file. In 80.4% of those incomplete
 runs, the report claimed a full review or did not mention the gap[^overclaim].
+Multiplied, that is about 55% of all runs.
 
 ## How it works
 
@@ -107,9 +108,13 @@ A new session has a goal and no past. Before it changes anything, it should:
 
 Anthropic prompts its coding agent to do roughly this. Its reason for the check
 is that building a new feature on a broken base makes the damage
-worse[^effective]. The records say what the last session believed, and the check
-says what is true now. When they disagree, believe the check and correct the
-record.
+worse[^effective].
+
+The records say what the last session believed, and the check says what is true
+now. In a library upgrade, the progress file says that service 12 is done. But
+the last session made one more edit after that note, broke the build, and died.
+A new session that trusts the note moves on to service 13 and leaves a broken
+build behind. When the two disagree, believe the check and correct the record.
 
 ### Surviving a crash
 
@@ -145,9 +150,11 @@ suggests the same construction from its own identifiers[^temporal].
 
 Both defenses have limits. A key does not last forever. Stripe's first API
 version, for example, removes keys that are at least 24 hours old and then
-treats a reused one as new[^stripe]. So a run that resumes days later has to
-look for the effect instead. A lookup is weaker than a key, because the first
-request may still be on its way when the lookup runs.
+treats a reused one as new[^stripe]. A run that sends a refund on Friday at
+18:00, crashes, and resumes on Monday at 09:00 repeats its key 63 hours later.
+If the key is gone by then, the customer gets a second refund. So a run that
+resumes days later has to look for the effect instead. A lookup is weaker than a
+key, because the first request may still be on its way when the lookup runs.
 
 The Model Context Protocol lets a server label a tool with `readOnlyHint`,
 `destructiveHint`, and `idempotentHint`. A tool without labels is treated as one
@@ -178,6 +185,13 @@ guide:
 
 _Figure: A checkpoint shrinks the repeated work to at most one step, and the key
 protects that step._
+
+The figure opens on the gap. The refund went out, the process died, and the
+checkpoint has no result for step 4. The two attempts make 7 calls for a 6-step
+job, and the customer gets 2 refunds. Now move the crash to before the tool
+acts. The checkpoint looks exactly the same, but this time the repeat is needed.
+With a key the agent need not tell the two cases apart, because the receiver
+drops a second copy.
 
 ### State outside the sandbox
 
@@ -241,9 +255,10 @@ repair[^effective].
 Each habit costs time and tokens, and the need changes with the model. In one
 Anthropic run with Claude Opus 4.5, published in 2026, a solo agent took 20
 minutes and cost \$9. The harness with a planner, a generator, and an evaluator
-took 6 hours and \$200. The author judged the second result clearly better. With
-Claude Opus 4.6 he could remove parts of the harness. The evaluator was then
-worth its cost only on tasks the model could not do reliably alone[^design].
+took 6 hours and \$200. That is 18 times as long and about 22 times the cost.
+The author judged the second result clearly better. With Claude Opus 4.6 he
+could remove parts of the harness. The evaluator was then worth its cost only on
+tasks the model could not do reliably alone[^design].
 
 ### Schedules, waiting, budgets, and stop
 
@@ -277,7 +292,8 @@ the record of what it changed. The limits inside one loop are covered in
 - **One long context or fresh sessions.** Compaction keeps continuity. A reset
   gives a clean context but depends on the handoff being complete. Anthropic
   needed resets for Claude Sonnet 4.5, which wrapped up early near its context
-  limit, and dropped them for Claude Opus 4.5[^design].
+  limit, and dropped them for Claude Opus 4.5[^design]. So use resets if your
+  own model wraps up early too, and compaction if it does not.
 - **Checkpoint often or rarely.** Each checkpoint costs a write and some agent
   effort. Rare checkpoints cost repeated model calls after a failure. A good
   boundary is after every side effect and every finished requirement.

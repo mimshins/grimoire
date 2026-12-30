@@ -151,8 +151,10 @@ the shared quota, and a daily money limit. The per-minute one is usually a
 [token bucket](../reliability/rate-limiting.md#token-bucket), an allowance that
 refills steadily.
 
-Charging when a call ends is the obvious design, and it fails. A hundred calls
-start together, all see a full budget, and all run. So charge twice:
+Charging when a call ends is the obvious design, and it fails. The search team
+has 1.00 unit left today when its nightly job starts a hundred calls together.
+Each call sees 1.00 unit, so all of them run. At the average cost they spend
+1.95 units, almost twice what was left. So charge twice:
 
 1. **Reserve.** Estimate the input tokens, add the output limit, price both, and
    subtract that from the budget. Use the highest rate that can apply, such as a
@@ -162,7 +164,9 @@ start together, all see a full budget, and all run. So charge twice:
    difference.
 
 With 1.00 unit left, a call takes 0.072 and leaves 0.928. It ends having used
-0.0195, so 0.0525 comes back and 0.9805 remains.
+0.0195, so 0.0525 comes back and 0.9805 remains. When the hundred calls arrive
+together, 13 holds fit. They leave 0.064, so the fourteenth call is refused
+until a running one settles.
 
 _Reasoning tokens_, a model's hidden thinking, are billed as
 output[^oai-reasoning]. OpenAI and Anthropic count them inside the output
@@ -202,9 +206,10 @@ user can start reading, and watches for the usage counts. Three traps follow:
 
 A _fallback_ sends a failed call elsewhere: retry the same provider after a
 short random delay, then try the backup. Do either **only while the caller has
-received nothing**. A second model cannot reliably finish the first one's
-sentence. Anthropic suggests a new request that asks to continue from the
-partial text, and says tool calls and thinking cannot be partly
+received nothing**. If the stream breaks after "You can return the lamp within",
+the user has already read those words. A second model cannot reliably finish the
+first one's sentence. Anthropic suggests a new request that asks to continue
+from the partial text, and says tool calls and thinking cannot be partly
 recovered[^anthropic-stream]. That choice belongs to the application, so end the
 stream with a clear error.
 
@@ -216,8 +221,8 @@ Switching to another model has two more costs:
   and say in the response which model answered.
 - **A cold cache.** Assume cache reads cost 0.1 times the input price and writes
   1.25 times[^anthropic-cache]. A 40,000-token history then costs 0.012 to read
-  and 0.15 to write again. Anthropic also leaves cache reads out of its input
-  limit[^limits], so a backup can need far more quota.
+  and 0.15 to write again, 12.5 times as much. Anthropic also leaves cache reads
+  out of its input limit[^limits], so a backup can need far more quota.
 
 A [circuit breaker](../reliability/circuit-breaker.md) stops calls to a provider
 that keeps failing, and tries again later. Retry in one layer only. If callers
@@ -271,9 +276,10 @@ holds the provider keys._
 
 ### Solution 2 — A stateless proxy with a shared counter store
 
-Make the gateway a server of its own, a _proxy_, which receives each request and
-forwards it. It is _stateless_: no instance keeps anything another would need.
-So a
+In Solution 1, every application could read the provider keys. To take them
+away, make the gateway a server of its own, a _proxy_, which receives each
+request and forwards it. It is _stateless_: no instance keeps anything another
+would need. So a
 [load balancer](../core-concepts/networking-essentials.md#load-balancers-layer-4-and-layer-7),
 which spreads requests over identical servers, can send any request to any
 instance. Three things sit beside it:
@@ -324,6 +330,12 @@ sequenceDiagram
 
 _Figure: The store is asked before the answer and after it. The caller waits
 only for the first._
+
+Look at the gap between the two messages to the store. For about 11 seconds, the
+budget is short by 0.072, although this average call will cost 0.0195. Every
+other instance sees the smaller number, which is what keeps the calls from
+overrunning together. The gap is also the risk, because an instance that dies
+inside it never sends the second message.
 
 A team out of budget gets status `429`, and the provider is never called. A
 retry or a fallback takes a new hold.
@@ -396,8 +408,9 @@ lease that ends with no report counts as spent, and the provider's quota is
 leased the same way. The cost is **stranded money**. With 12 instances and
 slices of 1 unit, up to 12 units of a team's budget can sit unused. That is 24%
 of a 50-unit day. So shrink the slice to the smaller of 1 unit and what remains
-÷ 24, twice the instance count. Then the slices hold at most about half of what
-is left.
+÷ 24, twice the instance count. With 12 units left, a slice is at most 0.5, and
+all 12 slices together hold at most 6. In general, the slices hold at most about
+half of what is left.
 
 If the control plane fails, each data plane serves with its last settings, a
 property AWS (Amazon Web Services) calls
@@ -409,8 +422,9 @@ Leases are what runs out, so each instance needs a rule for that moment.
   there.
 - **Costs:** a lease protocol and several deployments. A blocked team keeps
   spending until its leases end.
-- **Breaks when:** instances are many and budgets small. Slices get too small,
-  and calls are refused while money remains.
+- **Breaks when:** instances are many and budgets small. With 1.2 units left, a
+  slice is 0.05, which is less than the 0.072 that one call must reserve. So
+  calls are refused while money remains.
 
 ## Comparison
 
@@ -486,7 +500,8 @@ answer can hold private data. Matching merely similar questions can return a
 - **The backup is overloaded too.** All traffic arrives at once. Arrange quota
   beforehand, and
   [drop low-priority work first](../reliability/rate-limiting.md#load-shedding).
-- **The gateway is compromised.** It holds every key and sees every prompt.
+- **The gateway is compromised.** It holds every key and sees every prompt, and
+  nobody can take back a prompt that has leaked.
   [Pin dependency versions](../security/software-supply-chain.md#pinning-and-updating),
   restrict where it can connect, and alert on provider spend that no record
   explains.

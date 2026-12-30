@@ -35,8 +35,8 @@ that others reach over the network. Should the order service call each one, or
 announce the order and let them act?
 
 The difficulty is that the caller needs an answer from some steps and not from
-others. The shopper wants to know now whether the bank accepted the card. Nobody
-is waiting for the analytics row.
+others. Hana is buying a tent, and she wants to know now whether the bank
+accepted her card. Nobody is waiting for the analytics row.
 
 A **command** asks a named receiver to do something, such as "charge this card",
 and the sender cares how it ends. An **event** states that something happened,
@@ -154,11 +154,12 @@ checking" until you know the answer. If you show an error, the shopper may place
 a second order, and that can charge twice.
 
 **Email is down for an hour.** Orders fail after the shopper's card was already
-charged. If you ignore the email error, orders work again, but you lose up to
-360,000 confirmations (100 a second for 3,600 seconds). A
-[circuit breaker](../reliability/circuit-breaker.md) stops calling a service
-that keeps failing. It makes failures fast, but it keeps no email. To send the
-email later you must store it and retry, which is a queue.
+charged. Hana's tent is reserved and paid for, and she sees an error because a
+message about it could not be sent. If you ignore the email error, orders work
+again, but you lose up to 360,000 confirmations (100 a second for 3,600
+seconds). A [circuit breaker](../reliability/circuit-breaker.md) stops calling a
+service that keeps failing. It makes failures fast, but it keeps no email. To
+send the email later you must store it and retry, which is a queue.
 
 **Payment is slow,** say 10 seconds. The number of orders in progress is the
 arrival rate times the duration: about 100 × 1 = 100 normally, and 100 × 10 =
@@ -220,6 +221,9 @@ means a message can arrive twice. So every consumer must recognize a repeat.
 
 **What the shopper sees:** "We have your order", on a page that asks for the
 status every few seconds. A decline arrives after the shop already thanked them.
+If Hana closed the page at "We have your order", she learns about the decline
+from an email. The stock service releases her tent, and she is no longer there
+to try another card.
 
 **Email is down for an hour.** The outage does not affect orders. 360,000 events
 wait, and at a given 2 KB each that is 720 MB. If email then sends 200 a second
@@ -278,6 +282,13 @@ flowchart TD
 _Figure: The shopper waits for steps 1 and 2 only, about 0.7 seconds, because
 only they can change the answer. What follows step 3 may be late._
 
+On a bad day, Hana's bank needs 10 seconds. Her tent is reserved and her row
+says `charging`. At 2 seconds she reads "confirming your payment". The worker
+asks again with the same key, so a repeat cannot charge her twice. When the bank
+approves, the worker marks the order `confirmed`, and only then does email hear
+of it. In Solution 2 every shopper starts with a "pending" page, and here only
+the slow orders do.
+
 The sequence and its undo form a
 [saga](../concurrency-and-transactions/saga.md#orchestration-and-choreography).
 A saga is a chain of local changes with an undo for each.
@@ -333,6 +344,9 @@ gives you only the first of these, and Solution 2 gives you only the second.
   with deadlines and idempotency keys, because a broker would earn nothing.
 
 ## Failure modes
+
+The first two can cost a shopper money. The last two make email and analytics
+late, or repeat an email.
 
 - **The order service crashes between steps.** The row says `charging`, so the
   worker repeats the charge with the same key.

@@ -68,7 +68,10 @@ Every herd has three parts, and every fix removes one of them:
    a listening socket, a server, a database.
 
 Decorrelate the trigger, make the reactions differ, or make the resource admit
-the crowd one at a time.
+the crowd one at a time. For the 36,000 devices, the trigger is the hour, the
+reaction is to sync at once, and the resource is the sync server. If each device
+waits a random part of the hour first, the server is back to about 10 syncs a
+second.
 
 ### The operating-system origin
 
@@ -111,10 +114,12 @@ _Synchronized clients_ are the distributed version: one event resets them all.
   refreshes on the hour. The trigger is the clock, which every machine shares.
 
 Backoff alone does not break the synchrony, because clients that fail together
-and double their wait together also retry together. In Brooker's simulation,
-exponential backoff left clusters of calls with idle gaps between them. Jitter
-turned them into a roughly constant rate after the initial
-spike[^brooker-jitter].
+and double their wait together also retry together. A thousand clients fail at
+12:00:00, and each try is refused at once. With waits of 1, 2, and 4 seconds,
+they return at 12:00:01, 12:00:03, and 12:00:07. The gaps grow, but each return
+still brings all thousand. In Brooker's simulation, exponential backoff left
+clusters of calls with idle gaps between them. Jitter turned them into a roughly
+constant rate after the initial spike[^brooker-jitter].
 
 ### Synchronized expiries
 
@@ -137,10 +142,12 @@ slowly than it will in steady state, for three reasons[^sre-cascading]:
 
 Google's SRE book separates two kinds of cache. Without a _latency cache_, a
 service is only slower. Without a _capacity cache_, it cannot carry its expected
-load at all[^sre-cascading]. When a service depends on a capacity cache, a _cold
-start_ means that the herd arrives at the moment the service is weakest. A
-[failover](../distributed-coordination/failover.md) is the same event at a
-larger scale, because the standby takes the full load with only what it had
+load at all[^sre-cascading]. Imagine a cache that answers 90% of 10,000 reads a
+second, so the database behind it sees 1,000. Empty the cache, and the database
+sees all 10,000, ten times its usual load. When a service depends on a capacity
+cache, a _cold start_ means that the herd arrives at the moment the service is
+weakest. A [failover](../distributed-coordination/failover.md) is the same event
+at a larger scale, because the standby takes the full load with only what it had
 warm.
 
 The answer is _warm-up_: pay for the first-time work before the traffic comes.
@@ -153,8 +160,9 @@ name: reconnect-wave
 alt:
   Connection attempts per tick from 30 clients reconnecting after a server
   restart, against the server's capacity. Immediate retry overloads the server
-  again every time it comes back. Backoff with full jitter spreads the attempts
-  under capacity and every client connects.
+  again every time it comes back. At the opening capacity, backoff with full
+  jitter keeps every tick below the level that knocks the server over, and every
+  client connects.
 guide:
   - "**Each bar** is one tick's connection attempts: the **filled part** was
     admitted, the **hollow part** refused."
@@ -168,6 +176,14 @@ guide:
 
 _Figure: Synchronized clients knock a restarted server over each time it
 returns. Jitter, or an admission ramp, lets it recover._
+
+The figure opens with immediate retry and a capacity of 6 per tick. All 30
+clients arrive at tick 1, far above the dotted line at 12, so the server falls.
+It is back at tick 5, and so are all 30. With full jitter, the busiest tick
+brings 8. That is above 6, so the server refuses a few, but it is below 12, so
+the server stays up. Everyone is connected by tick 10. A short burst above
+capacity costs a few refusals, while one above the dotted line costs every
+connection.
 
 ### Breaking the herd
 
@@ -280,7 +296,7 @@ flood of attempts.
 
 **Step 1 — Size the herd.** If every client reconnects at once, the first second
 brings 40,000 attempts, which is forty times what the cold gateway can complete.
-If the clients then retry every second, the gateway refuses 670,000 attempts
+If the clients then retry every second, the gateway refuses 680,000 attempts
 before the last client gets in at second 30. That second is the floor, since 20
 seconds at 1,000 plus 10 at 2,000 is 40,000. Refusing is cheap but not free,
 because each refusal is still a connection to accept and close.
@@ -291,8 +307,8 @@ each refusal it doubles the window, up to 120 seconds.
 
 | Window _W_ | Peak attempts in one second | Attempts refused |
 | ---------- | --------------------------- | ---------------- |
-| 10 s       | 5,408                       | 43,828           |
-| 30 s       | 1,514                       | 7,464            |
+| 10 s       | 5,408                       | 44,635           |
+| 30 s       | 1,524                       | 7,873            |
 | 60 s       | 727                         | 0                |
 | 90 s       | 493                         | 0                |
 
@@ -333,7 +349,7 @@ session, so the session store now sees up to 727 loads a second. The store needs
 herd has only moved down a layer.
 
 **The result.** Full jitter over a 60-second first window brings all 40,000
-clients back in 60 seconds with no refused attempt, against 670,000 refusals for
+clients back in 60 seconds with no refused attempt, against 680,000 refusals for
 immediate retry. But it does not shorten a user's wait or protect the services
 behind the gateway.
 

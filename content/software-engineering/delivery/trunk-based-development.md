@@ -98,6 +98,10 @@ as long then holds about twice as many changes, and it meets about twice as many
 on the other side. The expected number of files changed on both sides grows with
 the product of the two, so one merge has about four times the overlap.
 
+With 200 files, a branch that changed 10 meets a trunk that changed 20. Each of
+the 10 has a chance of 20 in 200 to be on both sides, so expect 10 × 20 / 200 =
+1 shared file. Wait twice as long, and it is 20 × 40 / 200 = 4.
+
 You merge half as often, so the total over a month about doubles. Both rates
 slow down once the two sides have touched much of the codebase. Try it below.
 The figure is a toy model that counts files, not real conflicts.
@@ -124,6 +128,11 @@ guide:
 
 _Figure: The same edits produce far more overlap when they are merged in large
 batches._
+
+Set the lifetime to 1 day, and the 6 developers make 120 merges with 13 shared
+files in total. Most merges meet nothing. At 10 days there are only 12 merges,
+but they share 96 files, and every one of them has some. That is 8 files to
+check at once in an average merge.
 
 A file that both sides changed is only a candidate for a conflict, because the
 edits may be in different places. Real edits also cluster in popular files,
@@ -197,6 +206,11 @@ flowchart TD
 _Figure: Every release and every urgent fix has to reach two long-lived
 branches._
 
+Follow an urgent fix. It leaves `master` as a hotfix branch, and the merge back
+into `master` repairs the released code. The second merge, into `develop`, is
+then easy to forget. The next release branch leaves `develop`, and it can bring
+the bug back.
+
 In March 2020, Driessen added a note to the top of the article[^driessen]. He
 suggests that teams doing continuous delivery adopt a much simpler workflow,
 such as GitHub flow. Git flow may still fit software that is explicitly
@@ -240,6 +254,11 @@ flowchart TD
 ```
 
 _Figure: The trunk gets every fix first, so no later release loses it._
+
+The order matters when somebody is interrupted after the first step. With the
+trunk done first, the customers on 4.x and 5.x still have the bug, so they can
+remind you. With the release branches done first, their complaints stop, and
+nothing points at the trunk.
 
 ### Unfinished work on the trunk
 

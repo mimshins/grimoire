@@ -93,6 +93,13 @@ which the call fails[^grpc-concepts].
 single endpoint. The client sends a query that names the fields it wants and
 gets back only those[^graphql-http][^graphql-schema].
 
+A merchant's program needs the status and total of order 42. With REST it sends
+`GET /orders/42` and gets the order as the server chose to represent it. With
+gRPC it calls a method such as `GetOrder` and gets the typed message from the
+definition. With GraphQL it sends `{ order(id: 42) { status total } }` and gets
+those two fields. To tell the styles apart, ask what the caller names: a thing,
+a method, or the fields it wants.
+
 ### Resources and operations
 
 Start from the nouns: the resources, how they nest, and what each one looks
@@ -146,8 +153,10 @@ everything between the client and the server, which is why they matter:
 - Idempotent describes the intended effect, not the response[^rfc9110]. A second
   `DELETE` may answer "not found", but the resource is gone either way.
 
-The method is only the label. You can repeat "Set the quantity to 3". You cannot
-repeat "add 1 to the quantity". That holds whatever method carries each one.
+The method is only the label. Suppose the quantity is 2, and a client that lost
+the response sends its request again. "Set the quantity to 3" leaves 3 after
+both requests, so you can repeat it. "Add 1 to the quantity" leaves 4, so you
+cannot. That holds whatever method carries each one.
 
 ### Pagination
 
@@ -186,8 +195,10 @@ LIMIT 100;
 The `id` in the ordering is not decoration. A cursor has to rest on a unique,
 sequential ordering[^slack-pagination]. With `created_at` alone, two rows that
 share a timestamp have no defined order, and a page boundary between them loses
-or repeats one. With an index on the same columns, the database starts reading
-at the cursor instead of counting up to it. See
+or repeats one. If two orders arrive at 09:14:05 and the page ends after the
+first, the next page asks for orders before 09:14:05. The second order is never
+sent. With an index on the same columns, the database starts reading at the
+cursor instead of counting up to it. See
 [Database Indexing](./database-indexing.md).
 
 ```figure
@@ -215,6 +226,12 @@ guide:
 
 _Figure: An offset names a position, and positions move. A cursor names a row,
 and the row stays where it is._
+
+Watch id 6 in the figure. After the first page of 9, 8, and 7, it is at position
+3, where the offset client will continue. Delete id 9, and id 6 moves up to
+position 2. The offset client still asks from position 3, so it gets 5, 4,
+and 3. Every response looks normal, so nothing tells it that a row is missing.
+The cursor client asks for the rows after id 7 and gets 6, 5, and 4.
 
 Hand the cursor to the client as an opaque token, not as raw column values.
 Callers take apart anything they can read. Once they do, the way you page is
@@ -254,12 +271,22 @@ flowchart TD
 _Figure: Only an unseen key does any work. The status codes are the ones the
 IETF draft for the header recommends[^idempotency-draft]._
 
+A merchant's request arrives with the key `k-81`. The server has not seen that
+key, so it creates order 42 and stores the key with the answer. Then the answer
+is lost. The retry carries `k-81` and the same payload, and the first attempt is
+finished, so the client gets the stored answer for order 42. Without the key,
+the retry would look like a new request and create order 43. A retry that
+arrives while the first attempt is still running gets `409`, because there is no
+result to return yet.
+
 Four details decide whether the key protects anything:
 
 - **Key and effect are written together.** The server must record the key and
   make the change in one atomic step. Otherwise a crash between the two leaves a
-  key with no order or an order with no key[^aws-idempotency]. That step is a
-  database transaction: see [Transactions](./transactions.md).
+  key with no order or an order with no key[^aws-idempotency]. In the first
+  case, the server has seen the key, so it does not run the retry, and the order
+  never exists. In the second, the retry creates the order again. The atomic
+  step is a database transaction: see [Transactions](./transactions.md).
 - **Same key, different request.** A key that arrives with a different payload
   is a client bug, not a retry. Reject it rather than guess which request the
   client meant[^aws-idempotency].
@@ -305,8 +332,10 @@ Adding is safe only if clients ignore what they do not recognize:
 
 Enumerations are the trap. Adding a value looks additive, and some APIs list it
 as non-breaking[^github-versions]. Yet it breaks any caller whose code handles
-every known value and nothing else[^protobuf]. Say in the contract which enums
-may grow[^aip180].
+every known value and nothing else[^protobuf]. A merchant's import accepts
+`paid`, `shipped`, and `cancelled`, and stops on anything else. It fails on the
+first order that you mark `on_hold`. Say in the contract which enums may
+grow[^aip180].
 
 When a change has to break, versions let callers choose when to take it. A major
 version in the path (`/v1/orders`) is the blunt form, because every caller
@@ -418,15 +447,17 @@ An idempotency key is server-side state. The server keeps one record per write
 for the retention window, and writes it in the same transaction as the change it
 protects. Sometimes you can make an operation idempotent by its meaning, with a
 `PUT` to an id the client chose, or with "set" instead of "increment". That is
-cheaper and cannot expire.
+cheaper and cannot expire. Prefer it when the client can state the result it
+wants. Use a key when the request creates something and the server chooses the
+id.
 
 ## Failure modes
 
-- **The key that does not protect.** This happens in three ways. The client
-  generates a new key for each attempt. The server records the key outside the
-  transaction that makes the change[^aws-idempotency]. Or a retry arrives after
-  the key expired, and the server treats it as a new
-  request[^stripe-idempotency].
+- **The key that does not protect.** The customer can then pay twice. This
+  happens in three ways. The client generates a new key for each attempt. The
+  server records the key outside the transaction that makes the
+  change[^aws-idempotency]. Or a retry arrives after the key expired, and the
+  server treats it as a new request[^stripe-idempotency].
 - **Retry storms.** A struggling service answers slowly, every client retries at
   once, and the extra load keeps it down after the original cause is gone.
   Backoff and jitter on the client break the loop[^aws-retries].

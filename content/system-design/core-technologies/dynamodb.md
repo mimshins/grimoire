@@ -132,6 +132,12 @@ sequenceDiagram
 _Figure: A write is acknowledged when two of three replicas hold it, which is
 why only the leader can promise a read that includes it._
 
+The two holders at `OK` are the leader and Follower 1. The log record for
+Follower 2 may still be on its way, and the router happens to send the last read
+there. If that write marked an order as shipped, the reader still sees it open.
+A moment later the same read can be right, so the fault comes and goes, and a
+test can easily miss it.
+
 ### Admission control
 
 Many customers' partitions share each storage node, so DynamoDB refuses work it
@@ -140,10 +146,14 @@ did not promise. It meters requests with token buckets (see
 _throttles_, a request that finds no token.
 
 At first each partition held a fixed share of its table's throughput, so one
-busy partition throttled while the table's capacity sat unused. Today request
-routers draw tokens from a global admission control service that tracks the
-whole table. So uneven traffic can use the table's capacity up to the ceiling of
-one partition, and DynamoDB splits a partition that stays busy[^ddb-paper].
+busy partition throttled while the table's capacity sat unused. For example, a
+table with 10,000 read units over 10 partitions gave each one 1,000. A partition
+that needed 2,500 was throttled at 1,000, even if the other nine were idle.
+Today request routers draw tokens from a global admission control service that
+tracks the whole table. So uneven traffic can use the table's capacity up to the
+ceiling of one partition, and DynamoDB splits a partition that stays
+busy[^ddb-paper]. The partition that needs 2,500 now gets them, because the
+ceiling is 3,000.
 
 ### Secondary indexes
 
@@ -220,11 +230,18 @@ guide:
 _Figure: A key or an index turns a question into one row of the grid. Without
 one, the question reads the whole table and pays for all of it._
 
+The Scan reads 10 orders of 2 KB. That is 20 KB, or 2.5 read units with eventual
+consistency. The index reads 6 KB, rounded up to 8, which is 1 unit. With 1,000
+orders and the same three late ones, the Scan costs about 250 units and the
+index still costs 1.
+
 ### Conditional writes and other features
 
 - **Conditional writes.** A write can carry a condition that must hold for it to
   succeed[^ddb-capacity]:
   [compare-and-set](../concurrency-and-transactions/atomic-operations.md#compare-and-set).
+  Two requests both read a stock of 1, and both write 0, so one unit is sold
+  twice. With the condition that the stock is still 1, the second write fails.
 - **[Transactions](../core-concepts/transactions.md).** One call touches up to
   100 items, 4 MB in total, all or nothing[^ddb-constraints]. DynamoDB writes
   each item twice, to prepare and to commit, so it costs double[^ddb-capacity].
@@ -274,7 +291,10 @@ one, the question reads the whole table and pays for all of it._
 - **Global tables can drop a write.** By default, DynamoDB settles two writes to
   one item in different Regions by
   [last writer wins](../distributed-coordination/conflict-resolution.md#last-writer-wins).
-  The later timestamp survives and the other write vanishes[^ddb-global].
+  The later timestamp survives and the other write vanishes[^ddb-global]. If one
+  Region stores `cancelled` and another stores `sent` a moment later, the
+  cancellation is gone and the parcel leaves. Most limits above raise the bill
+  or refuse a request, but this one discards data that was already accepted.
 
 ## Operating it
 

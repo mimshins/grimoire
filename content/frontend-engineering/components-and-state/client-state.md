@@ -69,10 +69,11 @@ itself owns.
 
 ### One fact, one place
 
-Suppose a cart keeps `items` and also keeps `total`. Every code path that
-changes an item now has to change the total too. The first one that forgets
-leaves a wrong price on screen. A value you can calculate from other state is
-_derived state_. Calculate it instead of storing it[^structure].
+Suppose a cart keeps `items` and also keeps `total`. It holds two mugs at 8
+each, so `total` is 16. Every code path that changes an item now has to change
+the total too. The "+" button forgets, and the screen shows three mugs for 16
+instead of 24. A value you can calculate from other state is _derived state_.
+Calculate it instead of storing it[^structure].
 
 ```ts
 type Item = { id: string; price: number; qty: number };
@@ -179,10 +180,11 @@ tracked[^vue].
 One more hazard comes from
 [rendering that can pause](./ui-reactivity.md#batching-and-scheduling). If an
 outside store changes during a pause, components rendered before it use the old
-value and components rendered after it use the new one. React's working group
-calls this _tearing_: one screen with two values for the same data[^tearing]. It
-needs a renderer that yields midway, so plain synchronous rendering does not
-have the problem.
+value and components rendered after it use the new one. The badge in the header
+says 3 items, and the cart below it lists 4. React's working group calls this
+_tearing_: one screen with two values for the same data[^tearing]. It needs a
+renderer that yields midway, so plain synchronous rendering does not have the
+problem.
 
 React's `useSyncExternalStore` hook lets a store library prevent it. Before
 React applies an update that could pause, it reads the store again. If the value
@@ -235,6 +237,13 @@ guide:
 
 _Figure: Booleans let any order of events pile panels up. The machine ignores
 the events that make no sense in its current state._
+
+No strange order is needed to break the booleans. Press **Reset**, **Load**, and
+**Response: data**, and both columns show the rows. Press **Load** again, as a
+user does with "Refresh", and the booleans show a spinner beside the finished
+rows. Now send **Response: error**. The spinner goes, and the error shows
+together with the old rows, as in [Why it matters](#why-it-matters). The machine
+went from success to loading to failure, with one panel each time.
 
 A _union type_, a type that is exactly one of several shapes, gets you most of
 the way at compile time. Data exists only in the state that has it, so "error
@@ -302,7 +311,10 @@ not fit throws `QuotaExceededError`. MDN gives about 5 MiB per origin, which
 means per combination of scheme, host and port[^quota].
 
 The catch is time. A user can return months later, and your new code then reads
-what your old code wrote. So save a version number beside the data.
+what your old code wrote. In the example below, the old code saved
+`compact: true`. The new code looks for `density` and finds nothing. The user's
+choice is lost unless the code can recognize the old shape. So save a version
+number beside the data.
 
 ```ts
 type Prefs = { version: 2; density: "compact" | "roomy" };
@@ -341,11 +353,17 @@ type History<S> = { past: S[]; present: S; future: S[] };
 
 A change appends `present` to `past`, sets the new `present` and empties
 `future`. Undo moves `present` to the front of `future` and takes the last entry
-of `past`. Redo is the mirror image. A new change empties `future` because the
-old branch no longer follows from the present[^undo]. The states can share the
-objects that did not change, so each step need not copy all of the data. Still,
-cap the length of `past`, and leave out what nobody wants to undo, such as
-scroll position.
+of `past`. Redo is the mirror image.
+
+Follow a title that starts as "Draft". Lena changes it to "Report", so `past`
+holds "Draft". She presses Undo, and now "Draft" is present and "Report" waits
+in `future`. Then she changes it to "Summary". A new change empties `future`
+because the old branch no longer follows from the present[^undo]. So Redo does
+nothing, and "Report" is gone for good.
+
+The states can share the objects that did not change, so each step need not copy
+all of the data. Still, cap the length of `past`, and leave out what nobody
+wants to undo, such as scroll position.
 
 This undoes changes in the page only. After a change reaches the server, you
 need a second request that reverses it. That is a different problem from
@@ -384,7 +402,7 @@ on.
 - **A broken saved value.** Code that trusts stored text can fail on every load
   until the user clears it, which most users do not know how to do.
 - **A secret in the address.** A token in the query string ends up in logs and
-  in shared links[^rfc9110].
+  in shared links[^rfc9110]. Fixing the page does not take it back.
 
 ## Worked example
 
@@ -411,16 +429,18 @@ comes before which tool holds it._
 
 **Step 2 — Derive what you can.** The number of ticked rows and their total are
 calculated from the set of ticked identifiers and the cached orders. Neither is
-stored.
+stored. A change of page, filter or sort clears the ticks, so every ticked order
+is on the current page and in the cache.
 
 **Step 3 — Put the view in the URL.** Status, sort and page go there, as in
 `?status=open&sort=total&page=3`. Changing the page or a filter pushes a history
 entry, so Back works. A change of filter also resets the page to 1.
 
 **Step 4 — Keep the ticked rows out of the URL.** Say the identifiers are
-36-character strings and a user can tick 200. With one separator each, that is
-at least 200 × 37 = 7400 characters. It comes close to the 8000 bytes that HTTP
-recommends supporting, and nobody wants to share a half-made selection. Keep a
+36-character strings and a page has 200 rows to tick. With one separator each,
+that is at least 200 × 37 = 7400 characters. It comes close to the 8000 bytes
+that HTTP recommends supporting, and nobody wants to share a half-made
+selection. Keep a
 [set of identifiers](../interview-problems/data-grid.md#selection-as-rules) in
 the closest shared parent of the table and the action bar.
 

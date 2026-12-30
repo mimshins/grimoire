@@ -788,6 +788,11 @@ flowchart LR
 
 _Figure: Every question has an exit, and only the last one can end in brackets._
 
+Ines's three functions leave at the first question, because `slices.Contains`
+exists. The `ParseID` near the end of this chapter gets all the way through once
+there are five kinds of ID. None of the three packages has it, its code is the
+same for every kind, and it calls no methods on them.
+
 The commonest detour is a function that only calls methods.
 `func Export(w io.Writer)` says everything that `func Export[W io.Writer](w W)`
 says, and it's easier to read. People write the second one because they've heard
@@ -889,9 +894,9 @@ dictionary.[^dict] The plain function doesn't call anything, because the
 compiler copied the little method into the loop.
 
 So a type parameter with methods lands between the two others here. The gap to
-the interface is less than half a nanosecond per call, in a loop that does
-nothing else. Don't choose between them on speed until a profile
-([chapter 27](./profiling-and-performance.md)) shows you that loop.
+the interface is (1,168 − 744) ÷ 1,000, which is less than half a nanosecond per
+call, in a loop that does nothing else. Don't choose between them on speed until
+a profile ([chapter 27](./profiling-and-performance.md)) shows you that loop.
 [Chapter 26](./inside-go.md) opens the dictionary.
 
 ## Order 212 doesn't exist

@@ -36,6 +36,10 @@ requires:
 
 ## Why it matters
 
+Two deploy jobs run at once. One drains gateway X after it checks that gateway Y
+is serving. The other drains Y after it checks X. Each job is correct alone, and
+together they leave nothing serving.
+
 Below serializable, isolation is a list of
 [anomalies](../core-concepts/transactions.md#anomalies) that each
 [level](../core-concepts/transactions.md#isolation-levels) lets through. The
@@ -108,6 +112,12 @@ guide:
 _Figure: A schedule is serializable when its conflicts never point both ways.
 One swap of two conflicting neighbors is enough to close a cycle._
 
+In the opening schedule, `w1(x)` runs before `r3(x)`, so T1 must come before T3.
+`r2(y)` runs before `w3(y)`, so T2 must come before T3 as well. T1 and T2 touch
+no common item, and no arrow joins them. So two serial orders explain this
+schedule: T1, T2, T3 and T2, T1, T3. After the first swap in the guide, only T2,
+T3, T1 is left.
+
 The test is deliberately stricter than the definition. Some schedules are
 equivalent to a serial one without being conflict-serializable. However,
 recognizing all of them is NP-complete[^papadimitriou], so engines enforce the
@@ -138,7 +148,9 @@ The second way is to make conflicting operations wait, with
 [two-phase locking](./locks-and-deadlocks.md#two-phase-locking). The later of
 two conflicting operations waits, so an edge can only point from the transaction
 that got there first. A cycle in the making becomes a deadlock, and the engine
-aborts one transaction[^bhg-locking].
+aborts one transaction[^bhg-locking]. In the gateway case, both jobs hold shared
+locks on both rows. Each then waits to write a row that the other has read. One
+job is aborted, and the other drains its gateway.
 
 ### Serializable snapshot isolation
 
@@ -151,9 +163,13 @@ It watches one kind of edge. Suppose T1 reads a row and a concurrent T2 writes a
 newer version of it. T1 saw the world before T2 and must precede it in any
 serial order, whichever commits first. This is a _read-write dependency_ T1 →
 T2. Every cycle that snapshot isolation allows contains two of these in a row,
-T1 → T2 → T3, where T3 may be T1 again. So SSI does not search for cycles. It
-aborts a transaction when it finds that _dangerous structure_. That is cheaper,
-and it sometimes aborts a transaction that would have been harmless[^ports].
+T1 → T2 → T3, where T3 may be T1 again. The two jobs are that short case. Each
+reads a row of which the other writes a newer version, so the edges run T1 → T2
+→ T1.
+
+So SSI does not search for cycles. It aborts a transaction when it finds that
+_dangerous structure_. That is cheaper, and it sometimes aborts a transaction
+that would have been harmless[^ports].
 
 PostgreSQL remembers what each transaction read with
 [predicate locks](./locks-and-deadlocks.md#predicate-locks-and-phantoms). They
@@ -189,13 +205,17 @@ sequenceDiagram
 _Figure: Serializable and stale. The only serial order that explains the read
 puts T2 before a transaction that had already finished._
 
+A can phone B and say that x is 1, and B still reads 0. A strictly serializable
+database must return 1, because T1 finished before T2 began.
+
 Papadimitriou noted in 1979 that such schedules exist and defined the strict
 class to exclude them[^papadimitriou]. Two-phase locking gives the strict
 guarantee, but multiversion timestamp schemes do not[^herlihy-wing].
 
 One more limit: neither serializability nor its strict form is a _local_
 property[^herlihy-wing]. Two databases that are each serializable do not add up
-to a serializable whole, because each may choose a different order. A
+to a serializable whole, because each may choose a different order. If one puts
+T1 before T2 and the other puts T2 before T1, no single order fits both. A
 transaction that spans both needs a
 [distributed transaction](./distributed-transactions.md) protocol on top.
 
@@ -220,6 +240,11 @@ Locking cut throughput by more than half, because that workload's reads and
 writes keep meeting. SSI cost 3%. The numbers belong to that workload and that
 2012 hardware, so what carries over is the shape.
 
+Choose serial execution when the data fits in memory, every transaction is
+short, and one thread can carry the load. Choose SSI when reads dominate and
+conflicts are rare. Choose locking when conflicts are common and a wait costs
+less than a rerun.
+
 **Why it is rarely the default.** In a 2013 survey of 18 databases, three were
 serializable by default and eight did not offer it at all. The authors put this
 down to its cost in concurrency and in aborts[^hat]. PostgreSQL defaults to read
@@ -231,6 +256,9 @@ run the transaction again from the top. PostgreSQL will not do it for you,
 because the logic that chose the statements has to run again too[^pg-retry].
 
 ## Failure modes
+
+The first two come with an error that your code can see. The last two let wrong
+data through without one.
 
 - **Retries that do not converge.** Under heavy contention a transaction can
   need many attempts[^pg-retry]. Keep transactions short, declare read-only ones

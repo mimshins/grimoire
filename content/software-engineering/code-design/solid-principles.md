@@ -48,7 +48,7 @@ never promised. The SOLID principles are five specific places to look for that.
 Their initials give the name: single responsibility, open-closed, Liskov
 substitution, interface segregation, and dependency inversion. Robert Martin
 wrote about four of them in 1996, in a column for C++
-programmers[^ocp][^lsp][^isp]. He says he named the single responsibility
+programmers[^ocp][^lsp][^dip][^isp]. He says he named the single responsibility
 principle in the late 1990s[^srp].
 
 A few words come up throughout. A _type_ is a set of values with the operations
@@ -80,9 +80,11 @@ class Invoice {
 ```
 
 The design team asks for whole amounts on the printed page. Someone changes
-`shown` to round each line, which is a reasonable edit for a printing request,
-and `total` now charges the rounded sum. The two methods answer to different
-people but share a helper, so one request reached the other.
+`shown` to round each line, which is a reasonable edit for a printing request.
+An invoice with lines of 19.60 and 5.70 used to total 25.30. Its lines now round
+to 20 and 6, so `total` charges 26, and the customer pays 0.70 too much. The two
+methods answer to different people but share a helper, so one request reached
+the other.
 
 The fix is to give each its own code.
 
@@ -126,8 +128,8 @@ function shippingCents(carrier: "post" | "courier", kg: number) {
 ```
 
 One `switch` is fine. The trouble starts when labels, tracking, and returns each
-have their own copy, because a third carrier means finding and editing all of
-them. Behind an interface, a carrier is one new object.
+have their own copy. A third carrier then means finding and editing all four
+functions. Behind an interface, a carrier is one new object.
 
 ```ts
 interface Carrier {
@@ -143,9 +145,10 @@ const quote = (carrier: Carrier, kg: number) => carrier.shippingCents(kg);
 No design is closed against every change. Martin says so himself: you choose
 which kinds of change to prepare for, by judging which are likely[^ocp]. The
 interface above makes a new carrier cheap, and makes a new _operation_ dearer,
-because every carrier must then gain a method. Choose by which of the two you
-add more often. This is the [Strategy pattern](./design-patterns.md#strategy)
-when the object is passed in.
+because every carrier must then gain a method. With three carriers, adding
+insurance quotes means three edits, where the `switch` style needs one new
+function. Choose by which of the two you add more often. This is the
+[Strategy pattern](./design-patterns.md#strategy) when the object is passed in.
 
 ### Substitution
 
@@ -214,6 +217,12 @@ guide:
 
 _Figure: All six have the same method signatures, and only two can safely stand
 in for `BlobStore`._
+
+`ArchiveStore` is the kinder failure, because the job crashes at the first step,
+next to the cause. With `TrimStore`, the write returns normally, and a month
+later `get("audit")` returns fewer bytes with no error. `EncryptedStore` changes
+the stored bytes too, yet it is a safe subtype. It decrypts on the way out, so
+the caller gets back exactly what it put.
 
 The repair is usually to stop claiming the subtype relation. `ArchiveStore` can
 implement a smaller interface with only `get`, which the next principle covers.
@@ -294,8 +303,11 @@ _container_, a library that builds the object graph for you, is optional. The
 one place that chooses concrete classes is the
 [composition root](../architecture/hexagonal-architecture.md#wiring-at-the-composition-root).
 
-The two ideas are separate. You can inject a concrete class and invert nothing,
-and you can invert a dependency and wire it by hand.
+The two ideas are separate, and each answers its own question. Injection is
+about who creates the object. Inversion is about which type the class names in
+its source. If `Backup` asked for a `DiskStore` in its constructor, the store
+would still be injected, but nothing would be inverted. You can also invert a
+dependency and wire it by hand.
 
 ### Where the principles mislead
 
@@ -499,6 +511,10 @@ Injection only decides who creates the object.
 [^lsp]:
     Robert C. Martin. "The Liskov Substitution Principle." C++ Report, 1996.
     <https://www.cs.utexas.edu/users/downing/papers/LSP-1996.pdf>
+
+[^dip]:
+    Robert C. Martin. "The Dependency Inversion Principle." C++ Report, 1996.
+    <https://www.cs.utexas.edu/~downing/papers/DIP-1996.pdf>
 
 [^isp]:
     Robert C. Martin. "The Interface Segregation Principle." C++ Report, 1996.

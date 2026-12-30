@@ -173,8 +173,8 @@ place in the document, and a **version number** that grows with every save.
 
 The check in step 4 is the part that protects data, because the lock can fail.
 Ann's lease may expire while her laptop sleeps, and Ben may take the paragraph.
-Her late save then carries an old version and is refused, so it cannot bury
-Ben's work. This is
+He starts from version 7 too, and his save makes it 8. Her late save says "if
+the version is still 7" and is refused, so it cannot bury Ben's work. This is
 [compare-and-set](../concurrency-and-transactions/atomic-operations.md#compare-and-set).
 The database row decides who wins, so any application server can handle any
 request.
@@ -288,7 +288,9 @@ many more kinds of operation, and each pair of kinds needs its own correct rule.
 A _CRDT_ (conflict-free replicated data type) is a data type whose copies,
 called _replicas_, can each change on their own. Replicas that received the same
 changes show the same result, in whatever order those arrived, so no server has
-to decide an order.
+to decide an order. The promise covers equal copies and says nothing about
+sense. If Ann and Ben each rewrite one sentence, every copy shows the same two
+versions of it.
 
 For text, the trick is to stop using positions. Every character gets a
 permanent, unique ID. Say the letters of `cat` have the IDs 1, 2, and 3. Ann's
@@ -299,8 +301,10 @@ the same neighbor, a fixed rule on their IDs orders them.
 explains the theory and its corner cases.
 
 A deleted character usually cannot vanish, because a change still on its way may
-name it, so it stays as a hidden marker, a _tombstone_[^yrepo]. Use a library
-for all this, such as [Yjs](https://docs.yjs.dev/) or
+name it, so it stays as a hidden marker, a _tombstone_[^yrepo]. If Ann deletes
+the `t` of `cat` while Ben's "`s` after 3" is on its way, her app still needs to
+know where 3 was. With the marker in place, it puts the `s` there and shows
+`cas`. Use a library for all this, such as [Yjs](https://docs.yjs.dev/) or
 [Automerge](https://automerge.org/). Yjs documents that its updates can be
 applied in any order and more than once, with the same result[^yupd].
 
@@ -478,6 +482,10 @@ The dangerous case is an old owner that was only frozen and wakes up. It must
 not write. Each claim of ownership gets a higher number, and the log accepts a
 write only with the current number, a
 [fencing token](../distributed-coordination/leases-and-fencing.md#fencing-tokens).
+In Solution 2, the old owner holds claim 4 and freezes at revision 42. The new
+owner gets claim 5 and logs Ben's `s` as revision 43. When the old one wakes up,
+it tries to log a change that Ann sent before the freeze, also as revision 43.
+The log sees claim 4 and refuses.
 
 The guard matters most for Solution 2, where two owners would hand out two
 different orders and split the document. CRDT updates merge either way, so there
@@ -490,7 +498,8 @@ the risk is mainly that people on different servers stop seeing each other.
 - **One document is extremely popular.** All of it lives on one server. Cap the
   editors, and serve extra readers from servers that subscribe to the owner.
 - **A device loses its local storage while offline.** Those edits existed
-  nowhere else. Show clearly what is not yet synced.
+  nowhere else, so no server can bring them back. Show clearly what is not yet
+  synced.
 - **A bad client sends an enormous or malformed update.** The history would keep
   it, so limit size and rate, and validate before logging.
 

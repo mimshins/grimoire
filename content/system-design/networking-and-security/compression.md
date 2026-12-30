@@ -103,6 +103,9 @@ sequenceDiagram
 _Figure: `Vary` adds `Accept-Encoding` to the cache key, so a client only ever
 gets an encoding it asked for._
 
+The key is the whole header value. So a client that lists `br, zstd` also
+misses, although the stored `br` body would suit it.
+
 ### Compressing request bodies
 
 `Content-Encoding` works on requests too, but the client has to guess before it
@@ -117,8 +120,19 @@ API, or a log shipper and its collector. The server must also defend against
 
 ### The codecs
 
-All three in common use are _LZ77_ compressors. They replace a repeated string
-with a pointer back to an earlier copy, then entropy-code the result.
+A product list repeats itself:
+
+```text
+[{"id":1,"name":"Lamp"},{"id":2,"name":"Desk"}]
+```
+
+The second `,"name":"` starts 23 bytes after the first and is 9 bytes long. A
+compressor can write "go back 23, copy 9" in its place. If the first copy lies
+further back than the compressor's window, there is nothing to point to.
+
+All three codecs in common use are _LZ77_ compressors, which work this way. They
+replace a repeated string with a pointer back to an earlier copy, then
+entropy-code the result.
 
 | Codec     | Spec               | Window (how far back a match reaches) | What sets it apart                                                                      |
 | --------- | ------------------ | ------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -223,10 +237,13 @@ stream does not block the headers of the others[^rfc9204].
 
 ### CRIME and BREACH
 
-A compressor makes a body shorter when it finds a repeat. Suppose an attacker
-can put a guess into the same compressed context as a secret. The output is then
-a little shorter when the guess matches part of the secret. And the length of an
-encrypted message shows on the network even when its content does not[^rfc9110].
+A page contains `token=k7`, and it also echoes the search term. An attacker
+makes the victim's browser search for `token=a`, then `token=b`, and so on. At
+`token=k` the compressor finds a longer repeat, so the output is a little
+shorter. The guess only has to share a compressed context with the secret. The
+length of an encrypted message shows on the network even when its content does
+not[^rfc9110]. So the attacker learns the `k` without decrypting anything, and
+starts on the next character.
 
 - **CRIME** showed it against request headers compressed with DEFLATE, where
   cookies live[^rfc7541].
@@ -249,7 +266,9 @@ the transfer time saved. The [worked example](#worked-example) lets you run it.
 - **Latency** improves when the link is slow and the body is large text. Inside
   a datacenter it gets worse. At 10 Gbps the 100 KB list takes 82 µs to send,
   less than the 0.96 ms that gzip 6 takes to compress it. There, compression
-  buys egress cost and network capacity.
+  buys egress cost and network capacity. The break-even for this list is near
+  660 Mbps. Such a link needs about 1 ms to send the 83,390 bytes that gzip 6
+  removes, and compressing and decompressing also take about 1 ms.
 - **gzip against the newer codecs.** Brotli 5 is smaller than gzip 6 at similar
   CPU. Zstandard 3 costs an eighth of the CPU for a slightly larger body. Both
   need the client to list them, so a gzip fallback stays.
@@ -269,9 +288,9 @@ the transfer time saved. The [worked example](#worked-example) lets you run it.
   bottleneck at peak: Brotli 11 spends 85 ms per 100 KB response.
 - **Decompression bombs.** In the experiment, 100 MiB of zeros gzips to 101,941
   bytes, about 1,000 to 1. A server that inflates uploads without a cap on the
-  _decompressed_ size can run out of memory. The Zstandard RFC warns of a
-  related attack, a valid frame that needs far too much memory to decode. It
-  says a decoder must set its own limits[^rfc8878]. Inflate as a
+  _decompressed_ size can run out of memory on one small request. The Zstandard
+  RFC warns of a related attack, a valid frame that needs far too much memory to
+  decode. It says a decoder must set its own limits[^rfc8878]. Inflate as a
   [stream](./buffering-vs-streaming.md#streaming-in-application-code) and stop
   at a ceiling.
 
@@ -335,6 +354,11 @@ guide:
 
 _Figure: Compression wins big for large text on slow links, and loses on tiny
 bodies, fast links, and already-compressed media._
+
+The figure opens with Brotli 5, at about 15 ms against 82 ms. Move the level to
+**max**. The body gets smaller, but the lane grows to about 97 ms, which is
+slower than sending the page as is. Even at 1 Mbps, level 11 needs about 206 ms
+and level 5 about 147 ms.
 
 **Step 3 — Make it cache-safe.** The catalog sits behind a CDN. Every compressed
 response carries `Vary: Accept-Encoding`, and the CDN normalizes the header to

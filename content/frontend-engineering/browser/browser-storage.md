@@ -42,16 +42,17 @@ requires:
 
 ## Why it matters
 
-A web page forgets everything in memory when it reloads. A half-written form, a
-theme choice, a login, or a megabyte of reference data needs somewhere to live
-between page loads.
+Rosa inspects buildings. She types a report in a basement with no network, and
+then the tab reloads. A web page forgets everything in memory when it reloads,
+so the report is gone unless the app stored it. A theme choice, a login, or a
+megabyte of reference data also needs somewhere to live between page loads.
 
 In a browser you choose a store for each piece of data, and the store sits on
 somebody else's machine. The user can clear it, the browser can evict it, and a
 second tab can change it while your code runs. A wrong choice shows up as a
-frozen page, a
-[lost draft](../components-and-state/forms.md#long-forms-and-drafts), or an app
-that crashes on start for one user.
+frozen page, or as an app that crashes on start for one user. Worse, it shows up
+as a [lost draft](../components-and-state/forms.md#long-forms-and-drafts), and
+no other copy of Rosa's words exists.
 
 ## How it works
 
@@ -115,6 +116,12 @@ guide:
 _Figure: The requirements remove stores quickly, and some combinations leave
 none, so the data belongs on the server._
 
+Set the size to 500 MB, for two days of Rosa's photos, and keep "a browser
+restart". Both kinds of cookie and both web storages drop out on size alone.
+IndexedDB, the Cache API and private files remain. Now ask for "weeks without a
+visit", and those three go too, because the figure applies Safari's seven-day
+rule.
+
 ### Cookies
 
 A server creates a cookie with a `Set-Cookie` response header, and the browser
@@ -173,11 +180,13 @@ tx.objectStore("notes").put({ id: 1, stamp: await stamp.text() });
 Fetch first, then open the transaction and write. The same applies to timers and
 to anything else that resumes your code in a later task.
 
-A successful request does not mean the data is saved. Wait for the transaction's
-`complete` event, because an abort rolls back every change in it[^idb]. To lower
-the risk of losing it in a power cut, ask for `strict` durability. This is a
-hint to write to disk before reporting success, at a cost in speed and
-battery[^idb].
+A successful request does not mean the data is saved. Rosa's app writes a report
+and then its six photos in one transaction. The report's request succeeds, but
+if the transaction aborts at the last photo, the report is gone as well. Wait
+for the transaction's `complete` event before you show "saved", because an abort
+rolls back every change in it[^idb]. To lower the risk of losing it in a power
+cut, ask for `strict` durability. This is a hint to write to disk before
+reporting success, at a cost in speed and battery[^idb].
 
 #### Versions, upgrades and the old tab
 
@@ -210,6 +219,11 @@ sequenceDiagram
 
 _Figure: The new code cannot force the upgrade, so the old code must already
 know how to step aside._
+
+The lower branch is the dangerous one. An old tab without a `versionchange`
+handler keeps its connection, so the new tab waits for a database that does not
+open. Unless the new code handles `blocked`, nothing tells the user to close the
+old one.
 
 ```ts
 const request = indexedDB.open("field-notes", 2);
@@ -362,10 +376,13 @@ temporary[^itp].
 
 ### Several tabs at once
 
-Two tabs of your app are two programs that share one disk. localStorage gives no
-lock you can rely on. If both tabs read a counter and write it back, one update
-can be lost[^html]. A write fires a `storage` event in the _other_ documents
-that share the area, not in the writer[^html].
+Two tabs of your app are two programs that share one disk. Rosa has both open,
+and localStorage holds a count of 4 unsynced reports. One tab finishes an upload
+just as she saves a new report in the other, and both read 4. The first writes
+3, and then the second writes 5. The right count is still 4, but the app says 5.
+localStorage gives no lock you can rely on, so an update can be lost in this
+way[^html]. A write fires a `storage` event in the _other_ documents that share
+the area, not in the writer[^html].
 
 A **BroadcastChannel** sends a message to every tab and worker of the same
 origin that opened the same channel name. It sends a copy of an object, and it
@@ -387,6 +404,10 @@ await navigator.locks.request("sync-notes", async () => {
 channel.postMessage({ type: "synced" });
 ```
 
+The question that separates the two is whether the other tab must _know_ or must
+_wait_. A message tells it that something happened, and a lock keeps it out
+until the work is done.
+
 A lock protects only code that asks for it, and it has no power over your
 server. Another device can send the same note, so the server must still accept a
 repeat safely. That property is
@@ -401,6 +422,11 @@ repeat safely. That property is
 | HttpOnly cookie          | Scripts cannot read it                | Sent with requests, forgery defense needed, small      |
 | A library over IndexedDB | Promises and easier upgrades[^webdev] | Code to download, and the same transaction lifetime    |
 | Keep it on the server    | One copy you can migrate and repair   | Nothing works offline, and a request at start          |
+
+Use localStorage for a few short strings that you can afford to lose. Move to
+IndexedDB when the data is large, when two tabs change it, or when a report and
+its photos must be saved together. Whatever the user cannot type again also
+needs a copy on the server, as soon as there is a network.
 
 Memory is a sixth place. State that may vanish on reload belongs there, and
 costs you nothing to migrate.

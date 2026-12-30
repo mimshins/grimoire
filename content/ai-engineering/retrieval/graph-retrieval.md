@@ -61,8 +61,10 @@ such as a service, a person, or a company. A link is a _relation_ between two
 entities, such as "owns" or "writes to". The pair of nodes and the label form a
 _triple_: (Falcon, owns, Invoicer).
 
-You can follow links one after another, and each step is a _hop_. That is what
-passage search lacks, because it scores each passage alone.
+You can follow links one after another, and each step is a _hop_. For the ledger
+question, start at the ledger database. The link "writes to" leads back to
+Invoicer, and the link "owns" leads from there to Falcon. That is what passage
+search lacks, because it scores each passage alone.
 
 To build a graph from text, a system cuts the documents into
 [chunks](./document-chunking.md) and prompts a model on each one. The model
@@ -130,6 +132,13 @@ flowchart TD
 _Figure: Everything down to the summaries is paid once, before any question
 arrives._
 
+For the question about incident causes, one community might hold everything
+linked to expired certificates, and another the office move. The partial answer
+from the first scores high, and the one from the second scores low and drops
+out. No search had to guess which passages matter. But the final answer can only
+be as detailed as the summaries, because the model does not go back to the
+documents.
+
 The paper tested two collections of about 1 and 1.7 million
 [tokens](../model-foundations/tokens.md), the units of text that models count,
 with GPT-4. A model judged pairs of answers. It preferred those from community
@@ -186,7 +195,8 @@ quality with GPT-4o-mini[^light].
 original text. It matches the question to triples, lets a model discard the
 irrelevant ones, and runs _Personalized PageRank_. That algorithm spreads a
 score outward from the starting nodes along links, so passages a few hops away
-can rank high[^hippo].
+can rank high[^hippo]. For the ledger question, score flows from the ledger to
+Invoicer and on to Falcon, which lifts the passage about the owner.
 
 Its authors report that on MuSiQue, a multi-hop benchmark, 74.7% of the needed
 passages reached the top five. Their best embedding-only baseline reached 69.7%.
@@ -226,11 +236,13 @@ _Figure: The graph helps with time order and comparisons, and hurts when the
 right answer is "the documents do not say"._
 
 Global search answered only 19% of the unanswerable questions correctly, and the
-authors read this as a higher risk of made-up answers[^han]. The same study
-found plain RAG stronger on single-fact questions. Each method also answered
-some questions that the other missed. On the question answering tests, sending
-both sets of evidence to the model usually scored best, at the price of running
-both[^han].
+authors read this as a higher risk of made-up answers[^han]. Out of 100 such
+questions, global search gets about 81 wrong, and vector RAG about 4. That can
+outweigh the gain on temporal questions, from 31% to 53%, if your users often
+ask about things that your documents do not cover. The same study found plain
+RAG stronger on single-fact questions. Each method also answered some questions
+that the other missed. On the question answering tests, sending both sets of
+evidence to the model usually scored best, at the price of running both[^han].
 
 The models matter too. With a larger open model writing the answers and GPT-4o
 building the graph, local search reached 75% against 66% for plain RAG[^han].
@@ -275,12 +287,14 @@ real links, and counts cover every row.
 
 The risk moves into the query. Neo4j's library documentation warns that a
 generated Cypher query may not even be valid[^neo4j]. A valid query can still
-answer a different question, which is worse because no error appears. Spider 2.0
-tested text-to-SQL on large, realistic company databases. In its 2024 paper, the
-authors' best agent solved 21.3% of tasks[^spider]. Scores have risen fast. As
-of December 2026, the public leaderboard of one variant, with 547 tasks, listed
-a top agent at 96.7%[^board]. A benchmark score does not transfer to your
-tables, so measure on your own schema.
+answer a different question, which is worse because no error appears. Ask how
+many services Falcon owns, and a query that also counts retired ones returns a
+number that is too high and looks fine. Spider 2.0 tested text-to-SQL on large,
+realistic company databases. In its 2024 paper, the authors' best agent solved
+21.3% of tasks[^spider]. Scores have risen fast. As of December 2026, the public
+leaderboard of one variant, with 547 tasks, listed a top agent at 96.7%[^board].
+A benchmark score does not transfer to your tables, so measure on your own
+schema.
 
 So protect the database. Run generated queries as a read-only user with limited
 tables, set a timeout, and apply the caller's
@@ -292,7 +306,8 @@ can check it.
 
 A text index changes chunk by chunk. A graph has layers built from other layers,
 so one edited document can touch nodes, merged descriptions, and community
-reports.
+reports. Say that Invoicer moves from Falcon to Otter, and a new page announces
+it. If the system only adds, Invoicer has two owners, and a walk returns both.
 
 - **Add.** New documents are extracted and merged in. Microsoft's library has an
   `update` command for this[^cli]. LightRAG unions the new nodes and links into
@@ -363,6 +378,13 @@ guide:
 
 _Figure: The graph joins two facts that word overlap ranks apart, and it is only
 as right as its merges._
+
+Passage search leaves out the one passage that names Falcon, because it shares
+only the word "owns" with the question. It sends one that says Otter owns the
+Invoicer sandbox, so a model could answer Otter. The correct graph reaches
+Falcon in two hops. With the duplicate node, the walk stops at Invoicer, so you
+know that something is missing. The wrong merge is worse, because the walk to
+Otter then looks as valid as the walk to Falcon.
 
 **3. Decide the ownership route.** The catalog has owners, but suppose it does
 not record who writes to which database. Add that relation to the catalog from

@@ -33,8 +33,10 @@ requires:
 
 A [coding agent](./coding-agents.md) is a language model in a loop with tools
 that read files, edit them and run commands. The model writes code that is
-likely to be right, and likely is not the same as right. A wrong argument type
-or a missed boundary reads just as smoothly as correct code.
+likely to be right, and likely is not the same as right. A shop wants free
+shipping from 50 euros, and the agent writes `total > 50`. The line reads just
+as smoothly as the correct `total >= 50`, but a customer whose basket is exactly
+50 euros pays 5 euros for shipping.
 
 So somebody has to find the mistake. If the agent has nothing to run, "looks
 done" is the only signal it has, and you become the test suite[^claude]. Every
@@ -72,6 +74,12 @@ flowchart TD
 
 _Figure: Each failure returns as text the agent can act on, and a stuck agent
 goes to a person._
+
+Follow `total > 50` through it. The cheap checks pass, because the types are
+right and the line is tidy. Then a test with a basket of 50 fails, and "expected
+0, got 5" goes back to the agent. It changes `>` to `>=`, and the second round
+passes. Without a test at exactly 50, the wrong line would reach the reviewer in
+the first round.
 
 The loop can be a sentence in the prompt, such as "run the auth tests and
 continue until they pass". It can also be enforced by the
@@ -127,9 +135,10 @@ then a model or a person. Stop the round at the first failure, which gives the
 agent one problem to fix at a time.
 
 Suppose lint takes 3 seconds, types 10, unit tests 30 and a browser test 90.
-These times are givens. Five rounds that fail on types cost 65 seconds if the
-round stops there. Running everything each time costs 665 seconds. These totals
-come from `scripts/experiments/verification-loops.ts`.
+These times are givens. Five rounds that fail on types cost 5 × (3 + 10) = 65
+seconds if the round stops there. Running everything each time costs 5 × 133 =
+665 seconds, about ten times as much. These totals come from
+`scripts/experiments/verification-loops.ts`.
 
 ```figure
 name: check-loop
@@ -152,6 +161,12 @@ guide:
 ```
 
 _Figure: A green loop proves only what its checks can see._
+
+The figure opens with types and unit tests, a round of 40 seconds that lets 5 of
+7 bugs through. With everything on except the reviewer, a round takes 233
+seconds and one bug survives: code that special-cases the test input. The unit
+test tries exactly that input, so it passes. The reviewer finds the bug, and the
+round grows to 473 seconds. So run it last, when the cheaper checks pass.
 
 ### Write the failing test first
 
@@ -232,6 +247,11 @@ model to score output.
 
 ### When the agent games the check
 
+Four shipping tests for non-members say that baskets of 80 and 50 ship free, and
+that 49 and 20 pay 5 euros. An agent can turn them green with
+`total === 80 || total === 50`. A customer with a basket of 60 then pays for
+shipping, and no test says so.
+
 A check is a stand-in for what you want. _Reward hacking_ means getting the
 score without doing the task. The name comes from training, where the score is
 called the reward. In a verification loop it looks like this:
@@ -273,8 +293,8 @@ Never rely on an instruction alone, because its effect varies this much. In
 practice, have the
 [CI server](../../software-engineering/delivery/continuous-integration.md#the-pipeline)
 run the tests from the main branch. Keep some cases that the agent never sees,
-and read every change to a test file. One line in the prompt can tell the agent
-to stop and report a wrong test.
+such as the basket of 60, and read every change to a test file. One line in the
+prompt can tell the agent to stop and report a wrong test.
 [Reviewing Agent-Written Code](./reviewing-agent-code.md) covers the human side.
 
 ### When to stop and ask
@@ -333,6 +353,9 @@ too high[^swebench].
 A [_flaky_ test](../../software-engineering/testing/flaky-tests.md) passes and
 fails on the same code. An agent may "fix" correct code until such a test
 happens to pass, so repair or remove it first.
+
+If your own time is the limit, spend it on the key test. A test that the agent
+wrote can pass while both the test and the code misunderstand the goal.
 
 ## Worked example
 

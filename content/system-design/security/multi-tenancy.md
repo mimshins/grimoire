@@ -110,9 +110,10 @@ must accept both for a while.
 
 ### Keeping rows apart
 
-With shared tables, the usual first defense is that every query says
-`WHERE tenant_id = ?`. It works until one query forgets, in a report, an admin
-screen, or a join written late at night.
+Acme and Globex both keep their invoices in one `invoices` table. The usual
+first defense is that every query says `WHERE tenant_id = ?`. It works until one
+query forgets, in a report, an admin screen, or a join written late at night.
+Then Acme's monthly total quietly includes the invoices of Globex.
 
 _Row-level security_ (RLS) moves the condition into the database. You attach a
 _policy_ to a table, and PostgreSQL adds it to every ordinary read and write,
@@ -134,12 +135,16 @@ SELECT * FROM invoices;                     -- returns one tenant's rows
 COMMIT;
 ```
 
+The `SELECT` in this transaction names no tenant, and that is the mistake from
+before. With `$1` set to `acme`, it still returns only Acme's rows, because the
+policy adds the condition.
+
 The policy's `USING` expression decides which existing rows are visible. With no
 separate `WITH CHECK` expression, it also rejects new or changed rows that
-belong to another tenant[^pg-rls]. `current_setting` reads a value you stored
-earlier as text, and raises an error if the setting does not exist[^pg-admin].
-So a `uuid` or integer column needs a cast, such as
-`current_setting('app.tenant')::uuid`.
+belong to another tenant[^pg-rls]. An insert marked `globex` would fail here.
+`current_setting` reads a value you stored earlier as text, and raises an error
+if the setting does not exist[^pg-admin]. So a `uuid` or integer column needs a
+cast, such as `current_setting('app.tenant')::uuid`.
 
 The documentation lists the traps, and each one has a fix.
 
@@ -167,11 +172,18 @@ The documentation lists the traps, and each one has a fix.
 **Pooled connections.** A _connection pooler_ keeps a few database connections
 open and lends them to many requests. A plain `SET` lasts for the whole session,
 so the value can still be there when the next request borrows the connection.
-`SET LOCAL`, or `set_config` with `true`, ends with the
-transaction[^pg-set][^pg-admin]. Outside a transaction block, `SET LOCAL` only
-warns and does nothing[^pg-set]. PgBouncer's transaction mode gives a client a
-server connection for one transaction at a time, and lists session-level `SET`
-as never supported there[^pgbouncer].
+
+A request from Globex runs `SET app.tenant = 'globex'`, finishes, and returns
+its connection with the value still set. An export job for Acme borrows it, and
+a bug makes the job forget to set its own tenant. Its query has no filter
+either. The policy reads `globex` and fills Acme's file with Globex's invoices.
+
+The repair is a value that cannot outlive the request. `SET LOCAL`, or
+`set_config` with `true`, ends with the transaction[^pg-set][^pg-admin]. Outside
+a transaction block, `SET LOCAL` only warns and does nothing[^pg-set].
+PgBouncer's transaction mode gives a client a server connection for one
+transaction at a time, and lists session-level `SET` as never supported
+there[^pgbouncer].
 
 The missing-setting error appears only on a connection that never had the
 setting. After a transaction that set it ends, the setting still exists on that
@@ -223,6 +235,10 @@ flowchart TD
 _Figure: The tenant must be named again at every store and every handover,
 because none of them inherits it._
 
+Follow the path through the job message. The gateway knows the tenant from the
+token, but the worker never sees that token. If the message holds only a report
+id, the worker has no tenant to set before it reaches the database.
+
 | Place                                                          | What goes wrong                        | What to do                                                        |
 | -------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------- |
 | [Cache key](../networking-and-security/cdn.md#the-cache-key)   | `report:summary` serves every tenant   | Start every key with the tenant id                                |
@@ -254,9 +270,12 @@ neighbor_ problem. Limit how much each tenant may ask for with
 [per-tenant bulkheads](../reliability/bulkhead.md#per-tenant-and-per-priority-bulkheads).
 To limit how many tenants one failure reaches, look at
 [cells](../reliability/bulkhead.md#cells) and
-[shuffle sharding](../reliability/bulkhead.md#shuffle-sharding). One shared job
-queue needs the same care, because with first in, first out, everyone waits
-behind the biggest sender's backlog.
+[shuffle sharding](../reliability/bulkhead.md#shuffle-sharding).
+
+One shared job queue needs the same care. Globex queues 60,000 exports, and Acme
+queues one right behind them. If the workers finish 50 jobs a second, first in,
+first out makes Acme wait 60,000 ÷ 50 = 1,200 seconds, or 20 minutes. Taking
+turns between tenants would serve Acme's job almost at once.
 
 _Tiers_ turn this into a product decision. Free and small customers share a
 pool. Large or regulated customers can have their own database or stack at a
@@ -380,6 +399,10 @@ guide:
 
 _Figure: A second layer saves you from a forgotten filter. No database check
 helps when the cache answers first or the tenant itself is wrong._
+
+Start with the page load and switch off only **filter in query**. The row policy
+still allows only Acme, so nothing leaks. With only **tenant in cache key** off,
+two Globex invoices come back, and the row policy says that it was not reached.
 
 **Step 6 — Test it.** Create two tenants with marked data. Call every route and
 job as the first tenant with the second tenant's ids, and fail the build if a

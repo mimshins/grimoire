@@ -87,9 +87,11 @@ same from script[^waapi]. `element.animate()` takes the keyframes at run time
 and returns an object that you can pause, reverse, cancel, and wait for.
 
 All three need an _easing function_, which maps the share of time that has
-passed to the share of the distance covered. `linear` moves at one speed.
-`ease-out` starts fast and slows down, so it answers a click at once and settles
-gently. `cubic-bezier()` describes a curve with two control points.
+passed to the share of the distance covered. A panel has 300 ms to travel 200
+px. After 100 ms, `linear` has moved it a third of the way, about 67 px, because
+it keeps one speed. `ease-out` has moved it 98 px, almost half. It starts fast
+and slows down, so it answers a click at once and settles gently.
+`cubic-bezier()` describes a curve with two control points.
 
 `linear()` describes a curve as a list of points joined by straight
 lines[^specs]. With enough points, it can draw shapes that one Bézier curve
@@ -144,7 +146,9 @@ They can keep moving while JavaScript blocks the
 [main thread](../browser/tasks-microtasks-frames.md#one-thread-for-everything).
 An animation that you drive by hand with
 [`requestAnimationFrame`](../browser/tasks-microtasks-frames.md#where-a-frame-fits)
-stops whenever that thread is busy, because your code runs there.
+stops whenever that thread is busy, because your code runs there. If a script
+takes 400 ms to parse a report, a spinner driven by hand stands still for all of
+it. A CSS spinner that rotates with `transform` can keep turning.
 
 "Typically" matters, because browsers decide this case by case. `will-change`
 asks for a [separate layer](../browser/layout-paint-composite.md#layers) in
@@ -186,6 +190,10 @@ guide:
 
 _Figure: After “invert” the page already has its new layout, and only the
 drawing still shows the old one._
+
+The boxes start as A, B, C, D, 48 px apart. Step 2 reorders them to C, A, D, B,
+so C goes from 96 to 0 and its inversion is +96. A goes from 0 to 48 and gets
+−48. Stop after step 3, and the column reads A, B, C, D again.
 
 The same steps in code, for a list that any function reorders:
 
@@ -399,6 +407,11 @@ Setting every duration to zero is a poor substitute. Code that waits for
 | Spring in script        | Drag, swipe, constant interruption     | Runs on the main thread when driven by frames         |
 | Scroll-driven animation | Progress tied to scrolling             | Newer, and easy to overuse                            |
 
+Start with a CSS transition, and leave it only for a reason. Use FLIP when
+layout moved the element, and a view transition when the old content is gone.
+Use a spring when a finger hands over its speed or people often change their
+mind halfway.
+
 ## Failure modes
 
 - **A leftover `fill: "forwards"`.** The animation keeps overriding the style
@@ -410,7 +423,8 @@ Setting every duration to zero is a poor substitute. Code that waits for
   animation starts. The animation has to run before the removal, so the removal
   must wait for it.
 - **Invisible but clickable.** A panel at `opacity: 0` still takes clicks and
-  focus. Finish with `display: none`, or remove it.
+  focus, so a person can press a control that they cannot see. Finish with
+  `display: none`, or remove it.
 
 ## Worked example
 

@@ -33,10 +33,12 @@ requires:
 
 ## Why it matters
 
-Suppose you paste an error into a chat window and ask for a fix. The model has
-never seen your repository, so it guesses the function names and the file
-layout. You copy the guess into your editor, run it, copy the new error back,
-and repeat. You are doing the searching, the editing and the testing by hand.
+Your shop's checkout charges the wrong total when a coupon meets tax, so you
+paste the problem into a chat window. The model has never seen your repository,
+so it guesses. Its fix calls `applyDiscount`, but your function has the name
+`applyCoupon`. You copy the guess into your editor, run it, copy the new error
+back, and repeat. You are doing the searching, the editing and the testing by
+hand.
 
 A coding agent does those steps itself. That matters because a real change is
 more than writing code. Someone also has to find the right place and check that
@@ -75,6 +77,11 @@ flowchart TD
 
 _Figure: A failed check sends the agent back to the code, not to you._
 
+Follow the coupon bug through it. The agent finds `pricing.ts`, moves the coupon
+before tax, and runs the tests. A refund test fails. The "no" arrow leads back
+to the search, because the cause may be in a file that the agent did not open.
+Here it is `refund.ts`.
+
 The order is not fixed. The model picks the next call from what it has seen so
 far. So an easy bug may take five calls and a hard one fifty.
 
@@ -82,7 +89,11 @@ Everything the model knows about your code must be in its input, which has a
 [size limit](../model-foundations/context-windows.md). Instructions, the
 request, every search result and every file read all share that space. Each new
 call sends the conversation so far again, so a large read is paid for on every
-later call. [Context engineering](../agents/context-engineering.md) is the craft
+later call. A [token](../model-foundations/tokens.md#what-a-token-is) is the
+unit of text a model counts, often part of a word. If the second of 11 calls
+reads a file of 6,000 tokens, each of the nine calls after it sends the file.
+That is 54,000 tokens of input. A range of 900 tokens from the same file would
+add 8,100. [Context engineering](../agents/context-engineering.md) is the craft
 of spending that space well.
 
 A loop is not the only design. _Agentless_, a 2024 research system, used a fixed
@@ -120,9 +131,8 @@ before the model asks. Aider, an open-source coding tool, parses the code with
 _tree-sitter_, a library that reads source into a syntax tree. It keeps classes,
 functions and their signatures. It then ranks files by how they depend on each
 other and keeps the top part that fits a budget, about 1,000 tokens by
-default[^repomap]. A [token](../model-foundations/tokens.md#what-a-token-is) is
-the unit of text a model counts, often part of a word. The map lets the model
-see that a function exists and what it takes, without reading its file.
+default[^repomap]. The map lets the model see that a function exists and what it
+takes, without reading its file.
 
 A **language server** is the program behind "go to definition" in your editor.
 It understands the language, so it can tell your `save` apart from every other
@@ -162,8 +172,13 @@ the harness applies it. The shape of that description is the **edit format**.
 old text must match exactly, including indentation. It must also appear only
 once, unless the model asks to replace every copy. Older models must read the
 file first, while newer ones may skip that if reading it needs no
-permission[^cctools]. A failed match becomes an error that the model can see and
-correct, where a guess could have changed the wrong code.
+permission[^cctools].
+
+If `total = applyCoupon(total)` stands in two functions of one file, an edit
+that names only this line matches twice. The harness cannot know which one the
+model meant, so it changes nothing and returns an error. The model then sends
+all the lines from the function's name down to this one, and that text matches
+once. A guess could have changed the wrong code.
 
 **Patches** are what OpenAI's `apply_patch` tool uses. The model returns
 operations that create, update or delete a file, with a diff in OpenAI's own
@@ -178,9 +193,11 @@ because the model could not give them reliably. It also applies patches
 leniently, and on another set of exercises, turning that off raised editing
 errors ninefold[^udiff].
 
-**Line ranges** are short to write, and SWE-agent used them. It ran a syntax
-checker on each edit and refused an edit that broke the syntax. Without that
-check, its score fell from 18.0% to 15.0%[^swea].
+**Line ranges** are short to write, and SWE-agent used them. A wrong number
+usually still points at some line, so the edit can land there without an error.
+A syntax check notices only some of these. SWE-agent ran a syntax checker on
+each edit and refused an edit that broke the syntax. Without that check, its
+score fell from 18.0% to 15.0%[^swea].
 
 Editing fails often enough to plan for. In 51.7% of SWE-agent's runs with GPT-4
 Turbo, at least one edit failed[^swea]. A good harness returns an error that
@@ -227,6 +244,11 @@ guide:
 ```
 
 _Figure: The test run is what reveals the second file that the fix must change._
+
+The refund test fails at step 7, and its message names `refund.ts`. Without a
+test runner, that message never comes. The agent edits `pricing.ts` and reports
+"fixed" at step 5. Nothing in its context contradicts the report, although
+refunds are now wrong.
 
 ### Completion, interactive and background
 
@@ -349,7 +371,8 @@ another.
 - **A partial change.** One caller is updated and another is missed, as in the
   figure. References from a language server and a full test run help.
 - **A green but wrong result.** The tests pass because they never covered the
-  case, or because the agent changed them.
+  case, or because the agent changed them. No check in the run fails, so look
+  for this one in the diff.
 - **A confident report.** The closing message is model text and can claim a run
   that did not happen. Read the command output, not the summary.
 
@@ -372,11 +395,14 @@ the suite. One test fails, so the bug is real and the test sees it.
 **Step 4 — Edit and run.** It moves the coupon before tax with a search and
 replace. The new test passes, and an old refund test now fails.
 
-**Step 5 — Follow the failure.** The agent reads `refund.ts`, fixes it the same
-way, and runs the suite again. All 42 tests pass.
+**Step 5 — Follow the failure.** The agent reads 500 tokens of `refund.ts`,
+where the whole file would take 3,000. It fixes the file the same way and runs
+the suite again. All 42 tests pass.
 
-**Step 6 — Add up the cost.** The script `scripts/experiments/coding-agents.ts`
-gives these totals over 11 model calls.
+**Step 6 — Add up the cost.** The test, the edits, the test runs and the report
+add 2,800 tokens in both cases. The script
+`scripts/experiments/coding-agents.ts` lists each size and gives these totals
+over 11 model calls.
 
 | Reading style | Context at the end | Input sent over all calls |
 | ------------- | ------------------ | ------------------------- |

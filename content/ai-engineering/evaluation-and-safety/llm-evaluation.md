@@ -85,6 +85,12 @@ flowchart TD
 
 _Figure: The set grows from real failures, so the loop does not end at release._
 
+A shop's assistant promises a refund to a customer who asked too late. Her
+question enters the figure at the top, as a new case. The current prompt fails
+it, so someone reads the answer, changes the prompt, and runs all the cases
+again. The "run again" arrow matters, because the new wording may now refuse a
+refund that is due.
+
 ### The dataset
 
 The cases that you keep and rerun are often called a _golden dataset_. It is
@@ -132,9 +138,14 @@ Repeat it as inputs change[^faq].
 
 ### Hold some cases back
 
-Each time you change the prompt because of a failing case, that case teaches you
-something about itself. After many rounds, the system can do well on the cases
-you tuned on and poorly on new ones. This is _overfitting_[^faq].
+The shop allows returns for 30 days. One case has a purchase on 3 March and a
+request on 5 April, and the assistant grants it. You add "a purchase on 3 March
+cannot be returned in April" to the prompt, and the case passes. The next
+customer bought on 4 March and asks on 6 April, and she gets her refund too.
+
+Few people write a rule that crude, but many small edits can add up to it. After
+many rounds, the system can do well on the cases you tuned on and poorly on new
+ones. This is _overfitting_[^faq].
 
 So split the set. The _development part_ is the one you read and tune against.
 The _held-out part_ stays unread until you want an honest check before a
@@ -152,6 +163,12 @@ and collect new ones.
 | Similarity | A score for closeness to a reference text              | Finding outliers, ranking passages | The meaning differs but words are alike |
 | Model      | Another model reads the output against a rubric        | The criterion needs reading        | The rubric is vague, or unchecked       |
 | Person     | A domain expert gives the verdict                      | Setting and checking the standard  | You need it on every change             |
+
+The expected answer to one question is "You can return it within 30 days". An
+exact grader fails "Returns are accepted for 30 days", although that answer is
+right. A code check for `30 days` passes it. But the check also passes "30 days,
+or 60 if you ask nicely", which invents a rule. A model or a person has to catch
+that one.
 
 A _rubric_ lists what a passing answer must do. Anthropic recommends
 deterministic graders where possible, model graders where necessary, and people
@@ -323,9 +340,10 @@ them. A large improvement then looks like a small one[^anthropic].
 
 **Faulty tasks.** In February 2026, OpenAI stopped reporting SWE-bench Verified,
 a coding benchmark. It audited tasks that models often failed. It reports that
-at least 59.4% of them had tests that rejected correct solutions. It also
-reports that all the leading models it tested could reproduce some reference
-fixes or task details[^swebench]. See
+59.4% of them had serious problems in the tests or the task description. Many of
+those tests rejected correct solutions. It also reports that all the leading
+models it tested could reproduce some reference fixes or task
+details[^swebench]. See
 [coding benchmarks](./agent-evaluation.md#coding-benchmarks).
 
 **Format sensitivity.** Sclar and colleagues changed only separators, spacing
@@ -358,7 +376,8 @@ with a person's. Until then, more cases make a wrong grader look more precise.
   real inputs. Keep adding cases from production, because a set goes stale as
   the product and its users change[^faq].
 - **The grader is wrong.** It rejects valid answers or passes bad ones, and the
-  pass rate hides both. Reading outputs beside their verdicts limits this.
+  pass rate hides both. The held-out score is then wrong too, because the same
+  grader produces it. Reading outputs beside their verdicts limits this.
 - **The set is tuned on.** The development score climbs while the held-out score
   stays flat. Fresh held-out cases show where you really are.
 - **An average hides a group.** The total rises while one kind of case gets
@@ -409,6 +428,12 @@ guide:
 
 _Figure: The same two pass rates can be noise or a real gain. It depends on the
 number of cases and on how many changed verdict._
+
+The figure opens on step 4: 200 shared cases, 16 fixed and 4 broken. Switch to
+different cases, and the same 6 points could be noise. At 500 cases for each
+version, the third bar clears the dashed line. Sharing cases helps less when
+many verdicts flip both ways. With 15% flipping back, 200 shared cases cannot
+settle it either.
 
 5. **Read what broke.** Suppose 3 of the 4 are refunds promised after the
    deadline. One average hid a group that got worse, and that group is the
@@ -501,7 +526,7 @@ add more cases.
 [^anthropic]:
     Mikaela Grace, Jeremy Hadfield, Rodrigo Olivares and Jiri De Jonghe.
     "Demystifying evals for AI agents." Anthropic, 2026.
-    <https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents>
+    <https://www.anthropic.com/research/demystifying-evals-for-ai-agents>
 
 [^faq]:
     Hamel Husain and Shreya Shankar. "AI Evals: Everything You Need to

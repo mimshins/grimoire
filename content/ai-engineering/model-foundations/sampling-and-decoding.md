@@ -73,6 +73,11 @@ model knows only six tokens. The scores are invented for this page.
 | cold   |   1.0 |        2.8% |
 | purple |  -1.0 |        0.4% |
 
+To draw a token, lay these shares end to end from 0 to 100 and pick a random
+point. Sunny covers 0 to 56.1, cloudy reaches 76.7, and rainy reaches 89.2. One
+call lands on 30 and says "sunny". The next lands on 80 and says "rainy". The
+prompt and the scores were the same both times.
+
 The software that serves the model does the rest, and it chooses the order of
 the steps. The min-p paper describes common libraries that apply temperature
 first and filter afterwards[^minp]. Google's documentation describes top-k, then
@@ -116,8 +121,10 @@ generating, Google's documentation says that raising the temperature to at least
 
 _Temperature_ divides every logit by a number _T_ before softmax. A _T_ below 1
 widens the gaps between scores, so the favorite gets more. A _T_ above 1 shrinks
-the gaps, so weak tokens get a real chance. At exactly 1 nothing changes. The
-value 0 cannot divide, so systems treat it as greedy.
+the gaps, so weak tokens get a real chance. At _T_ = 2, the scores of sunny and
+cloudy go from 4 and 3 to 2 and 1.5. The gap is halved, so sunny is about 1.6
+times as likely as cloudy instead of 2.7 times. At exactly 1 nothing changes.
+The value 0 cannot divide, so systems treat it as greedy.
 
 | Token  | T = 0.5 | T = 1 | T = 2 |
 | ------ | ------: | ----: | ----: |
@@ -173,6 +180,10 @@ guide:
 _Figure: Temperature reshapes the odds, and top-p then decides where the list
 ends, so each setting changes what the other does._
 
+Follow "cold" in the figure. At _T_ = 1 the tokens above it already hold 96.8%,
+which is past 90%, so it is cut. At _T_ = 2 they hold only 88.9%, so "cold"
+returns and is drawn 8.4% of the time.
+
 ### Min-p
 
 _Min-p sampling_ sets the cut relative to the favorite. A token stays if its
@@ -181,7 +192,9 @@ probability is at least _min-p_ times the top probability[^minp][^vllmparams].
 With min-p = 0.2 at _T_ = 1, the bar is 0.2 × 56.1% = 11.2%, so three tokens
 stay. At _T_ = 2 the favorite drops to 36.3% and the bar drops to 7.3%, so five
 stay. A confident model gets a strict filter, and an unsure one gets a loose
-filter.
+filter. The two filters ask different questions. Top-p asks how much probability
+the better tokens already hold, and min-p asks how far this token is behind the
+favorite.
 
 The 2025 paper that introduced it reports better quality and variety than top-p,
 especially at high temperatures, on Mistral and Llama 3 models[^minp]. A second
@@ -231,7 +244,9 @@ The root is that computers round decimal numbers. In floating-point arithmetic,
 `0.1 + 0.2 + 0.3` gives `0.6000000000000001`, while `0.1 + (0.2 + 0.3)` gives
 `0.6`. A model adds up huge lists of numbers, so a different order of addition
 can change the last digits of a logit. When two tokens are nearly tied, those
-digits decide the winner, and every later token follows the new path.
+digits decide the winner, and every later token follows the new path. If sunny
+scored 4.00001 and cloudy 4.00000, a rounding change that adds 0.00002 to cloudy
+would make greedy say "cloudy".
 
 The order changes mainly because of _batching_. A server processes many users'
 requests together, and the batch size follows the load. Common math routines
@@ -243,7 +258,8 @@ looked at the model's forward pass, the computation from tokens to logits. It
 found no such step there, so the same batch gives the same result. With routines
 rewritten to ignore batch size, all 1,000 answers were identical[^tml]. The cost
 was speed. In a separate test with a smaller model, Qwen3-8B, a server took 42
-seconds for 1,000 requests instead of 26[^tml].
+seconds for 1,000 requests instead of 26[^tml]. That is about 60% longer, which
+a test suite may accept and a busy chat service may not.
 
 Other causes exist:
 

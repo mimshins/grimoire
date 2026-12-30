@@ -94,12 +94,13 @@ Two things follow from a hit rate _h_ at _R_ requests per second:
   and a 50 ms source, 90% gives 5.9 ms and 99% gives 1.49 ms.
 - **Load on the source** is `(1 − h) × R`. Only the misses arrive.
 
-So read a hit rate from the other end, as a _miss rate_. A fall from 99% to 98%
-looks like one point, but the source sees twice the traffic. Production caches
-run in that regime. Eight of Twitter's ten busiest cache clusters miss less than
-5% of requests, and six miss about 1% or less[^twitter]. The same study gives
-the rule that sizes the source. It is the highest miss rate, not the average,
-that decides how much the backend must be able to serve[^twitter].
+So read a hit rate from the other end, as a _miss rate_. At 5,000 reads per
+second, 99% leaves 50 misses per second and 98% leaves 100. The fall looks like
+one point, but the source sees twice the traffic. Production caches run in that
+regime. Eight of Twitter's ten busiest cache clusters miss less than 5% of
+requests, and six miss about 1% or less[^twitter]. The same study gives the rule
+that sizes the source. It is the highest miss rate, not the average, that
+decides how much the backend must be able to serve[^twitter].
 
 ### Where to cache
 
@@ -156,6 +157,17 @@ copy.
 | **Write-behind**  | The cache accepts it, queues it, and updates the source after a delay[^coherence]                   | Fast writes, and repeated updates to a key collapse into one[^coherence] | Until the queue drains the cache is the system of record[^coherence]. If it fails first, the write is lost[^opencas] |
 | **Write-around**  | Goes to the source. The cache is not loaded with it, and learns the value on a later read[^opencas] | Data written but rarely re-read does not push out data that is[^opencas] | The first read after a write misses, and a copy already in the cache must be updated or removed                      |
 
+Omar sells a lamp and raises its price from 10 to 12 while the old price is in
+the cache:
+
+- With write-through, his save returns when both the cache and the database
+  hold 12.
+- With write-behind, it returns when the cache holds 12, and the database still
+  says 10. If the cache fails now, the price is 10 again, although Omar was told
+  that his change was saved. Use it only for writes that you can afford to lose.
+- With write-around, the database holds 12 and the cache still holds 10. Buyers
+  see 10 until something updates or removes that copy.
+
 Systems usually pair cache-aside with the last row. They write the source, then
 _delete_ the cached entry, and let the next read reload
 it[^memcache][^cache-aside]. Storage caches call that variant
@@ -168,14 +180,15 @@ limit that, and most systems use both.
 
 **Expiry.** Give each entry a _time to live_ (TTL), after which the cache treats
 it as missing. HTTP calls the same idea a freshness lifetime[^rfc9111]. The TTL
-is a promise about the worst case: no copy is older than this. You choose it
-from how much staleness readers tolerate and how fast the data
+is a promise about the worst case: no copy is served for longer than this. You
+choose it from how much staleness readers tolerate and how fast the data
 changes[^aws-builders]. In Twitter's clusters TTLs range from minutes to days,
 and more than a quarter of the workloads use a mean TTL under twenty
 minutes[^twitter].
 
 A TTL also caps the hit rate. An entry that clients request less often than once
 per TTL has usually expired by its next request, so it rarely produces a hit.
+With a 60-second TTL, a page that is opened every ten minutes misses each time.
 The TTL therefore limits the set of keys worth holding, however much memory
 there is[^twitter].
 
@@ -226,6 +239,11 @@ guide:
 _Figure: No policy wins every phase. LFU survives the scan that empties LRU and
 FIFO, and then loses every request once popularity moves. It ends with 9 hits of
 24, against 13 for LRU and 11 for FIFO._
+
+The last eight requests ask only for H and C, which would both fit. Under LFU, A
+and B hold two of the three places, with 6 and 5 uses. The newcomers have one
+use each, so H evicts C, C evicts H, and all eight requests miss. LRU misses
+twice, has both keys, and hits the other six.
 
 | Policy   | Evicts                          | Assumes                                                 | Fooled by                                                                                            |
 | -------- | ------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -322,14 +340,19 @@ sequenceDiagram
 _Figure: The delete arrives before the slow reader's set, so the old value goes
 back in after the writer invalidated it. Without a TTL it would stay there._
 
+This is Omar's lamp again, and a buyer's request read 10 just before he
+saved 12. Until the entry goes, every buyer gets a hit, and the page says 10. If
+checkout reads the database, it charges 12, and no component reports an error.
+
 Three things bound the damage:
 
 - **A TTL**, so that the wrong value has a deadline.
 - **A conditional set.** Facebook's cache hands a reader that misses a _lease_
   token. A delete voids it, so the cache refuses the reader's late
-  set[^memcache].
+  set[^memcache]. The next buyer misses and loads 12.
 - **The order of the write.** Update the source first, then delete. Deleting
-  first lets a concurrent read reload the old value before the write lands.
+  first lets a concurrent read reload the old value before the write lands. The
+  cache then holds 10, and no delete is still on its way.
 
 One more stale set hides behind the database. Suppose a miss reads from a
 replica that has not applied the write yet. The old value then goes straight
@@ -356,6 +379,10 @@ How the copy stays fresh is the main choice:
 | TTL only                  | Up to the TTL, always                 | Falls as the TTL shortens              | None beyond choosing the TTL        |
 | Delete on write, plus TTL | Brief, the TTL only if a delete fails | Set by cache size and the backstop TTL | Every write path names its keys     |
 | Write-through             | None for readers of the cache         | High, but memory holds unread data     | Writes pass through the cache layer |
+
+A TTL alone is enough when readers accept its full length. Add the delete when
+the TTL that readers would accept costs too many hits. Choose write-through when
+readers will ask for most of what you write.
 
 Where the copy lives is the second choice. In application memory a hit is a
 local lookup, but every server fills and expires its own copy. In a shared tier
@@ -386,10 +413,11 @@ can spread the load.
   Clients fetch many of them at once, they fit on one or two servers, and the
   requests exceed what one server can answer[^memcache].
 - **Cold cache.** A restart, a flush, or a lost node sends that share of traffic
-  to the source at once. Facebook does not rehash a dead node's keys onto its
-  neighbors, because that risks overloading them in turn. Instead, clients retry
-  against a small spare pool, about 1% of the servers, that fills on
-  demand[^memcache].
+  to the source at once. After a full flush the share is all of it, and the
+  source was sized for the misses. Facebook does not rehash a dead node's keys
+  onto its neighbors, because that risks overloading them in turn. Instead,
+  clients retry against a small spare pool, about 1% of the servers, that fills
+  on demand[^memcache].
 - **Missing keys.** A request for something that does not exist misses every
   time and reaches the source every time. Cache the "not found" too, with its
   own TTL. The same goes for errors from the source[^aws-builders].
@@ -422,7 +450,7 @@ exercise, which are not measurements of a real system, are these:
   800 such reads per second.
 - A rendered listing is 8 KB.
 - Sellers make 50 edits per second, spread evenly over the listings, and an edit
-  must reach buyers within 15 minutes at worst.
+  must reach buyers within about 15 minutes at worst.
 
 The job is to put a cache in front of the database and to know how it fails.
 
@@ -476,16 +504,19 @@ Even with room for 300,000 entries, a 60-second TTL holds the hit rate to 73%. A
 listing that buyers read less than once a minute has usually expired by the time
 anyone asks again. So use both mechanisms. Delete the entry when a seller edits,
 for freshness in the normal case. Then set a 900-second TTL as the backstop that
-enforces the 15-minute limit. Each delete causes at most one extra miss, so 50
-edits per second add at most 50 misses per second. That gives 703 in the worst
-case, still inside 800.
+enforces the 15-minute limit. After a [stale set](#consistency-with-the-source),
+the 900 seconds start slightly later than the edit. The excess is about one
+rebuild, 200 ms, which "about 15 minutes" allows. Each delete causes at most one
+extra miss, so 50 edits per second add at most 50 misses per second. That gives
+703 in the worst case, still inside 800.
 
 **Step 4 — Check for a stampede.** The most popular listing takes 6.9% of the
 traffic, 347 reads per second. A rebuild takes 200 ms, so each time its entry
 expires, 347 × 0.2 ≈ 69 requests arrive while the first rebuild is running.
 Without protection all 69 run the same query. Coalesce reloads per key so that
-one request rebuilds and the others wait. Also add jitter to the TTL, so that
-listings loaded in the same minute do not expire in the same second.
+one request rebuilds and the others wait. Also shorten each TTL by a small
+random amount, so that listings loaded in the same minute do not expire in the
+same second.
 
 **Step 5 — Check a failure.** One of the four cache nodes dies and comes back
 empty. A quarter of the keys are cold.
@@ -528,7 +559,7 @@ So the service has to protect the database while the cache refills:
 the service alone. It can serve 800 reads per second against a load of 5,000, so
 the cache is now a critical dependency. The hottest listing still lives on one
 node, and takes its 347 reads per second with it when that node dies. And an
-edit whose delete is lost stays invisible for up to 15 minutes.
+edit whose delete is lost stays invisible for up to about 15 minutes.
 
 **The result.** An LRU cache holds 30% of the listings, with invalidation on
 edit and a 900-second TTL behind it. It answers 86.9% of reads and leaves the

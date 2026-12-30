@@ -69,6 +69,12 @@ flowchart TD
 
 _Figure: Every path back to the model goes through the appended results._
 
+Send the failing test through it. The first reply asks to run the tests, and the
+loop appends the failure. The second asks for an edit, and the third runs the
+tests again, which now pass. The fourth reply asks for nothing, so the run is
+done. Three actions took four model calls, because the model learns that the
+tests pass only when the loop calls it again.
+
 The same loop in TypeScript follows. `callModel` stands for one request to your
 provider, translated into three fields: the reply message, its tool calls, and
 the tokens it used. The request and response shapes belong to
@@ -128,10 +134,11 @@ async function runTool(tools: Tools, call: Call): Promise<Message> {
 }
 ```
 
-The limits are checked after the tool results are appended, on purpose. A
-history that holds a tool call with no result is invalid for the Claude API,
-which rejects the next request[^toolresults]. Stopping at that point keeps the
-saved list usable.
+The limits are checked after the tool results are appended, on purpose. With the
+check before the tools, the run could stop on a reply that asks for the tests.
+The saved list would then end with that call. A history that holds a tool call
+with no result is invalid for the Claude API, which rejects the next
+request[^toolresults]. Stopping after the results keeps the saved list usable.
 
 ### Reason, act, observe
 
@@ -218,6 +225,12 @@ guide:
 
 _Figure: The list only grows, and every model call sends all of it._
 
+With the fixable test and a limit of 4, the calls send 1,000, 1,500, 3,200 and
+3,400 toy tokens. That is 9,100 in total, and 5,700 of them repeat what an
+earlier call already sent. The stuck test returns the same `TimeoutError` every
+time. Only the turn limit ends that run, because the figure counts the repeats
+but does not stop on them.
+
 ### Errors go back to the model
 
 A tool error is information. Send it back as that call's result, flagged as an
@@ -246,8 +259,11 @@ _loop_ exactly that way. A repeat with a new result is not one, because
 rechecking a test after an edit is normal[^deloop].
 
 So detect it on the pair. Build a key from the tool name, the arguments in a
-canonical order, and the result. Count each key, which also catches a cycle of
-two or three actions. Then act in two stages:
+canonical order, and the result. In the healthy run, `run_tests` returns "1 test
+fails" and later "all tests pass", which gives two keys, each seen once. In the
+stuck run, `run_tests` with `TimeoutError` is one key, and its count climbs.
+Counting each key also catches a cycle of two or three actions. Then act in two
+stages:
 
 1. On the second occurrence, append a note that this call already returned this
    result, and ask for a different approach.
@@ -270,7 +286,9 @@ still run the detector.
 One reply can ask for several tools. Every call needs its own result, matched by
 its ID, even when it failed[^toolresults]. The sketch runs them all at once,
 which is safe for reads and risky for writes. Two edits to one file can
-overwrite each other.
+overwrite each other. If both read `dates.py` before either saves, the second
+save erases the first edit. Both results still report success, so the model
+believes that both changes are in the file.
 
 SDKs differ here. Claude's Agent SDK can run read-only tools concurrently and
 runs state-changing ones one at a time[^claudeloop]. The OpenAI Agents SDK
@@ -313,9 +331,10 @@ Agent SDK writes each session transcript to local disk and resumes it by ID.
 Resuming on another machine needs a shared session store or a copy of the
 session file. Files the agent changed are not part of the session[^sessions].
 
-Saved messages cannot tell you whether a tool ran just before the crash.
-OpenAI's guide warns that resuming an older snapshot can execute an approved
-action twice. It advises an
+Saved messages cannot tell you whether a tool ran just before the crash. If the
+list ends with a call to rerun a nightly job, the process may have died before
+the job started or after it finished. OpenAI's guide warns that resuming an
+older snapshot can execute an approved action twice. It advises an
 [idempotency key](../../system-design/core-concepts/api-design.md#retries-and-idempotency-keys)
 for each action[^oahitl]. Runs that last hours need more, described in
 [surviving a crash](./long-running-agents.md#surviving-a-crash).
@@ -324,16 +343,20 @@ for each action[^oahitl]. Runs that last hours need more, described in
 
 ### Why cost grows with the number of turns
 
-Let the fixed part (system prompt, tool definitions, task) be _B_ tokens. Let
-each turn add _d_ tokens of model output and tool results. Call number _t_ sends
-_B_ + (_t_ − 1)_d_ tokens, because it repeats everything before it. Adding the
-calls of an _n_-turn run gives:
+Take a run whose first call sends 8,000 tokens, and let each turn add 2,000.
+Both numbers are invented. Call 2 sends 10,000 and call 3 sends 12,000, although
+only 2,000 are new each time.
+
+In general, let the fixed part (system prompt, tool definitions, task) be _B_
+tokens. Let each turn add _d_ tokens of model output and tool results. Call
+number _t_ sends _B_ + (_t_ − 1)_d_ tokens, because it repeats everything before
+it. Adding the calls of an _n_-turn run gives:
 
 $$\text{input} = nB + d\,\frac{n(n-1)}{2}$$
 
-The second term grows with the square of _n_. Take _B_ = 8,000 and _d_ = 2,000,
-both invented. Ten turns send 170,000 tokens. Forty turns send 1,880,000, so
-four times the turns cost eleven times the input.
+The second term grows with the square of _n_. With _B_ = 8,000 and _d_ = 2,000,
+ten turns send 170,000 tokens. Forty turns send 1,880,000, so four times the
+turns cost eleven times the input.
 
 [Prompt caching](../building-with-models/prompt-caching.md) lets the provider
 reuse the unchanged start of a request. As of December 2026, a cache write costs

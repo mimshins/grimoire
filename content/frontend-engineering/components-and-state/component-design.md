@@ -141,7 +141,9 @@ The browser's own input shows why the difference is subtle. Its `value`
 attribute is only the default. Once the user edits the field, or a script sets
 its `value` property, a hidden _dirty value flag_ is set. After that, changes to
 the attribute no longer change what is on screen. A form reset clears the flag
-and restores the default[^html].
+and restores the default[^html]. So if the attribute says `Ada` and the user
+types `Adele`, a script that sets the attribute to `Grace` seems to do nothing.
+`Grace` appears only when the form is reset.
 
 A component can support both modes if it decides once, when it is created. If
 `value` is present, the parent owns the text. Otherwise the component reads
@@ -175,6 +177,12 @@ guide:
 
 _Figure: A copy that follows changes of a prop ignores a reset to the same value
 and destroys typing on a different one._
+
+Now switch to controlled and repeat the first test. Each letter goes to the
+parent, so after typing the parent no longer holds `Ada`. **parent: set Ada** is
+then a real change, and the field shows it. In uncontrolled mode both parent
+buttons are ignored, and only **remount** brings in the parent's value. Each of
+these two modes has one rule that a caller can learn.
 
 Frameworks have their own forms of this trap. In React, an input cannot switch
 between controlled and uncontrolled during its lifetime, and a text input is
@@ -245,8 +253,10 @@ breaks the link[^svelte]. How an update reaches the page is the subject of
 To share _logic_ instead of data, move it into a function. React calls it a
 custom hook and Vue calls it a composable. Svelte uses a function in a
 `.svelte.js` file with runes, its state keywords. A hook or composable called
-twice gives two independent copies of the state[^react-effects] [^vue]. To share
-one value, give it one owner and pass it down, or use a
+twice gives two independent copies of the state[^react-effects] [^vue]. If the
+header and the product list both call `useCart`, there are two carts. An item
+added in the list never reaches the badge in the header. To share one value,
+give it one owner and pass it down, or use a
 [store](./client-state.md#shared-stores).
 
 ### Effects and the outside world
@@ -268,7 +278,10 @@ Effects are often used where they are not needed[^react-effects] [^svelte]:
 Every effect that starts something must stop it, or the old listener keeps
 running and
 [keeps its data in memory](../web-performance/browser-memory-leaks.md#registrations-that-nobody-undoes).
-An `AbortController` removes many listeners with one call[^mdn]:
+Omar opens the chat room `design`, moves to `ops`, and comes back. Without a
+cleanup, three connections are now open and two of them listen to `design`, so
+he sees each new message there twice. An `AbortController` removes many
+listeners with one call[^mdn]:
 
 ```ts
 function watchNetwork(render: (online: boolean) => void) {
@@ -367,6 +380,10 @@ only Chromium has it. Until then, keep the label and its input in the same tree.
 | Both, decided once   | One component serves both callers        | Two paths to test                              |
 | Headless library     | Tested behavior with your own styles     | A dependency, and its structure in your markup |
 | Custom element       | Works across frameworks, scoped styles   | Attributes are strings, and more code by hand  |
+
+Start uncontrolled when the page needs the text only at submit, or only listens
+for changes. Choose controlled when the parent must decide what the field shows,
+such as text forced to upper case.
 
 Splitting a component has a cost too. Wait until a second real caller shows what
 varies, as with

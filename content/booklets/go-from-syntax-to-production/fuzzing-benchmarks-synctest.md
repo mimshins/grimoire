@@ -273,6 +273,12 @@ flowchart LR
 _Figure: The clock moves only when nobody in the bubble has anything left to do
 and nobody outside can change that._
 
+Follow `TestOfferCloses` through it. Its first sleep blocks the test until a
+nanosecond before the offer ends, and nobody is in `Wait`, so the clock jumps
+there. The offer is open. The second sleep ends at 45 seconds, together with the
+offer's timer. Whichever runs first, the `Wait` inside `synctest.Sleep` returns
+only when the timer's function has closed the order.
+
 These count as durable: a sleep, a channel that was made in the bubble, a
 `select` over such channels, `sync.Cond`, and a `WaitGroup` that belongs to the
 bubble. These don't: a mutex, a system call, and reading from a file or a real
@@ -703,10 +709,11 @@ numbers are a detail of Go 1.27, and the advice will last. Use small seeds, near
 the places where numbers change their character, and add the far ends by hand.
 
 The negative amount is a refund. When a customer gets the money back, the tip is
-split once more, with a minus in front of it. Then `left` is negative, a `range`
-over a negative number goes round zero times, and the spare cents stay where
-they are. Somebody keeps a cent, and Nadia looks for it at the end of the month.
-We let the test skip refunds for a moment, to see what else there was:
+split once more, with a minus in front of it. For -44 the divisions give -7,
+-14, and -22, so `left` is -1. A `range` over a negative number goes round zero
+times, and the spare cent stays where it is. Somebody keeps it, and Nadia looks
+for it at the end of the month. We let the test skip refunds for a moment, to
+see what else there was:
 
 ```text
 $ go test -tags broken -run '^$' -fuzz FuzzSplitTips -fuzztime 10s \
@@ -718,9 +725,11 @@ $ go test -tags broken -run '^$' -fuzz FuzzSplitTips -fuzztime 10s \
 ...
 ```
 
-The spare cents go to the first names in the list, whether they rode or not. And
-if nobody rode at all, the function divides by zero. No tool told us that one.
-By then we were reading the code properly.
+Of the 114 cents, the exact shares are 0, 45.6, and 68.4. They are cut to 0, 45,
+and 68, which leaves one cent. The spare cents go to the first names in the
+list, whether they rode or not, so this one goes to the courier with 0. And if
+nobody rode at all, the function divides by zero. No tool told us that one. By
+then we were reading the code properly.
 
 `money.Allocate` is what `Split` became. With its
 [fuzz test](./code/money/fuzz_test.go) you can now read the seeds as well as the
@@ -885,12 +894,12 @@ Nearest/couriers=600/impl=scan-4 5.659µ ± 0%  5.774µ ± 2% +2.02% (p=0.002 n=
 geomean                          3.964µ       3.994µ      +0.75%
 ```
 
-Nothing changed, and three rows of four are significant. Over all the blocks,
-comparing each with the next, it was 8 out of 20. Chance explains one in 20,
-because that is what 0.05 means. The rest is probably drift. The machine gets
-warmer, or something wakes up in the background, and the whole next block has to
-live with it. On a day when the Mac was busier, the same binary came out 14
-percent faster than itself, with a `p` of 0.000.
+Nothing changed, and three rows of four are significant. Six blocks make five
+pairs of neighbors with four rows each, and over all of them it was 8 out of 20.
+Chance explains one in 20, because that is what 0.05 means. The rest is probably
+drift. The machine gets warmer, or something wakes up in the background, and the
+whole next block has to live with it. On a day when the Mac was busier, the same
+binary came out 14 percent faster than itself, with a `p` of 0.000.
 
 More runs in a block don't help against that. Taking turns does, because then
 both sides get the same weather. When you compare two versions, build both and
@@ -957,7 +966,7 @@ to sort has changed._
 
 The copies cost next to nothing, so it isn't the memory. Our explanation is the
 one she suspected. With a single evening the processor learns the comparisons of
-the sort by heart. A real evening is always new, and then the sort takes 1.7
+the sort by heart. A real evening is always new, and then the sort takes 1.75
 times as long. With a hundred evenings it still remembered most of them, so a
 handful of different inputs would have shown her nothing. The scan hardly
 notices, because most couriers aren't among the best three, and that's an easy

@@ -104,6 +104,10 @@ sequenceDiagram
 
 _Figure: A worker starts from its brief, and only its report comes back._
 
+The two reports are all that the lead learns from its workers. If Worker A read
+nineteen of twenty files and does not say so, nothing in the lead's context
+shows the gap. The lead can then merge the report as if it covered all twenty.
+
 **Team of peers** keeps workers alive across many tasks. Claude Code has such
 agent teams, experimental as of December 2026. Teammates claim tasks from a
 shared list and message each other. The documentation warns that two teammates
@@ -132,13 +136,14 @@ talks to the user. In the OpenAI Agents SDK, the model sees each handoff as a
 tool, such as `transfer_to_refund_agent`. By default the new agent sees the
 entire history, and an input filter can remove parts of it[^handoffs].
 
-A subagent call returns control to the caller. After a handoff, control stays
-with the new agent, which sees the history unless a filter removes it. Anthropic
-advises a full handoff only when the specialist must talk to the user
-directly[^fold]. Also treat the history as data you are sending somewhere,
-because the SDK's documentation notes that compacting it does not remove
-sensitive content[^handoffs]. A handoff between sessions of the _same_ work, to
-escape a full context, is
+To tell a handoff from a subagent, ask who speaks to the user next. A subagent
+call returns control to the caller. After a handoff, control stays with the new
+agent, which sees the history unless a filter removes it. Anthropic advises a
+full handoff only when the specialist must talk to the user directly[^fold].
+Also treat the history as data you are sending somewhere, because the SDK's
+documentation notes that compacting it does not remove sensitive
+content[^handoffs]. A handoff between sessions of the _same_ work, to escape a
+full context, is
 [a context handoff](./context-compaction.md#handoff-to-a-fresh-context).
 
 ### Writing the task
@@ -195,6 +200,11 @@ access to each other's internal state, memory or tools[^a2aspec]:
 3. A task can work for a long time. It can also pause to ask for more input or
    for authorization.
 4. Results come back as _artifacts_, such as a document or structured data.
+
+Your travel agent finds the airline's card and asks for a seat to Lisbon on 4
+May. The airline's agent creates a task, and later pauses it to ask for the
+passenger's name. Your agent answers, and the ticket comes back as an artifact.
+How the airline chose the seat stays hidden.
 
 The same operations map to JSON-RPC, gRPC and plain HTTP with JSON[^a2aspec].
 Version 1.0 shipped in March 2026 and added signed Agent Cards, so a client can
@@ -303,6 +313,11 @@ older now.
 | Early "done"            | A verifier approves after a shallow look | Name the tests it must run                 |
 | Shared resource clashes | One worker overwrites another            | One owner per file, or [compare-and-set][] |
 
+Duplicated work and endless activity show up on the bill. A wrong claim that
+becomes a premise is harder to see, because the final answer can still look
+finished. An early "done" from the verifier removes the check that could have
+caught it.
+
 Errors spread differently by shape. The Google and MIT study estimated from run
 logs how much errors compound, with one agent as 1. It got 17.2 for independent
 teams and 4.4 for teams with a lead that checks. The share of failed tasks
@@ -355,6 +370,13 @@ guide:
 
 _Figure: A team pays off when the split follows the dependencies, and pays for
 each dependency it cuts._
+
+The figure opens on an easier task, where only P3 needs P2 and P5 needs P4. With
+3 workers, both pairs fall across two workers. The lead redoes P3 and P5, and
+the team needs 18 minutes and 197,000 tokens. With 2 workers, each pair stays
+together, and the team needs 14 minutes and 146,000 tokens. Six workers also
+take 14 minutes, but they use 230,000 tokens. So choose the split first, and let
+it decide the number of workers.
 
 **Step 3 — Remove the dependency.** The modules depend on one decision, the
 error format. Let the lead settle it first, which costs about one module: 4

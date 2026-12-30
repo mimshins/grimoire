@@ -55,8 +55,10 @@ addButton.addEventListener("click", () => {
 The code is short and fast. It already has a bug if the page also shows a total
 price or an "empty cart" message, because nothing updates them. Each place that
 shows the cart needs a line in every handler that changes it. So _n_ places and
-_m_ handlers give up to _n_ × _m_ spots to forget. The page then _drifts_: it
-shows something that the data no longer says.
+_m_ handlers give up to _n_ × _m_ spots to forget. Here the list, the badge, the
+total and the message are four places. With handlers to add, remove and change
+an item, that is 4 × 3 = 12 spots. Miss one, and the page _drifts_: it shows
+something that the data no longer says.
 
 Frameworks remove that list of spots. The price is a layer between your code and
 the DOM, and that layer has its own rules, costs and failure modes. Knowing them
@@ -196,7 +198,10 @@ effect(() => (output.textContent = String(count.get())));
 button.addEventListener("click", () => count.set(count.get() + 1));
 ```
 
-Nobody declared that `output` depends on `count`. The read did it. When each
+Nobody declared that `output` depends on `count`. The read did it. `effect` puts
+`again`, a wrapper around its function, in `running`. The function then calls
+`count.get()`, and the box adds `again` to `readers`. A click sets `count` to 1,
+and `set` calls that one reader, which writes "1" into `output`. When each
 reader is as small as one text node, the design is called _fine-grained
 reactivity_. No component runs again and no tree is compared, although the setup
 costs memory for every value and reader.
@@ -233,7 +238,10 @@ the message twice._
 
 The usual cure is to split the update in two. A write only _marks_ what may be
 stale, and a derived value is recomputed when somebody reads it, after its own
-inputs[^tc39]. Such a value is _lazy_ and cached. Svelte calls the combination
+inputs[^tc39]. In the example, setting `count` to 2 only marks `doubled` and the
+message. The message then runs and reads `doubled`, which is marked, so it
+becomes 4 before it answers. The message runs once and shows "2 doubled is 4". A
+value like `doubled` is _lazy_ and cached. Svelte calls the combination
 push-pull: the change notice is pushed, and the value is pulled[^svelte].
 
 As of December 2026, the pattern appears across frameworks:
@@ -277,6 +285,13 @@ guide:
 
 _Figure: All three models write the same text. They differ in the code that runs
 to discover it._
+
+Add an apple, and two texts change: the apple row and the total. Diffing runs
+all 7 components to find them. Memoization compares 6 sets of props and runs 4
+components, because the header, the search box and the bread row skip. Signals
+run 3 small functions: one for the row, one for the sum and one for the total.
+The counts do not say which model is fastest, because a comparison and a
+component do not cost the same.
 
 ### Let a compiler do it
 
@@ -342,6 +357,10 @@ synchronously, so a signal read after an `await` adds no
 dependency[^angular-signals]. In Svelte, unpacking a reactive object into
 variables copies the values at that moment, so the copies never update[^svelte].
 
+Signals fit best where small values change often inside a large tree, such as a
+live status in a long list. When updates are rare or the subtree is small,
+diffing does little extra work, and you keep plain values.
+
 **Memoization is a trade too.** React's `memo` skips a component that its parent
 re-renders when its new props, the inputs from that parent, are the same as
 before. A change to its own state still renders it. The check is `Object.is` on
@@ -366,6 +385,10 @@ own slow interaction first. A
 copies the real workload.
 
 ## Failure modes
+
+The first two rows misplace or lose what the user entered, so look for them
+first. A moved tick can apply a bulk action to the wrong item, and nothing on
+screen reports an error.
 
 | What you see                                | Likely cause                                               | Fix                               |
 | ------------------------------------------- | ---------------------------------------------------------- | --------------------------------- |

@@ -36,10 +36,15 @@ A team runs its tests before it merges a change, and a red result means "do not
 merge yet". That rule works only while red means something is wrong. A flaky
 test breaks it, because its failure says nothing certain about the change.
 
-People then learn to press "run again". The habit costs time on every false
-alarm, and it also teaches them to dismiss true alarms. Google reported in 2016
-that engineers sometimes dismissed a failure as flaky, and later found that the
-code had caused it[^micco].
+Priya changes how a queue marks orders as paid. One unrelated test fails, so she
+presses "run again", and it passes. A week later she edits the same code, and a
+test of the queue fails. She presses again, it passes, and she merges. This time
+her change had added a race, and some orders now stay unpaid.
+
+People learn this habit. It costs time on every false alarm, and it also teaches
+them to dismiss true alarms. Google reported in 2016 that engineers sometimes
+dismissed a failure as flaky, and later found that the code had caused
+it[^micco].
 
 ## How it works
 
@@ -193,6 +198,11 @@ flowchart TD
 
 _Figure: A pass on rerun starts the investigation. It does not end it._
 
+Both of Priya's failures passed on a rerun, so both are recorded as flaky. They
+part at the second question. The first test had nothing to do with her change,
+so it goes to an owner. The second checked the code she had just edited, so it
+needs a look before the merge.
+
 History helps, but it can mislead too. A study read 10,000 builds of the
 Chromium browser. There, a failed test ran again up to five times, and a pass on
 any rerun did not fail the build[^haben]. Of the tests that revealed a real
@@ -240,6 +250,11 @@ guide:
 ```
 
 _Figure: The retry that removes the false alarms removes most of the true ones._
+
+The figure opens with 63 crossed cells on the left and 20 on the right. One
+retry clears the left grid, and the right one keeps 4. A second retry has almost
+nothing left to remove on the left, but it takes 3 of those 4. So at this flake
+rate, every retry after the first mostly costs you detection.
 
 Retries are still a reasonable tool if their results stay visible. Playwright, a
 browser testing tool, leaves retries off by default. When they are on, it
@@ -294,6 +309,12 @@ async function until(done: () => Promise<boolean>, limitMs: number) {
 }
 ```
 
+Picture a worker that takes 40 ms on a laptop and 130 ms on a loaded build
+machine. The first version passes on the laptop. On the build machine it looks
+after 100 ms, finds no `paid` yet, and fails although the code is right. A pause
+of 200 ms would move the limit and slow down every run. The second version goes
+on soon after the status changes, on either machine.
+
 **Control time.** A test that reads the real clock behaves differently at
 midnight, at month end, or on a slow machine. Pass the clock in as a parameter,
 so the test chooses the moment. Many test tools also offer fake timers. Jest,
@@ -302,11 +323,13 @@ advances time by hand[^jest]. The
 [wall clock and the monotonic clock](../../system-design/distributed-coordination/time-and-clocks.md#two-clocks-on-every-machine)
 are different things, and a fake must cover the one your code reads.
 
-**Control order.** Each test should create the state it needs and remove it
-afterwards, or get a fresh copy. Then shuffle the order in your builds, so a
-hidden dependency shows up early. Go's `-shuffle` flag does this, is off by
-default, and reports the random seed so that you can repeat a failing
-order[^go].
+**Control order.** One test inserts a user and leaves the row behind. A later
+test expects an empty table. It passes alone and fails after the first, so the
+test that turns red is not the one at fault. Each test should create the state
+it needs and remove it afterwards, or get a fresh copy. Then shuffle the order
+in your builds, so a hidden dependency shows up early. Go's `-shuffle` flag does
+this, is off by default, and reports the random seed so that you can repeat a
+failing order[^go].
 
 **Control shared resources.** Give each test its own data, temporary directory,
 and network port. Replace a remote service you do not control with a

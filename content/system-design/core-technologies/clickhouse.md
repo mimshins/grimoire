@@ -144,8 +144,11 @@ Some engines do extra work while merging:
   and a count for an average[^paper].
 
 Both act only when a merge happens to include the rows, and you cannot plan
-when[^replacing]. Parts in different partitions never merge[^mergetree], and two
-parts near the size limit may never meet either. So the engine does not
+when[^replacing]. In a ReplacingMergeTree table, order 812 arrives as `pending`
+with an amount of 40. Five minutes later it arrives again as `paid`, with the
+same amount. Until a merge brings the two rows together, a query that sums the
+amounts counts 80. Parts in different partitions never merge[^mergetree], and
+two parts near the size limit may never meet either. So the engine does not
 guarantee that duplicates are ever gone[^replacing], and a query can see them,
 or several partial rows for one key. `SELECT … FINAL` applies the merge rules
 while the query runs[^paper][^replacing]. It gives the right answer and makes
@@ -158,8 +161,9 @@ in ClickHouse is a trigger on inserts. It runs its query over each newly
 inserted block and writes the result to a target table[^mv]. It does not rescan
 the source. In a view with a join, only inserts into the leftmost table fire it.
 A later change to the joined table does not fix old results[^mv]. By the same
-logic, later deletes do not reach the target. Neither do rows that existed
-before the view.
+logic, later deletes do not reach the target. If the view counted 100 requests
+for a minute and you delete 40 of them from the source, the target still
+says 100. Rows that existed before the view do not reach the target either.
 
 ### Reading
 
@@ -272,6 +276,12 @@ sequenceDiagram
 
 _Figure: The client can get its answer before the second copy exists._
 
+Look at the gap between `confirmed` and `fetch the part`. If replica A dies
+there, B can read in the log that a part exists, but the only copy is on A. With
+`insert_quorum = 2`, the confirmation would wait until B has the part. The price
+is a slower insert, and with only these two replicas, no insert succeeds while B
+is down.
+
 A _shard_ holds a different slice of the rows. A **Distributed table** stores no
 data. It sends a query to every shard, lets each one aggregate its share, and
 combines the partial results[^distributed]. You choose a
@@ -299,7 +309,8 @@ They are the vendor's own measurements, so test with your data and queries.
 ## Limits and failure modes
 
 - **Point lookups and row-by-row updates.** A lookup reads at least a granule of
-  every column it returns[^paper], which is a poor trade for an application.
+  every column it returns[^paper], which is a poor trade for an application. To
+  return one row from a full granule, the server reads 8,192 values per column.
 - **No uniqueness constraint in normal use.** Two inserts with the same key both
   stay[^mergetree]. A `UNIQUE KEY` option exists in 26.8, but it is experimental
   and off by default[^settings]. Deduplication is eventual, or done at query
@@ -311,7 +322,9 @@ They are the vendor's own measurements, so test with your data and queries.
   power cut can lose recent inserts[^paper]. Replicas and a quorum limit the
   damage[^replication].
 - **Too many parts.** Small inserts, or a very fine partition key, pile up
-  parts[^insert][^mtsettings].
+  parts[^insert][^mtsettings]. You notice this one, because inserts return an
+  error. After a lost insert or an unmerged duplicate, a query still answers,
+  and the number is wrong.
 
 ## Choosing it
 
@@ -380,6 +393,12 @@ guide:
 
 _Figure: The same rows and filter cost very different reads under different sort
 keys._
+
+Under `(tenant, day)`, the filter `tenant = B` reads 5 of the 16 granules, and
+`day = 3` reads 8. Under `(day, tenant)` the two trade places: `tenant = B`
+reads 8, and `day = 3` reads 3. Neither order is best for both filters, so start
+with the column that most queries name. `status = err` reads all 16 under both,
+although only 11 of the 128 rows match.
 
 **Step 2 — Make the inserts survivable.** The fleet sends 500 inserts a second.
 If each made its own part and nothing merged, the partition would pass 1,000

@@ -56,8 +56,10 @@ statistical significance[^harvard].
 
 Some of a job must happen in order: agree an interface, then build on it, then
 merge. That part is _serial_. The rest is _parallel_, and more agents can share
-it. _Amdahl's law_, first argued for computer processors, turns this into a
-number[^amdahl].
+it. A job takes one agent 10 hours, and 2 of them are serial. Four agents split
+the other 8 hours, so they need 2 + 8/4 = 4 hours. That is only 2.5 times as
+fast. _Amdahl's law_, first argued for computer processors, turns this into a
+formula[^amdahl].
 
 $$\text{speedup} = \frac{1}{s + (1 - s)/N}$$
 
@@ -66,9 +68,9 @@ of agents. The formula says that only the parallel part shrinks when you add
 agents. It assumes that the job stays the same size and that the parallel part
 divides evenly among the agents.
 
-Take _s_ = 20%. Four agents give 1 / (0.2 + 0.8/4) = 2.5 times the speed of one.
-Eight give 3.33 times, and sixteen give 4. No number of agents reaches 5,
-because the serial fifth of the work never shrinks.
+The job above has _s_ = 20%, and 1 / (0.2 + 0.8/4) is the same 2.5. Eight agents
+give 3.33 times, and sixteen give 4. No number of agents reaches 5, because the
+2 serial hours never shrink.
 
 ```chart
 type: line
@@ -103,7 +105,9 @@ A change is not finished when an agent stops. Someone must check it and join it
 to the main code. If one reviewer needs 15 minutes per change, the team finishes
 at most 4 changes an hour, whether 2 agents feed the reviewer or 20. Extra
 output waits in a queue, ages, and drifts further from the main code, which
-makes it harder to merge.
+makes it harder to merge. If the agents finish 5 changes an hour, one more waits
+after every hour. After 8 hours the queue holds 8 changes, so the next one waits
+two hours before anyone opens it.
 
 Studies of agent adoption see this load arrive at the reviewers:
 
@@ -125,9 +129,13 @@ belong before the queue, so a person never reads a change that fails its tests.
 
 ### One worktree each
 
-Two agents in one directory edit the same files. A second full clone solves
-that, and a _git worktree_ does it more cheaply. It is an extra working
-directory attached to the same repository[^worktree]:
+Two agents in one directory edit the same files. One builds a search page and
+the other an export, and both read `routes.ts`. The search agent saves its new
+route. Then the export agent writes the whole file from the version it read
+earlier, and the search route is gone. Git cannot restore it, because it was
+never staged or committed. A second full clone solves that, and a _git worktree_
+does it more cheaply. It is an extra working directory attached to the same
+repository[^worktree]:
 
 ```sh
 git worktree add ../shop-search -b agent/search
@@ -163,7 +171,10 @@ machine.
 | Git branches, stash, and config  | An agent deletes a branch or takes a stash another needs | Permissions that block those commands |
 
 Copying `.env` into each worktree copies the database address too. The files are
-then separate and the data is not.
+then separate and the data is not. The search agent renames a column, and the
+export agent's tests fail in code that it never touched. It may then "repair"
+code that was right. Separate the database first, because a port clash is easier
+to recognize: the second server does not start.
 
 ### Containers and cloud sandboxes
 
@@ -179,6 +190,10 @@ started in each session[^ccenv].
 | Worktree           | Files, index, `HEAD`               | A setup step, and shared runtime resources  |
 | Container          | Also processes, ports, local files | An image to build and keep current          |
 | Cloud VM per agent | Also CPU, memory, disk, kernel     | Money, startup time, code leaves your hands |
+
+Worktrees are enough while each agent can have its own port and database. Move
+to containers when that setup becomes a burden, and to cloud machines when one
+computer cannot carry the load.
 
 None of these separates what lives outside the box. Two sandboxes that point at
 one staging database still collide there. What an agent is allowed to reach from
@@ -269,6 +284,11 @@ flowchart TD
 _Figure: A change reaches the main branch only after it passed both alone and
 together with the changes ahead of it._
 
+The export change passes its checks and queues behind the search change. The
+queue tests main, search, and export together. If only that combination fails,
+export goes back to its agent. Its own checks passed because they ran without
+search.
+
 ### Conflicts git can see
 
 Git reports a _textual conflict_ when two branches change the same part of a
@@ -289,9 +309,9 @@ through the same checks.
 
 ### Conflicts git does not see
 
-Suppose one agent renames `getUser` to `findUser`. Another adds a new file that
-calls `getUser`. The two changes touch different lines, so git merges them
-without a word, and the build fails.
+One agent renames `getUser` to `findUser`. Another adds a new file that calls
+`getUser`. The two changes touch different lines, so git merges them without a
+word, and the build fails.
 
 This is a _semantic conflict_: the text merges and the meaning does not. Brun
 and colleagues replayed the merge history of open-source projects written by
@@ -302,7 +322,9 @@ merges[^brun].
 
 Only running the combined code finds these, which is the merge queue's job. It
 finds only what the checks cover. A change to what a function means, with the
-same signature and no test, passes everything.
+same signature and no test, passes everything. If `getPrice` starts to return
+cents instead of euros, a caller that expects euros shows a 20 euro item at
+2,000 euros. This is worse than the rename, which at least stops the build.
 
 ## Trade-offs
 
@@ -375,7 +397,7 @@ guide:
   - "**Reviewer can take** is one person at the chosen minutes per change."
   - "**Each filled square** is one change still waiting after an 8 hour day."
   - "The model is a simplification with invented numbers. Work flows evenly,
-    nothing is     sent back, and coordination is free."
+    nothing is sent back, and coordination is free."
   - "Start at the default and set agents to 16. Watch the queue grow while the
     merged changes per hour stay the same. Then set review minutes to 5, and
     watch the queue empty because the agents are now the limit."

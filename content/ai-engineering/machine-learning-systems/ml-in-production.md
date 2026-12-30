@@ -108,6 +108,9 @@ flowchart TD
 _Figure: The system is a loop, so a mistake in what gets logged returns as a
 mistake in the next model._
 
+The slow arrow is the one to the labels. If the label is "cancelled within 30
+days", the newest complete rows describe customers as they were 30 days ago.
+
 ### The training pipeline
 
 The _pipeline_ is the chain of programs that turns raw data into a model. It is
@@ -134,10 +137,12 @@ list of forms includes these:
 - a preparation step, such as filling missing values, was computed over training
   and test rows together.
 
-The third form often enters through a join. You have past events with their
-labels, and you attach feature values from a table. The table holds **today's**
-values, and today is after the outcome. A customer who cancelled has zero logins
-now, because they left.
+The third form often enters through a join. On Monday 2 March, Joana has 3
+logins in the last 14 days. She cancels on 20 March. In June you build the
+training rows, and you attach her logins from a table that holds **today's**
+values. It says 0, because she left. Her row now reads "0 logins, cancelled",
+and the model learns that zero means a cancellation. But on the Monday when it
+would have to warn you, a customer like Joana still shows 3.
 
 A _point-in-time join_ attaches to each row the latest value that was already
 known at that row's time. It needs a history of values, each with its
@@ -157,7 +162,9 @@ The code needs two timestamps because of
 [late data](../../system-design/data-and-storage/stream-processing.md#event-time-and-processing-time):
 `at` is the time a value describes, and `savedAt` is the time when serving could
 first read it. A value that was _backfilled_ (filled in afterwards) or corrected
-last week describes the past, but no live prediction saw it then. The Feast
+last week describes the past, but no live prediction saw it then. If Joana's
+count for 1 March was saved that day as 3 and corrected to 5 on 10 March, `asOf`
+returns 3 for 2 March. A filter on `at` alone would return 5. The Feast
 documentation says its join filters only on the first kind of timestamp by
 default. It offers a flag that also filters on the time a row was created, which
 some of its data stores do not support yet[^feast].
@@ -188,6 +195,11 @@ guide:
 _Figure: Joining today's logins makes the test score excellent and the model
 almost useless, and only a feature that changes over time can do this._
 
+Customer 1 is Joana's case: 3 on the event day, 0 today, cancelled. The figure
+opens on today's join, with 97% on the test and 63% live. Switch to the value at
+event time. The test score falls to 71%, but the live score rises to 68%. The
+model with the worse test score is the better one.
+
 A very high score is a reason to look for leakage before you celebrate. Check
 which feature the model relies on most, and ask when its value was written.
 
@@ -201,10 +213,15 @@ Google's Rules of ML uses the term more widely, for any difference in
 performance between training and serving, whatever its cause[^rules].
 
 Skew can come from two definitions that drift apart, such as "the last 14 days"
-and "the last two calendar weeks"[^mltest]. It can also come from a table that
-changes between training and serving[^rules]. Google's paper on testing ML
-systems calls the skew check perhaps the most important and least implemented
-test[^mltest].
+and "the last two calendar weeks"[^mltest]. Omar logs in on 9, 10, 11, 16, and
+17 March, and the model scores him on Wednesday 18 March. Training would count 5
+logins in the last 14 days. Serving counts the last two full calendar weeks,
+which end on Sunday 15 March, and finds 3. If the model flags 4 logins or fewer,
+it now flags him by mistake.
+
+Skew can also come from a table that changes between training and
+serving[^rules]. Google's paper on testing ML systems calls the skew check
+perhaps the most important and least implemented test[^mltest].
 
 Three defenses work, and they combine:
 
@@ -298,6 +315,10 @@ kinds of change have names:
 - _Concept drift_: the relation between inputs and outcome changes. For example,
   a competitor lowers prices, so the same habits now end in cancellation.
 
+One question separates them: would a customer with the same feature values still
+do the same thing? If yes, only the mix of customers moved. If no, the rule that
+the model learned is out of date.
+
 A much-cited survey by Gama and others calls the first _virtual drift_ and the
 second _real concept drift_. It also notes that authors use these words
 differently[^gama]. Data drift may leave the right answer for each input
@@ -308,7 +329,8 @@ Labels are often late. "Cancelled within 30 days" is fully known after 30 days.
 In a 2014 study of Criteo's advertising data, 13% of conversions, such as
 purchases, came more than two weeks after the click. The study counted only
 conversions within 30 days of the click[^chapelle]. So a recent "no" may still
-become a "yes", and waiting for every label leaves you training on old data.
+become a "yes", as Joana's row from 2 March would if you read it on 16 March.
+But waiting for every label leaves you training on old data.
 
 Until labels arrive, watch what you do have:
 
@@ -376,7 +398,8 @@ catches a scheduled job that stopped while old results are still served.
 **The situation.** A subscription service wants to send a discount offer to
 customers who are likely to cancel within 30 days. These are the givens of the
 exercise, not a real company. You have 600 past rows for training, and two later
-months of 300 rows each. All numbers below come from
+months of 300 rows each. Each row is a different customer on one Monday, so
+nobody is on both sides of the split. All numbers below come from
 `scripts/experiments/ml-in-production.ts`.
 
 **Step 1 — Fix the moment and the label.** Once a week, on Monday, you score
@@ -409,9 +432,10 @@ group afterwards, because offers change the outcomes that train the next model.
 
 **Step 7 — Watch before labels arrive.** Normally the model flags 33% to 35% of
 a month. Then a release of the mobile app stops recording logins for one
-customer in three. In the simulation, the flagged share jumps to 54%, weeks
-before any label could show the problem. Alert on a jump like this, and hold the
-offers until someone looks.
+customer in three. They all show 0 logins, so the model flags every one of them,
+however active they are. In the simulation, the flagged share jumps to 54%,
+weeks before any label could show the problem. Alert on a jump like this, and
+hold the offers until someone looks.
 
 **Step 8 — Set the schedule.** Retrain monthly at first. Then compare models of
 different ages on the newest labelled month, and change the period to match.

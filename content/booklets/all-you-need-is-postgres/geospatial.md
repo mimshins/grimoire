@@ -639,7 +639,13 @@ hand, the whole city would wait for Ruben.
 
 As in chapter 10, the lock is a statement of its own. In Read Committed, each
 statement sees what was committed before it began,[^isolation] so the search
-sees the choice that the previous holder made.
+sees the choice that the previous holder made. For the two restaurants in one
+street, that means the first worker takes Bas and commits. The second had to
+wait, and when it searches, Bas has an order. It gets the other Gus.
+
+The lock only holds back those who ask for it. If Tomasz assigns Bas by hand in
+`psql` while a worker is searching, both can still pick him. A tool for
+dispatching by hand has to take the same lock.
 
 Reporting a position is the upsert from the second solution, with a `geography`
 in it. What I'd point out is the parameter:
@@ -909,8 +915,9 @@ starts you off.
 
 You have met Carmen. The opposite happens as well. A phone whose clock is a day
 fast writes a position from tomorrow, and our upsert then rejects every true
-report as too old. The courier is frozen in place, and looks fresher than
-anyone. Exercise 3 has one of those. And a phone that runs three minutes slow
+report as too old. For a whole day the courier is frozen in place, and looks
+fresher than anyone. Dispatch may send him to a restaurant near a corner he left
+hours ago. Exercise 3 has one of those. And a phone that runs three minutes slow
 never looks fresh at all, so its owner gets no orders and wonders what he did
 wrong.
 

@@ -151,13 +151,16 @@ between locking and committing: it lasts milliseconds.
 - **Costs:** a buyer may type card details and only then learn that the seat is
   gone. Every such loser also cost a call to the payment provider.
 - **Breaks when:** many buyers want the same seats. With 25 per seat, most
-  people who reach the payment step fail there. It suits a community theatre,
-  not this sale.
+  people who reach the payment step fail there. If the whole crowd got that far,
+  10,000 orders would succeed. The other 490,000 people would type a card number
+  for nothing. It suits a community theatre, not this sale.
 
 ### Solution 2 — A timed hold, then confirm
 
-Reserve the seat **in the data**: mark the row `held`, with an owner and an end
-time. No transaction stays open while the buyer pays.
+In Solution 1, Ben can type his card number for seat A1 while Ana is buying it.
+To promise a seat before payment, reserve it **in the data**: mark the row
+`held`, with an owner and an end time. No transaction stays open while the buyer
+pays.
 
 A seat is `available`, `held`, or `sold`. Only the holder can turn a hold into a
 sale, and a hold whose time has passed counts as available again.
@@ -176,15 +179,17 @@ UPDATE seats
 -- fewer than 2 rows changed: ROLLBACK and say which seat went
 ```
 
-If two buyers run it for the same seat, the second waits for the first to
-commit. Then it checks the condition again against the new row and changes
+Ana and Ben both click A1 at 20:00, and Ana's update gets there first. It marks
+the row `held` as `h-55` until 20:08. Ben's update waits for hers to commit.
+Then it checks the condition again against the new row and changes
 nothing[^pg-rc]. When an order has several seats, the server locks them in seat
 order first, as in Solution 1.
 
-The condition also handles expiry. A lapsed hold counts as free the moment
-someone else asks, so correctness needs no cleanup job. A _sweeper_ is a task
-that periodically resets lapsed holds, and here it only tidies the map. Both
-times come from the database's clock, so application servers with different
+The condition also handles expiry. If Ana walks away and Ben tries again at
+20:09, the same update gives him the seat. A lapsed hold counts as free the
+moment someone else asks, so correctness needs no cleanup job. A _sweeper_ is a
+task that periodically resets lapsed holds, and here it mainly tidies the map.
+Both times come from the database's clock, so application servers with different
 clocks cannot disagree.
 
 **Paying:**
@@ -203,8 +208,10 @@ clocks cannot disagree.
 
 4. Two rows changed: capture. Fewer: roll back and cancel the authorization.
 
-**When payment and expiry race.** The buyer's eight minutes can end while the
-bank is still thinking.
+**When payment and expiry race.** The buyer's hold can end while the bank is
+still thinking, even with the extra two minutes. This time Ana stays and presses
+Pay at 20:07, which moves the end of her hold to 20:10. Her bank answers only at
+20:12.
 
 ```mermaid
 sequenceDiagram
@@ -227,10 +234,17 @@ sequenceDiagram
 _Figure: The database refuses the late confirm, so the slow buyer loses the seat
 but no money._
 
+Ben asks for A1 at 20:11. Ana's hold is over, so the row becomes his, as `h-90`.
+A minute later the bank approves Ana's card, and her confirm for A1 looks for a
+row that still says `h-55`. It changes 0 rows, so the server cancels her
+authorization. A confirm that checked only for `held` would have matched Ben's
+hold and sold his seat to Ana.
+
 The confirm does not test `held_until`, on purpose. If the hold lapsed and
 **nobody else** took the seat, the hold ID still matches and the sale goes
-through, which harms no one. If someone did take it, the ID has changed. The ID
-does the job of a
+through, which harms no one. If the sweeper has already reset the row, it is no
+longer `held`, and the confirm changes 0 rows. If someone did take the seat, the
+ID has changed. The ID does the job of a
 [fencing token](../distributed-coordination/leases-and-fencing.md#fencing-tokens):
 it lets the thing being written refuse a holder whose time is over.
 
@@ -261,11 +275,16 @@ UPDATE areas SET remaining = remaining - 2
  WHERE event_id = 7 AND area = 'floor' AND remaining >= 2;
 ```
 
-The condition stops it going below zero. Expiry is harder here, because a lapsed
-hold was already subtracted, and no later buyer's condition can reclaim it. The
-sweeper must add it back. The sweeper and the confirm must each change the
-hold's record only while it is still `active`, so that exactly one of them wins.
-Every buyer also updates the same row, one after another.
+The condition stops it going below zero. Expiry is harder here. Say that 300
+places remain, and Ana's hold on two makes it 298. If she walks away, the row
+still says 298, and no later buyer's condition can reclaim her two. The sweeper
+must add them back.
+
+That creates a race with a late confirm. If the sweeper returns Ana's two places
+and her confirm also sells them, the floor can be oversold by two. The sweeper
+and the confirm must each change the hold's record only while it is still
+`active`, so that exactly one of them wins. Every buyer also updates the same
+row, one after another.
 
 The alternative is one row per standing ticket. A buyer takes rows with
 `SKIP LOCKED`, which passes over rows that other transactions have
@@ -323,6 +342,11 @@ flowchart TD
 
 _Figure: The crowd meets the CDN and a counter, and only admitted buyers meet
 the seats._
+
+Follow Ben, whom the shuffle gave place 4,200. His page comes from the CDN and
+compares that place with the serving number. At 14 a second, the number reaches
+him after 4,200 ÷ 14 = 300 seconds, or five minutes. The queue service then
+gives him a token, and his first hold request goes to the booking service.
 
 **Why 14 a second?** Choose how many seats may be held at once, then work back.
 At most 10,000, half the hall, should be held at any moment. At two each, that
@@ -446,9 +470,11 @@ thousand accounts. That needs checks on who may register for the sale.
 - **The provider does not answer.** Ask again with the same key, never a new
   one, or the card may be held twice.
 - **The database fails over.** Failover means that a standby, a second machine
-  with a copy of the data, takes over from the database that died. A standby
-  that lags behind could forget a committed sale and sell the seat again. Make
-  the commit wait for a
+  with a copy of the data, takes over from the database that died. Suppose that
+  Ana's sale of A1 commits and she gets her ticket, but the database dies before
+  the standby hears of the sale. The standby still shows her hold. Once that
+  lapses, it can sell A1 to Ben, and two people arrive with a ticket for one
+  seat. No other failure here can do that. Make the commit wait for a
   [synchronous follower](../core-concepts/replication.md#synchronous-and-asynchronous-followers),
   a second copy that must have the write first, even though each sale gets a
   little slower.
@@ -503,10 +529,11 @@ seats longer than people who buy.
 <details>
 <summary>A buyer's hold lapses, but nobody else takes the seat. Does the late confirm succeed?</summary>
 
-Yes. The confirm does not test `held_until`, and the hold ID still matches, so
-the sale goes through, which harms no one. If someone else did take the seat,
-the ID changed, so the confirm changes nothing and the server cancels the
-authorization.
+Yes, until the sweeper resets the row. The confirm does not test `held_until`,
+and the hold ID still matches, so the sale goes through, which harms no one.
+After a reset the row is no longer `held`. If someone else did take the seat,
+the ID changed. In both cases the confirm changes nothing and the server cancels
+the authorization.
 
 </details>
 

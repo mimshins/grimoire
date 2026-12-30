@@ -119,6 +119,11 @@ sequenceDiagram
 _Figure: With `acks=all` the producer hears back only once the record is below
 the high watermark. That is the same moment a consumer may first read it._
 
+Until the followers fetch it, record 41 exists only on the leader. If the leader
+dies there, the producer has heard nothing, so it knows that the send is in
+doubt. With `acks=1` the reply would leave right after the first arrow. The same
+crash would then lose a record that the producer believes is safe.
+
 ### Three settings decide durability
 
 A shrinking ISR keeps the partition writable. It also means "every in-sync
@@ -162,6 +167,13 @@ guide:
 _Figure: A record is safe only if `acks`, the minimum ISR, and the election rule
 all say so. Any one of them can undo the other two._
 
+The first run is the `acks=1` crash. Offset 2 is on A alone, B takes over
+without it, and the rows read **acked?** yes, **survives?** no. In the second
+run, `acks` is `all`, but the ISR has shrunk to A, so one copy again earns a
+yes. Crash A now and the partition goes offline. Turn on unclean election and B
+leads without offset 2. With a minimum of 2, the leader refuses the write, so
+nobody is told yes.
+
 ### The controller and KRaft
 
 The _controller_ decides who leads and who is in sync. It tracks live brokers
@@ -185,7 +197,9 @@ by default, makes the retry safe. The broker gives each producer an id and drops
 a sequence number that it already wrote[^design][^producer-configs].
 _Transactions_ extend that to several partitions and to consumer offsets, which
 gives [exactly-once](../core-concepts/message-queues.md#delivery-guarantees)
-processing between Kafka's own topics[^design].
+processing between Kafka's own topics[^design]. The idempotent producer alone
+covers only its own retries. A consumer can still receive a record twice after a
+rebalance.
 
 ### The consumer
 
@@ -194,8 +208,10 @@ and nothing floods it[^design]. You get
 [back-pressure](../reliability/backpressure.md#credits-demand-and-pull) by
 design. The committed offsets of a
 [consumer group](../core-concepts/message-queues.md#consumer-groups-and-rebalancing)
-are themselves records in an internal topic[^design]. _Consumer lag_ is the
-distance from a partition's log end to that committed offset[^ops].
+are themselves records in an internal topic[^design]. The word means two things
+here: a committed _record_ is on every in-sync replica, and a committed _offset_
+is one group's bookmark. _Consumer lag_ is the distance from a partition's log
+end to that committed offset[^ops].
 
 Kafka ships two rebalance protocols. The _classic_ one is still the client
 default[^consumer-configs]. The _consumer_ protocol (KIP-848, production-ready
@@ -239,7 +255,8 @@ null value, called a tombstone, deletes its key. Offsets never change[^design].
   changes `hash(key) % partitions`, so a key's new records land in a different
   partition from its old ones. Kafka does not move existing data[^ops], so this
   is [resharding](../core-concepts/sharding.md#rebalancing-and-resharding)
-  without the migration.
+  without the migration. An order's `cancelled` can then be handled while its
+  `placed` still waits, unread, in the old partition.
 - **A hot key overloads one partition**, and therefore one leader and one
   consumer per group[^design]. This is the
   [hot shard](../core-concepts/sharding.md#hot-shards-and-skew) problem.
@@ -248,7 +265,8 @@ null value, called a tombstone, deletes its key. Offsets never change[^design].
   reassign its partitions[^consumer-configs].
 - **Lag past retention.** Retention ignores who has read[^topic-configs]. When a
   group's offset points at deleted data, `auto.offset.reset` decides. Its
-  default, `latest`, jumps to the end of the log[^consumer-configs].
+  default, `latest`, jumps to the end of the log[^consumer-configs]. The group
+  then skips every record in between, even those that are still there.
 - **Not a queue.** A consumer group's position is one integer per
   partition[^design]. So outside share groups there is no per-record
   acknowledgement, and one
@@ -318,6 +336,9 @@ guide:
 
 _Figure: With these settings the partition gives up availability before it gives
 up an acknowledged record._
+
+After the refusal, B is out of the ISR but **eligible**, because it left when
+the ISR fell below 2. So the crash elects B, and no acknowledged record is lost.
 
 **Step 3 — Size the retention.** 2,000 × 1 kB is 2 MB/s, or 2 × 86,400 = 172.8
 GB a day. The default seven days hold 1,209.6 GB per replica and 3,628.8 GB

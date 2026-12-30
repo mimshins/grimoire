@@ -2131,7 +2131,7 @@ them.
    is the dangerous one, which is why `options_allergens` insists on the key.
 2. Its entries are hashes of a value together with the path that leads to it. A
    key without its value has no entry of its own, so there is nothing to look
-   up. `@>` always brings the values along, and Postgres can compute the same
+   up. `@>` normally brings the values along, and Postgres can compute the same
    hashes from the question.
 3. The price is a column in the row, and the document sat in the TOAST table,
    where nobody touched it. Changing the spice makes a new document. Postgres

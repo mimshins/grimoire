@@ -132,13 +132,19 @@ guide:
 _Figure: Toy example. A token's output is a blend, and the mask decides which
 tokens may join it._
 
+The figure opens with “it” and the mask on, so the later words are hidden. “cat”
+gets 68% here, where the table gave it 0.77. Its score is the same, but “The”
+and “because” are now visible and take a share. Switch the mask off, and “tired”
+takes 24% while “cat” falls to 49%.
+
 ### The causal mask
 
 A language model learns to predict the next token at every position of a text.
-If position 5 could look at token 6, the answer would be in its input, and
-training would only teach it to copy. So the model sets the score of every later
-token to minus infinity before softmax, which makes those weights exactly
-zero[^vaswani]. This is the _causal mask_.
+In the cat sentence, “it” is token 5 and “was” is token 6, so at position 5 the
+right answer is “was”. If position 5 could look at token 6, the answer would be
+in its input, and training would only teach it to copy. So the model sets the
+score of every later token to minus infinity before softmax, which makes those
+weights exactly zero[^vaswani]. This is the _causal mask_.
 
 The mask also matches writing, because token 7 does not exist yet when the model
 writes token 6. The mask has a useful side effect. Adding a token never changes
@@ -215,6 +221,11 @@ flowchart TD
 _Figure: A language model writes one token per pass, and each pass runs the
 whole stack of layers._
 
+With the input “The cat sat because it was”, and one token per word, six vectors
+go around the loop between attention and feed-forward once per layer. Then only
+the vector at “was” becomes probabilities. If the pick is “tired”, the model
+appends it, and the next pass starts from seven tokens.
+
 A _large language model_ (LLM) is this design with a very large number of
 parameters. Training on a great amount of text teaches it to predict the next
 token. Predicting the next token is the whole interface. Answering, translating
@@ -239,19 +250,22 @@ The name suggests one expert for biology and one for law. The Mixtral authors
 looked for that and found no obvious pattern by topic. They did see some
 structure that follows the syntax of the text[^mixtral].
 
-What MoE saves is arithmetic per token. All experts must still be in memory, on
-one machine or spread over several, because the next token may need any of them.
-So the memory to serve a model grows with its total parameter count[^mixtral].
+What MoE saves is arithmetic per token. One layer's router may pick experts 2
+and 5 for “it”, and experts 1 and 5 for “was”. For “it”, the other six experts
+do no work. All eight must still be in memory, on one machine or spread over
+several, because the next token may need any of them. So the memory to serve a
+model grows with its total parameter count[^mixtral].
 
 ## Trade-offs
 
 ### Why attention gets expensive
 
 With the causal mask, token 1 looks at one key, token 2 at two, and token _n_ at
-_n_. The total is _n_(_n_+1)/2 scores for each head in each layer. Double the
+_n_. The total is _n_(_n_+1)/2 scores for each head in each layer. That is
+500,500 scores for 1,000 tokens and 2,001,000 for 2,000 tokens. Double the
 prompt and this part of the work grows about four times. A recurrent network
-does a fixed amount per token, so its work grows in a straight line. It cannot
-run those steps in parallel[^vaswani].
+does a fixed amount per token, so its work grows in a straight line and would
+only double. It cannot run those steps in parallel[^vaswani].
 
 Memory grows too. Every past token keeps its keys and values while the model
 writes, so this store grows in a straight line with length. Loading it from
@@ -267,6 +281,13 @@ generating text[^gqa].
 | Sparse attention              | Each token scores only a chosen subset          | Computation            | A token outside the subset is missed         |
 | Linear attention              | The past is folded into a fixed-size summary    | Computation and memory | Exact access to old tokens                   |
 | State space model, like Mamba | A fixed-size state is updated token by token    | Computation and memory | The past must be compressed into that state  |
+
+Take an invented prompt of 32,000 tokens: a contract with its notice period near
+the start, and a question about that period at the end. With full or
+grouped-query attention, the question's tokens can score the notice period
+directly. In a layer that sees only the last 4,000 tokens, they cannot. A
+summary or a state holds only what it kept of the period, so the model may
+answer with the wrong number of days.
 
 **Grouped-query attention** (GQA) sits between one key per query head and one
 key for all of them. Its authors converted T5 models from 2023 to GQA with some
@@ -289,6 +310,11 @@ state in a way that depends on the current token, so it can choose what to keep.
 Its cost per generated token stays constant and it needs no cache of past
 tokens[^mamba]. The limit is the one recurrent networks had: the past has to be
 compressed into a state of fixed size[^mamba].
+
+So the choice depends on which cost hurts. If it is the memory for keys and
+values, look first at a model with GQA, because every earlier token stays within
+reach. If it is the number of scores, consider one of the other three, and test
+it on questions whose answer sits far back.
 
 ### Hybrids, and what is still open
 

@@ -174,9 +174,10 @@ for up to 80,000[^ebs]. So it fits, with roughly half to spare.
 
 - **Good at:** simplicity. No clashes are possible, codes are as short as they
   can be, and a small team can run it.
-- **Costs:** the codes are a sequence. Add one to your code and you see the next
-  person's link. Compare two of your own codes, and you learn how many links the
-  service creates in a day.
+- **Costs:** the codes are a sequence. With the digits in the order `a–z`,
+  `A–Z`, `0–9`, number 125,000,000 becomes `iCEnc`, and the next person's link
+  is `iCEnd`. Anyone can step through them. Create one link today and one
+  tomorrow, and the gap tells you how many links the service makes in a day.
 - **Breaks when:** the primary fails. Creation stops until a replica takes over.
   Growth is the other limit: past one machine's disk, the table must be
   [split across machines](../core-concepts/sharding.md).
@@ -246,6 +247,30 @@ answer. Two rules prevent that.
    "active" a moment before the block could save its old answer on top of
    `blocked`. The scam would then live on for an hour.
 
+```mermaid
+sequenceDiagram
+    accTitle: A block races a cache fill
+    accDescr: A server reads the link as active. Before it saves that answer, the link is blocked in the store and in the cache. The late save asks for an absent key, so the cache refuses it and keeps the blocked entry.
+    participant A as App server
+    participant C as Cache
+    participant S as Store
+    participant B as Block request
+    A->>C: get aZ3k9Qp
+    C-->>A: not there
+    A->>S: read aZ3k9Qp
+    S-->>A: active
+    B->>S: mark blocked
+    B->>C: write blocked
+    A->>C: save active if absent
+    C-->>A: refused, key exists
+```
+
+_Figure: The late save finds an entry, so the old answer never replaces the
+block._
+
+The rule protects later visitors only. This server still sends its own visitor
+to the scam, because it read "active" before the block.
+
 If the cache write fails, the server retries the block until it succeeds. The
 one-hour lifetime is only a backstop, for a copy that no retry reached.
 
@@ -280,7 +305,8 @@ answered from Tokyo, not from our data center an ocean away.
    the number by a fixed secret number and keeps the remainder after dividing by
    62⁷. If the multiplier shares no factor with 62, different inputs always give
    different outputs. So there are still no clashes and never a retry, and
-   neighbors no longer look alike.
+   neighbors no longer look alike. A toy version multiplies by 37 and keeps the
+   remainder after dividing by 100, so 1, 2, and 3 become 37, 74, and 11.
 
 **Opening a link:**
 
@@ -307,10 +333,12 @@ servers and the visitor's own browser may both reuse it.
 - **Costs:** control. You can delete edge copies on command, but not a copy in a
   visitor's browser, and that copy answers without telling us. You must count
   clicks from the CDN's logs, and you never see repeat visits.
-- **Breaks when:** a link must die quickly. A browser that stored a scam link
-  keeps following it until the day is over. The scramble is also weak: someone
-  who creates a few links and knows their order can work out the multiplier. So
-  do not rely on it for private links.
+- **Breaks when:** a link must die quickly. Mara opens a scam link at 09:00, and
+  we switch it off at 09:05 and delete the edge copies. Her browser may still
+  follow it until 09:00 the next day. The scramble is also weak: someone who
+  creates a few links and knows their order can work out the multiplier. In the
+  toy version, each code is 37 after the one before it, wrapping around at 100.
+  So do not rely on it for private links.
 
 ## Comparison
 

@@ -55,9 +55,12 @@ zone and leaves the others.
   client read
 - `delete(key)`
 
-The third operation matters because two clients may both read a cart, add an
-item, and write it back. Without the condition, the second write erases the
-first one's item.
+The third operation matters because two clients may change one value. Lena's
+phone and her laptop both read `user:42:cart` at version 7. The phone adds a
+lamp and writes the cart back as version 8. The laptop adds a rug to its older
+copy and writes that back, so the lamp is gone. With `ifVersion` set to 7, the
+store refuses the laptop's write. The laptop reads again and adds the rug to a
+cart that holds the lamp.
 
 **How well.** These are givens of the exercise:
 
@@ -168,9 +171,11 @@ replica applies writes and deletes in the same order._
 
 **Failure** is the weak point. If the primary dies, someone must promote the
 replica. The replica alone cannot tell a dead primary from a broken network link
-to it. Promoting itself while the primary still runs causes _split brain_. The
-old primary can then answer reads with old values, or take writes alone. So a
-person or a third machine decides and shuts the old primary out (see
+to it. Say that only the link broke, and the replica promotes itself. Lena's
+phone reaches the new primary and stores the lamp. Her laptop still reaches the
+old one, which shows a cart without it and can even take writes alone. Two
+active primaries are called _split brain_. So a person or a third machine
+decides and shuts the old primary out (see
 [Failover](../distributed-coordination/failover.md)). If the replica dies, the
 primary must stop writing, which hurts availability, or risk its only copy.
 Redis copies _asynchronously_ by default, confirming before the replica has the
@@ -248,12 +253,17 @@ sequenceDiagram
 _Figure: The leader waits for the faster follower only, so one slow follower
 does not slow the write._
 
+If zone A loses power right after `committed`, the record is safe on the disk in
+zone B. If zone C does not have it yet, its follower must not become the leader.
+The voting rule under **Failure** below prevents that.
+
 **A read** also goes to the leader, with one catch. A leader that was cut off
-may not know that the others elected a new one, and would return old data. So it
-must first confirm that it still leads. It can exchange messages with a
-majority, which makes a read about 3 ms, and waiting reads can share one
-exchange. Or it can hold a _lease_, a time-limited right to lead, which saves
-the trip but relies on clocks running at about the same speed[^raft].
+may not know that the others elected a new one. It would return Lena's cart
+without the lamp, although the new leader has confirmed it. So it must first
+confirm that it still leads. It can exchange messages with a majority, which
+makes a read about 3 ms, and waiting reads can share one exchange. Or it can
+hold a _lease_, a time-limited right to lead, which saves the trip but relies on
+clocks running at about the same speed[^raft].
 
 [DynamoDB](../core-technologies/dynamodb.md) runs a design like this. It
 replicates each partition across three zones with Multi-Paxos, an older
@@ -339,6 +349,10 @@ flowchart TD
 _Figure: The read that finds a stale copy also fixes it, so often-read keys heal
 quickly._
 
+A and B answer first, so nobody waits for C. If version 8 was confirmed, two
+replicas stored it. B did not, so C must hold it too. Whichever two answer
+first, at least one of them says 8.
+
 **Versions and conflicts.** With no leader, two coordinators can write the same
 key at once, and neither write came
 [after the other](../distributed-coordination/conflict-resolution.md#when-two-copies-change-at-once).
@@ -357,10 +371,13 @@ You must choose what happens:
 **Overlap is weaker than it looks.** A read of two copies does meet a write that
 two copies confirmed, but gaps remain:
 
-- With last writer wins, a skewed clock can stamp a later write as older. The
-  client gets a confirmation, and reads keep returning the earlier value.
-- A write that reached only A is visible to a reader of A and B, then missing
-  for a later reader of B and C. A failed write is not undone on A.
+- With last writer wins, a skewed clock can stamp a later write as older. A node
+  whose clock is five seconds fast stamps the lamp 12:00:05. Two seconds later,
+  a correct node stamps the rug 12:00:02. The client gets a confirmation for the
+  rug, and reads keep returning the cart without it.
+- A write that reached only A is visible to a reader of A and B. A later reader
+  of B and C misses it, if the repair has not reached B. Lena sees the lamp,
+  reloads, and it is gone. A failed write is not undone on A.
 - A sloppy quorum, described below, can put a confirmed write on nodes that the
   read never asks.
 
@@ -369,8 +386,9 @@ repair to reach a quorum[^repair]. That costs one more round trip. The other two
 gaps stay, so quorum arithmetic alone does not meet the requirement.
 
 A **conditional write** needs more than a quorum, because two coordinators can
-both pass the check. Cassandra, as of version 5.0, runs a consensus protocol,
-Paxos, for these operations, which it calls lightweight transactions[^guar].
+both pass the check. One serves Lena's phone and the other her laptop, and both
+find version 7. Cassandra, as of version 5.0, runs a consensus protocol, Paxos,
+for these operations, which it calls lightweight transactions[^guar].
 
 **Failure.** No election happens: a dead node is one answer fewer, and two of
 three still answer. To stay writable when a key's usual nodes are unreachable,
@@ -460,17 +478,18 @@ Solutions 2 and 3. A sick leader cannot be skipped, so its shards miss the
 target._
 
 Solution 3's low bar depends on asking all three copies. One sick node leads 33
-of 1,000 shards, so the whole store sees about 0.17% slow requests and keeps its
-p99. The keys on those shards miss it. So the recommended design must watch each
-node's own latency and move leadership away from a slow one. **Other ways it
-breaks:**
+of 1,000 shards, so the whole store sees about 0.26% slow reads and keeps its
+p99. That is 3.3% × 5% from the sick node and 96.7% × 0.1% from the healthy
+ones. The keys on the sick node's shards miss the target. So the recommended
+design must watch each node's own latency and move leadership away from a slow
+one. **Other ways it breaks:**
 
 - **A timeout with no answer.** The write may or may not have happened. A retry
   with `ifVersion` cannot apply twice, but if the first try succeeded it reports
   a version mismatch. The client cannot tell that from another client's write.
   To fix this, each request carries a unique number, and the shard records it in
   the log with the answer. A repeat then gets the first answer[^raft]. A plain
-  `put` retried late can overwrite a newer value.
+  `put` retried late can overwrite a newer value, and no error appears.
 - **A full disk.** A node that cannot append to its log cannot confirm a write.
   The three copies of a shard hold the same data, so they can fill together. A
   delete frees space only after

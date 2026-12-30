@@ -243,9 +243,13 @@ ON CONFLICT (restaurant_id) DO UPDATE SET rating = EXCLUDED.rating;
 ```
 
 Taking the job, doing it, and removing it are one statement. If anything fails,
-all of it is undone and the job is still there. Let only one worker run it,
-though. Two could refresh the same restaurant at the same time, and the slower
-one would overwrite a newer rating with an older one.
+all of it is undone and the job is still there.
+
+Let only one worker run it, though. Two could refresh the same restaurant at the
+same time, and the slower one would overwrite a newer rating with an older one.
+A restaurant has two reviews with a 4, and worker A works out 4.0. Then a review
+with a 1 comes in, and worker B works out 3.0 and saves it first. Now A saves
+its 4.0, and no job is left to correct it.
 
 It breaks in two situations. Call an external service from it, and you are back
 to the long transaction. Give it a job that always fails, and that job stays at
@@ -344,9 +348,35 @@ DELETE FROM jobs WHERE id = $1 AND attempts = $2;
 Think back to the machine that froze. It claimed the job as attempt 1. By the
 time it wakes up, another worker holds attempt 2. The frozen worker's `DELETE`
 matches no row, `Complete` returns an error, and the transaction with its result
-rolls back. The attempt number tells an old claim from a new one, and that's
-enough. In [chapter 10](./locks-and-rate-limiting.md) we'll meet the same trick
-under its proper name, a fencing token.
+rolls back. Here worker A is the frozen one, and the seconds count from its
+claim:
+
+```mermaid
+sequenceDiagram
+  accTitle: A frozen worker tries to complete its job
+  accDescr: Worker A claims job 1 as attempt 1 and freezes for 40 seconds. Its lease ends after 30, and worker B claims the job as attempt 2. A wakes up and its delete matches no row, so it rolls back. B's delete matches one row and commits.
+  participant A as Worker A
+  participant J as jobs
+  participant B as Worker B
+  A->>J: claim, lease 30 s
+  J-->>A: job 1, attempt 1
+  Note over A: frozen for 40 s
+  B->>J: claim, at 31 s
+  J-->>B: job 1, attempt 2
+  A->>J: delete job 1, attempt 1, at 40 s
+  J-->>A: 0 rows, so roll back
+  B->>J: delete job 1, attempt 2, at 50 s
+  J-->>B: 1 row, so commit
+```
+
+_Figure: Both workers did the work, and only the current claim can finish the
+job._
+
+At second 40 the row is still there, because B is working on it. A `DELETE` by
+`id` alone would match, and it would take the job away from B. The attempt
+number tells an old claim from a new one, and that's enough. In
+[chapter 10](./locks-and-rate-limiting.md) we'll meet the same trick under its
+proper name, a fencing token.
 
 For this to work, the handler has to write its result in the transaction that
 completes the job. The Go types push you in that direction:
@@ -659,8 +689,8 @@ there without pausing. It still comes round only once a minute, which is
 With a single CPU, small jobs, and a warm cache, the table handled about 1,300
 finished jobs per second along with as many inserts. Your server and your jobs
 are different, so run the two scripts there before you quote a number to anyone.
-Then compare it with your busiest minute. A platform with a million orders a
-year has about two per minute.
+Then compare it with your busiest minute. Our number comes to 78,000 jobs per
+minute. A platform with a million orders a year has about two orders per minute.
 
 Move the queue to a broker when one of these becomes true:
 

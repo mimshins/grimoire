@@ -129,7 +129,9 @@ and that they are not a security mechanism[^html-forms].
 The browser check exists for people, because it answers at once and costs no
 round trip. The server check decides what is true, because a request can come
 from a script that never loaded your page. Writing the rules twice lets them
-drift, so that the page accepts what the server rejects.
+drift. Someone lowers the ticket limit on the server from 8 to 6 and forgets the
+page. A buyer who asks for 7 then passes every check on screen, and the server
+refuses the form.
 
 So write them once, as a
 [_schema_](../frontend-in-practice/types-at-the-edges.md#parsing-instead-of-trusting).
@@ -178,6 +180,13 @@ guide:
 
 _Figure: A rule that checks on every key calls a correct address wrong for 13 of
 its 15 keys[^script]._
+
+Follow `ana@example.org` under the first rule. For three keys it asks for an
+`@`. Then it asks for an ending, and it goes quiet only at `ana@example.or`,
+which is the fourteenth key. The other two rules never speak, because the
+address is right before anyone leaves the field. With `ana@example` they differ.
+The second rule speaks on leaving, while the person is still nearby, and the
+third waits for submit.
 
 The research agrees on the problem with checking during typing and differs on
 what to do instead.
@@ -285,6 +294,12 @@ sequenceDiagram
 
 _Figure: Both clicks get the same answer, and only one booking exists._
 
+A lost response takes the same path. Ines presses Book on a train, the server
+makes booking 41, and the answer never reaches her phone. She presses again. The
+form still holds key K, so the server finds booking 41 and sends her there. If
+the page made a new key on each click, the server would see a new request and
+sell her a second set of tickets.
+
 The redirect matters as well. When a successful `POST` answers with a redirect
 to a result page, reloading that page asks for the result again and does not
 resend the data. A form that posts by script should keep the same key for every
@@ -351,7 +366,8 @@ Keep three cases apart, because each needs a different next step:
 - **The whole request was refused**, as with a sold-out event. Say so at the top
   of the form.
 - **No answer arrived.** Say that the result is unknown, and offer a retry with
-  the same key.
+  the same key. "Booking failed" would be a guess. A buyer who believes it may
+  open the form again, get a new key, and book twice.
 
 Without script, the server renders the page again with the typed values and the
 messages in it. Escape those values, or the form becomes a way to
@@ -413,6 +429,10 @@ method is still composing characters, as with Chinese or Japanese[^vue-forms].
 The [rendering model](./ui-reactivity.md) of your framework decides how far one
 keystroke spreads, so measure before you rewrite.
 
+Start uncontrolled. One reaction, such as clearing an error in the booking form,
+needs only a listener. Choose controlled when the text itself must change as the
+person types, or when several parts of the page follow it.
+
 **Built-in messages or your own.** The browser's messages cost nothing and work
 without script. You cannot fully control their look, place or wording, which is
 why GOV.UK turns them off and renders its own[^govuk]. Once you turn them off,
@@ -430,8 +450,8 @@ press Book".
 2. **Write the rules once.** `checkBooking` runs in the page and on the server.
    Only the server checks the seat count.
 3. **Remove the disabled button.** Book stayed disabled until every field
-   passed, so a trailing space in the email left a dead button. Enable it, trim
-   in the schema, and show errors on submit.
+   passed, so a trailing space in the ticket count left a dead button. Enable
+   it, trim in the schema, and show errors on submit.
 4. **Choose the moment.** Add a check on leaving for email, because a typo there
    loses the ticket. The other two fields can wait for submit.
 5. **Put focus on the problem.** With three fields, focusing the first bad one

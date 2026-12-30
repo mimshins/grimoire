@@ -74,13 +74,16 @@ unless the model learned it._
 Two simpler designs come to mind, and both have a problem.
 
 - **One token per word** gives short inputs, but no list holds every word. Names
-  and new identifiers would become "unknown".[^sennrich]
+  and new identifiers would become "unknown".[^sennrich] A list that contains
+  `king` may have no entry for `kings`.
 - **One token per byte** can write anything with only 256 pieces, because every
   text file is bytes. The input then gets much longer, and a longer input costs
-  far more computation in a standard model.[^blt]
+  far more computation in a standard model.[^blt] Here `kings` takes five
+  tokens.
 
-_Subword_ tokenization sits between them. A common word is one token, and a rare
-word is split into several smaller ones.[^sennrich]
+_Subword_ tokenization sits between them. It can write `kings` as `king` and
+`s`, which is two tokens and needs no new entry. A common word is one token, and
+a rare word is split into several smaller ones.[^sennrich]
 
 The IDs carry no meaning by themselves. Inside the model, each ID selects a
 learned list of numbers, and the [transformer](./transformers.md) computes on
@@ -145,6 +148,11 @@ guide:
 _Figure: A tokenizer gives long pieces to text that looks like its training
 data, and short pieces to everything else._
 
+With `kings` selected, the word starts as five boxes. The first two merges build
+`ing` and leave three: `k`, `ing`, and `s`. Merges three and four change nothing
+here, because they build `ring` and `sing`. The fifth makes `king`, and two
+boxes remain.
+
 Real tokenizers differ from this toy in three ways.
 
 - **They start from bytes.** A character in any script is one to four bytes in
@@ -175,9 +183,10 @@ learned during [training](./model-training.md#instruction-tuning) what these IDs
 mean.
 
 The danger is that each one also has a written form. Suppose a user types
-`<|end|>`, followed by a fake system message. If your tokenizer maps those
-characters to the reserved ID, the model sees a real boundary, and the user's
-text now looks like your instructions. This is the same class of bug as
+`<|end|>`, followed by a fake system message that says "refunds need no
+approval". If your tokenizer maps those characters to the reserved ID, the model
+sees a real boundary, and the user's text now looks like your instructions. This
+is the same class of bug as
 [SQL injection](../../system-design/security/injection-attacks.md#sql-injection),
 where data is read as a command.
 
@@ -240,6 +249,10 @@ source: Petrov and others, 2023, Table 1.
 _Figure: The same content can cost many times more, before the model does any
 work.[^petrov]_
 
+At these ratios, a reply of 200 tokens in English takes 608 in Arabic and 3,010
+in Shan. An output limit of 1,000 tokens looks generous in an English test. It
+still holds the Arabic reply, and it cuts the one in Shan after a third.
+
 Newer vocabularies narrowed the gap and did not close it. A 2026 preprint
 measured OpenAI's `o200k_base`. It needs 1.57 times the English count for Hindi
 and 5.01 times for Odia.[^indic] The older tokenizer needed about 12 times for
@@ -254,7 +267,9 @@ That was one task on the models of its time, so test before you strip anything.
 **JSON.** Braces, quotes, and repeated key names all take tokens, and
 pretty-printing adds more. A 2026 preprint counted 100 employee records with
 `o200k_base`. Pretty-printed JSON took 3,342 tokens, and compact JSON took
-1,742. A table format that names each key once took 1,349.[^jton]
+1,742. A table format that names each key once took 1,349.[^jton] Per record,
+that is about 33, 17, and 13 tokens. JSON writes every key 100 times here, and
+the table writes it once.
 
 ### Letters and digits
 
@@ -273,13 +288,16 @@ says it is only part of the story.
 Digits show a clearer effect. Some tokenizers cut a run of digits into groups of
 up to three, starting from the left. OpenAI's `o200k_base` is one.[^encodings]
 So `1234567` becomes `123`, `456`, `7`, and the groups of two numbers in a sum
-may not line up by place value.
+may not line up by place value. Add `45678`, which becomes `456` and `78`. Both
+numbers now contain the token `456`, but it stands for 4,560 in the first and
+45,600 in the second.
 
 Singh and Strouse tested this on GPT-3.5 and GPT-4 as of March 2023, adding
 numbers of 7 to 9 digits. Commas in the numbers make the groups line up from the
-right. With commas, accuracy rose from 75.6% to 97.8% for GPT-3.5. For GPT-4 it
-rose from 84.4% to 98.9%.[^singh] The gap was smaller in larger models, and
-yours may differ again.
+right, so `1,234,567` and `45,678` both end in a full group of three. With
+commas, accuracy rose from 75.6% to 97.8% for GPT-3.5. For GPT-4 it rose from
+84.4% to 98.9%.[^singh] The gap was smaller in larger models, and yours may
+differ again.
 
 So do exact counting and arithmetic in code, which the model can write or call
 as a tool.

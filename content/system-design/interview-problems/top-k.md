@@ -83,6 +83,12 @@ guide:
 _Figure: Lists of 3 from each shard do not contain enough to find the top 3.
 Each video's whole count on one shard fixes that. Toy counts._
 
+Every shard counted 50 views for V, just under its cut at 60. So the merger
+never hears of V, and its chart says B, A, D. The true leader is V with 150,
+ahead of A with 140 and B with 135. Longer lists help, but they promise nothing.
+At length 4, V appears, but A stands below B because two shards kept back some
+of A's views. At length 5 the order is right, and B's count is still too low.
+
 Real products have the same limit. Apache Druid calls its "TopN" query
 approximate, because each process returns only its own top 1,000 by
 default[^druid]. Elasticsearch asks each shard for `size × 1.5 + 10` entries by
@@ -100,8 +106,10 @@ only add up[^tput].
    An item that no shard sends has a total below the floor, so it cannot win.
 3. The merger asks for the exact counts of the remaining candidates.
 
-The price is three round trips, and the second can be large when counts are
-flat. The figure's "second round" skips step 2, which is why it cannot find V.
+In the figure, the third largest sum is 90, so each of the three shards must
+send every video with at least 30 views. V has 50 on each, so it arrives. The
+figure's "second round" skips step 2, which is why it cannot find V. The price
+is three round trips, and the second can be large when counts are flat.
 
 ## Requirements
 
@@ -272,7 +280,9 @@ resumes. [Flink](../core-technologies/flink.md) is one.
 4. The counter adds it to that video's minute, hour, and day buckets, its
    running hour and day totals, and its all-time total. A _running total_ is
    kept up to date: new views are added, and a bucket is subtracted when it
-   leaves the window.
+   leaves the window. If video 42 has 9,000 views in the last hour when 12:03
+   begins, the 11:03 bucket leaves with its 400. The partial count adds 317, so
+   the total is 8,917. Solution 1 would read all 60 minutes again.
 5. Every 10 seconds each counter finds its own top 100 for each window and sends
    it to the **merger**.
 6. The merger picks the top 100 of those candidates and publishes it.
@@ -303,10 +313,12 @@ layer can do it when configured[^flink-tune]. The same problem appears with any
 **Why not only a heap?** A _heap_ is a structure that keeps the 100 largest
 ready. It is enough for all time, because a count there only grows between
 corrections. A video can enter only when it receives a view, and after a
-correction the counter scans once. In a moving window, counts also fall, so a
-video ranked 101st can rise without any new view. So each counter scans its
-running totals. With 20 counters, the hour scan covers 500,000 videos each. The
-day scan covers 2.5 million, and can run less often.
+correction the counter scans once. In a moving window, counts also fall. Say the
+videos ranked 100th and 101st have 9,000 and 8,900 views. The oldest minute
+takes 400 from the first and none from the second, so the second passes it
+without any new view. A heap that changes only on a view would miss that. So
+each counter scans its running totals. With 20 counters, the hour scan covers
+500,000 videos each. The day scan covers 2.5 million, and can run less often.
 
 **Late views.** The job files each view under the time it happened, called
 _event time_. A view 10 minutes late still reaches its minute bucket. One 3
@@ -319,7 +331,9 @@ _allowed lateness_[^flink-windows].
 **Crashes.** The job saves its state with its position in the log, so a replayed
 view is not added twice
 ([how](../core-technologies/flink.md#exactly-once-and-what-a-sink-must-add)).
-The merger writes whole lists, never "add 5", so writing twice is harmless.
+The merger writes whole lists, never "add 5", so writing twice is harmless. This
+does not cover a phone that sends the same view twice. The log then holds two
+copies, and only the nightly recount compares their view IDs.
 
 **Correcting all-time counts.** The recount produces each video's final total up
 to day D. Each counter loads the new base for its videos and adds its own counts
@@ -342,14 +356,18 @@ close to where views arrive. Assume 200 of them.
 A
 [_Count-Min sketch_](../data-and-storage/probabilistic-data-structures.md#count-min-sketch)
 is a small grid of counters. Each video adds to one counter in each row, and its
-estimate is the smallest of them. It may count too high, never too low. With
-width ⌈e/ε⌉ and depth ⌈ln(1/δ)⌉, the excess is at most ε times all counted
-views, with probability at least 1 − δ[^countmin]. That probability is for each
-video asked, so among thousands of candidates a few may exceed the limit.
+estimate is the smallest of them. If video 42 has 317 views and shares its
+counters with other videos, they may read 402, 331, and 350. The estimate is
+then 331. It may count too high, never too low. With width ⌈e/ε⌉ and depth
+⌈ln(1/δ)⌉, the excess is at most ε times all counted views, with probability at
+least 1 − δ[^countmin]. That probability is for each video asked, so among
+thousands of candidates a few may exceed the limit.
 
 Two sketches with the same grid and hash functions merge by adding cell to
 cell[^mergeable]. The sum is the sketch of all the views together, so no video
-falls below a cut. But a sketch cannot list its videos, so each edge server also
+falls below a cut. In the first figure, V's three counts of 50 would all be in
+the sum, and its estimate would be at least 150. But a sketch cannot list its
+videos, so nobody would know to ask about V. Each edge server therefore also
 keeps a _candidate list_ of its most viewed ones.
 
 **A view, step by step:**
@@ -475,8 +493,9 @@ The final chart does not decide, because the recount serves all three.
   of views per user at ingest, block the video if needed, and let the recount
   remove the views.
 - **The archive is incomplete.** The recount then produces a confident wrong
-  answer. Before it publishes, compare the number of views per hour with what
-  the ingest servers report they accepted.
+  answer. No later step corrects it, and it goes into both the final chart and
+  the base of the all-time counts. Before it publishes, compare the number of
+  views per hour with what the ingest servers report they accepted.
 
 ## In an interview
 

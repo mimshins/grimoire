@@ -155,6 +155,21 @@ Older entries become committed indirectly, when a current-term entry after them
 commits[^raft]. So a new leader commits a no-op entry (an entry with no command)
 at the start of its term to learn what is committed[^raft].
 
+Three servers show the danger. All of them start with one entry of term 1, and
+the table lists the terms in each log:
+
+| What happens                                       | S1     | S2     | S3     |
+| -------------------------------------------------- | ------ | ------ | ------ |
+| S1 leads term 2, stores one entry, and crashes     | `1, 2` | `1`    | `1`    |
+| S3 leads term 3, stores one entry, and crashes     | `1, 2` | `1`    | `1, 3` |
+| S1 returns, leads term 4, and copies its old entry | `1, 2` | `1, 2` | `1, 3` |
+| S1 crashes, and S3 returns and leads term 5        | `1, 2` | `1, 3` | `1, 3` |
+
+In the third row, two of three servers hold the old entry. If S1 called it safe,
+the last row would break that promise, because S2 votes for the log that ends in
+term 3. Now let S1 also copy a no-op of term 4 to S2. S2's log then ends in term
+4, so it refuses S3, and the old entry stays.
+
 ### The election restriction
 
 Commit is safe only if no future leader can lack a committed entry. Raft
@@ -202,11 +217,19 @@ The figure simplifies the protocol in these ways:
 - A new leader appends no no-op, so you can watch the commit rule hold an
   old-term entry back until you write.
 
+In the guide's last experiment, S1 holds `1, 1, 1` while the other four hold
+`1, 1, 2`. S1 still calls itself the leader, but its third box is dashed, so it
+never acknowledged that write. When it reconnects, the logs agree up to entry 2,
+and only the third box changes. No client loses a write that it was told was
+safe.
+
 ### Membership change
 
 When you replace a server, the meaning of "majority" changes, and the servers
 cannot all switch at once. So for a moment, an old majority and a new one could
-each elect a leader[^raft]. Raft stores the configuration as log entries. The
+each elect a leader[^raft]. When three servers grow to five, S1 and S2 are a
+majority of the old set. S3, S4, and S5 are a majority of the new one, and the
+two groups share nobody. Raft stores the configuration as log entries. The
 paper's algorithm passes through a stage called _joint consensus_. In it, every
 decision needs a majority of the old set and a majority of the new one[^raft]. A
 new server first catches up as a non-voting member, so that its empty log does
@@ -260,7 +283,9 @@ Two alternatives give up the agreed order to avoid these costs.
 [Leaderless quorums](../core-concepts/replication.md#leaderless-replication-and-quorums)
 let any replica accept a write, and
 [asynchronous followers](../core-concepts/replication.md#synchronous-and-asynchronous-followers)
-let a leader answer before anyone else has the write.
+let a leader answer before anyone else has the write. Pay for consensus where
+two answers are worse than none, as with a lock. Choose an alternative where
+stale reads or a few lost writes are acceptable.
 
 ## Failure modes
 

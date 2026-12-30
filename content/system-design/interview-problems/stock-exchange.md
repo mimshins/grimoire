@@ -80,13 +80,22 @@ guide:
 _Figure: An incoming order eats the best price first, and within one price the
 oldest order first._
 
+The market sell shows what an order without a price risks. Only #1 (300 shares)
+and #4 (100) want to buy, both at 9.99, so 400 shares trade and the other 100
+are canceled. Send it as a limit order at 9.99 instead, and those 100 wait in
+the book.
+
 ### Why one stock is matched in sequence
 
-The result of each order depends on every order before it. If two buyers want
-the last 100 shares, only one gets them, and two workers reading the book at
-once could sell them twice. So each stock needs one order of events, applied one
-at a time. More machines do not speed up one stock. Different stocks share no
-book, so they can run in parallel, which makes the stock the unit of
+After order #6, #3 still offers 100 shares at 10.02. Noor and Felix each send a
+buy for 100 at that price. If two workers read the book at the same moment, both
+see 100 shares, and both report a trade. The seller of #3 offered 300 shares and
+has now sold 400.
+
+The result of each order depends on every order before it. So each stock needs
+one order of events, applied one at a time. If Noor's buy comes first, it trades
+and Felix's rests. More machines do not speed up one stock. Different stocks
+share no book, so they can run in parallel, which makes the stock the unit of
 [sharding](../core-concepts/sharding.md) (splitting work into independent
 parts).
 
@@ -265,8 +274,9 @@ memory._
 
 ### Solution 2 — One matcher per stock behind a replicated log
 
-Stop asking a database to decide the order. Write the order of events down
-first, and compute everything else from it. This is
+In Solution 1, a stock stands still while each order waits for the disk and the
+network. So stop asking a database to decide the order. Write the order of
+events down first, and compute everything else from it. This is
 [event sourcing](../data-and-storage/cqrs-and-event-sourcing.md).
 
 The parts are these:
@@ -317,6 +327,10 @@ sequenceDiagram
 
 _Figure: The order is safe at the moment the log commits it, before anything is
 matched._
+
+"Accepted" promises that order 812 is applied once, after 811 and before 813. It
+does not promise a trade. If cancels for #2, #5, and #3 came earlier in the log,
+the same accepted order would rest in the book.
 
 **Why the busy stock keeps up.** The budget gives one round trip and disk write
 1,000 µs. One order at a time would mean 1,000 a second, and the busiest stock
@@ -390,7 +404,10 @@ special programming interface.
    publisher. Recorders write the stream to disk afterwards.
 
 The wait in steps 3 to 5 is this page's addition to the talk's design. Without
-it, a client could hear of a trade that dies with the sequencer.
+it, a client could hear of a trade that dies with the sequencer. Noor reads "you
+bought 100", and the sequencer loses power before the standby has her order. The
+standby takes over with a book in which those 100 shares are still for sale, and
+Felix buys them.
 
 ```mermaid
 flowchart TD
@@ -459,6 +476,12 @@ group, and split for safety rather than speed.
 
 ## Failure modes
 
+- **The building is lost.** Copy the log to a second site. An asynchronous copy
+  can miss the last messages, so halt, compare with the trading firms' records,
+  then reopen.
+- **A bug depends on a certain message.** The standbys fail the same way,
+  because they run the same code. Replay recorded days through new code before
+  release, and be able to halt one stock.
 - **The leader dies.** Its stocks pause until a
   [failover](../distributed-coordination/failover.md) picks a standby. The log
   has every accepted order.
@@ -466,12 +489,6 @@ group, and split for safety rather than speed.
   back, because one copy cannot keep the promise.
 - **A client floods the exchange.** Each gateway limits the rate per account, so
   one sender cannot fill the queue of a stock.
-- **A bug depends on a certain message.** The standbys fail the same way,
-  because they run the same code. Replay recorded days through new code before
-  release, and be able to halt one stock.
-- **The building is lost.** Copy the log to a second site. An asynchronous copy
-  can miss the last messages, so halt, compare with the trading firms' records,
-  then reopen.
 
 ## In an interview
 

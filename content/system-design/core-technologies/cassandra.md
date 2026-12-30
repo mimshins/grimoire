@@ -134,6 +134,10 @@ sequenceDiagram
 _Figure: The write goes to every replica, and the consistency level decides only
 how many answers the client waits for._
 
+The client hears `ok` while C still lacks the row. If C comes back and a read at
+`ONE` reaches it before the hint does, the read finds nothing. A read at
+`QUORUM` asks two replicas, so it includes A or B and finds the row.
+
 ### The read path and compaction
 
 A read asks only as many replicas as its consistency level needs[^dynamo-arch].
@@ -142,7 +146,13 @@ because every flush wrote a new file[^storage]. Each SSTable carries a
 [Bloom filter](../data-and-storage/probabilistic-data-structures.md#bloom-filters)
 of its partition keys[^storage], so a read skips files that cannot hold the
 partition[^lakshman]. The read merges the rest, and for each column the newest
-timestamp wins[^dynamo-arch]. More SSTables mean slower reads[^compaction].
+timestamp wins[^dynamo-arch].
+
+A device reports 17.4 degrees for 10:00, and the replica flushes that row to an
+SSTable. Later the device corrects the value to 18.4, which goes to the
+memtable. A read now merges both and returns 18.4, because it is newer. The old
+value stays on disk until a compaction discards it. More SSTables mean slower
+reads[^compaction].
 
 Compaction merges SSTables into fewer, keeping the newest version of each column
 and discarding the rest. Each table chooses a strategy[^compaction]:
@@ -196,6 +206,10 @@ guide:
 _Figure: A delete is safe only when every replica has the tombstone before any
 replica may forget it. The figure simplifies: replicas flush and compact
 together, and hints are taken to have expired._
+
+In the failing run, stop after you untick C and before you repair. A and B hold
+nothing for row `a`, and a read on C still sees `a v1 !`. That is now the newest
+entry that repair can find, so it copies `a v1` to A and B.
 
 ### Consistency per query
 
@@ -260,7 +274,9 @@ cost[^dml].
   coordinator, and the higher one wins. The documentation says correctness
   depends on synchronized clocks[^dynamo-arch]. Under
   [clock skew](../distributed-coordination/time-and-clocks.md#drift-skew-and-what-ntp-can-promise)
-  a later write loses to an earlier one, and nothing reports it.
+  a later write loses to an earlier one, and nothing reports it. Dana sets an
+  alarm limit to 80 at 10:00:05. Pavel sets it to 75 one second later, but his
+  clock is two seconds slow and stamps 10:00:04. Everyone reads 80.
 - **Repair is a job someone must schedule.** It is heavy on disk and network, so
   Cassandra does not run it by default[^repair]. The 5.0.8 auto-repair scheduler
   is off until you enable it[^autorepair]. A node left unrepaired for longer

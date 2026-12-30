@@ -45,9 +45,10 @@ Two things can go wrong between them.
 
 - **A crash.** The process dies after the first write. A is 100 lighter, B never
   got it, and nothing in the data says an operation was in flight.
-- **Another request.** Two withdrawals read the same balance of 100. Each
-  decides the money is there, each writes back its own result, and one
-  withdrawal disappears from the balance.
+- **Another request.** Two withdrawals, of 30 and 50, read the same balance
+  of 100. Each decides the money is there. One writes back 70, and the other
+  writes 50 over it. Both were paid out, so the balance should be 20. The
+  withdrawal of 30 has disappeared from it.
 
 Without help from the database, every piece of application code would have to
 detect half-finished work after any failure. It would also have to defend
@@ -108,6 +109,11 @@ transactions produce a result that no one-at-a-time order could.
 | Lost update         | T1 and T2 both read a value, and each writes a new value computed from what it read. The second write replaces the first, whose effect is gone[^berenson].                       |
 | Write skew          | T1 and T2 read the same rows, then write _different_ rows. Each write is valid against what its transaction read, but together they break a rule that spans the rows[^berenson]. |
 
+Two pairs are easy to mix up. For a non-repeatable read and a phantom, ask
+whether a row that T1 already read changed, or whether the set of matching rows
+did. For a lost update and write skew, ask whether both transactions wrote the
+same row.
+
 One more sits below all of these. A _dirty write_ is T2 overwriting a value that
 T1 wrote but did not commit. Every level has to forbid it, because otherwise a
 rollback cannot tell which value to restore[^berenson].
@@ -148,6 +154,12 @@ guide:
 
 _Figure: The same statements in the same order end in an anomaly, a wait, or an
 abort, and the isolation level decides which._
+
+The figure opens on a lost update at read committed. Both transactions read
+`a = 100`, T1 to add 10 and T2 to add 20. T1 writes 110, and T2 waits for the
+row lock until T1 commits. The wait does not help. T2 still computes from the
+100 that it read earlier, so it writes 120 where 130 is correct. At snapshot,
+the engine aborts T2 at that point, and a second run reads 110 and writes 130.
 
 ### Isolation levels
 
@@ -201,8 +213,9 @@ The repeatable-read row is the one that bites. In InnoDB the snapshot applies to
 `SELECT` statements, not to `UPDATE` or `DELETE`. Those two can change rows that
 another transaction committed after the engine took the snapshot[^mysql-read].
 So a value computed from a plain `SELECT` can be written over a newer commit
-without an error: a lost update. PostgreSQL at the same level name aborts that
-write[^pg-iso].
+without an error: a lost update. In the case from the figure, T2 writes its 120
+over the committed 110, and both transactions report success. PostgreSQL at the
+same level name aborts that write[^pg-iso].
 
 ### How isolation is enforced
 
@@ -244,8 +257,9 @@ a transaction when it finds one[^pg-iso].
 
 ### Deadlocks
 
-Transactions that wait for locks can wait for each other. For example, T1 holds
-row A and asks for B while T2 holds B and asks for A. The database breaks such a
+Transactions that wait for locks can wait for each other. T1 moves money from A
+to B while T2 moves money from B to A. T1 holds row A and asks for B, and T2
+holds B and asks for A. The database breaks such a
 [deadlock](../concurrency-and-transactions/locks-and-deadlocks.md#deadlocks-and-the-wait-for-graph)
 by aborting one of them, so the application takes locks in one agreed order and
 retries the aborted transaction[^pg-lock]. The deadlock scenario in the figure
@@ -280,6 +294,13 @@ sequenceDiagram
 
 _Figure: The engine acknowledges the commit when the log is on disk, not when
 the data files are. Recovery closes the gap by replaying the log[^pg-wal]._
+
+Put a crash at three places in the figure. Before the flush, the change is gone,
+but nobody told the client that it was safe. After "committed", the data files
+may be old, and replaying the log repairs them. Between "on disk" and
+"committed", the transaction stands, and the client never hears so. Durability
+promises nothing about that answer. A client that simply sends the transfer
+again may move the money twice.
 
 The log also records how to undo each change. That is how the engine rolls back
 a transaction that aborts, or that was in flight during a crash[^gray81]. One
@@ -321,6 +342,8 @@ optimistic schemes let it run and abort it at the end. Optimism is cheap when
 conflicts are rare[^kung] and wasteful when they are not. A long transaction
 that competes with many short ones on the same rows is unlikely to be the first
 writer of everything it writes. So the engine will probably abort it[^berenson].
+Lock a row that many transactions want at once, such as the seat count of a
+popular event. Prefer the optimistic way where two transactions seldom meet.
 
 **Often the best transaction is one statement.** A
 [check and a write](../concurrency-and-transactions/atomic-operations.md#compare-and-set)
@@ -347,7 +370,8 @@ compensating action for every step[^sagas].
 - **Assuming the default is serializable.** PostgreSQL defaults to read
   committed and InnoDB to repeatable read[^pg-iso][^mysql-iso]. Code that reads,
   decides, and writes is open to lost updates or write skew at those levels, and
-  only when two requests overlap. So it passes every single-user test.
+  only when two requests overlap. So it passes every single-user test. When the
+  data does go wrong, no error reports it.
 - **Trusting the level's name.** The same name gives different guarantees in
   different engines, so a migration between engines can introduce a race without
   a line of code changing.

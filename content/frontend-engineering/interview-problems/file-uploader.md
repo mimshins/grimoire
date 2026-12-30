@@ -34,8 +34,9 @@ them 5 GB, often from hotel Wi-Fi or a phone."
 
 The web page runs in a _browser_, which sends data to servers in _requests_. A
 plain upload is one request that carries the whole file. That works until the
-connection drops, because a plain request cannot continue from the middle. The
-next attempt starts at the first byte.
+connection drops, because a plain request cannot continue from the middle. Mina
+sends a 5 GB video from her hotel at 1 MB a second. After 20 minutes and 1.2 GB
+the Wi-Fi drops, and her next attempt starts at the first byte.
 
 ## Requirements
 
@@ -106,6 +107,10 @@ source: Model, `scripts/experiments/file-uploader.ts`.
 
 _Figure: With no drops the file takes 83 minutes. Large parts lose far more time
 than small ones._
+
+The bar for 8 MiB can be checked by hand. Sending 16 MiB again takes about 17
+seconds, and eight drops cost 8 × 17 = 136 seconds. That is a little over two
+minutes on top of the 83. Mina's single request lost 20 minutes to one drop.
 
 S3 requires at least 5 MiB for every part except the last, and allows at most
 10,000 parts[^limits]. A 5 GB file in 8 MiB parts has 597, well inside. The
@@ -186,6 +191,11 @@ sequenceDiagram
 
 _Figure: The server is the memory of how far the upload got._
 
+Here Mina's drop costs her almost nothing. The server answers that it has 1.2
+GB, and the page sends the other 3.8 GB. The page has to ask, because its own
+count says only what it handed to the network. Bytes that were still on the way
+never arrived, and starting after them would leave a hole in the file.
+
 Do not invent this protocol. Two exist:
 
 - **tus** is an open protocol, version 1.0.0 since 2016. The client reads
@@ -210,8 +220,9 @@ Do not invent this protocol. Two exist:
 
 ### Solution 3 — Parts straight to storage
 
-S3 can accept one object as numbered parts, in any order and in parallel. This
-is
+Solution 2 saves Mina's work, but every byte crosses your servers. Solution 1
+kept the bytes away from them, but could not resume. Parts give you both. S3 can
+accept one object as numbered parts, in any order and in parallel. This is
 [multipart upload](../../system-design/core-technologies/amazon-s3.md#multipart-upload):
 create an upload, send the parts, then ask S3 to complete it. S3 answers each
 part with an _ETag_, a tag that names what it stored, and the completion request
@@ -299,9 +310,11 @@ it never accepts a key from the page. Otherwise one user could finish or abort
 another user's file.
 
 **Retries need a new signature.** S3 checks expiry when a request
-starts[^presigned], so a part that waited through a long outage is refused. Do
-not sign all 597 URLs at the start, because an 83-minute upload would need URLs
-that live that long. Ask for a fresh URL whenever one is refused:
+starts[^presigned], so a part that waited through a long outage is refused. A
+URL signed at 21:00 for 15 minutes is useless when the hotel's network returns
+at 21:20. Do not sign all 597 URLs at the start, because an 83-minute upload
+would need URLs that live that long. Ask for a fresh URL whenever one is
+refused:
 
 ```ts
 async function sendPart(part: Part, tries = 0): Promise<string> {
@@ -328,7 +341,8 @@ file again. Name, size, and time find the record, but they do not prove the
 contents. So the page asks the server for the upload's status. If it is open,
 the worker hashes the finished parts again and compares each with the saved
 checksum. If one differs, start a new upload. Without this check, S3 would join
-old parts and new ones into a file that nobody has.
+old parts and new ones into a file that nobody has. Every part would pass its
+own checksum, so S3 would not report the damage.
 
 - **Good at:** surviving drops, reloads, and large files, while your servers
   carry only small requests.

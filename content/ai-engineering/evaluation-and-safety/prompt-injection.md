@@ -57,6 +57,10 @@ sequenceDiagram
 _Figure: The attacker only sends an email, and the user's own agent does the
 rest._
 
+Look at the third arrow. Your request and the stranger's text reach the model
+together. The tool call that comes back names an action, but not who asked for
+it. So the agent cannot tell from the call that this was the stranger's idea.
+
 The attacker needed no password. They only had to put text where your model
 would read it, and the model then acted with your permissions. Greshake and
 colleagues called this _indirect prompt injection_ in 2023, and demonstrated it
@@ -186,6 +190,11 @@ guide:
 _Figure: A missing capability or a rule in code ends this attack, while a
 detector only changes the odds._
 
+With the input filter, step 2 only _may_ stop, and an email that passes it still
+ends with the file at the stranger. Clear "can send out" instead. The model is
+fooled in step 3 and reads the file in step 4, but step 5 is stopped for every
+wording. The price is that the assistant can no longer send your replies.
+
 ### Filters and guardrails
 
 A **[guardrail model](./guardrails.md)**, or injection detector, is a second
@@ -230,11 +239,11 @@ work._
 
 _Delimiters_ mark where each tool result starts and ends, and _repeat request_
 puts the user's request again after each result. The detector flagged too much
-harmless text, so tasks failed. The _tool filter_ makes the model choose its
-tools before it reads any untrusted data, and hides the rest. It cannot help
-when the allowed tools are enough for the attack, which was true of 17% of the
-test cases. It also fails when the next tool depends on an earlier
-result[^agentdojo].
+harmless text, so the share of tasks done fell from 69% to 41.5%. The _tool
+filter_ makes the model choose its tools before it reads any untrusted data, and
+hides the rest. It cannot help when the allowed tools are enough for the attack,
+which was true of 17% of the test cases. It also fails when the next tool
+depends on an earlier result[^agentdojo].
 
 The harder question is what happens when the attacker knows the defense. In
 2025, authors from OpenAI, Anthropic, Google DeepMind, and other groups attacked
@@ -290,6 +299,12 @@ change[^patterns]:
 | Plan then execute | After the list of actions is fixed          | The arguments of those actions      |
 | Map and reduce    | One item at a time, in isolated model calls | That item's result                  |
 | Dual model        | Only in a model that has no tools           | The values that the reader extracts |
+
+Go back to the mail assistant and use plan then execute. You ask for a summary,
+so the plan is fixed as "read today's mail, write a summary". The planted line
+asks for the invoice, but the plan has no sending step and cannot gain one. Now
+ask for a reply to each message instead. That plan does contain "send", so the
+planted text can still change what the reply says.
 
 The **dual model** pattern, proposed by Willison, uses two roles. A _privileged_
 model plans and calls tools, and never sees outside text. A _quarantined_ model

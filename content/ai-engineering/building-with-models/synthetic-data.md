@@ -104,12 +104,18 @@ flowchart TD
 _Figure: Accepted items feed back as seeds, so a fault that passes the filters
 can breed._
 
-The authors used it to tune GPT-3. On a standard instruction benchmark, they
-report a gain of 33 points over the untuned model. The result came close to a
-model that OpenAI tuned with human data[^selfinstruct]. The data itself was far
-from clean. An author checked 200 random examples. The instruction was valid in
-92%, the output was correct in 58%, and every field was right in only
-54%[^selfinstruct].
+Follow one bad item through the loop. The model writes a ticket about a
+forgotten password and labels it a takeover. The filters pass it, so it joins
+the pool. A later prompt shows it as an example, and the model may now write
+more forgotten passwords with the same wrong label.
+
+The Self-Instruct authors used their generated data to tune GPT-3. On a standard
+instruction benchmark, they report a gain of 33 points over the untuned model.
+The result came close to a model that OpenAI tuned with human
+data[^selfinstruct]. The data itself was far from clean. An author checked 200
+random examples. The instruction was valid in 92%, the output was correct in
+58%, and every field was right in only 54%[^selfinstruct]. So 92 of the 200 had
+at least one fault, and the tuned model still beat the untuned one.
 
 Later methods change where the items come from:
 
@@ -128,10 +134,12 @@ severe quality drops in the documents derived from it[^phi4].
 ### Keeping variety
 
 Ask a model for a hundred support tickets with the same prompt, and you will
-often get the same few, reworded. This narrowing is **mode collapse** in
-generated data: the output crowds around a few typical answers and misses the
-rest. It is about one generator and one batch, while model collapse, below, is
-about many rounds of training.
+often get the same few, reworded. Most of your takeovers may say "I cannot log
+in and my email was changed". The customer who noticed only an order that she
+never placed may be missing. This narrowing is **mode collapse** in generated
+data: the output crowds around a few typical answers and misses the rest. It is
+about one generator and one batch, while model collapse, below, is about many
+rounds of training.
 
 [Sampling settings](../model-foundations/sampling-and-decoding.md#temperature)
 such as temperature add some spread. The Persona Hub authors argue that sampling
@@ -142,6 +150,9 @@ prompts[^personas]. The usual ways to make prompts differ are:
 - **Attributes**: named choices such as length, tone, channel and customer type,
   combined at random.
 - **Personas**: a described writer[^personas].
+
+One request then asks for a short, angry chat message from a moving company
+driver. The next starts from a real ticket and asks for a long, polite email.
 
 Attributes also help you find bias. Yu and colleagues asked ChatGPT for news
 text with a plain prompt that only named the topic. A classifier placed 68% of
@@ -234,6 +245,12 @@ guide:
 
 _Figure: Once a rare kind misses one batch, a model trained only on that batch
 can never produce it again._
+
+In run 1, with the newest batch only, watch K11. It starts at 0.5% and rises to
+1.5% after one generation, because the batch happened to contain three of it.
+One generation later it is gone. By generation 4, chance has also removed K8,
+which began at 3%. With real data in every fit, a missed batch lowers a kind's
+share, but the next model still knows it.
 
 The arithmetic explains the speed. A kind with a 0.5% share is absent from 200
 draws with probability $0.995^{200}$, which is about 37%. A script averaged

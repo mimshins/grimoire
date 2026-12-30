@@ -109,27 +109,33 @@ places for that decision:
 
 Replicas are behind by their
 [replication lag](../core-concepts/replication.md#replication-lag). The person
-who notices is the one who just wrote. They save, the next page reads a replica,
-and their change is gone. They expect _read-your-writes_, which means that a
-session's reads reflect its own earlier writes. It is one of the
+who notices is the one who just wrote. Omar, a seller, lowers a price from 40
+to 35. The leader stores it, but the next page reads a replica that is 3 seconds
+behind, and it says 40. He thinks that the save failed.
+
+He expects _read-your-writes_, which means that a session's reads reflect its
+own earlier writes. It says nothing about other sessions, so a buyer may still
+see 40 for a moment. It is one of the
 [session guarantees](../core-concepts/cap-and-consistency.md#the-models-between-always-the-latest-and-eventually).
-You can provide it in three ways, listed cheapest first:
+You can provide it in two ways, listed cheapest first:
 
 - **Read the leader for a window after a write.** Remember when this user last
   wrote, and for a fixed time afterwards send their reads to the leader. Rails
   does exactly this, with a default window of 2 seconds, and promises nothing to
   other users[^rails]. It costs leader capacity for every recent writer, and a
-  replica lagging past the window breaks it.
+  replica lagging past the window breaks it. With Omar's 3-second lag, a reload
+  after 2.5 seconds is outside the window and shows 40 again.
 - **Track the replication position and wait for it.** After a write, record the
   leader's log position and send it with the next read. The replica answers once
   it replayed that far. In PostgreSQL the leader reports `pg_current_wal_lsn()`
   and a standby reports `pg_last_wal_replay_lsn()`, the last position it
   replayed[^pg-admin]. It is exact, but the position has to travel with the
   user, in a cookie or a session.
-- **Pin the session to one replica.** A user who always reads one replica never
-  sees time go backwards, but can still miss a write that replica has not
-  applied. Stickiness gives monotonic reads, not read-your-writes, and it ends
-  when that replica leaves.
+
+Pinning the session to one replica is easy to confuse with these. A user who
+always reads one replica never sees time go backwards, but can still miss a
+write that replica has not applied. Stickiness gives monotonic reads, not
+read-your-writes, and it ends when that replica leaves.
 
 ```mermaid
 sequenceDiagram
@@ -148,6 +154,13 @@ sequenceDiagram
 
 _Figure: The read carries the write's position, so the replica knows whether it
 is fresh enough and does not have to guess._
+
+Without the 120 on the read, the replica at 117 would answer at once with the
+old `x`, and nothing would mark that answer as stale. The wait costs time only
+for a client that carries a position the replica has not reached.
+
+Start with the window if your lag normally stays well below it. Use positions
+when lag has a long tail, or when an old value costs more than a short wait.
 
 ### How many replicas a leader can feed
 
@@ -192,6 +205,11 @@ guide:
 _Figure: Replicas split the reads but each one repeats all the writes, so write
 volume, not replica count, sets the ceiling._
 
+The figure opens with two replicas at 7,050 each: 3,000 for applying writes and
+4,050 for reads. Set replicas to 4. The reads halve to 2,025 each, but the 3,000
+stays, so the total falls only to 5,025. Twice the machines removed less than a
+third of the load on each.
+
 ### Materialized views and precomputed aggregates
 
 Some reads are expensive because of what they compute, for example a leaderboard
@@ -201,7 +219,8 @@ another machine, but storing the answer makes the read cheap.
 A _materialized view_ stores the result of a query as a table. Reading it is
 often much faster than running the query. However, the data is only as current
 as the last `REFRESH MATERIALIZED VIEW`, which reruns the query. PostgreSQL's
-own example refreshes a sales summary nightly[^pg-matview].
+own example refreshes a sales summary nightly[^pg-matview]. With that schedule,
+an order canceled at 09:00 still counts in the summary until the night.
 
 The application or [a stream of changes](./change-data-capture.md) can keep the
 result current instead. Then the same idea is called a precomputed aggregate,
@@ -230,8 +249,8 @@ The load on each node is then:
 Solve for the _n_ that keeps each node under a target. Then add one, so that the
 nodes stay under it when you lose a replica. Two terms dominate. Each point of
 hit rate is 1% of all reads, so a cache sliding from 95% to 90% doubles the
-database's read load. And _W_·_c_ sits on every node, so it decides how far
-replicas can go.
+database's read load. At 60,000 reads/s, that is 6,000 misses instead of 3,000.
+And _W_·_c_ sits on every node, so it decides how far replicas can go.
 
 ## Trade-offs
 

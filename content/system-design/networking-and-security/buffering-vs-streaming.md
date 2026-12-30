@@ -63,8 +63,9 @@ bounded window.
 So a buffering hop holds memory proportional to the body, times the bodies in
 flight, and a streaming hop holds a constant window per body. When the next hop
 is slower, a streaming hop must slow the hop before it rather than grow its
-window. That is [back-pressure](../reliability/backpressure.md), and without it
-a stream is just a buffer that fills more slowly.
+window. That is [back-pressure](../reliability/backpressure.md). Without it, a
+hop that receives 20 MB/s and sends 5 MB/s gains 15 MB every second. After ten
+seconds it holds 150 MB, so it is just a buffer that fills more slowly.
 
 ### Time to first byte and time to last byte
 
@@ -102,6 +103,11 @@ _Figure: Streaming wins the first byte, the last byte, and the proxy's memory.
 Buffering wins only the failure, with a clean `502` instead of a `200` that
 stops short._
 
+With the opening 200 MB and a 5 MB/s client, buffering moves the last byte from
+40 s to 50 s. Set the link to 80 MB/s, and it moves the last byte from 10 s to
+only 12.5 s. The first byte still waits ten seconds. A fast client does not
+shorten that, because it is the time to fill the proxy.
+
 ### Content-Length or chunked
 
 An HTTP/1.1 message normally tells the receiver where its body ends in one of
@@ -127,7 +133,10 @@ Transfer-Encoding: chunked
 0
 ```
 
-The zero-length chunk is the proof of completeness. A chunked body without it is
+The first `1f` is hex for 31: 30 characters of JSON and a newline. If the
+connection closes after order 1042, the client holds two perfect lines, and
+nothing in them says that the body was cut. Only the missing `0` does. The
+zero-length chunk is the proof of completeness. A chunked body without it is
 incomplete, and so is a body shorter than its `Content-Length`[^rfc9112]. An
 optional trailer section after it carries fields that the sender computes during
 the send. The RFC's examples include a message integrity check[^rfc9112]. So a
@@ -253,7 +262,8 @@ you can split the body into pieces small enough to buffer, as S3's
   feature is simply broken.
 - **A 200 that stops short.** The source fails after the server sends the
   status. A client that does not check for the final chunk, `END_STREAM`, or a
-  complete last record treats a truncated file as whole[^rfc9112].
+  complete last record treats a truncated file as whole[^rfc9112]. A customer
+  who adds up 60% of the orders then gets a wrong total, and nobody may notice.
 - **Slow clients pin the server.** A streaming server moves at its reader's
   pace, holding a connection, a worker, and often a database cursor. Slowloris
   did this on purpose and caused outages of Apache HTTP Server with partial

@@ -90,6 +90,13 @@ flowchart TD
 _Figure: Each arrow is a handover, and each handover can be attacked or
 checked._
 
+Place the four incidents on this path, as a customer of each project sees it.
+SolarWinds and TanStack were hit at "Maintainer's release job". The source of
+SolarWinds was clean, so a review of it would have found nothing. The xz
+backdoor also entered on the maintainer's side, partly only in the release
+archives. Log4Shell needed no attacker on the path, because the flaw was already
+in the maintainer's code.
+
 An _artifact_ is the file that a
 [build pipeline](../../software-engineering/delivery/continuous-integration.md#the-pipeline)
 produces and you deploy, such as a package or a container image.
@@ -140,9 +147,10 @@ make the package safe, because its code still runs when your program imports it.
 
 ### Pinning and updating
 
-A version range such as `^2.1.0` means "2.1.0 or a compatible newer one". A
-range lets the same source produce a different program tomorrow, without any
-change of yours.
+A version range such as `^2.1.0` means "2.1.0 or a compatible newer one". On
+Monday, your build resolves it to `parse-util` 2.1.0. That night an attacker
+publishes 2.1.1 with a stolen token. On Tuesday you rebuild the same commit, and
+the build picks 2.1.1. Your source did not change, and your program did.
 
 A **lock file** records the exact version of every dependency, direct and
 transitive. npm's `package-lock.json` also stores an _integrity hash_ for each
@@ -151,15 +159,18 @@ downloaded archive[^npmlock]. A
 is a short fingerprint of the bytes, so a changed archive no longer matches.
 
 Commit the file, and make the build pipeline install from it without rewriting
-it. The lock file cannot tell you whether a version was good when you first
-recorded it. It only guarantees that you keep getting the same bytes.
+it. Tuesday's rebuild then installs 2.1.0 again. The lock file cannot tell you
+whether a version was good when you first recorded it. It only guarantees that
+you keep getting the same bytes. If you run an update on Tuesday, it records
+2.1.1 as faithfully as it recorded 2.1.0.
 
 So the risk moves to the moment of update. A **dependency cooldown**, or minimum
 release age, refuses a version until it has been public for some time. Malicious
 releases are often found and removed quickly. A 2026 preprint rebuilt 41
 malicious releases from stolen-credential incidents. They stayed online for a
 median of 3.1 hours. A one-day wait would have kept out 36 of them, and a
-seven-day wait 40[^santos].
+seven-day wait 40[^santos]. So the first day did most of the work, and six more
+days kept out only four more.
 
 Read that with care. The preprint has one author, covers one kind of attack and
 looks backward at incidents that were caught. A backdoor that nobody notices
@@ -315,9 +326,9 @@ which makes changes visible in review and updates heavy.
 - **Alert overload.** Hundreds of unranked findings hide the one that matters,
   and the team stops reading them.
 - **No plan for the day.** After a bad install, removing the package is not
-  enough. Treat that machine as compromised and
-  [rotate](./secrets-management.md#rotation) every credential it could
-  reach[^tanstack].
+  enough, because credentials that it stole can still work. Treat that machine
+  as compromised and [rotate](./secrets-management.md#rotation) every credential
+  it could reach[^tanstack].
 
 ## In practice
 
@@ -393,6 +404,13 @@ guide:
 
 _Figure: Each defense covers some attacks and none covers all of them, so the
 list you pick is a statement about which attacks you accept._
+
+Switch on only **provenance required** and compare two attacks. With the stolen
+publish token, `parse-util` 2.1.1 stops at stage 2, because it did not come from
+the expected workflow. With the worm, the same version number passes stage 2 and
+reaches production. The worm published through the real release job, so its
+evidence is genuine. **Install scripts off**, used alone, stops both at stage 3.
+The bad version is then installed, but its script never runs.
 
 The figure is a simplification. A real attacker can wait longer, run code on
 import or reach your private names by another route.

@@ -122,6 +122,11 @@ sequenceDiagram
 _Figure: Only the code crosses the browser. The verifier and the tokens travel
 on the app's direct connection to the server._
 
+Ben orders prints, and the app in the figure is the print shop. When he
+approves, the code comes back through his browser, where a log or the history
+may record it. Somebody who copies the code there cannot redeem it. The server
+also asks for the verifier, which never passed through the browser.
+
 The app saves the verifier, `state`, and `nonce` with the user's browser session
 before it redirects, because it needs all three on the way back. In production,
 use a maintained client library. Each parameter has one job:
@@ -171,11 +176,14 @@ OAuth alone does not say who the user is. It defines how to get and use access
 tokens, and no standard way to learn about the user's sign-in[^oidc].
 
 The tempting shortcut is to call an API with the access token, read the profile,
-and log that person in. The trouble is that another app the victim used may hold
-a working access token for the victim. That app can present the token to yours.
-A plain bearer token carries nothing that shows your app it was issued to
-someone else. The 2012 specification warns of this impersonation for apps that
-accept a token handed over by a browser or a phone app[^rfc6749].
+and log that person in. It can pass your own tests, because there the token
+always comes from the right user. But Ben also uses a quiz app, and he let it
+read his profile at the photo service. The owner of the quiz app sends Ben's
+token to your print shop. Your shop reads the profile, sees Ben, and logs the
+quiz owner into Ben's account. A plain bearer token carries nothing that shows
+your app it was issued to someone else. The 2012 specification warns of this
+impersonation for apps that accept a token handed over by a browser or a phone
+app[^rfc6749].
 
 OpenID Connect closes the gap. The client adds the scope `openid` and receives
 an **ID token**, a signed JWT written _for the client_[^oidc]. Before trusting
@@ -188,6 +196,9 @@ it, the client checks[^oidc]:
 - `nonce` equals the value it sent, so the token belongs to this sign-in.
 - The signature. In the code flow, where the token arrives directly from the
   server, the standard lets TLS stand in for this check[^oidc].
+
+The second check stops the quiz app. An ID token that it received for Ben names
+the quiz app's `client_id` in `aud`, so your shop refuses it.
 
 Then identify the user by the pair `iss` and `sub` (the subject). The standard
 says only that pair is a stable identifier[^oidc]. An email address can change
@@ -267,14 +278,18 @@ that leaks by another route, such as a log or the browser history[^bcp].
 **A forged response.** In _cross-site request forgery_
 ([CSRF](./cross-origin-requests.md#cross-site-request-forgery)), the attacker
 makes the victim's browser deliver a response from the attacker's own sign-in.
-The victim then works inside the attacker's account. To stop this, the client
-ties a one-time random **state parameter** to the browser. It rejects a response
-that does not carry that value. PKCE or the OIDC `nonce` can give the same
-protection. RFC 9700 lets a client rely on PKCE after it confirms that the
-server supports it[^bcp].
+The victim then works inside the attacker's account. In the print shop, Ben
+would type his home address into an account that the attacker can open. To stop
+this, the client ties a one-time random **state parameter** to the browser. It
+rejects a response that does not carry that value. PKCE or the OIDC `nonce` can
+give the same protection. RFC 9700 lets a client rely on PKCE after it confirms
+that the server supports it[^bcp].
 
 **A swapped code.** In **authorization code injection**, the attacker steals a
-victim's code and feeds it into the attacker's own session with the app. A
+victim's code and feeds it into the attacker's own session with the app. It is
+easy to confuse with the forged response, so ask whose code ends up in whose
+session. A forged response puts the attacker's code in Ben's session. Injection
+puts Ben's code in the attacker's session, and the attacker sees Ben's orders. A
 client secret does not help, because the honest app is the one that redeems the
 code. Neither does `state`, which matches inside the attacker's own session.
 PKCE does, because the app sends the verifier of the attacker's session, which
@@ -320,6 +335,11 @@ guide:
 
 _Figure: PKCE stops three of these attacks and exact redirect matching stops the
 fourth, so neither one is enough alone[^bcp]._
+
+Choose **a stolen code in the attacker's own session**, with only the state
+check on. All five steps run, because the app compares `state` with the
+attacker's own session and finds a match. Now switch on PKCE too. The attack
+still reaches the last step, and there the server refuses the code.
 
 PKCE cannot help with the changed link because the attacker wrote that request,
 including the challenge, and holds the matching verifier. PKCE also fails

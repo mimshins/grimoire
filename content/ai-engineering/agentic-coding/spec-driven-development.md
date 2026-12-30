@@ -70,7 +70,11 @@ Thoughtworks separates three levels[^bockeler]:
 | Spec-anchored  | It is kept and used when the feature changes later       |
 | Spec-as-source | People edit only the spec, and code is generated from it |
 
-Most of this entry is about the first level, because it needs no new tool.
+One question separates them. If the wait before erasing changes from 30 days to
+14, what do you edit? At the first level you edit the code, and nobody opens the
+old spec. At the second you edit the spec and the code. At the third you edit
+only the spec. Most of this entry is about the first level, because it needs no
+new tool.
 
 ```mermaid
 flowchart TD
@@ -88,6 +92,12 @@ flowchart TD
 
 _Figure: A surprise during building goes back to the spec, so the text and the
 code do not part ways._
+
+Two of the arrows are easy to confuse. The erase job runs after 29 days, and its
+test fails. The spec already has the answer, so the agent fixes the code. Then
+it finds that each invoice stores the user's name. The spec says to erase the
+user's data and also to keep invoices, so it does not settle this case. That is
+a surprise, and a person has to decide it.
 
 ### What a useful spec holds
 
@@ -186,8 +196,11 @@ Code and spec part ways in two directions. A 2026 study of SDD users names them.
 In _implementation drift_ the agent builds something the spec does not say. In
 _spec decay_ a later change leaves the spec behind[^agarwal].
 
-A check can show that the two disagree. It cannot say which one is wrong, so a
-person decides[^agarwal].
+Months later, the account spec says 30 days and the code erases after 14.
+Perhaps the agent built it wrong, or perhaps the team shortened the period and
+forgot the text. A check can show that the two disagree. It cannot say which one
+is wrong, so a person decides[^agarwal]. If it is the code, that is urgent,
+because users lose data that they expected to get back.
 
 First choose what survives the task. Spec Kit's documentation describes four
 models and picks none as the default[^persist]:
@@ -200,7 +213,10 @@ models and picks none as the default[^persist]:
 | Constitution-only | Feature specs are retired                          | Lost requirements                 |
 
 A _living spec_ is the one you keep current, as the description of intended
-behavior today. Three habits help it survive:
+behavior today. It is worth the upkeep when the feature will change again and a
+wrong change does real harm, as with account deletion. For a feature that you
+will not touch again, let the spec go and keep the tests. Three habits help a
+living spec survive:
 
 - Change the spec in the same pull request as the code, so a reviewer sees both.
 - Keep file and class names out of the durable part, because
@@ -236,7 +252,10 @@ thumb, not a measured result:
 ## Trade-offs
 
 A spec moves your effort to the start, and you pay even when the agent would
-have guessed right.
+have guessed right. In the worked example, four tasks rest on one guess, so
+redoing them costs 4 × 30 = 120 minutes. Give the spec that settles the question
+40 minutes of writing and review. It pays off when the guess would be wrong more
+than one time in three.
 
 **Review load.** You now review a spec, a plan, and the code. Böckeler found
 that Spec Kit produced many long, repetitive files, and wrote that she would

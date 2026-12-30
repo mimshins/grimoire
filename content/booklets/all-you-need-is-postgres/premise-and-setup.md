@@ -90,9 +90,13 @@ COMMIT;
 ```
 
 Either both rows exist or neither does. There is no moment in between for a
-crash to land in, and nothing left to reconcile. That is most of the argument of
-this book. The rest is about whether a table can really do the work of a queue,
-a log, a cache, or a search index, and about the point where it no longer can.
+crash to land in, and nothing left to reconcile. The transaction promises only
+that the job is written down. Finding a courier happens later, and that step can
+still fail, but now a row says that it has to be done.
+
+One transaction for both is most of the argument of this book. The rest is about
+whether a table can really do the work of a queue, a log, a cache, or a search
+index, and about the point where it no longer can.
 
 ## What replaces what
 
@@ -316,6 +320,11 @@ erDiagram
 
 _Figure: Almost everything hangs off `orders`, so most queries in this book
 start there._
+
+Bram's order shows how to read the line ends. It belongs to exactly one user and
+one restaurant. The circle at the courier's end means that there may be none,
+because an order exists before anybody has agreed to carry it. The fork at
+`payments` leaves room for a card that is refused and then accepted.
 
 Here is the table in the middle:
 

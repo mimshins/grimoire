@@ -86,6 +86,10 @@ sequenceDiagram
 _Figure: The service is back only when the last arrow is drawn, and every step
 before it is downtime._
 
+The clock starts at `fails`, before the monitor has noticed anything. The order
+of the next two arrows matters: `fence` comes before `3 promote`. Swap them, and
+a primary that was only slow accepts writes beside the new one.
+
 ### Detect
 
 A _heartbeat_ is a small message that a component sends at a fixed interval to
@@ -133,6 +137,12 @@ guide:
 _Figure: Every second taken out of the detection window is taken out of the
 longest stall the system can sit through._
 
+The figure opens with HAProxy's numbers, a 2-second interval and 3 misses, so
+the window runs from 4 to 6 seconds. The crash costs up to 6 + 10 + 5 = 21
+seconds. The 5-second stall falls inside the window, so whether it triggers a
+failover depends on when it began. Raise the misses to 4. The window moves to 6
+to 8 seconds, the stall is always ignored, and a crash now costs up to 23.
+
 A heartbeat proves only what it exercises. For example, a process may answer a
 ping while every write fails. The monitor sees it as alive, but to its users it
 is dead.
@@ -157,7 +167,9 @@ Detection produces a suspicion. Someone has to turn it into an action.
   one winner.
 
 All three follow one rule: a side that cannot reach a majority must not decide.
-It cannot know whether the primary is cut off or it is cut off itself.
+It cannot know whether the primary is cut off or it is cut off itself. When one
+of three monitors loses its network, the primary and the other two monitors go
+silent together. It is one of three, so it does nothing.
 
 ### Promote and fence
 
@@ -168,7 +180,11 @@ command[^pg-failover].
 
 The danger is the old primary. After a false failover it is still running, and
 after a real one it may restart. Either way, it believes that it is the primary.
-Now two nodes accept writes, which is called _split brain_. PostgreSQL's
+In a ticket shop, the promoted standby sells seat 14C to Omar. The old primary
+wakes from its stall, and a client with an open connection buys 14C from it for
+Lena. Both databases report success, and neither holds the other's sale.
+
+Two nodes that both accept writes are called _split brain_. PostgreSQL's
 documentation says that this "will lead to confusion and ultimately data
 loss"[^pg-failover].
 
@@ -235,6 +251,11 @@ missing whatever it had not yet received. A synchronous one is missing no
 acknowledged write, but every write waits for it
 ([synchronous and asynchronous followers](../core-concepts/replication.md#synchronous-and-asynchronous-followers)).
 
+The two are independent. The ticket shop takes 50 orders a second, and its
+asynchronous standby runs 2 seconds behind. Even a failover that takes one
+second loses 50 × 2 = 100 orders. The RTO asks how long buyers wait, and the RPO
+asks how many of their orders vanish.
+
 ### Failback
 
 After a failover the system runs with no spare, a "degenerate state" in
@@ -265,9 +286,10 @@ site from backups and bring it up to date[^github-incident].
 
 ## Failure modes
 
+- **Split brain.** The old primary keeps accepting writes after the promotion.
+  That leaves two histories, and no restart can merge them.
 - **False failover.** A stall outlasts the detection window, and clients pay a
   full failover for a problem that would have passed.
-- **Split brain.** The old primary keeps accepting writes after the promotion.
 - **A path that is never run.** Capacity, a quota, or a configuration may have
   drifted since the last test, and then the path fails at the moment of
   promotion. Only running the failover on purpose finds this earlier[^aws-dr].

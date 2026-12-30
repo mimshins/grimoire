@@ -71,6 +71,10 @@ should exist when the tool finishes. You say "one network, one database, three
 servers", and the tool works out the steps. Run it again with nothing changed
 and it does nothing, because reality already matches.
 
+Now somebody deletes one of the three servers by hand. A script that says
+"create three servers" would add three more, and leave you with five. A
+declarative tool that checks the real system finds two, and creates one.
+
 | Question                  | Step-by-step script            | Declarative tool                                |
 | ------------------------- | ------------------------------ | ----------------------------------------------- |
 | What you write            | Actions, in order              | The end state                                   |
@@ -118,6 +122,13 @@ flowchart TD
 
 _Figure: The plan is a comparison. Code says what you want, and the refreshed
 state says what you have._
+
+A firewall rule shows why there are three inputs. The code allows port 443, and
+the state recorded the same after the last apply. Overnight, Lena added port
+8080 to that rule in the console. Refresh reads the real rule and finds both
+ports. Compare sees one port too many, so the plan offers to close 8080. Without
+the arrow from the real cloud, code and state would agree, and the plan would be
+empty.
 
 Refreshing takes calls to the cloud, so tools let you skip it. As of December
 2026, Pulumi by default compares your program with the last recorded state. It
@@ -168,6 +179,11 @@ guide:
 _Figure: Without the state file the tool does not know the old objects exist, so
 it plans to build everything again._
 
+Moving the database to `z2` in code is one small edit, but the plan says `-/+`,
+and the data goes with the old object. Reset, and set the real column to
+`z1 50GB`. A refreshed plan offers an update back to `20GB`. Without refresh it
+says "no change", although the real database differs.
+
 Losing the state does not delete anything real. The tool forgets which objects
 are its own, so it offers to create them all again. Some creations fail on a
 name that is taken, and others succeed and leave you paying for two copies.
@@ -194,10 +210,17 @@ So keep state in remote storage with access control and a
 [lock](../../system-design/distributed-coordination/leases-and-fencing.md), and
 never in version control[^state]. A lock lets one run write at a time. Without
 it, two engineers applying together can overwrite each other's records and
-corrupt the state. Terraform locks automatically when the storage backend
-supports it, and not every backend does[^lock]. So check that yours does, and
-that locking is switched on. Terraform also offers a forced unlock, which is
-dangerous while someone else still holds the lock[^lock].
+corrupt the state.
+
+Raj and Lena both start from the same state. Raj's run creates a server and
+records its identifier. Lena's run began with the older copy, so when it saves,
+Raj's entry disappears. His server still runs and still costs money, and the
+next plan offers to create it again.
+
+Terraform locks automatically when the storage backend supports it, and not
+every backend does[^lock]. So check that yours does, and that locking is
+switched on. Terraform also offers a forced unlock, which is dangerous while
+someone else still holds the lock[^lock].
 
 ### Drift
 
@@ -253,7 +276,9 @@ automated sync does not delete objects that you removed from Git unless you turn
 on _pruning_. It also does not revert hand edits to the live cluster unless you
 turn on _self-heal_[^argo]. The pruning default is a safety measure, so that a
 mistake in Git does not delete things by itself. With self-heal off, an
-emergency hand fix stays until the next sync.
+emergency hand fix stays until the next sync. With self-heal on, the agent can
+undo that fix while the incident is still running, so even an urgent fix has to
+go through Git.
 
 ### Immutable servers
 
@@ -355,7 +380,9 @@ experiment in your own account, clicking is fine, as long as you delete it.
 The choice between a configuration language and a general-purpose one is a
 trade. HCL is small and easy to review, with limited ways to abstract. A real
 language brings loops, types and its own test tools, and a clever program makes
-the plan harder to predict.
+the plan harder to predict. Prefer the small language when many people review
+infrastructure and few of them write it. Prefer the general one when the
+description needs logic that modules with inputs cannot express.
 
 **Terraform and OpenTofu.** On 10 August 2023, HashiCorp announced a new license
 for future releases of its products, Terraform included. They moved from the

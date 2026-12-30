@@ -275,8 +275,8 @@ file is a perfectly valid gzip file. It unpacks without a complaint and has
 nothing in it. `out.Error()` is the only one who knows, and it's easy to
 overlook, because `Flush` on a `csv.Writer` returns nothing.
 
-So finish in the direction in which the data flows. First flush what you wrote
-to, then close what that wrote to, and the file comes last. Neither `csv.Writer`
+So finish in the direction in which the data flows. Flush the `csv.Writer`, then
+close the `gzip.Writer`, and the export file comes last. Neither `csv.Writer`
 nor `gzip.Writer` closes the thing below it, which is why each stage needs its
 own line.
 
@@ -794,6 +794,9 @@ that too. The Go blog walks through the repairs. The last one still loses to
 somebody who swaps a directory for a link between your check and your
 `Open`.[^osroot]
 
+For `scans/212.pdf`, the check sees that `scans` is an ordinary directory. A
+moment later `scans` is a link to `/etc`, and `Open` follows it.
+
 `os.Root` (Go 1.24) turns it around. You open the directory once, and then ask
 _it_ for files. It refuses every name that leads outside, with dots or through a
 link:
@@ -1018,10 +1021,11 @@ The insurer sends corrections as a `.tar.gz`. That's a chain again: a file, a
 decompressor, and a reader that finds the files in the stream. All three believe
 what the sender says about names and sizes, and we shouldn't.
 
-Compression is the first problem. We compressed 10 MB of zeros and got 20 KB. So
-a limit on the upload does little for your disk. The limit belongs behind the
-decompressor, where `AtMost` can count what comes out. The second problem is the
-name, `../../etc/cron.d/hello` for instance, and there we have a root:
+Compression is the first problem. We compressed 10 MB of zeros and got 20 KB. At
+that ratio, an upload of 10 MB unpacks to about 5 GB, so a limit on the upload
+does little for your disk. The limit belongs behind the decompressor, where
+`AtMost` can count what comes out. The second problem is the name,
+`../../etc/cron.d/hello` for instance, and there we have a root:
 
 ```go
 // Unpack writes the regular files of a .tar.gz archive below root. It refuses

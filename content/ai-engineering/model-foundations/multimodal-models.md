@@ -142,8 +142,13 @@ cost the same and be read worse._
 
 Downscaling removes exactly the fine structure that small text is made of. A 4K
 screen is 3840 pixels wide. On Claude's standard tier it becomes 1456 pixels
-wide[^claude], so 12px text ends up under 5px. Cropping helps because it removes
-pixels you do not need instead of shrinking the ones you do.
+wide[^claude], so 12px text ends up under 5px. In the figure, the 1920×1080
+screenshot arrives at that same size and costs the same 1,560 tokens. Its text
+is twice as tall, at 9.1px.
+
+Cropping helps because it removes pixels you do not need instead of shrinking
+the ones you do. The 800×300 dialog in the figure costs 319 tokens and keeps its
+text at 12px.
 
 ### What models still miss in images
 
@@ -177,10 +182,13 @@ models and images tested, so test your task on your own images.
 > [!IMPORTANT]
 > Check which image and which scale a coordinate refers to. Claude returns pixel
 > positions in the resized image[^claude]. There, either resize the image
-> yourself before you send it, or scale the answer back.
+> yourself before you send it, or scale the answer back. A button at x = 728 in
+> an image 1456 pixels wide is at 728 × 1920 ÷ 1456 = 960 on the original
+> 1920-pixel screen. A click at 728 misses it by 232 pixels.
 
 A model that cannot read a value may also state one anyway, which is a case of
-[hallucination](./hallucination.md).
+[hallucination](./hallucination.md). A wrong digit looks exactly like a right
+one, so check any value that matters.
 
 ### PDFs and documents
 
@@ -190,16 +198,18 @@ providers usually give the model both, one page at a time.
 
 - Claude converts each page to an image and also extracts its text. Anthropic
   says the text typically costs 1,500 to 3,000 tokens a page, and the page image
-  at most 1,568 more[^claudepdf].
+  at most 1,568 more[^claudepdf]. At the top of that range, a 50-page contract
+  would take 50 × 4,568 = 228,400 tokens in every request that includes it.
 - Gemini 3 and 4 charge an image budget of about 560 tokens a page by
   default[^geminiresolution]. Gemini 3 also adds the extracted text at no extra
   token charge. Gemini 4 Carbon, Neon, and Hydrogen add and bill it, while
   Gemini Helium sends only the page image by default[^geminidoc].
 
 Text plus image costs more, but each covers the other's weakness. The text layer
-gives exact characters, while the image shows which number sits under which
-column. A broken or missing text layer leaves only what the model can read from
-pixels, at a size the provider chooses.
+of an invoice gives `1,240` and `1,420` exactly, but it may not say which is the
+net amount. The image shows which number sits under which column, although a
+model may misread small digits there. A broken or missing text layer leaves only
+what the model can read from pixels, at a size the provider chooses.
 
 ### Audio and speech
 
@@ -240,9 +250,10 @@ model[^moshi]. Streaming each stage shrinks the cascade's delay, so measure your
 own pipeline rather than trust a general figure.
 
 **Lost information.** A transcript keeps the words. It drops how they were said:
-emotion, accent, and sounds such as an alarm in the room[^moshi]. A turn-based
-pipeline also handles interruptions and two people talking at once
-poorly[^moshi].
+emotion, accent, and sounds such as an alarm in the room[^moshi]. A caller snaps
+"fine, just cancel it". The text model receives those four words, and they read
+like calm agreement. A turn-based pipeline also handles interruptions and two
+people talking at once poorly[^moshi].
 
 **Tokens.** Audio takes many more tokens than its transcript, though Google's
 pages disagree on how many. One lists 25 tokens per second for Gemini 3 and
@@ -254,7 +265,8 @@ larger, so check the usage your own requests report.
 **Control.** With a cascade you can log the transcript, filter it, and swap one
 stage without touching the others. With one model, those checks need a separate
 transcript. This follows from the design and is a good reason to choose the
-cascade.
+cascade. Native audio is the better choice when the tone or a fast reply matters
+more to you than a record of the words.
 
 A [live voice session](../agents/voice-agents.md#getting-the-audio-there) also
 needs a connection that stays open in both directions, such as a

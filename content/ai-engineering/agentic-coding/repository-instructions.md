@@ -34,7 +34,9 @@ A coding agent starts each session with no memory of the last one. It can read
 your code, but some facts are not in the code. The full test suite may take 20
 minutes. A folder full of an old pattern may be one that nobody wants copied.
 Without those facts, the agent spends calls rediscovering them or gets them
-wrong, and you type the same correction again.
+wrong. On Monday you tell it to run one test file and not the suite. On Tuesday
+a new session runs the suite, and you wait 20 minutes and type the correction
+again.
 
 An instruction file writes the correction down once. The catch is that the file
 is sent again and again, whether or not the task needs it. The model also tends
@@ -105,8 +107,20 @@ directory, with at most one file per folder. Later files override earlier ones,
 and the chain stops at 32 KiB by default. It stops at the current directory, so
 start Codex inside the package whose file you need[^codex]. The `AGENTS.md`
 website says instead that the file closest to the edited file wins[^agentsmd],
-and GitHub says Copilot gives the nearest one precedence[^copilot]. Do not
-assume that one repository layout behaves the same in every tool.
+and GitHub says Copilot gives the nearest one precedence[^copilot].
+
+A repository with two files shows the difference. One `AGENTS.md` sits at the
+root and one in `packages/billing/`, and there is no `CLAUDE.md`. You start the
+agent at the root and ask for a change in billing:
+
+- **Codex** loads only the root file, because its chain ends where you started
+  it. The billing rules are not in its instructions.
+- **Claude Code** starts with the root file too. It gets the billing rules when
+  it opens a billing file with its Read tool.
+
+Start both inside `packages/billing/`, and both have the two files from the
+beginning. Do not assume that one repository layout behaves the same in every
+tool.
 
 Personal preferences should stay out of the shared file.
 
@@ -167,14 +181,15 @@ input price.
 | 150 lines | 1,800           | 72,000                   | 9,270                 |
 
 One line is cheap. Suppose a line saves one extra call that would have read
-30,000 cached tokens, which is 3,000 units. The line breaks even if that happens
-once in about 48 sessions.
+30,000 cached tokens, which is 3,000 units. That pays for 3,000 / 61.8 = 48.5
+sessions, so the line breaks even if it happens once in about 48.
 
 The price of the text is the small part. The larger effects are on what the
 model does. A line that says "run all tests after every change" costs a few
-tokens to send and many minutes to obey. Every line also competes for the
-model's limited attention, so it takes
-[context budget](../agents/context-engineering.md) from the task.
+tokens to send. With a suite of 20 minutes, a session of ten changes then spends
+200 minutes on obeying it. Every line also competes for the model's limited
+attention, so it takes [context budget](../agents/context-engineering.md) from
+the task.
 
 ### Sentence, check, or skill
 
@@ -198,6 +213,11 @@ flowchart TD
 
 _Figure: The file is what remains after the code, checks, and skills have taken
 their share._
+
+Send two warnings through it. The code does not show "never edit generated
+code", but a program can test it, so it becomes a hook or a test. No program can
+test "`src/legacy/` is live, do not copy it", unless a lint rule can name the
+old pattern. It is short, so it stays in the file.
 
 A _check_ is a program that passes or fails, such as a linter or a test. An
 [agent hook](../agents/agent-harness.md#hooks) is one the harness runs at a
@@ -235,6 +255,10 @@ guide:
 
 _Figure: A move that saves tokens is only free when something else still does
 the line's job._
+
+All seven lines cost 371 tokens per call, and the release steps are 300 of them.
+As a skill they cost 30, so the total falls to 101. Dropping the `src/legacy/`
+warning saves only 14 more, and then the agent may copy the old pattern.
 
 ### Keeping it true
 

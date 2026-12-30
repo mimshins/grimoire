@@ -1205,8 +1205,10 @@ This keeps one in ten. (`OTEL_TRACES_SAMPLER=parentbased_traceidratio` with
 trace is kept whole or not at all. The decision is made when the trace starts,
 and that's the flaw. Nobody knows yet whether it's going to be a slow one, so
 nine out of ten slow ones go as well. So do their exemplars, because only a
-recorded request can become one. The alternative is to decide at the end, in the
-collector, once all the spans have arrived. It can keep every error and
+recorded request can become one. Aya's Friday had three slow requests. At one in
+ten, the chance of losing all three is 0.9 × 0.9 × 0.9, or 73 percent. Then Ines
+would have had no slow trace to open. The alternative is to decide at the end,
+in the collector, once all the spans have arrived. It can keep every error and
 everything over a second. It also has to hold all the spans until then, which
 makes it one more thing to run.[^sampling]
 

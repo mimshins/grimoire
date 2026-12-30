@@ -107,8 +107,10 @@ your users feel.
 
 ### Why public leaderboards mislead
 
-A leaderboard ranks models on _its_ prompts, judged _its_ way. Your task has
-other inputs and another definition of success, so the order can differ.
+A leaderboard ranks models on _its_ prompts, judged _its_ way. If people vote,
+the warmer of two replies may win, while your program needs three correct fields
+from an email. Your task has other inputs and another definition of success, so
+the order can differ.
 
 The ranking itself can also be pushed. Arena, formerly Chatbot Arena, ranks
 models by human votes between two anonymous answers. A 2025 study, "The
@@ -157,8 +159,11 @@ share that escalates has two sources. Bad answers that the check catches go up,
 and so do good answers that it rejects by mistake.
 
 Quality has one extra source of error. A bad answer that the check accepts goes
-straight to the user. So a weak check makes the cascade look cheap, because it
-escalates little, while it lets failures through.
+straight to the user. An email mentions two order numbers, and the small model
+extracts the wrong one. If the check notices, the email costs 1 + 0.5 + 10 =
+11.5 units. If it does not, the email costs 1.5, like an accepted right one. So
+a weak check makes the cascade look cheap, because it escalates little, while it
+lets failures through.
 
 ```figure
 name: cascade-check
@@ -183,6 +188,13 @@ guide:
 
 _Figure: A cascade is only as good as its check, and the model bill alone hides
 that._
+
+The figure opens with a check that catches 80% of bad answers. Look at the
+second bar, the small model's wrong answers that reach the user: 6 of 100. Lower
+the slider to 20% and that bar grows to 24, while the model cost falls from 4.60
+to 2.80. The large model costs 10, so the bill looks excellent. The other two
+columns show the loss. Only 74.7% come out right, against 90%, and the cost with
+failures is 15.45 against 15.00.
 
 The assumption in that figure is generous. Tasks the small model fails are
 likely to be harder than average, so measure the large model's success on the
@@ -235,7 +247,11 @@ request types arrive on different endpoints. Then a rule is a router with
 nothing to train.
 
 Keep two baselines next to any router: the best single model, and a random split
-between two models at the same cost.
+between two models at the same cost. The random split is harder to beat than it
+sounds. Send half of the requests to a model that costs 1 unit and is right 70%
+of the time. Send the other half to one that costs 10 and is right 90%. A coin
+now gives you 80% for 5.5 units. A router that spends 5.5 units and also reaches
+80% has added nothing over the coin.
 
 ### The gateway
 

@@ -82,6 +82,10 @@ third of the timeout without traffic, the client library sends a
 [heartbeat](../distributed-coordination/failover.md#detect). After two thirds
 without an answer, it moves to another server, session included[^hunt].
 
+With a timeout of 9 seconds, that is a heartbeat after 3 quiet seconds and a
+move after 6. The last 3 seconds are there to reach another server. So the
+failure of one server need not cost a client its session.
+
 The ensemble decides when a session expired, never the client. When the ensemble
 hears nothing for the whole timeout, it deletes the session's ephemeral znodes
 and notifies their watchers. The client learns of the expiry only once it
@@ -97,10 +101,12 @@ what. So the client reads again, and sets a new watch if it still cares[^hunt].
 
 Events arrive in the order of the updates, and a client sees an event before it
 can read the new data. ZooKeeper does not promise that you see every change.
-Whatever happens between an event and the next watch collapses into one read.
-Since 3.6.0 a _persistent_ watch, which you set with `addWatch`, stays in place
-after it fires and can cover a whole subtree. No event arrives while a client is
-disconnected[^zk-programmers].
+Whatever happens between an event and the next watch collapses into one read. A
+configuration goes from version 7 to 8, and then to 9 before the client reads
+again. The client gets 9 and never learns of 8. That suits a configuration, and
+it would ruin an audit log. Since 3.6.0 a _persistent_ watch, which you set with
+`addWatch`, stays in place after it fires and can cover a whole subtree. No
+event arrives while a client is disconnected[^zk-programmers].
 
 ### The ensemble and Zab
 
@@ -141,6 +147,11 @@ sequenceDiagram
 
 _Figure: A read never waits for the ensemble, so it can miss a committed write
 until `sync` makes its server catch up with the leader[^hunt]._
+
+The follower had already logged zxid 7 when it answered `v4`. A logged proposal
+is only a promise, and the follower applies it when the commit arrives. So the
+writer holds an `ok` for `v5` while the reader still sees `v4`, and no server
+has failed.
 
 Calling `sync` before a read is the usual way to catch up. It does not strictly
 guarantee the newest value, because `sync` is not a quorum operation. In an
@@ -333,6 +344,13 @@ _Figure: When every client watches the leader's znode, its crash wakes them all,
 but when each watches its predecessor, it wakes one. The figure expires a
 session at once, while a real ensemble waits out the session timeout._
 
+With four clients, crashing A wakes B, C, and D. All three list the children,
+and C and D set new watches, so one crash costs five requests. After you add A
+back and switch recipes, crashing B wakes only C, which leads after one request.
+Now crash D, in the middle of the line. A wakes, lists the children, and finds
+that C is still ahead of it. A deletion tells a client to look again, and does
+not tell it that it leads.
+
 **Step 5 — Check the failures.**
 
 - _The coordinator stalls for 20 seconds._ Its session expires at 10 and the
@@ -341,7 +359,9 @@ session at once, while a real ensemble waits out the session timeout._
   [fencing token](../distributed-coordination/leases-and-fencing.md#fencing-tokens),
   which is the sequence number of the coordinator's election znode. A worker
   rejects a number lower than the highest it saw. The number only grows from one
-  leader to the next, because the successor created its znode later.
+  leader to the next, because the successor created its znode later. A worker
+  that has not yet heard from the successor has seen no higher number, so it
+  still accepts the old coordinator's assignment.
 - _The ensemble loses servers._ Five servers survive two failures[^zk-admin].
   With three gone, no client can write, so there is no new coordinator and no
   new worker. Clients see a disconnect, which the documentation says to treat as
@@ -351,8 +371,8 @@ session at once, while a real ensemble waits out the session timeout._
 predecessor watches, and the election sequence number as a fencing token. It
 replaces a dead coordinator within the 15-second budget, with one notification
 instead of 299. ZooKeeper did not stop the stalled coordinator. The workers'
-check did. The 300 workers also do not see a new configuration at the same
-instant.
+check did, but only at workers that had already heard from the successor. The
+300 workers also do not see a new configuration at the same instant.
 
 ## In an interview
 

@@ -71,6 +71,12 @@ flowchart TD
 _Figure: Everything an agent remembers passed through a writer's judgment and a
 reader's selection._
 
+Monday's note about the local database can be lost in two places. The writer may
+judge it too small to keep. If it was kept, Tuesday's reader may still pass over
+it, because the request says only "run the tests". The agent fails the same way
+in both cases, so look in the store first. A missing line is a writing fault,
+and a line that is there but was not loaded is a reading fault.
+
 Unlike [compaction](./context-compaction.md) of one session or
 [RAG](../retrieval/retrieval-augmented-generation.md) over documents, memory is
 the system's own changing record of its past.
@@ -85,6 +91,9 @@ human thinking[^coala]. They are useful because each kind behaves differently.
 | **Semantic**   | Facts and knowledge     | "The customer is on the Pro tier" | The new value replaces it  |
 | **Episodic**   | What happened, and when | "On 3 May a refund failed"        | It never does              |
 | **Procedural** | How to do things        | "Run migrations before tests"     | When a better way is found |
+
+To tell the first two apart, ask whether a later event can make the line untrue.
+The customer can leave the Pro tier, but the refund on 3 May stays failed.
 
 _Semantic memory_ holds what the agent believes is true. _Episodic memory_ holds
 experiences from earlier runs, such as event logs and past attempts[^coala].
@@ -159,10 +168,11 @@ of notes in its context and to search a larger store. The model decides when to
 call them[^memgpt]. Codex uses a background process[^codex].
 
 A writer usually _extracts_ short statements, which saves space and loses
-detail. On the LongMemEval benchmark, storing extracted facts or summaries
-instead of the conversation lowered answer quality, except for questions that
-combine sessions[^longmemeval]. So keep the original record, and treat extracted
-facts as an index that you can rebuild.
+detail. From "the refund failed because my card had expired", it may keep only
+"a refund failed", and the reason is gone. On the LongMemEval benchmark, storing
+extracted facts or summaries instead of the conversation lowered answer quality,
+except for questions that combine sessions[^longmemeval]. So keep the original
+record, and treat extracted facts as an index that you can rebuild.
 
 ### Updating, merging, and deleting
 
@@ -189,7 +199,11 @@ Zep's Graphiti engine ends old facts instead. A model compares each new fact
 with related ones. On a contradiction it records when the old fact stopped being
 true, and keeps it[^zep]. Each fact carries two timelines: when it was true in
 the world, and when the system learned it[^zep]. The two differ when someone
-says in May that they moved in March.
+says in May that they moved in March. The new home counts from March, but an
+agent that still answered "Lisbon" in April had read its store correctly.
+
+End a fact when somebody may ask about the past, or when a misreading must be
+repairable. Overwrite it when neither matters and a small store does.
 
 _Merging_ duplicates or compressing old episodes is the same problem at a larger
 scale. A model rewrites the record and can introduce errors, so keep the
@@ -223,7 +237,8 @@ review the set. Expect trouble with:
 
 - **Volume.** Too much to load, and word search misses synonyms.
 - **[Concurrent writers](../../system-design/distributed-coordination/conflict-resolution.md#when-two-copies-change-at-once).**
-  Two sessions can overwrite each other, the usual
+  Two sessions read the same file, and each adds a line. The later save can
+  erase the other session's line, the usual
   [read-modify-write](../../system-design/concurrency-and-transactions/atomic-operations.md#the-read-modify-write-cycle)
   problem.
 - **Structured questions.** "Whose plan changed in March" needs fields.
@@ -294,8 +309,9 @@ search. Keep the model and embeddings fixed.
 | Poisoned memory      | An attacker's text steers later sessions            | Limits on what can write, and review                 |
 | Failed deletion      | A removed detail comes back                         | Deleting every copy, including derived ones          |
 
-**Leaks between users.** Do not trust the model to keep users apart. Take the
-user from the signed-in session, never from text the model wrote, which is
+**Leaks between users.** You can correct a stale fact, but you cannot call back
+what another customer has read. Do not trust the model to keep users apart. Take
+the user from the signed-in session, never from text the model wrote, which is
 ordinary
 [authorization](../../system-design/networking-and-security/authentication-and-authorization.md#two-questions-two-checks).
 With a file tool, also check every path, because `/memories/../` can leave the
@@ -375,6 +391,11 @@ guide:
 
 _Figure: A write policy decides what survives a new statement, and none of them
 corrects a writer that misreads it._
+
+Apply "I'm in Porto this week" under **overwrite**, and ask for the home now.
+The agent answers Porto, which is wrong, and no line in the store says
+otherwise. **End old** gives the same wrong answer, but the Lisbon line is still
+there, marked as ended on 10 March.
 
 End the old row. It answers both "now" and "before", and a wrong reading can be
 repaired because nothing was erased. The price is that reads must filter on

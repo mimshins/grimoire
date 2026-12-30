@@ -37,8 +37,9 @@ requires:
 
 A program that saves an order talks to a disk, a network, and other people's
 services, and each of them can fail. The code for the successful case is usually
-obvious. The code for the failed case has to answer harder questions. Is the
-card already charged? What does the waiting person hear?
+obvious. Now Omar presses Pay, his card is charged, and the database refuses to
+save the order. Does he get his money back? What does his screen say? Who finds
+out that it happened? The code for the failed case has to answer all three.
 
 It also runs rarely, so it gets little testing from normal use. Yuan and
 colleagues studied a random sample of 198 user-reported failures in Cassandra,
@@ -187,6 +188,12 @@ flowchart TD
 _Figure: The boundary sends two different accounts of one failure, a detailed
 one inward and a safe one outward._
 
+Follow Omar's order, number 81. The order store gets "connection refused" and
+cannot decide anything, so it adds "save order 81" and passes the error up. The
+order service refunds the card and releases the stock. It cannot answer Omar, so
+it passes the error up too. The boundary logs all of it. Omar reads that
+something went wrong, with a reference he can quote.
+
 What the boundary produces depends on the failure:
 
 | Failure             | The caller gets                      | The log gets                     |
@@ -226,6 +233,12 @@ guide:
 
 _Figure: A clean answer to the user says nothing about the data, so choose both
 on purpose._
+
+The figure opens on Omar's failure, but here the order service only passes the
+error up. The user gets a safe message and the log has the cause. Yet the stock
+is held, the card is charged, and the order is missing. Set the order service to
+"undo, pass it up". The message does not change, but the stock is released and
+the card is refunded.
 
 ### Adding context
 
@@ -270,6 +283,10 @@ elsewhere:
   before.
 - **No-throw**: the operation never throws. Cleanup steps ideally have this.
 
+An import of 50 products fails at the 30th. With the basic guarantee, 29
+complete products may be stored, and running the import again has to cope with
+them. With the strong one, none are stored, and you can start over.
+
 Release files, locks, and connections with the language's guaranteed cleanup,
 such as `finally` in JavaScript. The release then runs on success and failure
 alike.
@@ -303,7 +320,9 @@ This sketch shows the shape only, and it is not safe for real money:
   original one.
 - If the process dies, no `catch` runs at all.
 
-Money needs a written record of each step, which a
+After a timed-out charge, or a crash right after charging, the customer may have
+paid for nothing. No part of the program knows it. So money needs a written
+record of each step, which a
 [saga](../../system-design/concurrency-and-transactions/saga.md#saving-and-resuming-a-saga)
 keeps.
 

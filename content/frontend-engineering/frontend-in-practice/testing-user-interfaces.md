@@ -131,7 +131,9 @@ interactivity first[^userevent].
 
 A test that acts this way says nothing about state variables, function names or
 child components. Those are _implementation details_: facts that can change
-while the user notices nothing. A test that depends on them fails during a
+while the user notices nothing. If a menu's variable `isOpen` becomes
+`expanded`, a test that reads it turns red, and the menu opens as before. Such a
+test fails during a
 [refactoring](../../software-engineering/code-design/refactoring.md), a change
 of structure that keeps behavior.
 
@@ -142,9 +144,15 @@ Later runs compare the new output with that file. Jest and Vitest both offer
 it[^jest][^vitest]. Nobody writes an expected value, so a snapshot is cheap to
 create.
 
-It also cannot say whether a difference is a bug. Jest's documentation asks
-teams to commit snapshots, review them as code and keep them short. It warns
-against the habit of regenerating them whenever a test fails[^jest].
+It also cannot say whether a difference is a bug. Priya rewords a button from
+"Subscribe" to "Sign up", and the test fails with a small difference. Later
+somebody unlinks the label from the email field, and it fails with another. The
+snapshot reports both in the same way. A person has to read them to see that
+only the second one hurts a user.
+
+Jest's documentation asks teams to commit snapshots, review them as code and
+keep them short. It warns against the habit of regenerating them whenever a test
+fails[^jest].
 
 A 2026 preprint studied 340 repositories with Jest snapshot tests, of markup or
 of other values[^fujita]. The authors planted small faults in the code, called
@@ -214,9 +222,10 @@ in the browser[^msw]. Playwright intercepts them from outside the page with
 `page.route`[^pw-docs].
 
 A fake can
-[lie](../../software-engineering/testing/test-doubles.md#when-a-double-lies):
-the server renames a field, and your fake still sends the old one. Three habits
-limit the damage:
+[lie](../../software-engineering/testing/test-doubles.md#when-a-double-lies).
+The server renames `state` to `status`, and your fake still sends
+`state: "pending"`. The test stays green, while real users never see the message
+that depends on it. Three habits limit the damage:
 
 - [Parse](./types-at-the-edges.md#parsing-instead-of-trusting) every prepared
   response with the schema that the application uses, so an outdated shape fails
@@ -228,11 +237,17 @@ limit the damage:
 ### Waiting without sleeping
 
 Interfaces update later than the action that caused the update. A fixed pause
-guesses how long that takes. It wastes time on a fast machine and fails on a
-slow one.
+guesses how long that takes. A test pauses for 2 seconds before it looks for the
+message. On a laptop the message takes 0.2 seconds, so every run wastes 1.8. On
+a busy build server it takes 3 seconds, so the test fails although the form
+works.
 
 **Auto-waiting** means the tool repeats a check until it holds or a time limit
-ends. Before a click, Playwright waits until the element is visible, has stopped
+ends. With a limit of 5 seconds, the same test goes on soon after 0.2 seconds on
+the laptop and soon after 3 on the server. A message that needs 6 seconds still
+fails it.
+
+Before a click, Playwright waits until the element is visible, has stopped
 moving, is enabled and is not switched off with the `inert` attribute. It also
 waits until the element receives the pointer, so that nothing covers it. The
 query must match exactly one element[^pw-wait]. If it matches two, the click
@@ -321,7 +336,9 @@ runs these checks.
 The network fake has its own tools, MSW 3.0 and Playwright's routing, and so
 does the automated accessibility check, such as axe-core 4.14[^npm].
 
-How much weight to put on each row is a judgment about your own costs and risks.
+For one known bug, use the simplest test that can see it. A wrong total needs
+only a logic test, and a covered button needs a real browser. For a whole suite,
+how much weight to put on each row is a judgment about your own costs and risks.
 The argument over
 [pyramid and trophy shapes](../../software-engineering/testing/testing-strategy.md#the-pyramid-and-its-critics)
 is the general form of that question.
@@ -358,6 +375,12 @@ guide:
 
 _Figure: No single kind of test catches every bug, and each harmless change can
 turn some test red._
+
+Cover the button, and only the browser test fails, because its click lands on
+the layer. The screenshot passes, since the layer is invisible. Then hide the
+button text, and those two swap places. The name "Subscribe" is still in the
+DOM, so the browser test finds the button and clicks it. Only the picture shows
+a blank button.
 
 **Step 1 — Count the misses.** Against the four bugs, the real-browser test by
 role and name catches three. The simulated component test by role and name

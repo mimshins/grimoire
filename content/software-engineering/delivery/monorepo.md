@@ -52,8 +52,9 @@ change lands whole or not at all.
 
 If they live in four repositories, you change the library, publish a new
 version, and open a pull request in each service to adopt it. Until the last one
-merges, two versions of your rounding rule run at the same time. Nothing tells
-you when the last one is done.
+merges, two versions of your rounding rule run at the same time. One service can
+charge 10.01 for an order that another service shows as 10.00. Nothing tells you
+when the last one is done.
 
 The second setup has its own strengths. Each service takes the new version when
 its team is ready, so a mistake in the library does not reach everyone at once.
@@ -101,15 +102,17 @@ managing dependencies easily were leading reasons.
 
 That comparison mixes the repository with Google's tools. So the survey also
 asked about the same code and tools, split into many repositories. Of the 379,
-294 preferred one, 26 preferred many, and 52 had no preference. Many
-repositories offered stable dependencies and more freedom to pick
-tools[^jaspan]. These are opinions of people at one company with unusual
-internal tools.
+294 preferred one, 26 preferred many, and 52 had no preference. The paper does
+not account for the other 7. Many repositories offered stable dependencies and
+more freedom to pick tools[^jaspan]. These are opinions of people at one company
+with unusual internal tools.
 
 One commit changes the source atomically. It does not change what is _running_
-atomically. A service and its client still deploy at different times, so a
-message between them must still work with the old and the new version. That
-calls for a
+atomically. A service and its client still deploy at different times. If one
+commit renames the field `total` to `amount` in both, the service may deploy at
+10:00 and the client at 10:20. For those 20 minutes, the old client looks for
+`total` in answers that carry only `amount`. So a message between them must
+still work with the old and the new version. That calls for a
 [staged change](../../system-design/core-concepts/data-modeling.md#schema-evolution),
 with or without a monorepo.
 
@@ -137,6 +140,12 @@ flowchart TD
 
 _Figure: The app never chose core, yet where only one copy is allowed, it cannot
 build until both libraries agree on a version._
+
+The trouble can start with a small upgrade. The web team wants a fix in `ui`,
+and the release that has it moved to `core` 2.x. `http` still needs 1.x, so the
+web team now waits for the owners of `http`. A tool that includes both copies
+does not always help. The build can still fail where the app takes a `core`
+value from `http` and hands it to `ui`.
 
 A monorepo where everyone builds from the same source avoids this for internal
 code[^potvin]. Many repositories can avoid it too, but only if every team keeps
@@ -203,6 +212,10 @@ function affected(uses: Map<string, string[]>, changed: string): Set<string> {
 }
 ```
 
+In the diamond above, a change to `core` marks `http` and `ui`, and through them
+the web app, so all four need work. A change to `ui` marks only `ui` and the web
+app.
+
 A _remote cache_ adds a second saving. Each build step is named by a
 [hash](../../system-design/networking-and-security/hashing-encoding-encryption.md#cryptographic-hash-functions)
 of its inputs: source files, command, and settings. Before running a step, the
@@ -228,6 +241,12 @@ sequenceDiagram
 
 _Figure: The cache is only as correct as the list of inputs. An input that the
 hash leaves out can return a wrong result._
+
+CI takes the lower path first: it finds nothing, runs the tests of `ui`, and
+stores the output. Later, Elif builds the same commit on her laptop. Her inputs
+give the same hash, so she gets that output without running a test. When she
+edits one file of `ui`, the hash is new, and only the steps that read the
+changed file or its results run again.
 
 Bazel works this way for many languages. It keeps a map from each action's hash
 to its result, plus a store of output files named by their contents. Its
@@ -312,6 +331,11 @@ tools you share as well.
 | The same people can see all the code    | Law or contracts require separate access |
 | Someone owns the build tools            | Nobody has time to run them              |
 | You can update all callers of a library | Outside users pick their own versions    |
+
+When the rows point both ways, settle access and tools first. A legal need for
+separate access can decide the matter alone. If nobody will run the build tools,
+one repository gets slower with every project that joins. When neither is a
+problem, let the first row decide.
 
 Google's own book says one repository is not the right answer for
 everyone[^swe16].

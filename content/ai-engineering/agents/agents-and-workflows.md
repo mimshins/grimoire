@@ -51,6 +51,12 @@ and debug the system.
 
 ### Workflow or agent
 
+Two systems receive the same refund email. In the first, your code always looks
+up the order, checks the policy and drafts a reply. The second gives the model
+those actions as tools, plus a search of the customer's earlier emails. The
+model looks up the order, finds two that could match, and decides to search the
+emails before it goes on. Nobody wrote that path down.
+
 Anthropic, a model vendor, draws the line like this. _Workflows_ are systems
 where language models and tools run through predefined code paths. _Agents_ are
 systems where the model directs its own process and
@@ -90,9 +96,11 @@ A refund request and a bug report can each get their own prompt and tools. A
 model can pick the category, but code still defines what happens on each path.
 Use routing when you can tell the categories apart reliably[^anthropic].
 
-A wrong route sends the request down a path that was never built for it. So give
-the classifier an "unsure" answer that goes to a general path or a person.
-Routing each request to a cheaper or stronger model is a topic of
+A wrong route sends the request down a path that was never built for it. "The
+app charged me twice" can be a refund or a bug, and the bug path has no tool
+that returns money. So give the classifier an "unsure" answer that goes to a
+general path or a person. Routing each request to a cheaper or stronger model is
+a topic of
 [model routing](../building-with-models/model-selection-and-routing.md#routers).
 
 ### Parallel runs
@@ -147,10 +155,11 @@ When the workers become agents with their own loops and context, you have a
 
 In _evaluator-optimizer_, one call produces a result and another checks it
 against a stated goal. If it fails, the first role gets feedback and tries
-again. For example, a reviewer can flag which statements in a reply lack support
-from the supplied policy. Use this pattern when you can measure the gain from
-revision[^anthropic]. Cap the rounds so the reviewer cannot keep the loop
-running forever.
+again. For example, a draft reply promises the refund "within two days", and the
+supplied policy names no time. The reviewer flags that statement as unsupported,
+and the second draft leaves it out. Use this pattern when you can measure the
+gain from revision[^anthropic]. Cap the rounds so the reviewer cannot keep the
+loop running forever.
 
 ```mermaid
 flowchart TD
@@ -185,6 +194,11 @@ happened[^anthropic].
 
 ### How errors compound
 
+A step that is right 95% of the time sounds safe. But if errors are independent,
+two such steps are both right only 0.95 × 0.95 = 90.25% of the time. Five are
+all right 77.4% of the time. Of 100 refund emails that need five steps, about 23
+would have at least one wrong step.
+
 Suppose a task needs _n_ steps, each step is right with probability _p_, any
 wrong step spoils the result, and failures are independent. Then the whole task
 succeeds with probability _p_ multiplied by itself _n_ times. Independence means
@@ -208,6 +222,10 @@ fix. The loss is _p_ × _f_ × (1 − _p_), the share you turn from right to wro
 Add the gain to _p_ and subtract the loss. Raise this new rate to the power _n_
 to get the chance of finishing. This model simplifies the verifier in Dastidar
 and the Leni Team's analysis[^leni].
+
+With _p_ at 95%, a check that catches 80% of wrong results and raises no false
+alarms gains 0.05 × 0.8 × 0.95 = 3.8 points. Each step is then right 98.8% of
+the time.
 
 ```figure
 name: step-compounding
@@ -235,6 +253,11 @@ guide:
 
 _Figure: In this model, the check lifts task success when it flags a larger
 share of wrong results than of right ones._
+
+The figure opens on that check. Over 20 steps it lifts success from 35.8% to
+78.5%. Now let the check catch only 20% of wrong results and flag 30% of right
+ones. Success falls to 32.4%, below the result without a check, because the
+redos spoil more results than they repair.
 
 Real agents can do better than this arithmetic. An agent that reads an error
 message can repair a wrong step, so one mistake need not be fatal. METR, an

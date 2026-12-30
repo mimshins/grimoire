@@ -71,6 +71,10 @@ flowchart TD
 _Figure: The text you write is one input of several, and all of them share one
 window._
 
+The loop at the bottom grows without anyone deciding to add something. When the
+on-call agent reads a log, that log joins the history, and later calls read it
+again.
+
 Anthropic describes context engineering as curating and maintaining that whole
 set of tokens. It contrasts this with writing a prompt, because curation happens
 again each time you decide what to pass to the model[^anthropic-context]. So a
@@ -178,7 +182,9 @@ to work out.
 
 The savings have a price. A lookup is an extra step, so it adds
 delay[^anthropic-context]. The model can also fail to look, because it only
-knows what the index line tells it. So write that line as carefully as an
+knows what the index line tells it. If the line for the review runbook says
+"team notes", the on-call agent has no reason to open it. It writes the review
+without the runbook, and no error appears. So write that line as carefully as an
 instruction.
 
 ### Ordering for the cache
@@ -187,9 +193,13 @@ A provider's [prompt cache](../building-with-models/prompt-caching.md) reuses
 work for the start of a request that it has seen before, and charges less for
 it. The match is on the
 [prefix](../building-with-models/prompt-caching.md#where-the-prefix-ends), so a
-change early in the context throws away the reuse for everything after it. So
-put tool definitions, rules and stable notes first, then history that only
-grows, then the newest reminder.
+change early in the context throws away the reuse for everything after it.
+
+A system prompt that opens with the current time shows the damage. One request
+says `14:02:07`, and the next says `14:02:31`. The match ends there, so the
+rules, the notes and the earlier history behind it are processed as new text.
+None of them changed. So put tool definitions, rules and stable notes first,
+then history that only grows, then the newest reminder.
 
 The provider, not you, usually places tool definitions near the front[^manus].
 You control what changes between steps. Manus, an agent product, reports these
@@ -242,6 +252,8 @@ upgrade.
 ## Failure modes
 
 Context that fits can still mislead. These four kinds need different fixes.
+Stale and poisoned context both hold a false statement. To tell them apart, ask
+whether it was ever true. Stale text was, and poisoned text was not.
 
 ### Stale
 
@@ -290,8 +302,13 @@ take a very long time to undo[^gemini].
 
 The false statement can start as the model's own guess. It can also come from an
 attacker's text in an outside document, which is called
-[prompt injection](../evaluation-and-safety/prompt-injection.md). The harm grows
-when the claim is copied into summaries or memory.
+[prompt injection](../evaluation-and-safety/prompt-injection.md).
+
+The harm grows when the claim is copied into summaries or memory. The on-call
+agent wrongly guesses that a full disk caused an outage, and its summary records
+"cause: full disk". The logs behind the guess are then cleared. From there on,
+the agent reads its own guess as a finding, and the evidence is out of its
+context.
 
 Failed actions differ. Manus advises keeping them in the history, because the
 model can see the error and avoid repeating it[^manus]. A reasonable reading of
@@ -351,6 +368,11 @@ guide:
 ```
 
 _Figure: What you load at the start is paid again on every turn._
+
+With everything loaded, turn 20 is over the limit by 20,000 tokens. Moving the
+tool definitions to on demand brings it to 96,500, so that one change lets the
+task finish. Leaving out the review runbook saves 8,000 more, but from turn 12
+the figure reports that the agent needs it and lacks it.
 
 **Step 4: Compare.** The script `scripts/experiments/context-engineering.ts`
 gives these results over 20 requests:

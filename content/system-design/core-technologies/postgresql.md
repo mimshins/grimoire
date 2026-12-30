@@ -119,8 +119,14 @@ space has to be reclaimed, or the table grows without bound. `VACUUM` does that
 job[^pg-vacuum]. It applies one cutoff, which the oldest open transaction sets.
 A dead version may go only if the transaction in its `xmax` is older than the
 cutoff. `VACUUM` keeps anything deleted later, because an open transaction might
-still see it[^pg-src]. Those are the **held** slots in the figure. For old rows
-that expire by age, it is cheaper to
+still see it[^pg-src]. Those are the **held** slots in the figure.
+
+Try it there: open a snapshot, then update row A four times. The snapshot reads
+version 1, and new readers get version 5. Nobody needs versions 2 to 4, yet
+vacuum keeps them too. The cutoff is a single number, and all four old versions
+died after it. That is why one idle session can bloat a busy table.
+
+For old rows that expire by age, it is cheaper to
 [drop a partition](../data-and-storage/table-partitioning.md#dropping-old-data).
 
 A standard `VACUUM` runs alongside reads and writes. It makes the space reusable
@@ -157,6 +163,12 @@ times the table's row count, up to a cap[^pg-vacuum].
    the WAL from the latest
    [checkpoint](../data-and-storage/storage-engines.md#crash-recovery)[^pg-wal].
 
+Follow an update that lowers a product's stock from 40 to 39. If the power fails
+after step 2, the data file may still say 40. The record of 39 is in the WAL on
+disk, so recovery applies it, and the client's answer was true. If the power
+fails before the flush, the change can be lost, but nobody was told that it
+committed.
+
 ### The read path
 
 1. **Plan.** The backend parses the query and expands views. The planner lists
@@ -187,7 +199,9 @@ is [index design](../core-concepts/database-indexing.md#specialized-indexes).
 In _streaming replication_ the primary streams its WAL as it generates it, and a
 standby replays it. It is asynchronous by default, typically under a second
 behind. A synchronous standby makes each commit wait until the standby has the
-WAL on disk. A _hot standby_ also answers read-only queries. _Logical
+WAL on disk. A _hot standby_ also answers read-only queries. Having the WAL on
+disk is not the same as having replayed it. So a synchronous standby protects
+the commit, but a read there can still miss it for a moment. _Logical
 replication_ instead turns the WAL into a stream of row changes, table by
 table[^pg-ha]. The trade-offs are in
 [Replication](../core-concepts/replication.md) and
@@ -222,7 +236,8 @@ table[^pg-ha]. The trade-offs are in
   sizes shared memory from it[^pg-config]. The answer is _connection pooling_. A
   pooler such as PgBouncer lends a server connection to a client for one
   transaction, which breaks session state such as `SET` and
-  `LISTEN`[^pgbouncer].
+  `LISTEN`[^pgbouncer]. A client that sends `SET` may get another connection for
+  its next transaction, and its setting is not there.
 - **Table bloat.** _Bloat_ is space held by dead versions or freed and not yet
   reused. After a burst of updates, only a rewrite such as `VACUUM FULL`, under
   an exclusive lock, gives the space back[^pg-vacuum]. PostgreSQL 19 adds
@@ -235,18 +250,19 @@ table[^pg-ha]. The trade-offs are in
   a standby that sets `hot_standby_feedback`[^pg-ha].
 - **Transaction ID wraparound.** IDs are 32 bits, compared on a circle, so each
   has two billion IDs behind it. A tuple left unfrozen for longer would appear
-  to be in the future and vanish. Autovacuum forces a freezing vacuum on any
-  table older than `autovacuum_freeze_max_age`, even when it is switched off. If
-  that keeps failing, the server warns at 40 million IDs from the limit, or at
-  100 million from PostgreSQL 19[^pg19-vacuum]. At 3 million it refuses to
-  assign new ones, so reads continue and writes stop. The remedy starts with the
-  previous bullet: end old transactions[^pg-vacuum].
+  to be in the future and vanish. At 100 transactions a second, two billion IDs
+  last 20 million seconds, or about 231 days. Autovacuum forces a freezing
+  vacuum on any table older than `autovacuum_freeze_max_age`, even when it is
+  switched off. If that keeps failing, the server warns at 40 million IDs from
+  the limit, or at 100 million from PostgreSQL 19[^pg19-vacuum]. At 3 million it
+  refuses to assign new ones, so reads continue and writes stop. The remedy
+  starts with the previous bullet: end old transactions[^pg-vacuum].
 - **Replication lag.** An asynchronous standby returns
   [stale reads](../core-concepts/replication.md#replication-lag), and a
   [failover](../distributed-coordination/failover.md#rto-and-rpo) to it loses
-  the commits it had not received. A long query on a standby conflicts with
-  replaying vacuum's cleanup. Then replay waits, or the standby cancels the
-  query[^pg-ha].
+  the commits it had not received, although the clients were told that they
+  succeeded. A long query on a standby conflicts with replaying vacuum's
+  cleanup. Then replay waits, or the standby cancels the query[^pg-ha].
 
 ## Operating it
 

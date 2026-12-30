@@ -88,8 +88,13 @@ guide:
     to compare message counts."
 ```
 
-_Figure: A failure before the pivot unwinds the saga, newest step first. After a
-failure past the pivot, the saga retries until it completes._
+_Figure: A failure before the pivot commits unwinds the saga, newest step first.
+After a failure past the pivot, the saga retries until it completes._
+
+The figure opens with the card set to fail. Orders and Inventory have committed
+when Payment declines, so the saga releases the stock and then rejects the
+order. Now fail at delivery. The card is already charged, so the saga sends
+`BookDelivery` again, and the order ends confirmed.
 
 ### Compensation is not rollback
 
@@ -99,6 +104,10 @@ is an airline seat. To cancel the reservation, the compensation subtracts one.
 It does not write back the old seat count, because other transactions may have
 changed the count in between. Nobody tells those who read the reservation that
 it was undone[^sagas].
+
+With 7 seats reserved, one saga makes it 8 and a second one makes it 9. The
+first then fails. Writing back 7 would erase the second customer's seat, and
+subtracting one gives the correct 8.
 
 So compensation is business logic, and the customer can often see it. It may be
 a refund on their statement, or a cancellation under business rules that may not
@@ -173,8 +182,9 @@ prevents[^azure-saga]:
 - a _lost update_ when one saga overwrites another's change,
 - a _fuzzy read_ when two steps of one saga read different values.
 
-For example, a shopper may see an item sold out because of a reservation that
-the saga is about to release.
+Omar wants the last lamp, but another customer's saga has just reserved it. He
+reads "sold out" and leaves. A minute later that customer's card is declined,
+and the saga releases the lamp. This dirty read cost the shop a sale.
 
 ### Countermeasures
 
@@ -206,9 +216,9 @@ only because the steps are idempotent.
 ```mermaid
 stateDiagram-v2
     accTitle: The states of one saga
-    accDescr: A running saga either fails before the pivot and compensates to aborted, or passes the pivot and retries forward to completed. A compensation that keeps failing is parked for an operator.
+    accDescr: A running saga either fails before the pivot commits and compensates to aborted, or passes the pivot and retries forward to completed. A compensation that keeps failing is parked for an operator.
     [*] --> Running
-    Running --> Compensating: a step fails before the pivot
+    Running --> Compensating: a step fails before the pivot commits
     Running --> PastPivot: the pivot commits
     PastPivot --> PastPivot: retry a step
     PastPivot --> Completed: the last step commits
@@ -233,7 +243,9 @@ with the bookkeeping built in.
 - **Against two-phase commit.** No participant holds locks while waiting for the
   others, so a slow or dead service stalls nobody[^sagas]. The price is that you
   write compensations by hand. You also handle anomalies with countermeasures
-  that need careful analysis[^richardson].
+  that need careful analysis[^richardson]. One question separates the two: may
+  one service commit before the others agree? Under a saga it may, and others
+  can see the half-done work.
 - **Against one database.** If the steps can share a database, a local
   transaction is simpler and isolated. A saga is the cost of a service boundary,
   so draw boundaries that few operations cross.
@@ -253,14 +265,16 @@ with the bookkeeping built in.
 - **A step times out with an unknown outcome.** A step may block instead of
   failing, so it needs a timeout[^azure-comp]. After the timeout, nobody knows
   whether the step ran. Before the pivot, use a compensation that tolerates a
-  step that never happened. After the pivot, retry with the same key. To set the
-  timeout, see
+  step that never happened. If the pivot itself times out, resend it with the
+  same key until you know its outcome. The saga may already be past the point of
+  no return. After the pivot, retry with the same key. To set the timeout, see
   [Timeouts and Retries](../reliability/timeouts-and-retries.md#timeouts).
 - **Dirty reads.** A request acts on a reservation that a compensation is about
   to undo[^azure-saga]. A semantic lock shows the reservation as in flight.
 - **Lost updates between sagas.** A compensation that writes back an old value
   erases what another saga did in between. That is why the paper's seat example
-  subtracts[^sagas]. Use relative or conditional updates.
+  subtracts[^sagas]. Both sagas still finish, so no stuck saga points to the
+  wrong count. Use relative or conditional updates.
 - **Cyclic event chains.** In choreography, services consume each other's
   events, so a chain can loop back on itself[^azure-saga].
 
@@ -308,8 +322,9 @@ it". So a late, redelivered release cannot free a car that a newer rental holds.
 
 **Step 4 — Handle the unlock that never answers.** 40,000 − 1,200 = 38,800 sagas
 reach the unlock each day, and 1% of them, 388, time out. The car may be open,
-so compensating is wrong. Past the pivot, the orchestrator resends the command
-with the same key, and Telematics answers the repeat from its record.
+so compensating is wrong. The unlock is the pivot, and nobody knows yet whether
+it happened. So the orchestrator resends the command with the same key until it
+gets an answer, and Telematics answers the repeat from its record.
 
 ```mermaid
 sequenceDiagram

@@ -112,6 +112,9 @@ sequenceDiagram
 _Figure: There is one request and one response. The holes fill in the order the
 data arrives._
 
+Look at the first message to the browser. The server says `200` while both
+queries are still running, so nothing they find can change that status.
+
 Streaming shows content before the page can respond to clicks. Attaching
 behavior to that HTML is [hydration](./hydration-and-islands.md), a separate
 step with its own cost. The streamed HTML appears without waiting for the
@@ -121,9 +124,10 @@ application's scripts[^react-stream].
 
 The server cannot go back and edit bytes that it has sent. If the price sits
 above the reviews in the page but its query is slower, there are two choices.
-The server can wait and send everything in page order, which makes the reviews
-wait for the price. Or it can send each part as soon as it is ready and tell the
-browser where it belongs. The second choice is _out-of-order streaming_.
+Say the price takes 900 ms and the reviews take 200 ms. The server can send
+everything in page order, and then the finished reviews wait 700 ms for the
+price. Or it can send each part as soon as it is ready and tell the browser
+where it belongs. The second choice is _out-of-order streaming_.
 
 The classic way uses a few lines of script. The late content arrives inside a
 `<template>`, which the browser parses but does not show, and a script moves it
@@ -227,12 +231,16 @@ imports, becomes client code[^use-client].
 
 The name misleads in one way. On the first load, the server also runs client
 components to produce HTML[^next-rsc]. "Client" means that the code is _also_
-sent to the browser.
+sent to the browser. So server-side rendering and server components answer
+different questions: where the first HTML is made, and whether a component's
+code reaches the browser at all.
 
 A server component does not send only HTML. It sends a description of the
 rendered tree, which React calls the _RSC payload_. It holds the output of the
 server components, placeholders for client components with the files to load,
-and the data passed to them[^next-rsc].
+and the data passed to them[^next-rsc]. For the kettle page, that is the heading
+and the description as finished output. Where the "add to cart" button goes, it
+names the button's file and passes product ID 17.
 
 The description exists for updates. On a later navigation, the browser asks only
 for a new one, and React updates the tree in place[^next-stream]. So a client
@@ -257,8 +265,10 @@ component.
 
 Treat every value that crosses as published. It is written into the page or sent
 on navigation[^next-rsc], so the user can read it even if the screen never shows
-it. So pass the fields that the component draws, such as a name and a price, and
-never the whole database row with its cost price.
+it. The kettle's database row holds its name, its price of €39, and the €21 that
+the shop paid for it. If you pass the whole row, anyone who opens the page
+source can read the €21. So pass only the fields that the component draws, here
+the name and the price.
 
 ### Calling the server from a component
 
@@ -285,7 +295,9 @@ export async function renameList(listId: unknown, name: unknown) {
 }
 ```
 
-Skipping the last check is
+Ivan is signed in, and he sends the request with the ID of Nina's list in place
+of his own. He is a real user and the name is valid, so only the last check
+stops him from renaming her list. Skipping it is
 [broken object level authorization](../../system-design/networking-and-security/authentication-and-authorization.md#where-to-enforce).
 If your sessions use cookies, also ask how your framework blocks
 [cross-site request forgery](../../system-design/security/cross-origin-requests.md#cross-site-request-forgery).
@@ -364,6 +376,13 @@ guide:
 _Figure: Both pages finish at the same moment. Boundaries decide only what the
 user sees before that._
 
+The figure opens at 400 ms. The price took 200 ms in the shell, so the streamed
+page shows the title and the price while the blocked page is blank. Now move the
+related products, which take 2,000 ms, into the shell. The streamed page stays
+blank until 2,000 ms too, so one misplaced part cancels the gain. Put them
+behind the reviews' boundary instead, and the page changes once rather than
+twice. But the reviews, ready at 800 ms, then wait until 2,000 ms.
+
 Three rules follow from the figure:
 
 - **Put in the shell what decides the status and what the user came for**, if it
@@ -389,6 +408,10 @@ together, and await only where one needs the result of another.
 | Streamed HTML         | Early paint, one request            | Status fixed early, proxies must not buffer   |
 | Separate island fetch | Page stays cacheable                | Extra requests, needs JavaScript              |
 | Server components     | Less browser code, data near the UI | A framework, two environments, attack surface |
+
+If every query is fast, stay with the first row. Stream when one slow part holds
+back the rest, and use islands when the page itself should come from a cache.
+Choose server components for the code they keep out of the browser.
 
 Buffering hides at more layers than the server. Next.js lists proxies, CDNs and
 compression, and reports that Safari holds a response until 1,024 bytes have

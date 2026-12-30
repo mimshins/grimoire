@@ -43,7 +43,8 @@ A model that reads the query and the page together can judge the match, but it
 must run once for every pair. The authors of Sentence-BERT estimated that
 finding the most similar pair among 10,000 sentences that way takes about 65
 hours. Computing one vector per sentence and comparing vectors takes about 5
-seconds, on their 2019 hardware and model[^sbert].
+seconds, on their 2019 hardware and model[^sbert]. The first way runs the model
+for each of about 50 million pairs, and the second for each of 10,000 sentences.
 
 That speed has a price. Everything the system knows about a page, for every
 future question, has to fit in one list of numbers chosen before the question
@@ -127,6 +128,11 @@ deleting an account, starts exactly where the password passage is.
 | Export invoice | `[0, 2]` | 0, **2**, 0                     | 0.79                         | 0.24 |
 | Delete account | `[1, 1]` | 1, 1, **1**                     | 0.33                         | 1.10 |
 
+Follow the first row. Softmax raises _e_ to the power of each score, so 2, 0, 2
+become 7.39, 1 and 7.39. The right passage gets 7.39 of the total 15.78, or
+0.47. The passage about deleting an account gets exactly as much, so for this
+question the model is guessing between two pages.
+
 The mean loss is 0.70. One adjustment step, simulated by moving the vectors
 themselves[^script], changes the first row's scores from 2, 0, 2 to 2.52, −0.33,
 1.84. The right passage now gets 0.64 instead of 0.47, and the mean loss falls
@@ -201,10 +207,13 @@ size[^openai][^google]. OpenAI reports that its large model cut to 256 numbers
 still beats its older full-length `ada-002` on the MTEB benchmark[^openai].
 
 If you cut a vector yourself, scale it back to length 1 before comparing with a
-dot product. OpenAI says this is needed, and Google says it for
-`gemini-embedding-001`. With `gemini-embedding-2`, asking the API for a smaller
-size returns a vector that is already scaled[^openai][^google]. A short prefix
-can also pick a shortlist that the full vector then
+dot product. The vector `[0.6, 0, 0.8, 0]` has length 1, but its first two
+numbers alone have length 0.6. Its scores shrink with it, so the text can rank
+lower only because more of it was cut off. OpenAI says this step is needed, and
+Google says it for `gemini-embedding-001`. With `gemini-embedding-2`, asking the
+API for a smaller size returns a vector that is already
+scaled[^openai][^google]. A short prefix can also pick a shortlist that the full
+vector then
 [rescores](../../system-design/data-and-storage/vector-search.md#quantization).
 
 ### What a vector misses
@@ -231,6 +240,12 @@ guide:
 _Figure: Toy example. Nearest means most alike to the model, which is different
 from answering the question._
 
+Somebody asks how to turn two-factor login off. The page "Turn on two-factor
+login" lies at distance 4 and "Turn off two-factor login" at 10, so the user
+gets the opposite instructions first. In the mixed page, the answer sits in a
+newsletter about three subjects. Its vector lands between them, at distance 26,
+while the page with the support hours is at 9.
+
 Studies show each of these with real models. Each result holds for the models
 and year tested.
 
@@ -240,6 +255,10 @@ and year tested.
 | Numbers                   | On 1,000 synthetic finance items, 13 models averaged 54% at picking the passage with the right number. A coin gives 50% (2025)[^numeracy]                                                                                |
 | Rare names                | DPR, trained on Natural Questions, beat BM25 keyword search there (80% to 64%, answer in the top 20). On simple questions about named people and places it lost (50% to 72%), mainly for uncommon names (2021)[^entity]  |
 | Length, position, wording | Retrievers favored shorter documents, facts near the start, repeated names and literal word matches. A passage built to exploit these, without the answer, beat the answering one over 90% of the time (2025)[^collapse] |
+
+A score below guessing looks impossible, but the pairs explain it. A model that
+ignores the negation prefers the same passage for both queries. It gets one
+right and one wrong, so it fails the pair every time.
 
 Exact codes, such as part and error numbers, are likely weak for the same
 reason. That is inference from these results, so check it on your own codes. The
@@ -254,6 +273,12 @@ way. Weller and colleagues showed a theoretical result in 2025. For a fixed
 dimension and a large enough collection, some groups of documents can never be
 the top results together, for any query vector[^limit]. So some correct answers
 cannot be expressed as a place in the space.
+
+A tiny case shows how. Give three documents the one-number vectors 1, 2 and 3. A
+positive query ranks them 3, 2, 1, and a negative query ranks them 1, 2, 3. No
+query scores documents 1 and 3 both above document 2, so they are never the top
+two together. A second number would solve this case, but the problem comes back
+in a large enough collection.
 
 The proof assumes that the right documents must beat the rest by at least some
 score gap. Real systems need a gap, because their numbers are rounded and noisy.

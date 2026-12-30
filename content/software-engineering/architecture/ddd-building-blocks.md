@@ -37,10 +37,14 @@ requires:
 
 ## Why it matters
 
-If every column has a setter, one code path can add a registration without the
-seat check that another path makes. Even one shared check fails when two
-requests read the same state and both write. These _tactical_ patterns of
-[Domain-Driven Design](./domain-driven-design.md) say which objects change
+Session A of a conference has 30 seats, and 29 are taken. The public form checks
+the count first. But every column has a setter, so an import script can add five
+more people without that check.
+
+Even one shared check fails when two requests read the same state and both
+write. Ana and Ben press Register together. Each request reads 29, sees a free
+seat, and adds a person, so 31 people hold 30 seats. These _tactical_ patterns
+of [Domain-Driven Design](./domain-driven-design.md) say which objects change
 together, and where each rule lives[^evans].
 
 ## How it works
@@ -56,7 +60,9 @@ A _value object_ describes something and has no identity of its own. You care
 only about its attributes and behavior, so Evans advises making it
 immutable[^evans]. Two amounts of 20 EUR are interchangeable. Immutability also
 prevents _aliasing bugs_, where changing a shared object in one place silently
-changes it in another[^fowler-value]. To change a value, replace it.
+changes it in another[^fowler-value]. If the registrations of Ana and Ben point
+at one 20 EUR object, a discount that edits it for Ana lowers Ben's price too.
+To change a value, replace it.
 
 JavaScript compares objects by reference, so a value object needs its own
 equality[^fowler-value]:
@@ -137,6 +143,13 @@ guide:
 _Figure: Too wide a boundary refuses unrelated edits. Too narrow a one accepts
 two edits that together break the rule._
 
+With the whole programme as the boundary, Ana commits and the other three edits
+are refused. Ben's refusal is right, because his retry finds session A full. Cy
+and Dee only touch session B, so their retries protect no rule. With one session
+as the boundary, Cy no longer collides with Ana. Ben still does, and the limit
+holds. With one registration as the boundary, no write is refused, and session A
+ends with 31 registrations.
+
 A
 [row lock](../../system-design/concurrency-and-transactions/locks-and-deadlocks.md#shared-and-exclusive-locks)
 on the root can guard it instead. The boundary still decides who waits.
@@ -151,9 +164,10 @@ The root records the event. A handler then loads another aggregate and changes
 it in its own transaction[^vernon2]. Handlers belong to the application layer,
 because they need repositories. If you dispatch them just before the commit,
 their changes join the same transaction. If you dispatch them after it, you must
-cope with a handler that fails[^ms-events]. An event that leaves the bounded
-context is an _integration event_. You send it only if the change was
-saved[^ms-events].
+cope with a handler that fails[^ms-events]. In the first case, a failed handler
+can also undo Ana's registration. In the second, her seat is safe, but the work
+that should follow may be missing. An event that leaves the bounded context is
+an _integration event_. You send it only if the change was saved[^ms-events].
 
 To publish without losing events, use a
 [transactional outbox](../../system-design/concurrency-and-transactions/transactional-outbox.md).
@@ -287,7 +301,8 @@ If it is someone else's job or the system's, let it happen later[^vernon2].
   or save a part without its root. Evans warns that unconstrained queries
   blindside the root and push domain logic into queries[^evans].
 - **Lost events.** The save commits and the publish never happens, so the other
-  aggregate is wrong forever, not eventually right.
+  aggregate is wrong forever, not eventually right. A refused save at least
+  shows the user an error, but here nobody may see one.
 - **Repeated events.** An outbox delivers
   [at least once](../../system-design/core-concepts/message-queues.md#delivery-guarantees),
   so a handler that adds instead of checking counts a seat twice.

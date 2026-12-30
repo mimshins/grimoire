@@ -173,13 +173,19 @@ sequenceDiagram
 _Figure: Eight round trips for the latest order became one. The first three
 arrows stand for four, three, and one._
 
+The middle arrow is the one that grows. An order with twelve dishes would need
+twelve trips there, and the version below still needs one. The same goes for
+Bram's eleven screens. Fetched in one query, they pay the half millisecond once
+and not 83 times.
+
 ### One row that is already the answer
 
 Your first idea may be a join. Join the order to its lines and its payments, and
 you do get everything in one query. You also get the order repeated on every
-line. If a charge failed and was tried again, there are two payments, and every
-dish appears twice. That's the row multiplication of
-[chapter 1](./reading-queries.md), and somebody has to undo it in Go.
+line. If Bram's charge had failed and been tried again, his three dishes and two
+payments would make six rows, with every dish in there twice. That's the row
+multiplication of [chapter 1](./reading-queries.md), and somebody has to undo it
+in Go.
 
 A screen is a tree, and a result set is a grid. So don't return a grid. Postgres
 can build the tree itself:
@@ -494,9 +500,12 @@ the client.
 #### The next page, please
 
 The history uses keyset pagination, from
-[chapter 2](./aggregation-windows-ctes.md). The next page starts after the last
-row of this one, so an order that arrives in between can't push another one onto
-both pages.
+[chapter 2](./aggregation-windows-ctes.md). To see why, look at Bram's first
+page of four. It ends with order 811913. While he reads it, he orders again, and
+every older order moves down one place. `OFFSET 4` now skips the new order and
+three old ones, so the second page starts with 811913 once more. With a keyset
+the next page starts after 811913, wherever that has moved to. The new order
+isn't on it either. Bram sees that one when the app loads the first page again.
 
 What's left to decide is how the client says where it was. It could send the
 time and the id of the last order. Then those two become part of the contract,

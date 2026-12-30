@@ -40,9 +40,9 @@ input grew, and the work grew much faster than the input.
 
 In 2021 a player of the game GTA Online, writing as t0st, investigated a load
 time of about six minutes. The game read about 63,000 shop items, and before
-storing each one it compared it with every item already stored. That is about
-two billion comparisons[^gta]. A hash table, which finds an item without
-scanning the others, would have avoided almost all of them.
+storing each one it compared it with every item already stored. That is 63,000 ×
+63,000 ÷ 2, or about two billion comparisons[^gta]. A hash table, which finds an
+item without scanning the others, would have avoided almost all of them.
 
 Complexity analysis lets you see this early, and tells you when not to care.
 
@@ -97,14 +97,16 @@ its items in one block with some spare room. An append into spare room is one
 step. An append into a full block allocates a bigger block and may copy every
 item. So one append costs `O(n)` in the worst case.
 
-The trick is to grow in proportion to the size. If the block doubles each time,
-then a million appends copy 1,048,575 old items in total, about one per append.
-That makes an append `O(1)` amortized. If instead the block grows by a fixed
-1,000 slots, the same appends copy about 500 million items[^script]. CPython
-3.15 adds only about an eighth extra, which its source says is still enough for
-amortized linear time over many appends[^cpython]. With that rule the script
-counts about 8 copies per append, if every growth moves the block. That is the
-price of wasting less memory[^script].
+The trick is to grow in proportion to the size. Start with room for one item and
+double the block whenever it is full. Appends 2, 3, and 5 find it full, and they
+copy 1, 2, and 4 items. The other five copy nothing, so eight appends copy 7
+items. A million appends copy 1,048,575 old items in total, about one per
+append. That makes an append `O(1)` amortized. If instead the block grows by a
+fixed 1,000 slots, the same appends copy about 500 million items[^script].
+CPython 3.15 adds only about an eighth extra, which its source says is still
+enough for amortized linear time over many appends[^cpython]. With that rule the
+script counts about 8 copies per append, if every growth moves the block. That
+is the price of wasting less memory[^script].
 
 Amortized is a promise about the total. One unlucky append still pays for the
 whole copy, which matters if you have a
@@ -117,6 +119,10 @@ _bucket_. Two keys that pick the same bucket _collide_. While keys spread out, a
 lookup checks very few entries, so it costs `O(1)` on average. If all keys
 collide, a lookup scans them all, which is `O(n)`, and inserting `n` keys costs
 `O(n²)`[^crosby].
+
+To tell amortized from expected, ask whether an unlucky input can break the
+claim. It cannot for the doubling array, which copies the same total whatever
+items you append. It can for the hash table.
 
 Libraries defend that average in different ways. Since Java 8, `HashMap` turns a
 crowded bucket into a balanced tree, a sorted tree that stays shallow. For keys
@@ -145,8 +151,9 @@ Ulrich Drepper measured this in 2007 on a Pentium 4. His program followed a
 linked list with the nodes either laid out in order or shuffled. In order, a
 step stayed near 4 processor cycles for tiny lists and about 9 for lists far
 larger than the cache. Shuffled, large lists reached 450 cycles and more per
-step[^drepper]. The hardware is old, so keep the lesson rather than the numbers.
-Layout alone can make the same `O(n)` loop tens of times slower.
+step[^drepper]. From 9 to 450 cycles is a factor of 50. The hardware is old, so
+keep the lesson rather than the numbers. Layout alone can make the same `O(n)`
+loop tens of times slower.
 
 Sorting libraries use the same fact. Go 1.27's sort switches to insertion sort,
 an `O(n²)` method, for pieces of 12 items or fewer[^gosort]. Rust's standard
@@ -175,7 +182,8 @@ expected `O(n)`. Look for these shapes:
 - **A search inside a loop.** `includes`, `find`, or `indexOf` on a list that
   grows with the input.
 - **A copy inside a loop.** Building a result as `acc = [...acc, item]` copies
-  everything gathered so far on every turn.
+  everything gathered so far on every turn. For 1,000 items, that is 0 + 1 + … +
+  999 = 499,500 copies.
 - **Removing from the front of an array.** Each removal can shift all later
   items, so draining a queue this way can be quadratic. Use a double-ended
   queue.
@@ -224,6 +232,10 @@ flowchart TD
 
 _Figure: The way you look items up decides most choices, and a dynamic array is
 the default when nothing else applies._
+
+An import that must spot repeated product codes looks them up by code, in no
+particular order, so it ends at a hash set. If it also had to list the codes
+between two values, it would need key order and end at the balanced tree.
 
 ## Trade-offs
 
@@ -280,10 +292,13 @@ writers keep the term for exponential time, and slower growth can do damage too.
 
 In 2016 Stack Exchange was down for 34 minutes. A pattern that trims spaces from
 the ends of a line met a post with about 20,000 spaces in a row. The run was not
-at the end. The engine retried from each space in turn, about 200 million
-checks. The company's [postmortem](../working-in-a-team/postmortems.md) calls
-this quadratic, not exponential[^stack]. The home page timed out, the load
-balancer used that page as its health check, and so it removed every server.
+at the end. Shrink the run to 4 spaces and a letter. From the first space, the
+engine checks 4 spaces, meets the letter, and fails. It retries from the second
+space and checks 3, then 2, then 1, which makes 10. For 20,000 spaces the same
+sum is about 200 million checks. The company's
+[postmortem](../working-in-a-team/postmortems.md) calls this quadratic, not
+exponential[^stack]. The home page timed out, the load balancer used that page
+as its health check, and so it removed every server.
 
 In 2019 Cloudflare deployed a firewall rule whose pattern contained `.*.*=.*` in
 essence. Several wildcards compete for the same characters, so the engine tries
@@ -381,6 +396,10 @@ guide:
 
 _Figure: A large constant only delays the point where the slower-growing
 algorithm wins._
+
+The figure opens at `n` = 16, left of the crossing. The scan (A) takes 256 steps
+there and the set (B) takes 640, so the scan wins. Move `n` to 1,024, and the
+scan takes 1,048,576 steps against 40,960, about 26 times as many.
 
 Nobody needs a second code path for 41 rows, so keep the set.
 

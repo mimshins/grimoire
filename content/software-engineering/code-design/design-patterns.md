@@ -109,11 +109,13 @@ class FeeAccount extends Account {
 }
 ```
 
-A `transfer` from a `FeeAccount` charges the fee, although nothing in either
-class says so. If somebody later changes `transfer` to update `balance`
-directly, the fee disappears. The base class did not change its interface, yet
-the subclass broke. Deep hierarchies make this worse, because a method call can
-pass through several layers that you must read together.
+Transfer 100 cents from a new `FeeAccount`, and its balance falls from 1,000
+to 875. The fee was charged, although nothing in either class says that a
+transfer costs one. If somebody later changes `transfer` to update `balance`
+directly, the same call leaves 900, and the fee has disappeared. The base class
+did not change its interface, yet the subclass broke. Deep hierarchies make this
+worse, because a method call can pass through several layers that you must read
+together.
 
 With composition, the fee is a separate function that the transfer receives. The
 dependency is visible in the signature, and you can swap it while the program
@@ -201,6 +203,10 @@ function withLog(next: Rate): Rate {
 }
 ```
 
+`withLog(fetchRate)` is again a `Rate`, so a caller can use it wherever it used
+`fetchRate`. If the call for USD fails, the log says `USD error`, and the caller
+still receives the error.
+
 ### Observer
 
 _Observer_ lets one object, the _subject_, notify every interested object when
@@ -232,6 +238,13 @@ were registered[^events]. The costs follow from that design:
 - A listener that never unsubscribes stays in memory. Node prints a warning when
   one event gets more than 10 listeners, to help you find such leaks[^events].
 - Reading the publisher does not tell you what happens next.
+
+A listener that throws also reaches back to the publisher. Three listeners react
+to a paid order. In turn, they reserve the stock, send the mail, and book the
+parcel. The mail listener throws. The parcel is never booked, and the error
+leaves `publish` in its caller, the code that took the payment. That code may
+report a failure for an order that is paid. If listeners must not affect each
+other, catch and report each one's error inside the loop.
 
 Between processes, the same idea is
 [publish-subscribe](../../system-design/core-concepts/message-queues.md#two-shapes-a-queue-and-a-log),
@@ -281,6 +294,12 @@ const cancelled: State = { pay: () => cancelled, cancel: () => cancelled };
 const paid: State = { pay: () => paid, cancel: () => cancelled }; // refund here
 const draft: State = { pay: () => paid, cancel: () => cancelled };
 ```
+
+Lea pays for her order and then cancels it, but a second click on Pay arrives
+late. `draft.pay()` returns `paid`, and `paid.cancel()` returns `cancelled`. The
+late `cancelled.pay()` returns `cancelled` again, so the order stays closed
+without a single `if`. It also stays silent, so throw there if Lea should hear
+about it.
 
 State and Strategy look alike, since both hand work to a swappable object. The
 difference is who swaps it. A caller chooses a strategy, while the states choose
@@ -402,6 +421,12 @@ guide:
 ```
 
 _Figure: With the cache inside retry, a stored error defeats every retry._
+
+With `log → retry → cache` and the box empty, the service receives four calls.
+Both failures are retried, and all three requests succeed. Tick the box, and the
+first USD error is stored. Both USD requests now fail, while the service
+receives only two calls. On a dashboard of service calls, that looks like an
+improvement.
 
 **Step 3 — Read the full run.** The script
 `scripts/experiments/design-patterns.ts` sends all 1,000 requests through each

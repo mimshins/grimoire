@@ -119,6 +119,12 @@ guide:
 _Figure: Each design fixes the points. None of them fixes the email without help
 from the provider._
 
+The figure opens with no protection and a crash after the email. The second
+delivery repeats every step, so the customer has 100 points and two emails.
+Switch to the keyed write. The second delivery skips the grant and the points
+stay at 50, but there are still two emails. The database can refuse a second row
+for order 7, but it has no way to call back an email.
+
 ### Solution 1 — Make the write itself idempotent
 
 Do not say "add 50 to the balance", because saying it twice adds 100. Say "the
@@ -176,13 +182,16 @@ INSERT INTO inbox (message_id, received_at)
 VALUES ('m-7', now()) ON CONFLICT (message_id) DO NOTHING;
 -- if no row was inserted, stop here: ROLLBACK
 UPDATE customer SET points = points + 50 WHERE id = 42;
-INSERT INTO email_to_send (order_id, customer_id) VALUES (7, 42);
+INSERT INTO email_to_send (order_id, customer_id)
+VALUES (7, 42) ON CONFLICT (order_id) DO NOTHING;
 COMMIT;
 ```
 
-**Why the same transaction.** An id saved before the points can survive a crash
-that loses them, and points saved before the id can be added again. A separate
-store for ids, such as a cache, brings that gap back.
+**Why the same transaction.** If the consumer saves `m-7` on its own and dies
+before it adds the points, the repeat finds the id and skips. The customer never
+gets the 50 points. In the other order, it adds the points and dies before it
+saves the id, so the repeat adds 50 more. A separate store for ids, such as a
+cache, brings that gap back.
 
 **Two copies at the same time.** A queue hands a message to a consumer for a
 limited time, the _visibility timeout_, which is 30 seconds by default on Amazon
@@ -221,9 +230,9 @@ job extend it while it works. SQS caps that total at 12 hours[^sqs].
 
 **Which id?** A _message id_ names one publication. A _business key_ names the
 thing that happened. Someone may publish order 7 again as a new message, after a
-bug or a manual rerun. That message has a new id, so a consumer that checks only
-message ids adds the points again. So prefer the business key, here
-`(order_id, 'points')`.
+bug or a manual rerun. That message has a new id, such as `m-91`, so a consumer
+that checks only message ids adds the points again. The order id is still 7. So
+prefer the business key, here `(order_id, 'points')`.
 
 **How long to keep ids:** as long as a message can come back. That is seven days
 of replay plus, we assume, seven more in a
@@ -306,12 +315,15 @@ is the same request as before". If the provider accepts one, pass
 `points-email/7`
 ([how keys work](../core-concepts/api-design.md#retries-and-idempotency-keys)).
 Resend, one email provider, does not send twice for one key and keeps keys for
-24 hours[^resend]. A retry later than that, after a send that had in fact
-succeeded, sends again.
+24 hours[^resend]. The sender mails order 7 at 09:00 and dies before it marks
+the row. If it restarts at 09:01, the provider recognizes the key and sends
+nothing. If it restarts at 10:00 the next day, the key is 25 hours old, and the
+customer gets a second email.
 
 Without a key, choose which mistake to risk. If you mark the email sent before
 you send it, you sometimes send nothing. If you mark it afterwards, you
-sometimes send twice. The requirements forbid the first.
+sometimes send twice. The requirements forbid the first and tolerate the second
+if it is very rare, so mark it afterwards.
 
 One trap: a repeat must skip only the database write. A handler that skips the
 whole message loses an email that it did not send yet. `email_to_send` avoids

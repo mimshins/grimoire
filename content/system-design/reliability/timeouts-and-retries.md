@@ -43,7 +43,8 @@ book works through the cost. A frontend has 1,000 worker threads and serves
 requests start to hang. With a 100-second deadline, those 50 requests a second
 would need 5,000 threads. The frontend can then complete only about 19.6% of its
 requests, so a fault in 5% of traffic becomes an 80.4% error
-rate[^sre-cascading].
+rate[^sre-cascading]. With a 1-second deadline, the same hung requests would
+hold only 50 × 1 = 50 of the 1,000 threads.
 
 Retries are the other half. Most failures are partial or brief, so a second try
 often succeeds[^builders-library]. But when the failure _is_ overload, retries
@@ -77,8 +78,9 @@ slowdown pushes every request into retries[^builders-library].
 
 So derive the value. Choose the rate of false timeouts you accept, say 0.1%.
 Then set the timeout at the matching percentile of the dependency's latency,
-which is p99.9. Add room for callers across the internet. Add padding too when
-p99.9 sits close to p50, because a small shift would then time out many
+which is p99.9. At 1,000 calls a second, that choice gives up on about one
+healthy call each second. Add room for callers across the internet. Add padding
+too when p99.9 sits close to p50, because a small shift would then time out many
 requests[^builders-library].
 
 ### Deadline propagation
@@ -111,6 +113,10 @@ sequenceDiagram
 _Figure: Each hop receives only the time that is left. So every hop gives up at
 the same moment instead of working for a caller that is gone._
 
+The query starts 500 ms after the edge's call, so it gets 1,500 ms. If Inventory
+used a fixed 2,000 ms instead, the query could run until 2,500 ms. For the last
+500 ms, the database would work on an answer that nobody can receive.
+
 gRPC propagates deadlines by default in Java and Go, and on request in C++. It
 sends them as a remaining time, so the servers' clocks need not agree. gRPC
 cancels the call when the deadline passes, but the application must stop the
@@ -130,10 +136,15 @@ wait[^rfc9110][^rfc6585], and that beats any computed backoff.
 [API Design](../core-concepts/api-design.md#errors-and-rate-limits).
 
 **Is it safe to do twice?** A timeout does not mean the side effect did not
-happen[^builders-library]. HTTP lets a client repeat idempotent methods such as
-`PUT` after a lost response. It also says that a client should not automatically
-retry a non-idempotent one unless it knows the effect is idempotent[^rfc9110].
-For a `POST` that charges something, the answer is an
+happen[^builders-library]. A shop asks for a charge of €80. The payment service
+makes the charge, and then its reply is lost. The shop sees only a timeout, the
+same as if the request had never arrived. If it sends the charge again, and the
+payment service takes it for a new one, the customer pays €160.
+
+HTTP lets a client repeat idempotent methods such as `PUT` after a lost
+response. It also says that a client should not automatically retry a
+non-idempotent one unless it knows the effect is idempotent[^rfc9110]. For a
+`POST` that charges something, the answer is an
 [idempotency key](../core-concepts/api-design.md#retries-and-idempotency-keys).
 
 ### Exponential backoff
@@ -169,6 +180,11 @@ decorrelated  = min(cap, random(base, previous wait × 3))
 With 100 contending clients, jitter cut the calls by more than half. Full jitter
 did the least work, decorrelated finished slightly sooner, and equal jitter took
 much longer[^brooker-jitter].
+
+With a 100 ms base and a high cap, the third wait has `exp` = 400 ms. Full
+jitter picks from 0 to 400 ms, and equal jitter from 200 to 400 ms. Decorrelated
+jitter looks at the previous wait instead. If that was 150 ms, it picks from 100
+to 450 ms.
 
 The figure models an outage with 20 clients, whose requests all fail when a
 server goes down at second 0. Once the server is back, it serves five requests a
@@ -209,6 +225,10 @@ With an 8 s outage and 4 retries, the model
   succeed.
 - Full jitter never sends more than 5 in a second after recovery, and all 20
   succeed by 15 s.
+
+The fixed wait beats exponential backoff here. Without jitter, each joint return
+gets five clients served, however long the gap before it was. The fixed wait
+fits three returns after the recovery, and exponential backoff fits only two.
 
 ### Retry budgets
 

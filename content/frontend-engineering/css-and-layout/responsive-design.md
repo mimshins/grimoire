@@ -186,12 +186,18 @@ guide:
 _Figure: The same card needs different layouts at the same window width, and
 only a question about its own slot can tell them apart._
 
+At 720px, the main slot has 464px inside and the side slot has 180px. The media
+query compares 720 with 400 for both, so the side card becomes a row that does
+not fit. Choose the container query and drag the frame from 640px, where both
+cards are stacked, down to 540px. The slots now stack and each has 496px inside,
+so both cards turn into rows. The narrower window gave them more room.
+
 #### Why a container cannot depend on its content
 
-Imagine that a box is as wide as its content. A query says "when the box is
-narrower than 400px, make the text larger". Larger text widens the box past
-400px, so the query turns false, the text shrinks, and the query turns true
-again.
+Imagine that a box is as wide as its content, which is 390px. A query says "when
+the box is narrower than 400px, make the text larger". Larger text widens the
+box to 420px, so the query turns false. The text shrinks, the box returns to
+390px, and the query turns true again.
 
 CSS breaks the loop with
 [containment](../browser/layout-paint-composite.md#limiting-the-damage).
@@ -233,8 +239,10 @@ does not apply, so the default styles must stand on their own.
 ### Units that follow the screen
 
 `vh` is one percent of the viewport's height, and on a phone the visible height
-moves. Browsers often hide part of the address bar when the user scrolls. CSS
-therefore names three heights[^values]:
+moves. Browsers often hide part of the address bar when the user scrolls. On one
+phone, a page has 640px with the bar shown and 700px with it hidden. A checkout
+panel of `100vh` is 700px tall there, so the lowest 60px start below the visible
+edge, with the "Pay" button in them. CSS therefore names three heights[^values]:
 
 | Unit  | Viewport measured                    | What can go wrong                  |
 | ----- | ------------------------------------ | ---------------------------------- |
@@ -246,7 +254,8 @@ A _dynamic viewport unit_ such as `dvh` tracks the current state. The
 specification warns that resizing during a scroll can disturb users and cost
 performance[^values]. Plain `vh` is sized like `lvh`[^values]. So use `svh` when
 a button at the bottom must stay reachable, and `lvh` for a background that must
-never show a gap. All three families have worked in every major engine since
+never show a gap. At `100svh` the panel is 640px tall, and it leaves 60px empty
+once the bar hides. All three families have worked in every major engine since
 December 2022[^support]. An on-screen keyboard typically changes none of
 them[^values].
 
@@ -340,13 +349,18 @@ _Figure: Text with a `rem` term still grows, only more slowly. Pure `vw` text
 stays the same size until a limit takes over._
 
 "With rem" is the heading rule above, and "Pure vw" is `clamp(1rem, 4vw, 3rem)`.
-The second one never reaches twice its size, even at 500% zoom. Its maximum is
-three times its minimum, so it follows MDN's advice of at least twice[^clamp],
-which shows that the ratio alone guarantees nothing. The heading's maximum is
-only 1.67 times its minimum, and its text still reaches 200%, at about 321%
-browser zoom. W3C's explanation requires some way to reach 200% text, not
-necessarily at 200% zoom[^resize]. So keep a `rem` term, keep the range narrow,
-and zoom the real page to check.
+At 200% zoom, the 1200px window lays out 600 CSS pixels. `4vw` falls from 48 to
+24, each pixel is drawn twice as large, and the reader sees 48 again. The
+heading falls only from 40 to 29.1, so the reader sees 58.2, which is 1.45 times
+larger.
+
+The pure `vw` text never reaches twice its size, even at 500% zoom. Its maximum
+is three times its minimum, so it follows MDN's advice of at least
+twice[^clamp], which shows that the ratio alone guarantees nothing. The
+heading's maximum is only 1.67 times its minimum, and its text still reaches
+200%, at about 320% browser zoom. W3C's explanation requires some way to reach
+200% text, not necessarily at 200% zoom[^resize]. So keep a `rem` term, keep the
+range narrow, and zoom the real page to check.
 
 ## Trade-offs
 
@@ -357,11 +371,16 @@ and zoom the real page to check.
 | Container query  | An ancestor's size       | Reusable components             | A wrapper box, and containment          |
 | Script measuring | Anything                 | Changes that CSS cannot express | Code to run, and a late layout change   |
 
+Use the first row that can do the job. When the page has to change its
+structure, pick a media query. Pick a container query for a component that lives
+in more than one slot.
+
 ## Failure modes
 
 - **One element that will not shrink.** A long URL, a wide table or a fixed
-  width pushes the whole page sideways. Wrap long words, and give wide content
-  its own scrolling box.
+  width pushes the whole page sideways. Ordinary text then scrolls in two
+  directions, which the Reflow criterion forbids at 320px. Wrap long words, and
+  give wide content its own scrolling box.
 - **`100vw` next to a scrollbar.** Viewport units usually ignore the scrollbar's
   width[^values], so a `100vw` box can overflow where scrollbars take space. Use
   `width: 100%`.

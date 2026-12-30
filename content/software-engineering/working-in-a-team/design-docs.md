@@ -119,6 +119,12 @@ guide:
 _Figure: The process grows with the cost of going back and with the number of
 people who can see what you cannot._
 
+The figure opens on a change that takes days to undo and touches two or three
+teams, which gives level 2. Set the teams to 1 and walk down that column: the
+level climbs 0, 1, 2, 3 as undoing goes from minutes to never. Walk along the
+top row instead, and four or more teams reach only level 2. In this rule, a
+choice that nobody can undo gets the full doc even when one team owns it.
+
 ### What goes in
 
 There is no standard form. Ubl advises writing in whatever form suits the
@@ -187,7 +193,9 @@ Ask reviewers to mark what would block them. Squarespace found that authors
 could not tell blocking objections from interesting asides, and that reviewers
 who liked a design often said nothing[^squarespace]. Its approvers answer "yes"
 or "not yet". A "yes, if you do this" lets the author proceed without a second
-round[^squarespace].
+round[^squarespace]. In the figure above, "not yet" leads back to the draft, so
+the author may wait for everyone a second time. "Yes, if" goes straight on to
+_accepted_, which suits an objection with a known and small repair.
 
 Set a date. The Rust programming language project ends each RFC with a _final
 comment period_ of ten calendar days, announced widely[^rust]. It starts only
@@ -231,6 +239,13 @@ common, and a team can use different ones at different levels of risk.
 | Consent        | Nobody has a reasoned objection to trying it    | A weak option passes because nobody cares enough     |
 | Named decider  | One person decides after hearing the objections | People stop arguing if the decider ignores arguments |
 
+One objection shows the difference. Sam proposes to send order emails from a
+database table. The platform team prefers its own queue, but it can name neither
+a harm in the table nor a real gain from the queue. Under full consensus, that
+preference stops the plan. Under consent the plan passes, because a preference
+is not a reasoned objection. Under a named decider, the checkout lead hears the
+platform team and then chooses.
+
 The IETF, which writes internet standards, works by _rough consensus_. RFC 7282,
 an informational memo on the practice, says that the group must address every
 objection, though it need not satisfy each one. Once the group has truly
@@ -265,9 +280,14 @@ documents from the top.
 For a decision record, do not rewrite the decision. When it changes, write a new
 record, and mark the old one as _superseded_ with a link to the new
 one[^nygard]. The old reasoning stays useful, because it tells the next person
-what was true then and what changed since. Rust follows a related rule. Very
-minor changes to an accepted RFC can be amendments. More substantial changes
-should become a new RFC, with a note on the old one[^rust].
+what was true then and what changed since. Suppose record 12 chose the email
+table, and record 31 later moves the emails to the queue. Someone finds the
+leftover table. Record 12 tells them why it existed, and its link to record 31
+tells them why it can go.
+
+Rust follows a related rule. Very minor changes to an accepted RFC can be
+amendments. More substantial changes should become a new RFC, with a note on the
+old one[^rust].
 
 ## Trade-offs
 
@@ -403,6 +423,11 @@ sequenceDiagram
 ```
 
 _Figure: The customer's answer no longer depends on the provider._
+
+The weak spot is between the last two arrows. If the worker dies after
+`accepted` and before `set sent_at`, the row still looks unsent, and the next
+read sends the email again. That is the rare duplicate that the doc accepts
+under its non-goals.
 
 **Step 3 — Check the numbers before review.** In a bad hour, 3 orders a second
 times 2 seconds is 6 calls in flight, by

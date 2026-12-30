@@ -72,6 +72,12 @@ one piece of data, not every event in a process. The Dynamo paper uses the name
 version has seen the other and replaces it. If each is higher somewhere, the
 writes are concurrent[^dynamo].
 
+The cart starts at `[1, 0]`, with the laptop's counter first. Adding bread on
+the laptop makes `[2, 0]`, and removing milk on the phone makes `[1, 1]`. Each
+is higher in one entry, so neither device saw the other's edit. If the phone had
+synced before its edit, it would hold `[2, 1]`. That is at least as high in both
+entries, so it replaces `[2, 0]` and nothing is in conflict.
+
 ### Last writer wins
 
 _Last writer wins_ (LWW) attaches a timestamp to each write and keeps the
@@ -80,10 +86,11 @@ concurrency at all. It needs no extra state beyond the timestamp, and every
 replica reaches the same answer. Cassandra, for example, resolves concurrent
 writes by timestamp, separately for each column of a row[^cassandra].
 
-The loss is silent. Both writers got a success reply, and one write then
-disappears with no error and no log entry. Perfect clocks do not help, because
-the two writers never saw each other and one of them still has to lose. Skewed
-clocks make it worse, since a later write can lose too, as
+The loss is silent. With one timestamp for the whole cart, a later edit on the
+phone replaces the laptop's copy, and the bread is gone. Both writers got a
+success reply, and there is no error and no log entry. Perfect clocks do not
+help, because the two writers never saw each other and one of them still has to
+lose. Skewed clocks make it worse, since a later write can lose too, as
 [the clocks entry shows](./time-and-clocks.md#why-it-matters).
 
 How much you lose depends on what one timestamp covers:
@@ -189,6 +196,11 @@ const merge = (a: ORSet, b: ORSet): ORSet => ({
 });
 ```
 
+Both devices start with milk under the tag `t1`. The phone removes milk, so its
+`removed` set gets `t1`. Meanwhile the laptop adds milk again, under a new tag
+`t2`. After the merge, `t1` is dead and `t2` is not, so milk stays. Without that
+second add, milk would be gone, because `removed` records that it was deleted.
+
 `merge` only takes unions, so it obeys all three laws. The `removed` set holds
 this type's tombstones, the records that a delete leaves behind.
 
@@ -215,6 +227,11 @@ guide:
 
 _Figure: Either sync order gives the same result. The add-wins set keeps edits
 to different items, and on the same item a new add beats a remove._
+
+In the guide's first experiment, the removal on B comes last, so B's list has
+the higher stamp. Under last writer wins, both replicas end with eggs alone. The
+add-wins set ends with eggs and bread. Its count reads 3 adds and 1 removed for
+those two items, so the removed milk still takes up space.
 
 **Maps** hold a CRDT under each key. The design question is what a delete means
 when someone else updates the same key concurrently. In Automerge, if one
@@ -249,16 +266,20 @@ sequenceDiagram
 _Figure: OT sends positions and repairs them on arrival, because another edit
 may have moved the text._
 
+User B needs no repair, because the `l` lands before the `!`. Without the shift,
+A would show `Hell!o` while B shows `Hello!`, and the copies would stay apart.
+
 A _sequence CRDT_ avoids the repair. It gives every character a unique,
 permanent identifier and states each insert and delete in terms of identifiers,
 which concurrent edits do not change. Some of these algorithms keep the
 identifier of a deleted character as a tombstone[^egwalker].
 
-Both families can converge on unreadable text. Suppose two offline users each
-type a word at the same spot. Some algorithms merge the words letter by letter.
-This is _interleaving_, and Weidner and Kleppmann found it in both OT and CRDT
-algorithms. They also show that no algorithm can avoid it in every case. Their
-FugueMax algorithm limits it to those unavoidable cases[^fugue].
+Both families can converge on unreadable text. Suppose two offline users type
+`wet` and `dry` at the same spot. Some algorithms merge the words letter by
+letter, so everyone may see `wderty`. This is _interleaving_, and Weidner and
+Kleppmann found it in both OT and CRDT algorithms. They also show that no
+algorithm can avoid it in every case. Their FugueMax algorithm limits it to
+those unavoidable cases[^fugue].
 
 What real systems report:
 
@@ -317,6 +338,10 @@ For a rule that fails the test, you have three options:
 | Siblings and app merge   | Yes, until the app decides      | Merge code in every reader                | Objects with domain-specific merge rules  |
 | CRDT                     | Yes, by the type's fixed policy | Metadata, and no rules across replicas    | Offline and peer-to-peer editing          |
 | OT with a central server | Yes                             | Hard transforms, slow long-branch merges  | Live text editing through your own server |
+
+Start with one leader per record wherever users can wait for it. Where they must
+write offline, decide field by field. Use last writer wins if any value will do,
+a CRDT if the edits must combine, and siblings if your own code has to judge.
 
 **Metadata grows.** Identifiers, tags, and tombstones outlive the data they
 describe, and version vectors gain an entry for every replica[^overview].

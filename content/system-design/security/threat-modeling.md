@@ -43,9 +43,10 @@ requires:
 A _threat_ is anything that could happen to a system and have an unwanted
 effect, whether somebody intends it or not[^stride]. Some threats come from a
 coding mistake, such as a query built from user input. Many come from the
-design, such as an endpoint that hands any file to anyone. A code reviewer who
+design, such as an endpoint that hands any file to anyone. A request for
+`/files/812` looks up file 812, reads it, and returns it. A code reviewer who
 reads one function at a time can easily miss the second kind. Every line does
-what it was written to do.
+what it was written to do, and no line asks whose file 812 is.
 
 Threat modeling looks for those problems by studying a description of the system
 instead of the running code. The Threat Modeling Manifesto, written by a group
@@ -165,6 +166,12 @@ engineers published[^msdn]:
 | Data store      |     | yes |     | yes | yes |     |
 | Data flow       |     | yes |     | yes | yes |     |
 
+Try the last row on the upload arrow of the diagram above. _Tampering_: can
+someone swap the file on its way to the store? _Information disclosure_: can
+someone else read it on the way? _Denial of service_: can someone send so many
+bytes that the store fills up? The third question already finds a threat,
+because nothing in the diagram limits the size.
+
 Shostack's 2008 version of the table differs in one cell. It puts a question
 mark under repudiation for data stores. The question applies when the store
 holds logs, since an attacker may delete them[^shostack08]. The table comes from
@@ -204,10 +211,19 @@ steps, so removing either one closes it._
 
 You can attach a value to each leaf, such as a cost. An OR node then takes its
 cheapest child and an AND node adds its children, which shows the cheapest route
-to the goal[^trees]. Use a tree when one outcome worries you, and STRIDE when
-you do not yet know what to worry about. Not everyone agrees that trees suit a
-whole team. Shostack's guide now lists them as deprecated, because building one
-takes substantial security expertise[^guide].
+to the goal[^trees].
+
+Give the tree some invented costs, in hours of the attacker's work. Changing the
+file ID takes 1, using a leaked link 20, and stealing a session 30. The parser
+flaw takes 80, and the worker already reads all files, so that step adds 0. The
+AND node costs 80 + 0 = 80, and the goal costs 1. Hardening the parser first
+would change nothing for this attacker. An ownership check removes the cheapest
+branch, and the goal then costs 20.
+
+Use a tree when one outcome worries you, and STRIDE when you do not yet know
+what to worry about. Not everyone agrees that trees suit a whole team.
+Shostack's guide now lists them as deprecated, because building one takes
+substantial security expertise[^guide].
 
 ### Ranking what you found
 
@@ -219,8 +235,11 @@ ratings[^leblanc][^guide].
 Its scoring did not hold up. David LeBlanc co-wrote the book that documented it.
 In 2007 he wrote that the five factors were reasonable but the average was not.
 A minor nuisance can score the same as a disaster that is only hard to
-discover[^leblanc]. He also could not tell a discoverability of 6 from one of 7.
-So he proposed three levels per factor and a different formula[^leblanc].
+discover[^leblanc]. Rate a nuisance 1 for damage and 10 for the other four, and
+the average is 41 ÷ 5 = 8.2. Rate a disaster 1 for discoverability and 10 for
+the other four, and the average is 8.2 again. LeBlanc also could not tell a
+discoverability of 6 from one of 7. So he proposed three levels per factor and a
+different formula[^leblanc].
 
 Shostack, who then owned Microsoft's threat modeling process, wrote in 2008 that
 DREAD may work for some systems. For software design, however, he found that it
@@ -357,6 +376,11 @@ guide:
 
 _Figure: Some controls depend on others, and two threats are still only reduced
 with every control on._
+
+With only the ownership check on, T3 stays open. The server cannot compare the
+file's team with the user's team while it does not know the user. Add the login
+check, and T1 and T3 both close. With everything on, T4 and T5 stay dashed, and
+they return in Step 6 as residual risk.
 
 T6 shows a limit of the per-element table. It is filed as elevation of privilege
 on the file store, a cell that the table leaves empty. The store answers web

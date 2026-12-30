@@ -115,6 +115,12 @@ guide:
 _Figure: The shuffle sends each key to one reducer, so the busiest reducer sets
 the job time. A failure repeats only the task that was lost._
 
+Follow the AMS sales with skew on. They sit in all four map outputs, and the
+shuffle brings all seven to R1, together with one DEL sale. R2 and R3 finish
+after 2 ticks of reduce, but the job takes 3 ticks of map plus 8 of reduce.
+Without skew, each reducer gets 4 records and the total falls from 11 ticks
+to 7.
+
 ### The shuffle
 
 The all-to-all step between map and reduce is the _shuffle_. It makes a group-by
@@ -128,7 +134,9 @@ data from all parent partitions before it can proceed[^rdd].
 The cheapest shuffle is a smaller one. A reduce such as a sum, a count, or a max
 is commutative and associative. In that case, a _combiner_ can run it on each
 map task's output first. So a map task that saw a word a thousand times sends
-one partial count instead of a thousand pairs[^mapreduce].
+one partial count instead of a thousand pairs[^mapreduce]. In the skewed figure,
+each map task would send one AMS count. R1 would then receive four partial
+counts and the DEL sale, so 5 records instead of 8.
 
 ### Moving computation to the data
 
@@ -169,15 +177,23 @@ This is correct under two conditions:
   that derived it, which is its _lineage_. So Spark can recompute a lost
   partition from its parents without rolling back the rest of the job[^rdd].
 
-A task that reads the clock breaks the first condition. A job that reads a table
-while something still writes to it breaks the second.
+A task that reads the clock breaks the first condition, and so does an unseeded
+random number. Suppose each map task assigns its sales at random to group A,
+which R1 counts, or group B, which R2 counts. M2 puts a sale in group A, and R1
+fetches it. M2's worker then dies before R2 fetches from it. The second run puts
+the same sale in group B, so R2 counts it again, and no task reports an error.
+
+A job that reads a table while something still writes to it breaks the second
+condition.
 
 ### Stragglers and speculative execution
 
-A _straggler_ is a machine that takes unusually long on one of the last tasks.
+A machine can be slow without being dead, and then nothing triggers a re-run.
 MapReduce's authors give the example of a bad disk whose correctable errors slow
-reads from 30 MB/s to 1 MB/s. They also hit a bug that disabled processor caches
-and slowed work over a hundred times[^mapreduce].
+reads from 30 MB/s to 1 MB/s[^mapreduce]. At those speeds, a 64 MB piece takes
+about 64 seconds to read instead of about 2. The authors also hit a bug that
+disabled processor caches and slowed work over a hundred times[^mapreduce]. A
+machine that takes unusually long on one of the last tasks is a _straggler_.
 
 The fix is _speculative execution_: near the end of a phase, start
 [backup copies](../reliability/request-hedging.md) of the tasks still running,
@@ -223,11 +239,18 @@ have four ways to deal with it:
   Copy the other side _N_ times (once per number), and join on key plus number.
   The hot key spreads over up to _N_ tasks, but you pay by shuffling _N_ copies
   of one side. Google's Data Fusion guidance is _N_ of 20 or less[^datafusion].
+  With _N_ = 10, 7 million AMS sales split into AMS-1 to AMS-10, about 700,000
+  each. In return, every row of the city table is sent ten times.
 - **Let the engine split it.** Spark's adaptive execution splits a sort-merge
   join partition that is more than five times the median size (and over a byte
   threshold)[^spark-tuning].
 
 ### Writing output: partitions and atomic commit
+
+The simplest sales job writes straight to its final location. R1 and R2 have
+finished, and R3 has not, when the report job starts. The report shows no sales
+for Cairo or Frankfurt, and nothing in the two files says that a third file is
+missing.
 
 A downstream job must never read half an output. In MapReduce, a task writes to
 a private temporary file, and a finished reduce task renames it to its final
@@ -256,11 +279,13 @@ with an upsert[^airflow-bp]. The general idea is
 [idempotency](../core-concepts/api-design.md#retries-and-idempotency-keys), and
 for a batch job its simplest form is **overwrite, never append**.
 
-Each run must also know which data it owns. Airflow gives a scheduled run a data
-interval. With a data-interval timetable, a daily run's logical date marks the
-start of the day it covers, and the run starts once that day is over. You have
-to ask for this since Airflow 3. By default a `@daily` run now has an empty
-interval, and its logical date is the moment it fires[^airflow-runs].
+Each run must also know which data it owns. A job that asks the clock for
+"yesterday" processes the wrong day when someone re-runs it a week later.
+Airflow gives a scheduled run a data interval. With a data-interval timetable, a
+daily run's logical date marks the start of the day it covers, and the run
+starts once that day is over. You have to ask for this since Airflow 3. By
+default a `@daily` run now has an empty interval, and its logical date is the
+moment it fires[^airflow-runs].
 
 A _backfill_ runs the job once per past interval, for example every day of last
 month[^airflow-dags]. With partitioned, overwriting runs, a backfill is the same
@@ -281,7 +306,8 @@ a range of dates.
   time. In exchange, the job sees all its input at once, sorts and joins freely,
   and can run again from scratch. [Stream processing](./stream-processing.md)
   chooses the opposite. It gives results in seconds over input that never ends,
-  but you must checkpoint its state and decide when a window is complete.
+  but you must checkpoint its state and decide when a window is complete. Choose
+  batch when nobody would act on a fresher answer.
 - **MapReduce or a dataflow engine.** Writing to replicated storage between
   steps is slow, but it makes every step a restart point. Keeping data in memory
   is fast, but the engine must recompute a lost partition from lineage. Behind a
@@ -289,7 +315,8 @@ a range of dates.
   pipelines still checkpoint[^rdd].
 - **Task size.** When there are many more tasks than machines, load balances
   better and a dead machine's work spreads out. The price is that the master
-  tracks state per map–reduce pair[^mapreduce].
+  tracks state per map–reduce pair[^mapreduce]. For 1,000 map tasks and 100
+  reduce tasks, that is 100,000 pairs.
 
 ## Failure modes
 
@@ -347,9 +374,10 @@ for example to count distinct devices per customer.
 
 **Step 4 — Publish atomically, re-run late days.** The job writes
 `usage/day=2026-11-18/` under a staging prefix and swaps it into the catalog in
-one step. So a retry rewrites the day instead of doubling it. Each night it also
-re-runs the day before yesterday to pick up late uploads. A line becomes final
-once its day is 48 hours old.
+one step. So a retry rewrites the day instead of doubling it. Day D is the day
+that just ended. Each night the job also re-runs day D-2 to pick up late
+uploads. That day ended 49 hours earlier, so nothing more can arrive and its
+lines become final.
 
 ```mermaid
 flowchart TD
@@ -369,7 +397,7 @@ same job closes out the day that can no longer change._
 **The result.** Combining before the shuffle cuts the reduce phase from three
 hours to seconds, and overwriting partitioned runs make retries and late-data
 re-runs safe. Batch did not solve everything. A line is final only two days
-after the usage, and a spend alert within minutes needs a
+after its day ends, and a spend alert within minutes needs a
 [stream processor](./stream-processing.md) beside this job.
 
 ## In an interview

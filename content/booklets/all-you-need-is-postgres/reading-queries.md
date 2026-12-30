@@ -497,8 +497,11 @@ The dispatcher can see six of them from the window, sharing a bag of chips.
 
 `id NOT IN (4, 9, 12)` means `id <> 4 AND id <> 9 AND id <> 12`. Put a `NULL` in
 that list and one of the conditions becomes unknown. An `AND` with an unknown in
-it can be false, or it can be unknown, and it can never be true. So as soon as
-the subquery returns a single `NULL`, no row at all gets through.[^not-in]
+it can be false, or it can be unknown, and it can never be true. With the list
+`(4, 9, NULL)`, courier 9 gets false, which is right, because 9 is busy. Courier
+5 is free, but `5 <> NULL` is unknown, so the whole condition is unknown and 5
+isn't counted either. As soon as the subquery returns a single `NULL`, no row at
+all gets through.[^not-in]
 
 Where does the `NULL` come from? From the 78 open orders that have no courier
 yet. The people waiting for a courier are the reason that the screen can't find
@@ -1231,6 +1234,10 @@ flowchart LR
 ```
 
 _Figure: The grain changes at `money`, and nothing after it changes it back._
+
+The step to `money` adds 1,221 rows. That number was in the breakdown of Nadia's
+report, as the orders counted again because of a refund. `GROUP BY` then folds
+the repeats into the sums, so you have to count before that step to see them.
 
 **3. Which rows does `WHERE` remove?** The outer query has no `WHERE`, but there
 are filters inside the aggregates, and they follow the same rule. `took` is

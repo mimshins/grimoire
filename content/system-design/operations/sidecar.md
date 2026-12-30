@@ -42,8 +42,9 @@ requires:
 
 A platform team has forty services in Go, Java, and Python. Every one should
 encrypt its traffic, retry safely, export the same metrics, and ship its logs.
-If these are libraries, someone writes each capability three times, and a fix
-ships only when forty teams rebuild and redeploy.
+If these are libraries, someone writes each capability three times. That makes
+12 libraries to keep alike, and a fix ships only when forty teams rebuild and
+redeploy.
 
 The sidecar moves the capability out of the application's process but keeps it
 on the application's machine. Burns and Oppenheimer named it the first and most
@@ -156,6 +157,12 @@ _Figure: When the proxy and app are two regular containers, nothing orders the
 proxy around the app. A native sidecar starts before it, stops after it, and
 does not hold a Job open._
 
+In the opening view, the app is up at 1 s and makes its first call. The proxy is
+ready only at 2 s, so the call fails, the app exits, and its restart works at 3
+s. Now choose the native sidecar. The app waits for the proxy, and its first
+call also works at 3 s. Waiting cost no time here, and it saved a failed call
+and a restart.
+
 ### Traffic interception
 
 A proxy sidecar is useful only if traffic goes through it without the
@@ -164,8 +171,10 @@ in the Pod's network namespace redirect its inbound and outbound traffic to the
 proxy[^istio-cni]. Either an injected init container, `istio-init`, writes these
 rules with the `NET_ADMIN` and `NET_RAW` capabilities, or the `istio-cni` node
 agent writes them, so workloads need no privileged container. The rules do not
-capture traffic from the proxy's own user ID, 1337, so the proxy's own
-connections do not loop back to it.
+capture traffic from the proxy's own user ID, 1337. When the orders app calls
+payments, the rules hand that call to the proxy, which opens its own connection
+to payments. Without the exception, the rules would catch that connection too
+and send it back to the proxy, again and again.
 
 ### The service mesh
 
@@ -192,6 +201,11 @@ flowchart TD
 _Figure: The apps talk only to their own proxies. Everything between the
 proxies, such as encryption, retries, and routing, is configured centrally, and
 no app was changed to get it._
+
+Follow one call from the orders app to the payments app. It takes three arrows,
+and only the one between the two proxies is encrypted. The payments proxy ends
+the mTLS connection and passes the request on over `localhost`. So the mesh
+protects the network between pods, but not the steps inside one.
 
 Other entries explain what the proxies do:
 
@@ -248,12 +262,18 @@ failed in the app, its proxy, or the peer's proxy, and each has its own logs.
 
 A sidecar is language-agnostic because it speaks the network. The same
 ambassador works beside applications "coded in different languages"[^burns]. But
-a proxy sees requests, not intent. So
+a proxy sees requests, not intent. Orders asks payments to charge a card, and
+the answer never arrives. The proxy knows that a call failed. It does not know
+that sending the call again may charge the card twice. So
 [breaker](../reliability/circuit-breaker.md#in-the-client-or-in-a-proxy) and
 [retry](../reliability/timeouts-and-retries.md#which-failures-to-retry)
 decisions that depend on the operation often stay in the code.
 
 ## Failure modes
+
+The first three come from how the two containers start and stop, and a native
+sidecar with a startup probe removes them. The rest stay with you in either
+form.
 
 - **The app starts before its proxy.** When both are regular containers, the
   application can come up first. Its first calls are redirected to a proxy that

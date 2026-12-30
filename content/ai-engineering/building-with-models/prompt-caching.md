@@ -67,8 +67,10 @@ that stops a token from looking ahead.
 
 Both halves matter. Two prompts with the same first 5,000 tokens get identical
 numbers for those tokens, whatever follows. But if token 3 differs, every number
-from token 3 onward can differ, even where the later text is the same. So a
-prefix cache cannot reuse a paragraph that moved, and a
+from token 3 onward can differ, even where the later text is the same. Olga and
+Pavel ask about the same manual, but each prompt opens with the user's name. The
+manual is identical in both, and none of its numbers can be reused. So a prefix
+cache cannot reuse a paragraph that moved, and a
 [hit](../../system-design/core-concepts/caching.md#hit-miss-and-hit-rate) always
 means "the first _n_ tokens".
 
@@ -164,6 +166,13 @@ guide:
 
 _Figure: One small changing block near the top costs you everything below it._
 
+The figure opens with the clock on top, and the cache serves 0 of 15,120 tokens.
+Move the clock down to just above the question and it still serves 0, because no
+prompt with that order was ever sent. Send it once. The next request reads
+15,000 tokens from the cache and computes only the clock and the question. Then
+compare two edits. A change in the history leaves 11,000 tokens reusable, and a
+change in the tools leaves none.
+
 ### What silently breaks a cache
 
 A miss raises no error. The request succeeds, the answer looks right, and only
@@ -181,6 +190,10 @@ cold cache.
 | Changed settings      | Thinking or effort settings are written into the prompt on some models[^anthropic][^gemini]                   | Choose them at the start of a session            |
 | Side call, new prompt | A summary request with another system prompt and no tools shares no prefix with the conversation[^claudecode] | Reuse the same start and append the instruction  |
 
+The damage depends on how often the cause strikes. A clock near the top misses
+on every request. One summary of the history costs a single rewrite, which can
+be a fair price for a shorter context.
+
 Limiting tools has a cost in some places. At Anthropic, changing the
 `tool_choice` setting keeps the cached tools and system prompt, but not the
 cached messages[^anthropic].
@@ -190,10 +203,15 @@ The Claude Code team reports treating such a drop as an incident[^claudecode].
 
 ### When a write pays for itself
 
-Count cost in units of one normal input price for the prefix. Let _w_ be the
-write price and _r_ the read price, both as multiples of that. One write
-followed by _n_ reads costs _w_ + _nr_. Without caching, the same _n_ + 1
-requests cost _n_ + 1.
+Two requests share a prefix of 10,000 tokens. Without caching, you pay for
+20,000 normal input tokens. With a 1.25× write and a 0.1× read, you pay for
+12,500 + 1,000 = 13,500. With a 2× write it is 20,000 + 1,000 = 21,000, so one
+reuse is not enough.
+
+For the general rule, count cost in units of one normal input price for the
+prefix. Let _w_ be the write price and _r_ the read price, both as multiples of
+that. One write followed by _n_ reads costs _w_ + _nr_. Without caching, the
+same _n_ + 1 requests cost _n_ + 1.
 
 Caching is cheaper when _w_ + _nr_ < 1 + _n_, which rearranges to _n_ > (_w_
 − 1) / (1 − _r_). In words, the extra paid for the write must be smaller than
@@ -245,8 +263,9 @@ again.
 
 A hit is faster than a miss, so response time reveals whether a prefix was
 already there. If a cache is shared between customers, an attacker can send
-guesses and time them. This is a _timing side channel_: information that leaks
-through how long something takes.
+guesses and time them. A fast reply to a guessed contract text suggests that
+somebody else has sent that text. This is a _timing side channel_: information
+that leaks through how long something takes.
 
 Providers therefore limit the sharing. As of December 2026, Anthropic never
 shares between organizations, and on its own API it also separates _workspaces_,
@@ -292,8 +311,11 @@ of anything that wants to change that prefix.
 
 A cheaper model can cost more for one turn in a long conversation[^claudecode].
 It pays at least the normal input price for the whole history, while the current
-model would read it at a small fraction. Compare both totals before you
-[route](./model-selection-and-routing.md) inside a conversation.
+model would read it at a small fraction. At turn 25 above, that history is
+58,000 tokens. The current model reads it for 5,800 units. A model at a fifth of
+the price has no entry for it and pays at least 11,600 to read the same text.
+Compare both totals before you [route](./model-selection-and-routing.md) inside
+a conversation.
 
 A hit also needs the request to reach a machine that holds the entry. OpenAI
 notes that entries live on individual machines, and that busy traffic can

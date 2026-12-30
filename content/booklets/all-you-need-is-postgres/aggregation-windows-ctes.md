@@ -687,6 +687,10 @@ ORDER BY path;
 (6 rows)
 ```
 
+The depth is the number of the round that found the row. The first round starts
+from Bram and finds 20001 and 20002. The second starts from those two and finds
+only 20003, because 20002 has invited nobody.
+
 Four people came through Bram, if you don't count the row at depth 4. There,
 user 20004 has "invited" Bram, who was there from the start. Somebody has worked
 out how to get free deliveries for everyone in the flat.
@@ -817,10 +821,11 @@ are large and an index has the order you want.
 ### The export that arrived twice
 
 The accounting partner receives order exports as files all day, and a few
-minutes ago one of them was sent again. Now a table over there holds two rows
-for some orders, and they aren't even equal, because the status had changed in
-between. `SELECT DISTINCT` is no help with that. It removes rows that are the
-same in every column.
+minutes ago one of them was sent again. Now a table over there holds some orders
+more than once. Some copies are identical, because their file came twice. Others
+aren't even equal, because the status had changed between two files.
+`SELECT DISTINCT` is no help with those. It removes rows that are the same in
+every column.
 
 _Deduplication_ needs two decisions from you: which columns make two rows the
 same thing, and which of the copies wins. Then it is a top-1 per group again:
@@ -932,9 +937,14 @@ ORDER BY first;
 (3 rows)
 ```
 
+Follow the subtraction across the first break. The 18th of November is Emil's
+day number 20, and 20 days before it is 29 October. He is off on the 19th. The
+20th is his day number 21, and 21 days before it is 30 October, so a new island
+begins. The date in `island` means nothing in itself. It only has to be the same
+for days that belong together.
+
 Emil gets his bonus. He may be owed more, because his streak starts on the first
-day that the table has. The date in `island` means nothing in itself. It only
-has to be the same for days that belong together.
+day that the table has.
 
 Don't drop the `DISTINCT`. With two rows for one day, the number would grow
 while the date stood still, and the island would break apart. The trick also

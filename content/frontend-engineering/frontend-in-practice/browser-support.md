@@ -43,11 +43,13 @@ A backend service runs on a runtime you chose. Frontend code runs on whatever
 the visitor has. That may be a current phone or an old tablet that no longer
 gets updates. It may also be a page opened inside a chat app.
 
-When that browser lacks something your code uses, the failure depends on the
-language. HTML skips markup it does not understand, and CSS skips declarations
-it does not understand. JavaScript is not so forgiving: an unsupported syntax or
-function raises an error, and the rest of the script does not run[^govsm]. So
-one new method can leave a visitor with a dead checkout button.
+Nora opens a ticket shop on such a tablet. When her browser lacks something the
+page uses, the failure depends on the language. HTML skips markup it does not
+understand, and CSS skips declarations it does not understand. So she may see a
+plainer form than other visitors do, and it can still work. JavaScript is not so
+forgiving: an unsupported syntax or function raises an error, and the rest of
+the script does not run[^govsm]. One new method, called above the line that
+connects the "Pay" button, leaves her with a button that does nothing.
 
 Supporting everything is not the answer either. The extra code that old browsers
 need usually travels to every visitor, and the team has to test it. Browser
@@ -112,7 +114,9 @@ A feature then has one of these states:
 
 _Firefox ESR_ is the Extended Support Release, a long-lived version meant for
 organizations that do not update often. The date when the last core browser
-added a feature is its _keystone date_, and the 30 months count from there.
+added a feature is its _keystone date_, and the 30 months count from there. If
+Safari is last to add a feature, in March 2025, the feature is newly available
+that month. It can become widely available in September 2027 at the earliest.
 
 The label leaves things out. The core set has no web views and no other brands.
 It does not cover screen readers or other assistive technology outside the
@@ -133,7 +137,9 @@ is `> 0.5%, last 2 versions, Firefox ESR, not dead`[^browserslist]:
 
 It takes every version above half a percent of global usage, plus the two newest
 versions of each browser, plus Firefox ESR. Then `not dead` removes browsers
-with no official support or updates for 24 months[^browserslist].
+with no official support or updates for 24 months[^browserslist]. One of the
+first three reasons is enough, so a browser's newest version is in even at 0.1%
+of usage.
 
 The usage numbers come from a data package installed with your project, which
 goes stale unless you update it[^browserslist]. They are also global, while your
@@ -174,6 +180,12 @@ flowchart TD
 ```
 
 _Figure: The repair depends on what is missing, and some gaps have none._
+
+The first question in the figure is whether the old engine can read the file.
+The method `last` is only a missing name, so it goes down to the polyfill. But
+the polyfill above is written with `??=`, which is syntax. An engine that does
+not know this operator cannot read the repair either. So the polyfill itself has
+to be shipped in syntax that your oldest browser knows.
 
 Some features cannot be copied, because they need the engine's help. The core-js
 project, a large polyfill library, lists `Proxy`, `WeakRef`, `BigInt` and shared
@@ -344,6 +356,11 @@ When a browser falls below your line:
 | Separate modern and old builds | Modern browsers skip the extra code | Two outputs to build and test                            |
 | Progressive enhancement        | A working page when script fails    | A server path and a design for the plain version         |
 
+Without data of your own, start from widely available. Use a newer feature early
+when its absence costs only polish, as with the help text above. Wait, or pay
+for the repair, when the core task depends on it. A second build is worth its
+testing when old browsers need a lot of code and few visitors use them.
+
 A browser that your site breaks in shows few visits, because people leave. So
 low traffic can be an effect of poor support as much as a reason for it.
 
@@ -387,9 +404,10 @@ downloads it._
 covers 97.2% of visits. Going back to 2022 needs 25 KB, which is over budget. So
 the line is 2023.
 
-**Step 3 — Look at what the next steps would buy.** Moving from 2023 to 2021
-adds 2.1 points of coverage and 23 KB. Those KB reach all supported visitors,
-including the 82% on 2026 browsers who need none of them.
+**Step 3 — Look at what the next steps would buy.** The first step down, from
+2026 to 2025, bought 9 points of coverage for 4 KB. Moving from 2023 to 2021
+adds 2.1 points and 23 KB. Those KB reach all supported visitors, including the
+82% on 2026 browsers who need none of them.
 
 **Step 4 — Protect the people left out.** The line leaves out 2.8% of visits,
 about 2,800 a month, which is far too many to block. So ticket purchase is a

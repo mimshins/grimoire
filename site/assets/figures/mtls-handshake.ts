@@ -35,7 +35,7 @@ const MESSAGES: Message[] = [
   ["c", "{Finished}"],
 ];
 const CHECKS: Check[] = [
-  ["client", "chain to a trusted CA"],
+  ["client", "trusted chain and dates"],
   ["client", "SAN is .../payments"],
   ["client", "CertificateVerify"],
   ["server", "chain to a trusted CA", "untrusted", "unknown_ca"],

@@ -50,9 +50,9 @@ That is _silent data corruption_: data that changed with no error from the
 component that changed it. It is common:
 
 - **On networks**, between 1 packet in 1,100 and 1 in 32,000 failed the TCP
-  checksum in late-1990s traces. The CRCs on those links let through about 1
-  error in 4 billion. The damage happened inside routers and hosts, with causes
-  from memory errors to bugs in TCP stacks[^stone].
+  checksum in traces from 1998 to 2000. The CRCs on those links let through
+  about 1 error in 4 billion. The damage happened inside routers and hosts, with
+  causes from memory errors to bugs in TCP stacks[^stone].
 - **On disks**, a study of 1.53 million drives over 41 months found more than
   400,000 checksum mismatches. At least one mismatch hit 0.86% of nearline and
   0.065% of enterprise disks, and the drives reported nothing[^bair].
@@ -73,8 +73,14 @@ To repair, you need a second copy, a replica or parity.
 
 ### Sums and the Internet checksum
 
-A sum of the bytes ignores order, so it does not see swapped bytes. It also
-misses two errors that cancel, such as one byte up by 16 and another down by 16.
+The simplest check is a sum. An invoice stores the amount 1050 with its digit
+sum, 6. If the amount becomes 1950, the digits add up to 15, and the reader
+knows that something changed. If two digits trade places and it becomes 1500,
+the sum is still 6, and the reader accepts the wrong amount.
+
+A sum of the bytes ignores order in the same way, so it does not see swapped
+bytes. It also misses two errors that cancel, such as one byte up by 16 and
+another down by 16.
 
 The _Internet checksum_, which IP, TCP, and UDP use[^stone], adds 16-bit words
 in ones' complement arithmetic. There, a carry out of the top wraps into the
@@ -101,7 +107,8 @@ That gives guarantees:
 - **Every error of a few bits**, up to a length set by the polynomial. CRC-32,
   Ethernet's, catches any five flipped bits only up to 268 bits of data, and any
   three up to 91,607. The Castagnoli polynomial, _CRC-32C_, catches any five up
-  to 5,243 bits[^koopman].
+  to 5,243 bits[^koopman]. In bytes, those limits for five flips are about 33
+  and 655, so a 4 KB page has neither guarantee.
 - **Anything else**, except about once in 2<sup>32</sup>[^stone].
 
 CRC-32C has a second advantage. The x86 `CRC32` instruction divides by 11EDC6F41
@@ -143,6 +150,11 @@ _Figure: Sums miss damage that keeps the total, such as swapped bytes and errors
 that cancel. CRC-32 catches every case here, and it always catches bursts of up
 to 32 bits._
 
+Start with **swap 2 bytes**, which is what the MIT gateway did. The first press
+swaps bytes 0 and 1, inside one 16-bit word. The byte sum misses it, and the
+Internet checksum catches it. The second press swaps bytes 2 and 26. Each is the
+high half of its word, so both sums miss it.
+
 ### The end-to-end argument
 
 Several things can break a file move between two disks:
@@ -174,11 +186,18 @@ _Figure: A link CRC guards one wire, so damage done inside a router or a host
 passes every link check[^stone]. Only the checksum computed at the top and
 verified at the bottom spans every step._
 
-TCP's checksum does not close the gap. By the same traces, it lets through
-roughly 1 damaged packet in 16 million to 1 in 10 billion. Most of them come
-from a few faulty hosts or paths. The authors' advice: if your application
-cares, checksum data before you hand it to TCP. Even IPsec acts too late, often
-after the data has crossed the network card's DMA engine[^stone].
+Follow two bytes that trade places in the router's memory. The first link CRC
+was already checked, and it was right. The router computes the second one over
+the damaged bytes, so that one is right too. If both bytes are the same half of
+their words, TCP's checksum misses the swap as well, and the disk stores it.
+Then only the reader at the bottom can notice.
+
+TCP's checksum does not close the gap. By the same traces, between 1 in 16
+million and 1 in 10 billion of all packets are damaged and still pass it. A few
+faulty hosts or paths cause a large share of the errors. The authors' advice: if
+your application cares, checksum data before you hand it to TCP. Even IPsec acts
+too late, often after the data has crossed the network card's DMA
+engine[^stone].
 
 ### Verify on write, on read, and in the background
 
@@ -197,9 +216,11 @@ after the data has crossed the network card's DMA engine[^stone].
 ### Where the checksum lives
 
 A checksum stored inside its block cannot catch a block that is whole but wrong.
-A _lost write_ is one that the disk acknowledges but never makes, so the old
-block stays and still matches its old checksum. A _misdirected write_ puts a
-valid block in the wrong place[^bair]. There are two answers:
+A block says `balance 80`, and a program overwrites it with `balance 50`. The
+disk acknowledges the write but never makes it. The next read returns
+`balance 80` with the checksum of `balance 80`, and they match. This is a _lost
+write_. A _misdirected write_ puts a valid block in the wrong place[^bair].
+There are two answers:
 
 - **Keep the checksum apart.** ZFS stores each block's checksum in the pointer
   to it, so the tree of checksums validates itself up to the root[^zhang].
@@ -245,9 +266,10 @@ valid block in the wrong place[^bair]. There are two answers:
 - **Trusting TCP.** Its 16 bits stop at the receiving host and let through
   enough damage to matter for anything stored or paid for[^stone].
 - **Checksumming corrupted bytes.** A checksum that you compute after the damage
-  certifies the damage. This happens in the same buggy buffer, or on a block
-  that memory corrupted before a flush. ZFS does exactly that, and it skips the
-  check on blocks that it serves from its cache[^zhang].
+  certifies the damage, so every later check reports that the data is good. This
+  happens in the same buggy buffer, or on a block that memory corrupted before a
+  flush. ZFS does exactly that, and it skips the check on blocks that it serves
+  from its cache[^zhang].
 - **A checksum that travels with the data.** A stale or misplaced block matches
   its own checksum (see [Where the checksum lives](#where-the-checksum-lives)).
 - **Verification off for speed.** You can disable Kafka's consumer check "in

@@ -81,6 +81,10 @@ information about an identifiable person. It asks you to count all the means
 reasonably likely to be used to identify someone, by you or by another person.
 Truly anonymous information falls outside the regulation[^gdpr].
 
+One question separates the two: can somebody still get from a row back to a
+person, with means they are reasonably likely to use? The open question is who
+counts as "somebody", and the decisions below turn on it.
+
 In September 2025 the EU's top court decided _EDPS v SRB_ under the GDPR's
 sister regulation for EU institutions, which has essentially the same
 definition. Pseudonymized data is not personal in every case and for every
@@ -208,6 +212,12 @@ sequenceDiagram
 _Figure: The ledger outlives the data, so an unfinished or restored deletion can
 be run again._
 
+Omar, who uses a running app, asks for deletion, and the email vendor is down
+that night. His profile is hidden at once, and the database, the cache, and the
+search index confirm. The vendor's step fails. Without a ledger, nobody would
+know that a step is missing, and he could get the next newsletter. With it, that
+step stays open until a retry succeeds, and the request cannot close before.
+
 1. **Verify the requester.** Otherwise anyone can destroy anyone's account.
 2. **Record the request** in a _deletion ledger_ with an internal identifier,
    the due date and the state of each step. Keep the ledger free of the data
@@ -301,12 +311,17 @@ guide:
 _Figure: A table can have no unique row and still give away a secret, because a
 whole group shares it._
 
-The last experiment is the known weakness. If everyone in your group has
-diabetes, an attacker who knows you are in the group learns your diagnosis
-without finding your row. Machanavajjhala and colleagues named this the
-_homogeneity attack_. They also showed that outside knowledge can rule out the
-other answers in a mixed group[^ldiv]. Their proposal, _l-diversity_, asks each
-group to hold varied sensitive values.
+The first of the 53703 rows was born on 1962-04-04. In the opening table, a
+neighbor who knows that birthday and ZIP code finds one row, and it says
+diabetes. Now coarsen the ZIP code to three digits and the birth to a decade.
+The row becomes `537** 1960s F`, and a second row looks the same. The neighbor
+cannot tell which of the two is the right one, but both say diabetes.
+
+This is the known weakness. An attacker who knows that you are in such a group
+learns your diagnosis without finding your row. Machanavajjhala and colleagues
+named this the _homogeneity attack_. They also showed that outside knowledge can
+rule out the other answers in a mixed group[^ldiv]. Their proposal,
+_l-diversity_, asks each group to hold varied sensitive values.
 
 k-anonymity also says nothing about other releases. Two tables that are each
 safe can be joined or subtracted. The EDPB's draft guidance tests anonymity on
@@ -321,7 +336,10 @@ a habit common in your group.
 
 The strength is a number, ε (epsilon). The chance of any outcome can differ by
 at most a factor of $e^{\varepsilon}$ between the two cases[^nist]. At ε = 0.5
-that factor is about 1.65. Smaller ε means stronger privacy and more noise.
+that factor is about 1.65. If some published result has a chance of 10% without
+Omar's data, it has between about 6% and 16.5% with it. So the result says
+little about whether he took part. Smaller ε means stronger privacy and more
+noise.
 
 The standard method for a count is the _Laplace mechanism_. One person changes a
 count by at most 1, so you add random noise from a Laplace distribution with

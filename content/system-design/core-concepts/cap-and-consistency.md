@@ -148,6 +148,12 @@ guide:
 _Figure: With the link up, both modes behave the same. Cut it, and each mode
 loses exactly one thing: answers, or their correctness._
 
+Both replicas start at `v0`. Cut the link and let A write `v1`. If the figure
+favors consistency, B's read is refused. If it favors availability, B reads
+`v0`, although `v1` was already acknowledged. Stay in that mode, let B write
+`v2`, and restore the link. Both replicas now hold `v2`, and `v1` is gone. The
+stale reads end when the link returns, but the lost write does not come back.
+
 The figure simplifies two things. First, it fixes which side keeps working,
 whereas real systems usually let the side holding a majority of replicas
 continue ([Replication](./replication.md)). Second, it settles a conflict by
@@ -206,6 +212,12 @@ client either waits for them, which costs latency, or does not, which lets
 replicas disagree for a while. That trade is present at all times, while CAP's
 applies only during a partition[^abadi].
 
+A ticket shop has one replica in Europe and one in US East. A round trip takes
+90 ms between them and 2 ms inside a region. In Europe, a sale that waits for
+the other copy needs 90 ms or more. One that does not wait can return in 2 ms,
+but for a moment US East still shows the seat as free. The network is healthy in
+both cases.
+
 Abadi calls his formulation _PACELC_. If there is a **P**artition, how does the
 system trade **A**vailability against **C**onsistency? **E**lse, how does it
 trade **L**atency against **C**onsistency[^abadi]?
@@ -229,11 +241,17 @@ between its call and its return, so operations that do not overlap keep their
 real-time order[^herlihy-wing]. In plain terms, after any client sees a write
 complete, no client anywhere reads an older value.
 
+Ivo buys seat 14, and his screen says that it is sold. He phones Marta, and she
+opens the seat map. A linearizable store cannot show her seat 14 as free. If she
+had opened the map while Ivo's purchase was still running, either answer would
+be allowed, because the two operations overlap.
+
 Two neighbors are often confused with it:
 
 - _Sequential consistency_ asks only that some single order explains every
   result. It need not match real time, so a read may miss a write that finished
-  before the read began[^herlihy-wing].
+  before the read began[^herlihy-wing]. Marta could still see seat 14 as free
+  after the call.
 - [Serializability](../concurrency-and-transactions/serializability.md) is about
   transactions that touch several objects. They must behave as if they ran one
   after another, in some order. Linearizability is the special case of _strict_
@@ -256,7 +274,8 @@ the session's reads reflect its own earlier writes. Under _Monotonic reads_,
 after the session sees some state, it never sees an older one. Two more
 constrain the order in which a session's writes spread[^terry]. Without the
 first two, a user saves a profile and reloads into the old one, or refreshes a
-feed and watches a post vanish.
+feed and watches a post vanish. None of the four says when another client sees
+the new profile.
 
 **Eventual consistency.** If no new updates arrive, all reads eventually return
 the last written value[^vogels]. It says nothing about what a read returns
@@ -312,6 +331,10 @@ Neither side is free. What changes is who pays, and when.
 | During a partition | The side without a majority refuses                       | Every side answers, and some answers are stale         |
 | After a partition  | The cut-off side catches up, with nothing to repair       | You must merge conflicting writes, or drop one         |
 | Burden on the team | Invariants hold without anyone listing them[^brewer-2012] | The team must know its invariants and write the repair |
+
+Pay for the first column when the damage cannot be undone, as when two people
+hold tickets for one seat. Choose the second when a wrong answer corrects
+itself, as a seat map does when its replica catches up.
 
 The latency cost is concrete. Take a
 [multi-region](../reliability/multi-region.md) Cosmos DB account with strong

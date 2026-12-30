@@ -92,6 +92,11 @@ guide:
 _Figure: Every added item stays findable. What rises as the bits fill is the
 chance that a stranger finds all its bits already set._
 
+Set the query to `rat`, which reads bits 0, 2, and 6, and add items up to `fox`.
+That item sets bits 0 and 2, but bit 6 is still 0, so the answer is _definitely
+not_. The next item, `gnu`, sets bit 6. Now `rat` is _possibly_ in the set,
+although nobody added it. The filter keeps no record of which item set a bit.
+
 ### The false-positive rate
 
 After _n_ insertions with _k_ independent, uniform hash functions, a given bit
@@ -111,13 +116,15 @@ documents about 10 bits per key for a 1% rate[^rocksdb].
 
 ### Deletes and variants
 
-A plain Bloom filter cannot delete. If you clear an item's bits, you also clear
-bits that other items share, and that creates false negatives. A _counting Bloom
-filter_ replaces each bit with a small counter. An insert increments it, and a
-delete decrements it. 4 bits per counter suffice for most uses, at four times
-the memory[^survey]. A _cuckoo filter_ stores short fingerprints in a cuckoo
-hash table instead. It supports deletion, and for target rates below 3% it uses
-less space than a space-optimized Bloom filter[^cuckoo].
+A plain Bloom filter cannot delete. In the figure, `fox` sets bits 0, 2, and 7,
+and `ant` sets 2, 5, and 7. If you clear the bits of `fox`, a query for `ant`
+finds a 0 and answers _definitely not_. That is a false negative, the one error
+the filter promised never to make. A _counting Bloom filter_ replaces each bit
+with a small counter. An insert increments it, and a delete decrements it. 4
+bits per counter suffice for most uses, at four times the memory[^survey]. A
+_cuckoo filter_ stores short fingerprints in a cuckoo hash table instead. It
+supports deletion, and for target rates below 3% it uses less space than a
+space-optimized Bloom filter[^cuckoo].
 
 ### HyperLogLog
 
@@ -153,6 +160,12 @@ flowchart TD
 _Figure: Each item touches one small register and only ever raises it. So the
 sketch's size is fixed however many items arrive._
 
+Follow one item with _p_ = 2, so there are four registers. Its hash starts with
+`10 001`. The first two bits pick register 2, and the first 1 in the rest is at
+position 3. If the register held 1, it now holds 3. The same item an hour later
+gives position 3 again, so nothing changes. Another item, `10 01`, reaches the
+same register with position 2, and the register keeps its 3.
+
 The standard error is about 1.04/√_m_. Estimates fall within one, two, and three
 standard errors of the true count in about 65%, 95%, and 99% of cases[^hll]. A
 register only needs a few bits, because it stores a run length and not a count:
@@ -176,8 +189,9 @@ algorithm switches to counting empty registers below 5_m_/2[^hll].
 
 Split a stream any way you like and sketch each part. The union's sketch is then
 the register-by-register maximum of the parts' sketches[^hll]. The result is the
-sketch you would have built from the whole stream. So it counts an item seen on
-two servers or on two days only once. Redis exposes this as
+sketch you would have built from the whole stream. If one user visits on two
+servers or on two days, both sketches raise the same register to at least the
+same value. The maximum then counts that user once. Redis exposes the merge as
 `PFMERGE`[^redis-hll]. Bloom filters merge too: the bitwise OR of two filters
 with the same size and hash functions represents the union[^survey].
 
@@ -186,11 +200,13 @@ with the same size and hash functions represents the union[^survey].
 A third sketch answers "how often has this item appeared?" A _Count-Min sketch_
 is _d_ rows of _w_ counters, with one hash function per row. An update adds to
 one counter in every row, and a query returns the smallest of the item's _d_
-counters[^countmin]. Collisions only add, so the answer never underestimates.
-With _w_ = ⌈e/ε⌉ and _d_ = ⌈ln(1/δ)⌉, it overestimates by more than ε times the
-stream's total count with probability at most δ[^countmin]. Its authors apply it
-to finding frequent items and quantiles in a
-[stream](./stream-processing.md)[^countmin].
+counters[^countmin]. Take two rows and a link shared 40 times. In the first row
+it collides with a link shared 500 times, so its counter says 540. In the second
+it collides with one shared 3 times, and the counter says 43. The answer is 43.
+Collisions only add, so the answer never underestimates. With _w_ = ⌈e/ε⌉ and
+_d_ = ⌈ln(1/δ)⌉, it overestimates by more than ε times the stream's total count
+with probability at most δ[^countmin]. Its authors apply it to finding frequent
+items and quantiles in a [stream](./stream-processing.md)[^countmin].
 
 ## Trade-offs
 

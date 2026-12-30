@@ -498,8 +498,15 @@ long. Because it's scaled by `took`, a page that needs ten seconds to build gets
 started on much earlier than one that needs ten milliseconds. This is what the
 column is for. `beta` is normally 1, and a larger value refreshes earlier.
 
-Put in numbers, a reader who comes `r` seconds before the end refreshes with
-probability `exp(-r / (beta * took))`. For a page that takes half a second:
+Two people open a page that took half a second to build. It has one second left
+before it expires. The first draws 0.6, whose logarithm is about -0.51, so her
+head start is 0.26 seconds. That doesn't reach the end, and she gets the stored
+copy. The second draws 0.1. The logarithm is about -2.3, his head start is 1.15
+seconds, and he rebuilds the page. Any draw below 0.135 would have done the
+same.
+
+That is a chance of 13.5%. In general, a reader who comes `r` seconds before the
+end refreshes with probability `exp(-r / (beta * took))`. For the same page:
 
 | Time left         | 5 s    | 2 s  | 1 s   | 0.5 s | 0.1 s |
 | ----------------- | ------ | ---- | ----- | ----- | ----- |
@@ -566,17 +573,18 @@ minute, being a second or two early costs you very little.
 
 A rating may be a minute old. If you cache the whole page, the price in it may
 be too, and that breaks our promise. So whoever changes a price has to remove
-the entry, and the obvious way has a hole in it:
+the entry, and the obvious way has a hole in it. The butter chicken goes from
+14.50 to 15.00 while somebody is building the page:
 
-1. A builder reads the menu, with the old price.
-2. The menu service commits the new price, and deletes the entry. There is none
-   to delete.
-3. The builder stores the page it has built.
+1. The builder reads the menu, with the old price of 14.50.
+2. The menu service commits 15.00, and deletes the entry. There is none to
+   delete.
+3. The builder stores the page it has built, which says 14.50.
 
-Now the old price is in the cache with a full minute to live, and everyone did
-their job. `Invalidate` closes the hole by taking the builder's lock first. It
-waits until a running build is finished, deletes what that build stored, and
-holds the lock until the price is committed:
+Now the old price is in the cache with almost a full minute to live, and
+everyone did their job. `Invalidate` closes the hole by taking the builder's
+lock first. It waits until a running build is finished, deletes what that build
+stored, and holds the lock until the price is committed:
 
 ```go
 err := pg.InTx(ctx, pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
@@ -766,8 +774,9 @@ as old as the standby is behind.
 
 **A price that changes somewhere else.** Support has a script for wrong prices,
 and it has never heard of `Invalidate`. Neither has the person at the `psql`
-prompt. If more than one program changes prices, put the lock and the delete in
-a trigger on `menu_items`, or don't cache the price.
+prompt. No query fails, and customers read the old price until the page is built
+again. If more than one program changes prices, put the lock and the delete in a
+trigger on `menu_items`, or don't cache the price.
 
 **A build that takes longer than the TTL.** The TTL counts from the start of the
 build, so such an entry has expired by the time it's stored. Everyone who waited
@@ -927,7 +936,7 @@ Answers are in [appendix A](./solutions.md).
    is busy, find the process that has it, and terminate it. How long do the
    waiting visitors wait now?
 5. **Medium.** This code changes a price. Show with two `psql` sessions how it
-   can leave the old price in the cache for a full TTL, and repair it:
+   can leave the old price in the cache for up to a full TTL, and repair it:
 
    ```sql
    UPDATE menu_items SET price = 15.00 WHERE id = 32861;

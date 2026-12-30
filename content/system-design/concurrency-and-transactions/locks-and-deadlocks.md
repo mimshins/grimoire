@@ -78,7 +78,9 @@ says "I hold row locks below".
 InnoDB takes intention-shared (IS) before a shared row lock and
 intention-exclusive (IX) before an exclusive one. The two are compatible, so
 transactions on different rows never meet at the table level. A request for the
-whole table can conflict with them: S with IX, and X with both[^mysql-lock].
+whole table can conflict with them: S with IX, and X with both[^mysql-lock]. So
+a checkout that locks one row of `stock` leaves an IX on the table. A job that
+asks for S on all of `stock` meets that IX and waits, without checking a row.
 
 PostgreSQL does the same under other names. A locking read takes `ROW SHARE` on
 the table and a write takes `ROW EXCLUSIVE`, which are table locks despite the
@@ -111,7 +113,8 @@ example is a
 A transaction reads "every booking for room 12 on Friday", finds none, and
 inserts one. No row lock protects that decision, because there was no row to
 lock. A second transaction does the same, and the row that each one missed is a
-[phantom](../core-concepts/transactions.md#anomalies).
+[phantom](../core-concepts/transactions.md#anomalies). Room 12 now has two
+bookings, although both transactions checked first.
 
 The 1976 paper that describes the problem also gives the cure: lock the
 _predicate_, which means every row that satisfies the condition, existing or
@@ -151,12 +154,19 @@ detects such conflicts instead of blocking, as
 
 ### Two-phase locking
 
-Locks give isolation only if transactions hold them long enough. Under
-_two-phase locking_ (2PL) a transaction first only acquires locks, and after its
-first release it acquires none. Suppose every transaction locks what it touches
-and follows that rule. Then any interleaving that the locks allow is equivalent
-to running the transactions one after another[^eswaran]. That is the property
-that [Serializability](./serializability.md#schedules-and-serial-order) defines.
+Locks give isolation only if transactions hold them long enough. A job moves 40
+lamps from warehouse A to warehouse B, which hold 100 each. It locks row A,
+writes 60, and unlocks. Before it locks row B, a report reads both rows under
+shared locks and counts 160 lamps instead of 200. Every access was locked, and
+the total is still wrong.
+
+Under _two-phase locking_ (2PL) a transaction first only acquires locks, and
+after its first release it acquires none. The job would have to hold A until it
+also has B, so the report could not read between the two writes. Suppose every
+transaction locks what it touches and follows that rule. Then any interleaving
+that the locks allow is equivalent to running the transactions one after
+another[^eswaran]. That is the property that
+[Serializability](./serializability.md#schedules-and-serial-order) defines.
 
 _Strict_ 2PL also keeps every write lock until the transaction ends. The reason
 is that the undo of its updates may not work once it has unlocked something it
@@ -207,6 +217,12 @@ guide:
 _Figure: A deadlock is a cycle of waits. No lock release can break it from
 inside, so something has to abort one transaction._
 
+Read r1 and r2 as two accounts, with T1 moving money one way and T2 the other.
+T1 locks r1, T2 locks r2, and then each asks for the row that the other holds.
+The figure opens there, with T2 as the victim. Press next, and the abort hands
+r2 to T1, which can commit. If T2 had also started with r1, it would have waited
+at its first request, while it held nothing that T1 needs.
+
 ### Detection and prevention
 
 **Detection** lets transactions wait, searches the graph for cycles, and aborts
@@ -228,7 +244,9 @@ to roll back the smaller transaction, counted in rows changed[^mysql-detect].
 - _Wait-die_ and _wound-wait_ order transactions by age. In wait-die an older
   transaction waits for a younger holder, and a younger one that meets an older
   holder aborts itself. In wound-wait an older transaction aborts the younger
-  holder, and a younger one waits[^ww].
+  holder, and a younger one waits[^ww]. Let T1 be the older one in the figure.
+  Under wait-die, T1 waits for r2, and T2 aborts itself when it asks for r1.
+  Under wound-wait, T1 aborts T2 as soon as it asks for r2.
 
 Either way the engine aborts a transaction that did nothing wrong. The
 application must catch the error and run the whole transaction again[^pg-lock]
@@ -259,7 +277,13 @@ no lock. Within locking:
 | Lock ordering                | No deadlocks and no aborts                        | Every code path must know its rows up front and agree on the order     |
 | Wait-die, wound-wait         | No graph to build                                 | Aborts of transactions that were never deadlocked[^bernstein]          |
 
+Use a lock order wherever the code knows its rows up front, and let detection
+catch the rest. Keep the retry, because one code path can break the order.
+
 ## Failure modes
+
+A detected deadlock costs one rerun. In the two cases below there is no cycle,
+so the engine has nothing to break and the waiting goes on.
 
 - **A queue behind one open transaction.** A session locks a row and does not
   commit. Every later writer waits, and each one holds a connection. So latency

@@ -96,8 +96,8 @@ You cannot tell it which to drop, so do not depend on that.
 
 **A window instead.** An 844-pixel screen can touch 3 posts of 600 pixels. Add 5
 spare posts above and below, and the page holds **13**. That is 390 elements,
-however far the reader goes. Seven in ten is about 10 images, or 55 MB decoded.
-If all 13 have one, it is 71 MB.
+however far the reader goes. Seven in ten is 9.1, so allow for 10 images, or 55
+MB decoded. If all 13 have one, it is 71 MB.
 
 **First screen.** Count only round trips and transfer time. The givens are 30 KB
 of server HTML, 20 KB of styles, and a 100 KB first image. A script-built page
@@ -144,9 +144,14 @@ order changes, so the client keeps a set of shown IDs.
 [retry is harmless](../../system-design/core-concepts/api-design.md#retries-and-idempotency-keys).
 
 **Images without jumps.** Until an image file starts to arrive, the browser does
-not know its size, so the text below jumps when it does. Write the real `width`
-and `height` on the `<img>`, and set CSS `width: 100%; height: auto`. The
-browser then reserves a box of the right shape[^cls]. See
+not know its size, so the text below jumps when it does. Iris is reading a line
+below a square image that is still missing from her screen. When the image
+arrives, it takes 390 pixels and pushes her line down by almost half of the
+844-pixel screen.
+
+Write the real `width` and `height` on the `<img>`, and set CSS
+`width: 100%; height: auto`. The browser then reserves a box of the right
+shape[^cls]. See
 [room before it arrives](../web-performance/images-and-fonts.md#room-before-it-arrives).
 Add [`loading="lazy"`](../web-performance/loading-priorities.md#lazy-loading) to
 images below the first screen, which delays the download until they are near. On
@@ -256,8 +261,9 @@ announce it through a
 [live region](../accessibility-and-languages/semantic-html-and-aria.md#changes-that-must-be-announced).
 Keep the button at the top of the screen. On press, ask for the newest page,
 with no `before`, and put the unseen posts on top. If the count is above 20,
-replace the list, cursor, and `seen`, because adding 20 would leave a hole. Then
-scroll to the first new post and focus it, since the button is gone.
+replace the list, cursor, and `seen`, because adding 20 would leave a hole. With
+35 new posts, 15 would be missing above the old top. Then scroll to the first
+new post and focus it, since the button is gone.
 
 **Why a button.** With
 [scroll anchoring](../web-performance/list-virtualization.md#rows-of-unknown-height),
@@ -270,8 +276,14 @@ posts.
 **Likes at once.** The like control is a `<button aria-pressed>`. On press, flip
 it, change the count, and send the request. Keep the confirmed value apart from
 pending changes and draw the two combined, so a failure drops only its own
-change. Send requests for one post one at a time, or they can arrive in the
-wrong order.
+change. The server last said 41 likes, and Iris presses the button. The screen
+shows 42, which is the confirmed 41 and one pending like. If the request fails,
+the pending like goes and 41 is left. If the server answers 45, because others
+liked the post too, 45 becomes the confirmed value and nothing is pending.
+
+Send requests for one post one at a time, or they can arrive in the wrong order.
+If Iris's unlike overtook her earlier like, the server would end with a like
+that she had taken back.
 [Optimistic Updates](../components-and-state/optimistic-updates.md#rebasing-on-the-truth)
 has the mechanism.
 
@@ -357,8 +369,8 @@ intent only, and you cannot assume every screen reader keeps its side, so
 
 ### Solution 3 — A window over a normalized cache
 
-Keep the data for all loaded posts, and elements only for the 13 near the
-screen. This is
+In Solution 2, Iris at post 500 still carries the elements of post 1. Keep the
+data for all loaded posts, and elements only for the 13 near the screen. This is
 [virtualization](../web-performance/list-virtualization.md#rendering-a-window),
 also called windowing.
 
@@ -385,6 +397,13 @@ and the feed and the open post both show it.
    twice. Phones add
    [their own trouble](../web-performance/list-virtualization.md#rows-of-unknown-height).
 
+Iris returns to post 41 after a reload. No height is measured yet, so each
+counts as 600. Forty posts above her make 24,000 pixels, and posts 41 and 42
+fill her screen. With 5 spares on each side, the page holds posts 36 to 47.
+Padding of 35 × 600 = 21,000 pixels stands for the rest above. Then post 36 is
+measured at 750, so the script adds 150 to the scroll position, and her text
+stays still.
+
 ```mermaid
 flowchart TD
     accTitle: A virtualized feed with a normalized cache
@@ -405,7 +424,7 @@ same._
 **Returning from a post.** A dialog or the back/forward cache keeps everything.
 Without them, a pixel position is useless while heights are guesses. So save an
 _anchor_: the ID of the first visible post and the distance of its top from the
-top of the screen.
+top of the screen. For Iris that could be "post 41, 120 pixels above the top".
 
 1. Turn off the browser's own
    [scroll restoration](../components-and-state/client-side-routing.md#what-the-browser-did-for-you).
@@ -464,6 +483,10 @@ meets the 2.5 seconds.
 
 ## Failure modes
 
+- **A post holds markup.** Strangers write the text, so insert it as text, never
+  as HTML, to prevent
+  [cross-site scripting](../../system-design/security/injection-attacks.md#cross-site-scripting).
+  Otherwise a stranger's script could act as the reader.
 - **The next page fails.** Keep what is shown and offer Retry. Any automatic
   retry needs a
   [growing, random delay](../../system-design/reliability/timeouts-and-retries.md#jitter).
@@ -472,9 +495,6 @@ meets the 2.5 seconds.
   reloading under the reader.
 - **A like fails.** Restore the button, and name the post in an announced
   message. A `404` means the post was deleted, so remove it.
-- **A post holds markup.** Strangers write the text, so insert it as text, never
-  as HTML, to prevent
-  [cross-site scripting](../../system-design/security/injection-attacks.md#cross-site-scripting).
 
 ## In an interview
 

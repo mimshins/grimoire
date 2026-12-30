@@ -162,10 +162,11 @@ exception type and value, and last from the message[^grouping]. A _stack trace_
 is the list of function calls that led to the error. As of December 2026, Sentry
 also uses a language model to merge similar new issues[^grouping].
 
-Messages alone group badly, because a message often holds a user ID or a URL, so
-each user creates a new "bug". Grouping too hard has the opposite fault: two
-different bugs hide in one issue. Count both reports and affected sessions. One
-tab that loops can send a thousand reports from a single user.
+Messages alone group badly, because a message often holds a user ID or a URL. If
+the text is `No cart for user 8812`, then 500 affected users create 500 "bugs"
+with one report each, and none looks urgent. Grouping too hard has the opposite
+fault: two different bugs hide in one issue. Count both reports and affected
+sessions. One tab that loops can send a thousand reports from a single user.
 
 ### Readable stack traces
 
@@ -184,9 +185,11 @@ and anyone else can follow the same pointer. The usual arrangement is:
 3. The page sends the same identifier with every report.
 4. The service decodes each trace with the maps of that release.
 
-A map describes one built file. A map from a different build can give line
-numbers that look sensible and are wrong. Keep old maps as long as old code can
-still run, which is
+A map describes one built file. The right one may turn column 48,213 into
+`applyVoucher`, line 42 of `checkout.ts`. In the next build, the same column can
+hold other code, so that build's map may answer `formatDate`, line 9 of
+`dates.ts`. That looks just as sensible, and it sends you to the wrong file.
+Keep old maps as long as old code can still run, which is
 [longer than you expect](./shipping-frontend-assets.md#tabs-from-last-week).
 Minified code also harms grouping, so decode before you group[^grouping].
 
@@ -235,15 +238,19 @@ _Sampling_ keeps only a share of the data, to save bytes and money. Decide once
 per session, so that you keep or drop a whole visit. The arithmetic below shows
 what that costs.
 
-Say that an error hits `k` sessions, and you keep each session with probability
-`s`. All `k` sessions are dropped with probability `(1 − s)^k`. So the chance to
-see the error at least once is `1 − (1 − s)^k`.
+An error hits 10 sessions, and you keep each session with a chance of 10%. Each
+affected session is dropped with probability 0.9. All ten are dropped with
+probability 0.9^10, or about 0.35. So about one time in three, your dashboard
+shows nothing at all.
+
+In general, an error hits `k` sessions, and you keep each one with probability
+`s`. All of them are dropped with probability `(1 − s)^k`. So the chance to see
+the error at least once is `1 − (1 − s)^k`.
 
 To be 95% sure of seeing it, you need `(1 − s)^k ≤ 0.05`. For a small rate that
 is about `k ≥ 3 / s`, and the exact answers are 29 affected sessions at 10% and
-299 at 1%. An error that hits 10 sessions is missed about one time in three at
-10%. If you sample single reports instead, `k` counts reports, so an error that
-repeats is easier to catch. You lose the view of a whole visit.
+299 at 1%. If you sample single reports instead, `k` counts reports, so an error
+that repeats is easier to catch. You lose the view of a whole visit.
 
 A percentile loses precision too. With `n` samples, the measured 75th percentile
 falls, 95 times in 100, between the true percentiles
@@ -259,12 +266,16 @@ scale counts back.
 
 ### Sending it home
 
-A _beacon_ is a small report that the browser can deliver after the page is
-gone. Phones make this necessary, because the system can close a background tab
-without running any more of its code. The change to _hidden_, when the user
-switches tab or app, is often the last state change that a page can rely
-on[^lifecycle]. Listen for `visibilitychange`, and do not use `unload`. It is
-unreliable, and Chrome has deprecated it[^lifecycle].
+Omar taps "Pay" on his phone, and the script throws. He waits, gives up, and
+switches to his chat app. The system can close a background tab without running
+any more of its code. If the page was saving its reports for the end, Omar's
+error can be lost.
+
+The change to _hidden_, when the user switches tab or app, is often the last
+state change that a page can rely on[^lifecycle]. So send whatever is still
+waiting when Omar leaves for his chat. A _beacon_ is a small report that the
+browser can deliver after the page is gone. Listen for `visibilitychange`, and
+do not use `unload`. It is unreliable, and Chrome has deprecated it[^lifecycle].
 
 ```ts
 const queue: object[] = [];
@@ -403,6 +414,12 @@ sampling arithmetic applies to it. For alert rules, see
 | Session replay         | You see what the user did        | The largest leak risk, and extra work on the device          |
 | Synthetic (lab) checks | Stable, repeatable, before users | No view of real devices, so use them beside RUM, not instead |
 
+The first two rows need no single answer, because errors and timings can have
+different rates. For the next two, ask who will run the collector. If nobody has
+time for it, take a vendor's kit. Write your own when script weight or data sent
+to a third party matters more than the work. Leave session replay off until you
+have a bug that the other data cannot explain.
+
 ## Worked example
 
 **The situation.** A shop has 200,000 sessions a day. Its team wants to find a
@@ -452,9 +469,15 @@ guide:
 _Figure: A rate that is plenty for the whole site can be useless for a rare
 error or a small slice._
 
+At the start, 88 squares are filled, and the thick bar crosses the dashed line.
+Lower the sample to 1%, and about 18 squares stay filled. The bug is as frequent
+as before, but on four days in five nobody would see it. Go back to 10% and
+raise the slice to all traffic. Now the bar is short and clear of the limit. The
+squares have not changed, because the slice filters only the timings.
+
 **Step 4 — Set rates by slice.** Keep all timings from this slice. The 2,000
 samples give a range of 2,605 to 2,798 ms, all above the limit, so the slice
-fails. Keep 10% elsewhere, for about 20,000 samples site-wide, and weight by the
+fails. Keep 10% elsewhere, for about 22,000 samples site-wide, and weight by the
 rate when you combine slices.
 
 **Still unsolved.** Blocked users stay invisible, and only attribution can show

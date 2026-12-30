@@ -123,6 +123,12 @@ guide:
 _Figure: Counting frees at once and misses the cycle. Tracing frees the cycle
 but only when it runs._
 
+With reference counting, B and D both start at 2. Drop the reference from global
+to C, and C falls to 0 and is freed. That leaves B and D at 1 each. B stays,
+correctly, because A still points to it. D stays too, but only E points to it,
+and only D points to E. The count is the same for both, so it cannot tell a live
+object from a dead cycle.
+
 The table shows how the simple versions compare.[^bacon]
 
 |                                | Tracing   | Reference counting |
@@ -175,9 +181,11 @@ A _generational_ collector splits the heap by age:
   collected rarely.
 
 A young collection is cheap because few objects in it are still alive. It has
-one complication: an old object may point to a young one, and the collector must
-not miss that reference. So the runtime records such references as the program
-writes them.[^jep439]
+one complication: an old object may point to a young one. When a cache that
+moved to the old generation stores a new entry, that may be the only reference
+to the entry. A young collection that skipped the old generation would free data
+that the cache still holds. So the runtime records such references as the
+program writes them.[^jep439]
 
 G1 and ZGC in Java, V8, and the default CPython build all use
 generations.[^g1][^jep439][^v8][^pygc] ZGC has had no other mode since JDK
@@ -220,6 +228,10 @@ sequenceDiagram
 
 _Figure: Without the barrier's report, the collector never looks at C and frees
 an object that A still uses._
+
+Neither scan is wrong at its own moment. When the collector scans A, C is not
+there yet. When it scans B, C has already left. The collector does not return to
+A, so only the third arrow, the barrier's report, keeps C alive.
 
 A _write barrier_ is a few instructions that the compiler adds where your code
 stores a reference. They tell the collector what changed.[^goguide][^v8] A _read
@@ -267,8 +279,10 @@ survived the last cycle. The program may allocate that much new memory. The
 default is 100. With 200 MiB alive, the program allocates about 200 MiB more
 before the cycle must finish.[^goguide] The full formula also counts the roots.
 
-A larger target means fewer cycles for the same allocations. Doubling `GOGC`
-roughly doubles the spare memory and halves the collector's CPU.[^goguide] Other
+A larger target means fewer cycles for the same allocations. At 100 MiB of new
+objects a second, that program collects about every 2 seconds. With `GOGC` at
+200, it may allocate 400 MiB and collects about every 4. Doubling `GOGC` roughly
+doubles the spare memory and halves the collector's CPU.[^goguide] Other
 runtimes have their own knobs, such as Java's maximum heap size.
 
 The trade is visible in a study from 2005. Hertz and Berger simulated Java
@@ -352,6 +366,11 @@ function subscribe(client: Client) {
 }
 ```
 
+Remove that last line, and follow the references after a client disconnects. The
+module still holds `prices`, which holds `listener`, which holds `client`. The
+collector must keep all three, and every new price still calls `send` on a
+client that is gone.
+
 To help find this kind of leak, Node.js warns when one emitter has over 10
 listeners for an event.[^node] Treat the warning as a lead. A server with many
 real subscribers can pass 10 without any leak.
@@ -370,6 +389,11 @@ A collector balances three things, and improving one usually costs another.
 | Throughput       | Stop-the-world collection, a large heap | Longer pauses, more memory          |
 | Short pauses     | Concurrent collection                   | CPU, barrier overhead, spare memory |
 | Small memory use | Collect more often                      | CPU                                 |
+
+Decide by who waits. For a nightly batch job, choose throughput, because nobody
+notices a pause. For a service with a latency target, start with short pauses,
+and give the collector spare CPU and memory. Then compare request latency, since
+shorter pauses alone do not guarantee faster requests.
 
 **Fewer allocations help all three.** An object you never allocate costs nothing
 to collect. Measure first with an

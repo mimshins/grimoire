@@ -84,7 +84,9 @@ key value into a shard, so anything that knows the rule can find the row.
 
 The _shard map_ is the rule together with its current state, that is, which
 shard is on which machine. A query that carries the shard key needs one shard. A
-query without it needs all of them.
+query without it needs all of them. Shard a table of orders by tenant, and "the
+newest orders of tenant 42" goes to one shard. "Order 8841", with no tenant,
+goes to every shard, although only one of them has the row.
 
 Each shard is usually a small replicated group rather than one machine.
 [Replication](./replication.md) covers the copies, and this entry is about the
@@ -183,6 +185,12 @@ _Figure: No choice wins both counts. Keys built on the tenant keep a tenant on
 one shard and inherit the tenants' skew. A key built on the order evens the
 shards and scatters every tenant._
 
+The figure opens on ranges of the tenant id, and shard 0 holds 44,000 orders
+against an even share of 18,000. Switch to the hash. It hardly helps, because
+t01 and t02 land on the same shard, which now holds 42,000. The directory gives
+t01 a shard to itself. That shard still holds 24,000 orders, because no scheme
+can cut one tenant while the tenant is the whole key.
+
 ### Hot shards and skew
 
 A _hot shard_ is one that carries more than its share. There are two kinds of
@@ -201,7 +209,9 @@ skew, and they need different fixes.
 Splitting a hot shard helps only when the heat is spread over many keys.
 DynamoDB splits a partition when its traffic crosses a threshold. It skips the
 split when the traffic goes to a single item, which would still sit whole on one
-side[^ddb-paper].
+side[^ddb-paper]. If a hundred keys share the traffic evenly, a cut in the
+middle leaves half of it on each side. If one key gets 90% of it, one side keeps
+at least 90%.
 
 For one hot key, three options remain:
 
@@ -236,9 +246,10 @@ denormalizing. See [data modeling](./data-modeling.md#denormalization).
 **Unique constraints.** A unique index can only see the rows on its own shard.
 It can promise global uniqueness only when the shard key is part of the
 constraint. Only then are two equal values guaranteed to meet on the same
-shard[^pg-partitioning][^mongo-unique]. "Email is unique" on a table sharded by
-tenant therefore becomes "email is unique within a tenant" unless something else
-enforces it.
+shard[^pg-partitioning][^mongo-unique]. On a table sharded by tenant, two
+tenants on different shards can both store `sam@example.com`. Each shard checks
+only its own index and finds no conflict. "Email is unique" therefore becomes
+"email is unique within a tenant" unless something else enforces it.
 
 **Secondary indexes.** A _local index_ covers one shard's rows, and the database
 updates it in the same local write. It answers "rows where status = failed" only
@@ -260,7 +271,8 @@ only[^ddb-indexes].
 **Scatter-gather.** A query without the shard key costs every shard some work,
 however few rows match, and the client waits for the slowest of them. To return
 the newest 20 rows, the router asks every shard for its own newest 20, merges
-them, and throws the rest away[^mongo-router].
+them, and throws the rest away[^mongo-router]. With 16 shards, that is up to 320
+rows fetched for 20 shown.
 
 The wait compounds. Suppose each shard is slow one time in a hundred,
 independently. Then a query that needs all of 16 shards is slow about 15% of the
@@ -273,9 +285,12 @@ for it[^mongo-key].
 
 Shards fill up and you add machines, so the rule that maps keys to machines has
 to survive a change in the number of machines. `hash(key) % machines` does not
-survive it. If you change the count, nearly every key maps elsewhere, which is
-the problem [consistent hashing](./consistent-hashing.md) opens with. The three
-designs below survive it.
+survive it. Go from 4 machines to 5, and look at the hash values 0 to 19. Only
+0, 1, 2, and 3 give the same remainder for both, and the pattern repeats every
+20 values. So four keys in five move, although the new machine needs only one in
+five. With more machines, nearly every key maps elsewhere. This is the problem
+that [consistent hashing](./consistent-hashing.md) opens with. The three designs
+below survive the change.
 
 **A fixed number of logical shards.** Choose a number of _logical shards_ far
 larger than the number of machines, and never change it. A key's logical shard
@@ -309,6 +324,11 @@ guide:
 
 _Figure: Growing the cluster changes the small table from logical shard to node,
 never the rule from key to logical shard._
+
+Follow the example key, `tenant-42`, which hashes to logical shard 13. With
+three nodes, shard 13 is on node B. Add a node, and four shards move to D, with
+13 among them. A router still computes 13 for the key, and only the table entry
+that it looks up next says something new.
 
 The count is the commitment. With too few logical shards, each grows too large
 to move comfortably, and you have no way to cut it. A key value that fills a
@@ -364,6 +384,9 @@ sequenceDiagram
 
 _Figure: One common shape for a move. The source serves until the map changes,
 so the only interruption is the short pause while the last changes drain._
+
+Without the pause, an order could reach the source just after the last changes
+left for the target. The routers would then switch to a copy that lacks it.
 
 The copy competes with live traffic for the source's resources. That is why you
 move a shard before it is in trouble[^notion].
@@ -425,12 +448,13 @@ down its keys, not all of them.
   adding shards does not make these queries any cheaper[^mongo-key].
 - **Stale routing.** A router with an old map sends a write to a shard that has
   given the key away. The shard must refuse or redirect, as Redis nodes do, not
-  accept[^redis]. If the old owner accepts a write, the write is lost when the
-  old copy is dropped.
+  accept[^redis]. If the old owner accepts a write, the client sees it
+  confirmed, and the write is lost when the old copy is dropped.
 - **Half-applied cross-shard writes.** A write that touches two shards without a
   commit protocol can succeed on one and fail on the other. Vitess's default
   multi-shard mode is best-effort and documented as having no
-  atomicity[^vitess-txn].
+  atomicity[^vitess-txn]. This failure and stale routing damage data. The others
+  make the system slow or full.
 - **Moving data too late.** A shard that is already overloaded is the worst
   source for a copy, because the move adds load exactly where there is none to
   spare[^notion].

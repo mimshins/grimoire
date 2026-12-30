@@ -178,6 +178,11 @@ addresses that are safe to request without a click, so never a "sign out" link.
 A single-page app does its own version, called
 [route prefetching](../components-and-state/client-side-routing.md#loading-before-you-leave).
 
+To choose among the three, ask what you know and which page needs it. Use
+preload when this page needs a file whose URL you know but the HTML hides. If
+you know only the host, use preconnect. If the file is for the next page, use
+prefetch.
+
 The figure below is a toy model of one connection. The server always sends the
 highest-ranked file that has been requested, and files of equal rank share the
 link. Real engines and servers have more rules, but the two forces are the same.
@@ -208,6 +213,13 @@ guide:
 _Figure: A hint moves time from one file to another. It helps the page only when
 the file that gains is the one the screen is waiting for._
 
+With the CSS background and a deferred script, the hero paints at 1.35 s,
+because its request leaves only at the layout, at 0.65 s. Preload moves the
+paint to 1.09 s. The request now leaves at the start, but the hero is a Low file
+and shares the link with four others until the layout. With
+`fetchpriority="high"` it has the link to itself as soon as `app.css` is done,
+and it paints at 0.85 s.
+
 ### Before the HTML is ready
 
 A server may need hundreds of milliseconds to query a database before it can
@@ -230,6 +242,13 @@ sequenceDiagram
 ```
 
 _Figure: The stylesheet can arrive while the server is still working._
+
+Put givens on the arrows, on a connection that is already open. A round trip
+takes 200 ms, building the page 400 ms, and transferring `app.css` 150 ms.
+Without the `103`, the HTML starts to arrive at 600 ms. The stylesheet's first
+byte follows at 800, and its last at 950. With it, the hint arrives at 200 ms,
+and the stylesheet is complete at 550 ms. When the HTML begins at 600 ms, the
+browser already has its styles.
 
 The hints travel in `Link` headers. As of December 2026, support differs by
 hint[^eh]:
@@ -319,9 +338,14 @@ sandbox[^sandbox].
 
 Bandwidth is fixed, so a promotion for one file is a demotion for the rest. Many
 `high` marks leave the order as it was, or worse. A stale or one-sized preload
-keeps fetching an image that the page, or a phone's screen, no longer shows. A
-preload that does not match the later request downloads the file twice, and only
-the network panel shows it[^preload].
+keeps fetching an image that the page, or a phone's screen, no longer shows.
+Tomás preloads a 100 KB campaign photo in spring. In autumn the photo changes,
+and the preload line stays. Each visitor without the old file in the cache now
+spends half a second of a 1.6 Mbit/s link on it. Nobody sees that picture, and
+the page looks correct.
+
+A preload that does not match the later request downloads the file twice, and
+only the network panel shows it[^preload].
 
 So treat a hint as a change that needs proof. Note the LCP element and when the
 browser requests it, then change one hint. Compare several lab runs on a slowed

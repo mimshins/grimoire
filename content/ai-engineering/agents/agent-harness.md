@@ -79,6 +79,12 @@ flowchart TD
 _Figure: The model is one box. Every other box is harness, and each can be
 changed without retraining anything._
 
+Send the failing test from the opening once around. Context assembly picks the
+request and the files, and the model answers that it wants to run the test. No
+arrow leads from the model to the tools, so its answer is only a request until
+the permission check lets it through. The session log keeps the result, and the
+next turn starts from there.
+
 | Part             | Its job                                                  | Without it                                  |
 | ---------------- | -------------------------------------------------------- | ------------------------------------------- |
 | User interface   | Takes the task, shows progress, lets you approve or stop | Nobody can steer a run                      |
@@ -124,18 +130,26 @@ guide:
 
 _Figure: In this script, each part answers one kind of failure._
 
+Without the error return or the session log, the run dies or starts again from
+zero, and you notice. Without permissions, the damage leaves the run, because
+the force push overwrites a teammate's commits. Without the stop hook, the run
+ends normally, so nothing tells you that the fix is broken.
+
 ### Hooks
+
+The system prompt says "never force-push", and for 39 turns the agent obeys. On
+turn 40 it amends a commit that it has already pushed. The next push is
+rejected, so the agent asks for `git push --force`. A prompt is text that the
+model reads and weighs against everything else, so it may skip the rule.
 
 A _hook_ is your own code that the harness runs at a fixed point of the loop.
 Typical points are before a tool call, after a tool call, and when the model
 wants to stop[^claude-hooks][^codex-hooks]. A hook can log the event, add text
 to the context, or block the action.
 
-Why not write the rule in the prompt? A prompt is text that the model reads and
-weighs against everything else, so it may skip the rule on turn 40. A hook runs
-whether or not the model remembers. Claude Code's documentation states the aim
-directly: certain actions always happen, without relying on the model to choose
-them[^claude-hooks]. So put each rule where it fits:
+A hook runs whether or not the model remembers. Claude Code's documentation
+states the aim directly: certain actions always happen, without relying on the
+model to choose them[^claude-hooks]. So put each rule where it fits:
 
 - **Must always or never happen:** a hook or a permission rule. Format after an
   edit, or block a write to a secrets file.
@@ -157,7 +171,9 @@ case "$command" in
 esac
 ```
 
-This catches an honest mistake, not a determined one, because
+On turn 40 the command matches the first pattern, so the push never runs. The
+model reads the message and can put its change in a new commit instead of the
+amended one. This catches an honest mistake, not a determined one, because
 `git push origin +main` also forces and passes the check. Real protection
 belongs on the server. Hooks also have gaps of their own:
 
@@ -224,7 +240,8 @@ Independent studies from 2026 give a calmer picture:
   mini-SWE-agent and OpenCode. No harness led on all models. On the 45 hardest
   tasks of SWE-bench Verified, swapping the harness changed about as many task
   results as running again. Swapping the model changed about twice as
-  many[^rerun].
+  many[^rerun]. So a task that only the second harness solves might also have
+  passed on a second run of the first.
 - **Pairs can still differ a lot.** In the same study, one harness trailed the
   others by 8 to 9 points with one model and led one by 14 with another[^rerun].
 
@@ -286,7 +303,9 @@ model did reliably alone[^apps].
 
 Some parts do not compensate for a weak model. A permission boundary, a saved
 session and a stop control protect you from crashes and mistakes. A better model
-makes those rarer and not impossible.
+makes those rarer and not impossible. The three steps above cannot judge such a
+part. If no run crashes during your tests, removing the session log changes no
+score. Keep a part when a single failure without it would be unacceptable.
 
 ### Testing a harness change
 
@@ -319,7 +338,7 @@ below are givens of the exercise.
 Record the outcome, whether the agent ran the tests itself, and tokens per task.
 
 **Step 2: Switch the model first.** Run the unchanged harness with the new model
-twice. You get 29 and 31 of 40 solved, and 5 tasks changed result between the
+twice. You get 29 and 31 of 40 solved, and 4 tasks changed result between the
 runs. That is the noise.
 
 **Step 3: Remove one part, then the other.**
@@ -391,7 +410,7 @@ care, since a crash or a timeout may let the action through.
 </details>
 
 <details>
-<summary>Harness B scores 4 points above harness A on 40 tasks, one run each. What do you conclude?</summary>
+<summary>Harness B scores 5 points above harness A on 40 tasks, one run each. What do you conclude?</summary>
 
 Very little. Repeat runs of one unchanged setup differ too, and 40 tasks are too
 few to see a gap of that size reliably. Rerun both, compare the gap with the

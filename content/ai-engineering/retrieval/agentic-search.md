@@ -84,6 +84,13 @@ guide:
 _Figure: The second and third queries can only be written after reading, so no
 single query from the question replaces them._
 
+After the first search, both sides have read the same page, which names courier.
+One-shot has to answer now, so it reports that the on-call name was not found.
+The agent searches for "courier owner" instead. The runbook that comes back
+names team Falcon, and only then can it search for "Falcon on call" and find
+Dana. The name cost 17,600 input tokens and 8.9 seconds. One-shot stopped at
+3,500 tokens and 3.8 seconds, without it.
+
 ### When one search is not enough
 
 | The question                                         | Why one search fails                            | What searching again does               |
@@ -97,8 +104,9 @@ single query from the question replaces them._
 A single better query is the cheaper fix when only the wording is wrong, and RAG
 systems often
 [rewrite the query](./retrieval-augmented-generation.md#rewriting-the-query)
-before searching. Rewriting cannot help with the second hop, because the missing
-word sits in a document that nobody has read yet.
+before searching. Rewriting could turn "password reset email" into "account
+recovery message". It could not produce "Falcon", because that word sits in a
+document that nobody has read yet.
 
 Some models are trained for this. Search-R1 used reinforcement learning, which
 trains a model by rewarding good final results. The model learned to write
@@ -185,8 +193,10 @@ tools[^cursor].
 
 Taken together, the results suggest that `grep` is often enough when the asker
 knows the identifiers. Meaning-based search earns its cost when they do not.
-That conclusion is reasoning, not a finding of any one study. Joining the two is
-called
+That conclusion is reasoning, not a finding of any one study. An engineer who
+wants every use of `courier` already has the word to match. A new colleague may
+ask what mails out the reset links, in words that the code never uses. Joining
+the two kinds of search is called
 [hybrid search](../../system-design/data-and-storage/vector-search.md#hybrid-search),
 and a [reranker](./reranking.md) can sort the merged list.
 [Test on your own questions](../evaluation-and-safety/llm-evaluation.md),
@@ -202,8 +212,11 @@ A programmer works this way, opening a file because its name looks right.
 The saving is large when most material turns out to be irrelevant. As givens,
 take 50 files of 2,000 tokens each and a 2,000-token prompt. Loading everything
 sends 102,000 tokens, even if one call answers. The other way starts with a
-1,000-token list of file names and opens three files, one at a time. Its four
-calls send 24,600 tokens in all.
+1,000-token list of file names and opens three files, one at a time. Each file
+adds its 2,000 tokens and the 100-token call that opened it. So the four calls
+send 3,000, 5,100, 7,200 and 9,300 tokens, or 24,600 in all. That is about a
+quarter of loading everything. The advantage shrinks with each further file,
+because every later call sends it again.
 
 It costs three things:
 
@@ -253,7 +266,8 @@ citations are attached at the end[^multi]._
 It also reports the price. Agents used about four times the tokens of a chat,
 and these multi-agent systems about fifteen times. Parallel agents suit broad
 questions with independent parts. They suit tasks poorly when every step depends
-on the last[^multi].
+on the last[^multi]. The on-call question is one of those. A subagent sent to
+find who is on call has nothing to search for until another has found Falcon.
 
 Google offers research as a managed agent. As of December 2026, its Gemini Deep
 Research preview searches the web, plus your files if you add them. It can also
@@ -287,6 +301,9 @@ So give the loop two kinds of stop, and treat the following as design advice:
 - **A way to give up.** After several searches that add nothing, the agent says
   what it could not find.
 
+In the on-call question, two facts have a page after the second search, but who
+is on call is still open. The third search closes that gap, so the agent stops.
+
 Anthropic also writes effort rules into its prompts. A simple fact gets 3 to 10
 tool calls, and a broad study gets many subagents[^multi].
 
@@ -316,8 +333,10 @@ explains.
 ## Trade-offs
 
 Each call to the model resends the whole conversation, including every earlier
-result. So input grows roughly with the square of the number of searches, as the
-chart in the worked example shows.
+result. With three searches there are four calls. The prompt is sent four times,
+the first result three times, the second twice, and the third once. So input
+grows roughly with the square of the number of searches, as the chart in the
+worked example shows.
 
 [Prompt caching](../building-with-models/prompt-caching.md) lowers the price of
 the resent part. In the three-search case, 10,800 of the 17,600 tokens were sent

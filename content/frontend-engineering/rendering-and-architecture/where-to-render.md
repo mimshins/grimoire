@@ -105,10 +105,14 @@ _Figure: Three requests run one after another before the user sees anything.
 Each one waits for the one before it._
 
 Each step waits for the previous one, which is a
-[request waterfall](../components-and-state/server-state.md#waterfalls). In
-exchange, the host only serves files, so it is simple and cheap to run[^nuxt].
-The next page change also needs no new HTML. That suits a tool behind a login
-that people keep open all day, such as an admin panel.
+[request waterfall](../components-and-state/server-state.md#waterfalls). Say a
+round trip to the edge takes 30 ms, and the origin is 120 ms beyond it. Then the
+three requests cost at least 30 + 30 + 150 = 210 ms, even if every file were
+empty and the script ran in no time.
+
+In exchange, the host only serves files, so it is simple and cheap to
+run[^nuxt]. The next page change also needs no new HTML. That suits a tool
+behind a login that people keep open all day, such as an admin panel.
 
 ### Rendering on each request
 
@@ -181,6 +185,11 @@ sequenceDiagram
 
 _Figure: The visitor who triggers the refresh still gets the old page. The next
 one gets the new page._
+
+Put a price on that page. The copy says €39, the price drops to €35, and the
+lifetime ends. Visitor A still reads €39, and her visit starts the render that
+reads €35. Visitor B gets €35 only because he asks after the new page is stored.
+A moment earlier, he would have read €39 too.
 
 Nobody waits, and that is also the catch. With no limit, a page that gets one
 visit a day shows that visitor a copy made at the previous visit. When a change
@@ -262,6 +271,12 @@ it visible much sooner here, but no sooner usable. The build-time page shows at
 90 ms and reacts at 660 ms. To shrink the gap, send less script. That is why
 [hydration](./hydration-and-islands.md#hydrating-less) gets its own entry.
 
+The last row combines two of the others. Its shell shows at 90 ms, like the
+build-time page, and the personal part at 310 ms, like the per-request page.
+Raise Server reads data to 1,500 ms, and the shell still shows at 90 ms while
+the personal part moves to 1,750 ms. The per-request page is blank for all of
+that time.
+
 Why does the per-request page react no sooner than the browser-rendered one? In
 this model both do the same slow steps one after another: read the data, fetch
 the script, and run it. Server rendering mostly changes the order. It saves one
@@ -284,8 +299,9 @@ Then ask these questions about the route, in order:
 
 1. **May every visitor see the same HTML?** If yes, render ahead of time. If
    only parts differ, use a shell.
-2. **How old may it be?** Minutes allow a timer. Seconds call for a purge on
-   change. If it may never be stale, render per request.
+2. **How old may it be?** Minutes allow a timer, if the stale period has a limit
+   too. Without that limit, a rarely visited page can be much older. Seconds
+   call for a purge on change. If it may never be stale, render per request.
 3. **Who reads it besides people?** Link previews need their title and image
    tags in the HTML. Search engines can run script, but HTML serves them sooner.
 4. **How many URLs are there?** Many pages that are rarely visited should be
@@ -311,9 +327,11 @@ every URL.
 
 A cache decides that a stored response answers a new request by comparing the
 [cache key](../../system-design/networking-and-security/cdn.md#the-cache-key),
-usually just the method and URL. Two users who ask for `/account` send the same
-URL, with different session cookies that the key ignores by default. If the
-cache stores the first answer, the second user reads it.
+usually just the method and URL. Sara opens `/account`, and the cache stores the
+answer with her address in it. Then Tom opens `/account` with his own session
+cookie, which the key ignores by default. His request matches the stored copy,
+so he reads Sara's address. The login check on the server cannot help, because
+his request never reaches the server.
 
 HTTP has a rule that protects requests with an `Authorization` header from
 this[^rfc9111]. A session cookie gets no such rule. `Set-Cookie` on the response
@@ -349,6 +367,9 @@ cancels the stale window.
 | At build time    | First, from a CDN        | As old as the build | One render per page     | Not in the HTML       |
 | Refreshed        | First, once cached       | Lifetime, or more   | One render per refresh  | Not in the HTML       |
 | Shell plus parts | Shell first, parts later | Per part            | The parts, on each view | In the parts          |
+
+Be most careful with the last column. Checkout can correct a stale price, but
+nobody can take back an address that a stranger has read.
 
 Browser rendering spends the user's CPU and data, and per-request rendering
 spends your server's on every view. Code that runs on both sides can also

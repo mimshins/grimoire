@@ -197,6 +197,10 @@ sequenceDiagram
 
 _Figure: The new code's mistakes reach a log instead of a user._
 
+A customer opens her order history. The old code returns twelve orders, and the
+new code returns eleven, because it skips a cancelled one. She sees twelve. The
+log now holds a case that no written test covered.
+
 Three things decide whether the results mean anything:
 
 - **Side effects cannot run twice.** Scientist's own documentation says it is
@@ -221,9 +225,11 @@ mismatches turned out to be bugs in the old Git code[^marti].
 
 It is easy to reverse the routing of requests. It is not easy to reverse a move
 of the records that those requests change. Two systems writing the same table
-can each overwrite what the other did, so give every table **one owner at a
-time**. The other side reads through the owner, or reads a copy that flows one
-way.
+can each overwrite what the other did. Both load order 4417. The old system
+stores a new address, and then the new system writes the whole row back as
+`shipped`, with the address it had read before. The parcel goes to the old
+address. So give every table **one owner at a time**. The other side reads
+through the owner, or reads a copy that flows one way.
 
 | Phase              | Writes go to | New system's copy          | Undo by                                        |
 | ------------------ | ------------ | -------------------------- | ---------------------------------------------- |
@@ -290,8 +296,9 @@ really receives nothing.
   schema can change, and there is no real boundary. See
   [database per service](./microservices.md#database-per-service).
 - **Rollback that would lose data.** Routing back to the old system after the
-  new one took writes, with no reverse copy, hides those writes. The route
-  changes in seconds, but the data does not.
+  new one took writes, with no reverse copy, hides those writes. An order placed
+  at 14:00 is missing from the customer's history after a rollback at 14:20. The
+  route changes in seconds, but the data does not.
 - **Stale reads after a write.** A user writes to the old owner and reads from
   the lagging copy. Monitor the lag, and route reads that must see the write to
   the owner.
@@ -346,6 +353,13 @@ guide:
 
 _Figure: The damage of a bad slice is its traffic share times the share routed
 to it. Rollback works only while the old path exists._
+
+Inject the mismatch while order history is in its parallel run, and no user sees
+it. At 5% it reaches the 1.25% from the sum above. Catalog search at 5% would
+reach 50% × 5% = 2.5%, so a busy slice deserves a smaller first step. Then take
+order history to 100%, delete its old code, and inject the mismatch again. The
+roll back button no longer works, and 25% of all requests stay wrong until a fix
+ships.
 
 **Step 6 — Finish the slice.** After the new service has held 100% through the
 monthly reporting run, delete the history pages from the monolith. The orders

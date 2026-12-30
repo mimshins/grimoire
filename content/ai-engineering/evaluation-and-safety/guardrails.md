@@ -74,6 +74,13 @@ flowchart TD
 _Figure: Both sides of the call can end in the fallback reply, so you design
 that reply as part of the product._
 
+A customer asks the banking assistant which fund to buy. The input check spots
+the topic, and she gets the fallback before the model runs. Another customer
+asks what to do with a small bonus. That passes, but the model recommends a
+fund, so the output check has to stop the reply. An input check alone would have
+missed the second case. An output check alone would have paid for an answer to
+the first that nobody sees.
+
 Each check is one of three kinds:
 
 - **A rule in code**, such as a length limit or a pattern.
@@ -213,6 +220,11 @@ guide:
 _Figure: When abuse is rare, the false alarm rate decides who is in the blocked
 pile, and a better catch rate hardly changes that._
 
+The figure opens on the same filter, with 9 of the 100 squares filled. A catch
+rate of 99% raises the abuse caught from 950 to 990 messages in a million, and
+still 9 squares are filled. Go back to 95% and set false alarms to 0.1%.
+Innocent blocks fall from 9,990 to 999, and 49 squares are filled.
+
 Published classifier rates can be far from 1%. Meta's model card for Llama Guard
 4 reports a 69% catch rate and 11% false alarms on English output, on its own
 test set[^llamaguard]. The card averages over its harm categories with equal
@@ -234,7 +246,12 @@ So report both sides for every change.
 
 The fallback reply is what an innocent person sees, so write it for them.
 
-Say that you cannot help with this here, without accusing the user. Then say
+Rosa asks a furniture shop how to kill the moths in her sofa, and a word rule
+fires. "Your message violates our policy" accuses her and gives her nowhere to
+go. "I can't help with that here. Please write to our support team and quote
+R-204" avoids both.
+
+So say that you cannot help with this here, without accusing the user. Then say
 where to go, such as a help page, a person, or a form, and give a reference code
 for support. Keep the score and the exact rule private, because they help an
 attacker tune the next attempt. A message about self-harm needs help contacts
@@ -253,7 +270,10 @@ first user input, even when an input guardrail rejects it[^agents-sdk].
 
 Decide also what happens when the check itself fails, for example with a
 timeout. _Fail closed_ means that you block, and _fail open_ means that you let
-the text pass. Choose per rule, by the harm that a missed check can do.
+the text pass. Choose per rule, by the harm that a missed check can do. At a
+furniture shop, a check for off-topic questions can fail open, because a miss
+usually costs one odd chat. A check for other customers' data should fail
+closed.
 
 ### Checking a stream
 
@@ -287,6 +307,10 @@ source: Arithmetic, `scripts/experiments/guardrails.ts`.
 ```
 
 _Figure: Smaller chunks bring the first text sooner, and they cost more checks._
+
+Each wait is the time to the first token, the time to write the piece, and one
+check. For 50 tokens that is 0.5 + 1 + 0.3 = 1.8 s. For the whole reply, writing
+alone takes 12 s.
 
 With 200-token chunks, showing first can leave bad text on screen for up to 4.3
 s, about 215 tokens. With 50-token chunks it is 1.3 s, and the reply needs 12

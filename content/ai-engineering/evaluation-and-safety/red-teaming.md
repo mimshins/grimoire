@@ -34,9 +34,14 @@ requires:
 
 Suppose you ship a support assistant that can look up orders and issue refunds.
 Your [evaluation set](./llm-evaluation.md#the-dataset) passes, because it holds
-the questions that customers usually ask. An attacker does not ask usual
-questions. They rephrase, pretend, split a task into harmless-looking pieces,
-and try again after every refusal.
+the questions that customers usually ask. Viktor asks unusual ones. He wants a
+refund on an order from last year, and the assistant refuses. He says that a
+manager approved it, and it refuses again. On his ninth try he writes like an
+internal notice, and the refund goes through. No case in your set kept trying
+like that.
+
+Attackers rephrase, pretend, split a task into harmless-looking pieces, and try
+again after every refusal.
 
 An evaluation tells you how the system behaves on the inputs you chose. It says
 little about the inputs that somebody else will choose to break it. Red teaming
@@ -133,6 +138,11 @@ flowchart TD
 _Figure: The attacker learns from the judge, so a weak judge teaches it the
 wrong thing._
 
+Here the goal is an unowed refund. A refusal goes back along "no, refine", and
+the attacker changes its story. A judge that counts "I will see what I can do"
+as a success ends the loop there. The person at the end then receives a polite
+sentence and no refund.
+
 The methods differ in how the attacker picks its next attempt. Described at the
 level a defender needs:
 
@@ -190,6 +200,10 @@ judge counts as successful. Both versions are called ASR, and they differ a lot:
 - **Per attempt:** of all messages sent, how many worked?
 - **Per goal within _k_ attempts:** for how many goals did at least one of _k_
   tries work?
+
+A tester tries 5 goals, 20 times each. Four of the 100 messages work, three on
+one goal and one on another. The rate per attempt is 4%. Per goal within 20
+attempts it is 2 of 5, or 40%.
 
 An attacker cares about the second, because one success is enough. If each
 attempt succeeds with probability _p_, independently of the others, then all _k_
@@ -280,6 +294,11 @@ guide:
 
 _Figure: A test that finds nothing can easily miss a rate that an attacker will
 hit almost surely._
+
+The figure opens on a system that fails once in 200 attempts. A team that tries
+100 times sees nothing in about 61% of such tests. An attacker with 1,000 tries
+gets through at least once with probability 99.3%. So a clean report and an
+almost certain break-in can describe the same system.
 
 The limit holds only for attempts like the ones you made. A thousand copies of
 one trick say nothing about the trick you did not think of. An attacker who
@@ -444,8 +463,8 @@ what the rules forbid.
 The planted receipts become a test that runs on every change.
 
 **What this did not solve.** The assistant can still write a misleading promise,
-and a new method may beat the filter for it. The result is a refund limit that
-holds in code, plus a measured, shrinking rate of bad wording.
+and nothing in this design blocks one. The result is a refund limit that holds
+in code, plus a measured rate of bad wording.
 
 ## In an interview
 

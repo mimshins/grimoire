@@ -129,6 +129,21 @@ An operator with several inputs must _align_ them. That includes every subtask
 after a `keyBy`, which all the upstream subtasks feed. Once barrier _n_ arrives
 on one input, the operator stops reading that input until the others deliver the
 barrier. Otherwise its snapshot would mix records from both sides of the line.
+
+Here is what that mix would do to a job that blocks a card after more than five
+payments. Card 4417 makes five payments, and its counter has two inputs:
+
+1. Input 1 delivers three payments and then barrier 8. Input 2 still has one
+   payment in front of its own barrier.
+2. The operator does not wait. It reads the fifth payment, which is behind the
+   barrier on input 1, and then the one on input 2. The snapshot says 5, but
+   only four payments were ahead of the barriers.
+3. The job crashes after checkpoint 8 completes. The counter returns to 5, and
+   input 1 replays the fifth payment.
+
+The count is now 6, and an honest customer is blocked. With alignment, the
+snapshot says 4 and the replay makes it 5.
+
 _Unaligned checkpoints_ let the barrier overtake buffered records and store them
 in the checkpoint instead[^flink-stateful].
 
@@ -167,6 +182,12 @@ _Figure: A crash costs a replay, not a wrong count, because state and offset go
 back together and only the sink sees the repeat. Simplified: one subtask per
 operator, so nothing aligns, one record per channel, and instant snapshots._
 
+Follow those steps from the opening state, and the source has read offsets 0 to
+7 when the job crashes. Recovery returns it to offset 4 and the count to
+`a=3 b=1`. Offsets 4 to 7 are read again, but only 4 and 5 get the ×2. Records 6
+and 7 were lost before they reached the sink, so their repeat is invisible
+outside.
+
 ### Savepoints
 
 A _savepoint_ is a checkpoint a person asks for. Flink does not delete it when
@@ -192,6 +213,10 @@ system. Two kinds of sink close the gap[^carbone-vldb]:
   the barrier arrives, and commits once the checkpoint is complete. Flink's
   Kafka sink does this in its exactly-once mode, so readers of committed data
   see output once per checkpoint[^flink-kafka].
+
+The idempotent write is visible at once, and the transactional one only after
+the checkpoint. So prefer the first when each result has a natural key. Choose
+the second when the output is an append and its readers can wait.
 
 ### Back-pressure
 
@@ -227,7 +252,8 @@ log. See [Backpressure](../reliability/backpressure.md#credits-demand-and-pull).
   hot key is a hot subtask and more parallelism does not help. This is the
   [hot-shard problem](../core-concepts/sharding.md#hot-shards-and-skew).
 - **Late events are dropped.** Allowed lateness defaults to zero. Flink discards
-  anything later unless the job routes it to a side output[^flink-windows].
+  anything later unless the job routes it to a side output[^flink-windows]. The
+  job looks healthy, and its counts are too low.
 - **Sinks leak the replay.** Appends to a sink that is neither idempotent nor
   transactional repeat after every recovery[^carbone-vldb]. A long checkpoint
   plus a slow restart can leave a Kafka transaction open past Kafka's
@@ -271,8 +297,8 @@ The 2.4 defaults, made for a first run[^flink-checkpointing][^flink-kafka]:
 ## Worked example
 
 **The situation.** A payments platform wants to block a card that makes more
-than five payments inside one minute. These are givens of the exercise, not a
-real system:
+than five payments inside one clock minute. These are givens of the exercise,
+not a real system:
 
 - Payments arrive on a Kafka topic with 32 partitions at a peak of 20,000 events
   per second.
@@ -285,10 +311,10 @@ real system:
 The arithmetic is in `scripts/experiments/flink.ts`.
 
 **Step 1 — Model the job.** Source → `keyBy(card)` → a one-minute tumbling
-event-time window that counts → a filter for counts above five → sink. It runs
-at parallelism 32, with one subtask per partition. The watermark trails the
-highest timestamp seen by 30 seconds, and windows get 60 seconds of allowed
-lateness.
+event-time window that counts → a filter for counts above five → sink. Flink
+aligns these windows with the clock by default[^flink-windows]. The job runs at
+parallelism 32, with one subtask per partition. The watermark trails the highest
+timestamp seen by 30 seconds, and windows get 60 seconds of allowed lateness.
 
 **Step 2 — Size the state.** A window's counters live from its start until the
 watermark passes its end plus the lateness. That is 60 + 30 + 60 = 150 seconds,
@@ -333,9 +359,13 @@ alert of those 45 seconds again under the same id, which changes nothing.
 
 **Step 6 — Name what Flink did not solve.** The count drops a payment that
 arrives after the watermark passed its window's end by 60 seconds. Route such
-events to a side output and audit them. The 30-second watermark delay is a floor
-on detection time that only better-ordered input removes. The block itself also
-happens in another system, and it is safe only because it is idempotent.
+events to a side output and audit them. The rule itself has a gap: three
+payments at 12:00:50 and three at 12:01:10 fall in two windows, so no alert
+fires. Overlapping
+[sliding windows](../data-and-storage/stream-processing.md#windows) can catch
+such a burst, at the price of more state. The 30-second watermark delay is a
+floor on detection time that only better-ordered input removes. The block itself
+also happens in another system, and it is safe only because it is idempotent.
 
 **The result.** One job runs at parallelism 32 with about 360 MB of heap state,
 a checkpoint a minute, and an idempotent consumer. A crash costs at most

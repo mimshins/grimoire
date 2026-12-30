@@ -98,6 +98,9 @@ stores. They differ in what happens when something fails.
   The application writes each store in the same request. A failure between the
   writes leaves a copy stale, and nothing retries it. Concurrent writers in
   opposite orders also leave stores permanently different with no error[^dual].
+  One edit sets a price to $25, and the next sets it to $30. The database
+  applies them in that order and ends at $30. The index receives them the other
+  way round and ends at $25.
 - **Change data capture.** The application writes only the database. A connector
   reads the database's own log of committed changes and publishes them in commit
   order. Debezium, one such tool, reads the transaction log rather than polling,
@@ -111,6 +114,8 @@ stores. They differ in what happens when something fails.
   was down resumes where it stopped and loses nothing[^dual]. Making the log
   itself the record is
   [event sourcing](./cqrs-and-event-sourcing.md#event-sourcing-state-as-a-fold-over-events).
+  To tell that from change data capture, ask where a change is recorded first:
+  in the log, or in the database.
 - **Rebuild from the source.** A job periodically recomputes the derived store
   from the system of record. It is slow and coarse but self-healing, because
   tonight's run overwrites whatever went wrong yesterday. A log can do the same.
@@ -145,6 +150,12 @@ guide:
 
 _Figure: A failure during a dual write leaves a copy wrong for good. A log-based
 pipeline turns the same failure into a delay that ends on its own._
+
+Compare a dual write whose application crashes with a change data capture
+pipeline that stalls. At 10:00 a buyer cannot tell them apart. In both, search
+says $25 while the database says $30. At 10:30 the pipeline restarts from its
+saved position, and search says $30. After the crash, search still says $25 at
+the end of the day, because no part of the system knows that a write is missing.
 
 ### Matching access patterns to stores
 
@@ -236,8 +247,9 @@ Then a dedicated store, fed from the source, pays for itself.
   that compares counts or samples between source and copy.
 - **No clear source of truth.** Two stores both accept writes for the same fact,
   such as a profile edited in the database and in the search index. They
-  disagree with no rule for which one wins. Name one owner per fact and make
-  every other copy read-only to the application.
+  disagree with no rule for which one wins. A rebuild can repair a copy that
+  drifted, but here there is no source to rebuild from. Name one owner per fact
+  and make every other copy read-only to the application.
 - **A store chosen for a pattern that never arrived.** The team added the graph
   database for recommendations that they never built, or the queries turned out
   to be one hop. They now run, patch, and back up a store for one table.

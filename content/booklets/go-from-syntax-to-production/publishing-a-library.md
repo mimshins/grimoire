@@ -245,9 +245,11 @@ if (a.minor^sum)&(b.minor^sum) < 0 {
 signs. So the condition holds only when both inputs have one sign and the result
 has the other. Two large debts that add up to a fortune are caught here.
 
-`MulRate` has a subtler problem. The product can be too large although the
-result would fit, because the division comes second. So it multiplies into 128
-bits, with two functions from `math/bits` that most programmers never meet:
+`MulRate` has a subtler problem. Nine percent of 20 quadrillion euros is 1.8
+quadrillion, which fits. But the division comes second, so on the way there the
+product is 180 quadrillion, and an `int64` of cents ends at 92. So it multiplies
+into 128 bits, with two functions from `math/bits` that most programmers never
+meet:
 
 ```go
 func mulDiv(x, y, den uint64) (quo, rem uint64, ok bool) {
@@ -701,10 +703,9 @@ because it used the new code for both halves. Files, database columns, and the
 JSON that other services had already sent were all written by the old one.
 
 Nobody had thought of that string as part of the API. It is in no signature. But
-it left the building in October, and it can't be changed any more than `MulRate`
-can. The test that would have caught this starts from a fixed text, written down
-by hand, such as `"38.50 EUR"`. Above it is a comment that says never to edit
-it.
+it has left the building, and it can't be changed any more than `MulRate` can.
+The test that would have caught this starts from a fixed text, written down by
+hand, such as `"38.50 EUR"`. Above it is a comment that says never to edit it.
 
 ### Don't move the tag
 
@@ -1115,6 +1116,10 @@ sequenceDiagram
 
 _Figure: From the first request on, three services hold a copy of the version or
 its hash, and the author controls none of them._
+
+Between the first two arrows, only the Git host has the tag. One request from
+anybody ends that, and the last line of the release block above makes one. So
+treat the push as final.
 
 The mirror keeps copies so that builds don't break when a repository disappears,
 and its operators don't accept requests to remove a version.[^mirror] The

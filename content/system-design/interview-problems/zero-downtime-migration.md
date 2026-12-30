@@ -71,11 +71,13 @@ database[^figma].
 ## Estimates
 
 **The copy.** Copying existing rows is the _backfill_. It reads from the
-database that serves customers, so we _throttle_ it, which means we cap its
-speed on purpose. We assume a load test shows that 20 MB/s (20,000 rows a
-second) is harmless. Then 1 TB = 1,000,000 MB takes 50,000 s, about 14 hours. At
-5 MB/s it would take 2.3 days. A copy that long must survive a restart, and it
-must be safe to pause.
+database that serves customers. Where our own code does the copy, in Solutions 2
+and 3, we _throttle_ it, which means we cap its speed on purpose. We assume a
+load test shows that 20 MB/s (20,000 rows a second) is harmless. Then 1 TB =
+1,000,000 MB takes 50,000 s, about 14 hours. At 5 MB/s it would take 2.3 days. A
+copy of our own that runs that long must survive a restart, and it must be safe
+to pause. In Solution 1 the database does the copy, so only a rehearsal gives
+its speed. Until then, 20 MB/s stands in for it.
 
 **Catching up.** Writes made during the copy form a _backlog_. If you apply none
 of them until the copy ends, that is 500 × 50,000 = 25 million changes. Assume
@@ -101,11 +103,15 @@ sequence:
 2. The customer pays, and the new database receives `paid`.
 3. The older `unpaid` from the backfill arrives on top.
 
+After the switch, the customer may get a reminder for an order that is already
+paid.
+
 **Checking the copy.** You have three checks, and each catches something else:
 
 - _Counts_ per range of IDs find missing rows, not wrong ones.
 - _Checksums_ find wrong ones. A checksum is a short fingerprint of each range,
-  computed on both sides, and it costs about as much as the backfill.
+  computed on both sides, and it costs about as much as the backfill. If order 7
+  is stuck at `unpaid`, it passes the count and fails here.
 - _Sampled comparison_ checks random rows field by field. With a million
   samples, you almost surely hit a bad row if one in 100,000 is bad. If only one
   in a million is bad, you hit it about 63 times in 100.
@@ -113,9 +119,10 @@ sequence:
 Recheck a mismatch, because the row may only be lagging.
 
 **The point of no return.** Before the switch, abandoning costs nothing. Once
-the new database accepts an order, going back would lose it, unless you copy
-changes _backwards_, from new to old. This _reverse replication_ moves the point
-of no return to the day you turn it off. It does not undo bugs: if the new
+the new database accepts an order, going back would lose it. One hour after the
+switch, 500 × 3,600 = 1.8 million changes exist only on the new side, unless you
+copy changes _backwards_, from new to old. This _reverse replication_ moves the
+point of no return to the day you turn it off. It does not undo bugs: if the new
 database gets a wrong total, the reverse copy faithfully carries it back.
 
 ### Solution 1 — Replicate and switch
@@ -127,17 +134,20 @@ the order the old database committed them[^pg-arch]. The changes come from the
 old database's
 [write-ahead log](../core-concepts/transactions.md#durability-and-the-log), the
 record it already keeps of everything it does. The copy and the changes join at
-one exact point, so old data never lands on new data.
+one exact point, so old data never lands on new data. If the snapshot holds
+order 7 as `unpaid`, the payment is a later change, and it is applied after the
+copied row.
 
 Before you start, create the table on the new database by hand. Replication does
 not carry table definitions or later changes to them[^pg-limits], so freeze
 schema changes. Keep only the primary key, and build the other indexes after the
 copy. Figma's copy of terabytes could have taken days or weeks if each row had
 to update the indexes. Without them it took hours[^figma]. The built-in copy
-also runs like one bulk load[^pg-arch], so you cannot pace it in batches.
-Rehearse on a
+also runs like one bulk load[^pg-arch], so you cannot pace it in batches. If it
+fails midway, it starts again from the first row[^pg-sync]. Rehearse on a
 [restored backup](../reliability/backups.md#a-backup-you-have-restored) to
-measure how much load it adds.
+measure how much load it adds and how long it takes. Then redo the backlog sum
+with that time.
 
 **Switching.** Servers reach the database through a _connection pooler_. This is
 a small proxy, such as PgBouncer, that shares database connections among many
@@ -173,8 +183,9 @@ written to at any moment._
 3. Wait until the new database passes the old one's LSN[^figma].
 4. Fix the ID counter. A _sequence_ is the counter that numbers new rows.
    Replication does not keep it up to date, so new rows would reuse
-   numbers[^pg-limits]. Set it to the old value plus a margin, say a million,
-   and do the same before any return.
+   numbers[^pg-limits]. The first new order would ask for a number that an old
+   order has, and the primary key would refuse it. Set it to the old value plus
+   a margin, say a million, and do the same before any return.
 5. Drop the forward subscription, start replicating new to old, and release the
    writes to the new database. Figma starts its reverse stream here too[^figma].
 
@@ -212,6 +223,10 @@ sequenceDiagram
 _Figure: Every write succeeded, and the old database says refunded while the new
 one says paid._
 
+Neither server saw an error, so nothing reports the difference. After the
+switch, a support clerk opens the order, reads `paid`, and may refund it a
+second time.
+
 A crash between the two writes also leaves only one of them done, and no
 ordinary transaction covers two databases. So use a
 [transactional outbox](../concurrency-and-transactions/transactional-outbox.md):
@@ -221,11 +236,13 @@ ordinary transaction covers two databases. So use a
 2. A _relay_ process reads the outbox and writes to the new database.
 
 Late or repeated deliveries must do no harm. So each order carries a `version`
-that rises on every change, and the new database accepts only a higher one. The
-backfill obeys the same rule. Mark deleted orders with a flag, or a late copy
-could bring one back. Notion rejected plain writes to both databases as too
-flaky. It used an audit log of changes, and a backfill that skipped newer
-records[^notion].
+that rises on every change, and the new database accepts only a higher one. Let
+order 7 be `unpaid` at version 1, `paid` at 2, and `refunded` at 3. If
+`refunded` arrives first, the late `paid` carries a 2 and is refused. The
+backfill obeys the same rule, so its `unpaid` is refused too. Mark deleted
+orders with a flag, or a late copy could bring one back. Notion rejected plain
+writes to both databases as too flaky. It used an audit log of changes, and a
+backfill that skipped newer records[^notion].
 
 **Switching** goes in stages:
 
@@ -266,6 +283,10 @@ avoids the race without locking the table[^dblog]. It works like this:
 3. It writes a second marker.
 4. It drops any chunk row that changed between the two markers, because the
    stream has the newer value of that row.
+
+If order 7 is paid between the markers, the chunk may still say `unpaid`, so its
+row is dropped and the stream brings `paid`. If the payment comes after the
+second marker, the chunk's `unpaid` is written first and `paid` follows it.
 
 Here you switch one
 [_tenant_](../security/multi-tenancy.md#moving-and-deleting-a-tenant) at a time.
@@ -352,12 +373,12 @@ The danger is the _lock_, which makes one statement wait for another. Unless
 documented otherwise, `ALTER TABLE` takes the `ACCESS EXCLUSIVE` lock, which
 blocks even reads[^pg-alter][^pg-locks].
 
-| Statement                            | On a large table             | Safer                                   |
-| ------------------------------------ | ---------------------------- | --------------------------------------- |
-| Add a column with a constant default | Quick, no rewrite[^pg-alter] | Already safe                            |
-| Change a column's type               | Usually rewrites[^pg-alter]  | Expand and contract                     |
-| Add a rule every row must satisfy    | Scans while blocking writes  | `NOT VALID`, then `VALIDATE`[^pg-alter] |
-| `CREATE INDEX`                       | Blocks writes[^pg-locks]     | `CREATE INDEX CONCURRENTLY`             |
+| Statement                            | On a large table                                 | Safer                                   |
+| ------------------------------------ | ------------------------------------------------ | --------------------------------------- |
+| Add a column with a constant default | Quick, no rewrite[^pg-alter]                     | Already safe                            |
+| Change a column's type               | Usually rewrites[^pg-alter]                      | Expand and contract                     |
+| Add a `CHECK` every row must satisfy | Scans while blocking reads and writes[^pg-alter] | `NOT VALID`, then `VALIDATE`[^pg-alter] |
+| `CREATE INDEX`                       | Blocks writes[^pg-locks]                         | `CREATE INDEX CONCURRENTLY`             |
 
 To _rewrite_ a table is to make a new copy of it, which takes longer as the
 table grows. `NOT VALID` applies the rule to new writes and skips the check of
@@ -365,9 +386,12 @@ old rows, and `VALIDATE` checks those later[^pg-alter]. `CONCURRENTLY` builds
 the index while writes continue, but the build takes much longer[^pg-index].
 
 Even a quick statement can cause an outage. While it waits behind a slow query
-for its lock, later queries queue behind _it_. GoCardless had about 15 seconds
-of API downtime this way. Set `lock_timeout`, so the statement gives up and you
-can retry it[^gocardless].
+for its lock, later queries queue behind _it_. Say a report reads `orders` for
+40 seconds, and an `ALTER TABLE` that needs only a moment arrives just after it
+starts. Customers could read beside the report, but they cannot pass the waiting
+`ALTER TABLE`. So the table is closed for about 40 seconds. GoCardless had about
+15 seconds of API downtime this way. Set `lock_timeout`, so the statement gives
+up and you can retry it[^gocardless].
 
 ## In an interview
 
@@ -433,6 +457,11 @@ return.
     PostgreSQL Global Development Group. "Logical Replication: Architecture."
     PostgreSQL 18 Documentation, section 29.9.
     <https://www.postgresql.org/docs/18/logical-replication-architecture.html>
+
+[^pg-sync]:
+    PostgreSQL Global Development Group. "tablesync.c: initial table data
+    synchronization." PostgreSQL 18 source code.
+    <https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/replication/logical/tablesync.c>
 
 [^pg-limits]:
     PostgreSQL Global Development Group. "Logical Replication: Restrictions."

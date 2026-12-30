@@ -102,6 +102,12 @@ sequenceDiagram
 _Figure: The screen reader never sees your pixels or your source. It sees what
 the browser put in the tree._
 
+Follow a focused "Save" button through it. The screen reader asks what has
+focus, and the answer is `button`, `Save`, and its state. When the user
+activates it, the page receives an ordinary click event. If the role were
+missing, your code would see no error. Only the answer in the middle of the
+figure would be poorer.
+
 ### Name, role, and state
 
 A node answers three questions.
@@ -134,9 +140,10 @@ a control embedded inside a label:
    can take its `placeholder`[^htmlaam].
 
 Two consequences surprise people. An `aria-label` on a button replaces the text
-inside it, so a screen reader never hears the visible word. That can also break
-voice control, because the user says what they see. So keep the visible text in
-the name, and prefer `aria-labelledby` or plain content when text is already on
+inside it. Give a "Save" button `aria-label="Store document"`, and item 3 wins
+over item 5, so a screen reader never hears "Save". That can also break voice
+control, because the user says what they see. So keep the visible text in the
+name, and prefer `aria-labelledby` or plain content when text is already on
 screen. The second surprise is that some roles may not be named at all. A plain
 `<div>` has the role _generic_, and the standard prohibits naming it[^aria]. A
 browser may still put your `aria-label` in its tree, so seeing it in developer
@@ -191,6 +198,10 @@ guide:
 _Figure: A div needs three additions and a name to reach what `<button>` gives
 you with one word._
 
+Tick only `role="button"` and `aria-label`, and the table shows a role and the
+name "Delete file". The Tab, Enter, and Space rows still have a cross. So a
+screen reader can announce a button that the keyboard cannot press.
+
 #### Labels for form fields
 
 Give every form control a `<label>`, connected by `for` and `id`. Screen readers
@@ -216,6 +227,11 @@ depends on why the image is there, not on what it shows[^images].
 | Is a chart or complex diagram               | Name it, with the data elsewhere in text   |
 | Is decoration, or repeats nearby text       | Be empty: `alt=""`                         |
 | Is a picture of text                        | Contain that text, if it is nowhere nearby |
+
+One photo of a cracked seal can need three different answers. In a repair guide
+it adds information, so its `alt` is "Seal with a crack along the edge". As the
+only content of a link to the order page, it is "Order a new seal". Beside a
+paragraph that already describes the crack, it is empty.
 
 An empty `alt=""` and a missing `alt` differ. The empty one says "skip this". A
 missing one gives the tool no instruction at all. Icon-only buttons follow the
@@ -276,6 +292,11 @@ ARIA is the right tool when HTML has no word for the thing:
 | `aria-hidden="true"`                  | Shown     | Hidden      | Decorative or duplicate content     |
 | "Visually hidden" CSS (1px, clipped)  | Hidden    | Exposed     | Extra text for screen reader users  |
 | `opacity: 0` or moved off screen      | Hidden    | Exposed     | Usually a mistake if it can be used |
+
+Ask who needs the content now. The icon on a "Delete file" button is only for
+the eye, so it gets `aria-hidden`. The label of a bare search box is only for
+the tree, so it is visually hidden. A closed menu is for nobody yet, so it gets
+`hidden`.
 
 Never put `aria-hidden="true"` on something that can take focus, or on a parent
 of it. A keyboard user would land on an element that the screen reader says
@@ -420,7 +441,7 @@ visible `<label>`.
 the page from the start, and the script writes into it.
 
 ```html
-<h2>Your filters</h2>
+<h2 tabindex="-1">Your filters</h2>
 <ul>
   <li>
     Red
@@ -443,7 +464,8 @@ function showCount(total: number): void {
 
 **Step 5 — Check what happens after the click.** The removed chip held the
 focus, and it no longer exists. The user's place goes with it. Move focus to the
-next chip's button, or to the list heading if none is left.
+next chip's button, else to the previous one, else to the list heading. The
+heading has `tabindex="-1"` so that the script can focus it.
 [Keyboard and Focus](./keyboard-and-focus.md) covers that rule.
 
 **Step 6 — Verify with tools.** Inspect the accessibility tree for each control,

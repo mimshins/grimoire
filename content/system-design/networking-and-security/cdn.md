@@ -42,11 +42,13 @@ requires:
 
 ## Why it matters
 
-Suppose you serve the world from one region. A user an ocean away pays the
+A storefront runs in one region, US East. Kenji, an ocean away in Asia, pays the
 costliest rung of the
 [latency ladder](../core-concepts/numbers-to-know.md#the-latency-ladder) on
-every round trip. The origin also carries every request, so a launch, a news
-story, or a botnet arrives at full size.
+every round trip, here 215 ms. A page that needs four of them in a row takes 860
+ms before anyone does any work. If an edge 15 ms away can answer instead, the
+same four take 60 ms in all. The origin also carries every request, so a launch,
+a news story, or a botnet arrives at full size.
 
 A content delivery network solves both problems. Akamai, which pioneered the
 idea, puts servers as close to end users as it can. So most traffic never
@@ -117,6 +119,14 @@ reuse the copy[^rfc9111]. Freshness is the TTL of
 copy while you refresh it is
 [stale-while-revalidate](../reliability/cache-stampede.md#serving-stale-while-revalidating).
 
+Follow one catalog page with `s-maxage=60`. The edge near Kenji stores it at
+12:00:00 with the `ETag` `"v7"`. At 12:00:20 a price changes at the origin.
+Kenji asks at 12:00:40 and gets the old price at once, because the copy is still
+fresh. He asks again at 12:01:10. The copy is now stale, so the edge asks the
+origin about `"v7"` and receives the new page. Had the price not changed, the
+answer would be a `304`. That saves sending the page again, but it still costs
+the trip to the origin.
+
 > [!WARNING]
 > Silence is not "do not cache". A response with no explicit lifetime may get a
 > heuristic one. The specification suggests, say, 10% of the time since its
@@ -129,7 +139,9 @@ a new request. It holds at least the method and the URI. Since most caches store
 only `GET` responses, in practice it is the URL[^rfc9111]. When a response
 depends on a request header, the origin names it in `Vary`. The cache then
 reuses a copy only for requests whose named headers match, and `Vary: *` never
-matches[^rfc9111].
+matches[^rfc9111]. One URL can serve French or English by `Accept-Language`. If
+the origin forgets `Vary`, the first visitor's language goes to everyone at that
+edge until the copy expires.
 
 Every value in the key splits the cache. CloudFront caches each combination of
 forwarded query parameters, headers, and cookies separately, even when the
@@ -164,7 +176,8 @@ reaches the origin[^cf-shield]. That is
 done by the CDN. The price is a hop on every miss, which is short if the shield
 sits near the origin. You also lose a little hit ratio. A copy from the shield
 carries an `Age`, the time since the origin produced it[^rfc9111], so it expires
-at the edge when the shield's copy does.
+at the edge when the shield's copy does. If an edge fetches a 60 s object when
+the shield's copy is 50 s old, it can reuse it for only 10 s.
 
 ### Purging and versioned names
 
@@ -227,7 +240,9 @@ body before they reach the origin[^cf-waf].
 
 The alternative is to run origins in several regions of your own. That shortens
 round trips for dynamic requests too, but you must keep data in step between
-them (see [Replication](../core-concepts/replication.md)).
+them (see [Replication](../core-concepts/replication.md)). Start with the CDN
+when most requests ask for bytes that many users share. Consider more regions
+when the slow requests are personal ones that need the origin's data.
 
 ## Failure modes
 
@@ -237,7 +252,8 @@ them (see [Replication](../core-concepts/replication.md)).
   configuration that went out during an attack on the Steam Store cached traffic
   for signed-in users. Pages for about 34,000 users, with personal details, may
   have been shown to others. The store stayed down until the edge caches were
-  purged[^steam].
+  purged[^steam]. A purge stops such a leak, but it cannot take back what a
+  stranger already read.
 - **A key that never repeats.** A cache-busting parameter, a session ID, or a
   timestamp in the URL makes every request unique. Nothing hits, and the CDN is
   a longer path to the origin.
@@ -325,6 +341,10 @@ guide:
 _Figure: The edge turns a 215 ms round trip into tens of milliseconds and 120
 origin requests a second into a handful. A purge without a shield briefly undoes
 the second._
+
+Compare two rows of the table. A hit saves US East only 10 ms of its 20 ms round
+trip, and it saves Asia 200 ms of 215. US East is still worth caching, because
+its 30 requests a second are half of what the origin can serve.
 
 **Step 6 — Name what the CDN did not solve.** Checkout and account pages are
 personal and still go to the origin, and the CDN only shortens their handshakes.

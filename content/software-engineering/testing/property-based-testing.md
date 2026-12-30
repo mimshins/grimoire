@@ -39,9 +39,10 @@ requires:
 ## Why it matters
 
 You write a test for `encode` and `decode` with the tags `["red", "blue"]`, and
-it passes. You add a tag with a comma, because you thought of commas, and that
-passes too. In production a tag ends with a backslash, and two tags come back as
-one.
+it passes. The tags are joined with commas, and a comma inside a tag is stored
+as `\,`. You thought of that case, so you test it, and it passes too. In
+production somebody saves the tags `C:\` and `work`. The stored line is
+`C:\,work`, and it comes back as the single tag `C:,work`.
 
 A test with chosen inputs checks the cases its author imagined. The same person
 often writes the code and the test, so one blind spot covers both.
@@ -104,9 +105,11 @@ can say that some answers are wrong. Four shapes cover much of the work.
   items survive.
 - A **comparison with a model** uses a simpler implementation, such as a linear
   search beside an index. During a rewrite, the old code can be the model.
-- A **metamorphic property** helps when no expected value exists at all. Chen
-  and others introduced _metamorphic testing_ for programs without a practical
-  oracle[^hughes].
+- A **metamorphic property** helps when no expected value exists at all. A
+  library search for "whales" returns 40 books, and nobody can say that 40 is
+  right. If the same search limited to English returns 43, something is wrong.
+  Chen and others introduced _metamorphic testing_ for programs without a
+  practical oracle[^hughes].
 
 John Hughes, one of QuickCheck's authors, compared such shapes on a search tree
 with eight planted bugs[^hughes]. Invariant checks missed five of them. Three
@@ -141,11 +144,19 @@ minimal for the moves the tool knows, and an even smaller failing input can
 still exist[^maciver]. A shrinker that only asks "does it still fail?" can also
 slide from the first bug to a different one.
 
+Follow the search on the encoder from the opening. The generator finds a list of
+three tags that fails: `d,a`, `gb\`, and `ch`. Without `d,a` the other two still
+merge, so the tool drops it. Without `gb\` or without `ch` the list passes, so
+both stay. Single characters go next, until only `\` and an empty tag remain.
+Without either of those the list passes, so the search ends.
+
 Libraries build the candidates in different ways, and two ends of the range are:
 
 - **Shrink the value.** The library edits the generated list or tree. Such an
-  edit can break a rule the generator promised. Hughes shows a search tree whose
-  shrunk form was no longer a valid tree[^hughes].
+  edit can break a rule the generator promised. In the sorted list `[3, 5, 9]`,
+  moving 5 to 0 gives `[3, 0, 9]`. A failure on that list says nothing about the
+  code, which was promised sorted input. Hughes shows a search tree whose shrunk
+  form was no longer a valid tree[^hughes].
 - **Shrink the choices.** Hypothesis records the random decisions the generator
   made, shrinks that sequence, and runs the generator again. Every candidate
   then comes out of the generator, so it is valid. Custom generators also shrink
@@ -237,16 +248,18 @@ tests. A fuzz campaign runs for hours as a separate job[^goldstein][^klees].
 ### Stateful and model-based tests
 
 A queue, a cache, or a file store has bugs that no single call shows. They need
-a _sequence_, such as put, delete, then list. So the tool generates the sequence
-as well as the values.
+a _sequence_, such as put, delete, then list. A store can save the file `a` and
+delete its content, and still show `a` in the list. So the tool generates the
+sequence as well as the values.
 
 In **model-based testing**, you write a small model of the system, often an
 in-memory map or list. The tool runs each generated command on the real system
-and on the model, and compares what they say[^fcmodel]. A failing run shrinks to
-the few commands that matter. fast-check calls these _commands_, and replaying
-them takes a `replayPath` besides the seed and path[^fcmodel]. Hypothesis calls
-them rules of a state machine, and by default runs at most 50 of them per test
-case[^hypapi].
+and on the model, and compares what they say[^fcmodel]. After that put and
+delete, the model lists nothing and the store lists `a`, so the test fails. A
+failing run shrinks to the few commands that matter. fast-check calls these
+_commands_, and replaying them takes a `replayPath` besides the seed and
+path[^fcmodel]. Hypothesis calls them rules of a state machine, and by default
+runs at most 50 of them per test case[^hypapi].
 
 The model must stay much simpler than the system, or the test compares the code
 with itself[^fcmodel]. For ShardStore, a storage node in Amazon S3, engineers
@@ -294,6 +307,10 @@ comparison with a simpler version or a round trip. Writing generators was a
 source of friction for many, and time budgets for a test were as short as 50
 milliseconds. These are the views of one company, gathered by researchers who
 work on the technique.
+
+So start where a property is obvious, such as a round trip or an old version to
+compare with. Add a fuzzer when the code parses bytes from strangers. Keep
+example-based tests where only a person can state the expected result.
 
 ## Failure modes
 
@@ -377,9 +394,9 @@ source:
 _Figure: A generator that rarely draws the risky symbol needs many more tries to
 find the same bug._
 
-With 95 symbols the mean is about half of a budget of 100 inputs. In this
-simulation, about one run in six would pass with the bug still there ($(1 -
-1/55.9)^{100} \approx 0.16$).
+With 95 symbols the mean is about half of a budget of 100 inputs. The exact mean
+is 55.9, close to the simulated 55.8. So about one run in six would pass with
+the bug still there ($(1 - 1/55.9)^{100} \approx 0.16$).
 
 **Step 3 — Run it and shrink.** The figure runs the same property with its own
 small generator and shrinker.
@@ -409,8 +426,14 @@ guide:
 _Figure: Very different random failures shrink to the same two tags, `\` and an
 empty one, which names the bug._
 
-The small input shows what a long random one hid. A tag that ends in a backslash
-turns the following separator into an escaped comma, so two tags merge.
+With the seed that the figure starts from, input 13 is the first to fail, and it
+has five tags. The first three rows match. Row 4 went in as `b,gdc\` and came
+out joined to row 5. After 13 shrink steps, two rows are left and the encoded
+line is `\,`.
+
+That small input shows what the long random one hid. A tag that ends in a
+backslash turns the following separator into an escaped comma, so two tags
+merge.
 
 **Step 4 — Replay, then pin it.** fast-check prints a seed and a
 path[^fcreport]. Pass them to `fc.assert` to rerun that case while you debug.

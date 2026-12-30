@@ -34,6 +34,11 @@ requires:
 
 ## Why it matters
 
+Karim asks a shop's support agent whether he can return headphones that he
+bought 20 days ago. The agent looks up the 2024 policy by mistake, and tells him
+that the window is 14 days. The current policy would have said yes. Every step
+reported success, so no chart moved.
+
 Ordinary service monitoring asks whether a request succeeded and how long it
 took, which
 [Observability](../../system-design/operations/observability.md#red-use-and-the-golden-signals)
@@ -82,9 +87,10 @@ The total is that number plus the cache reads and the cache
 writes[^anthropic-cache]. In OpenAI's API, the input total already contains the
 cached and written tokens. Its documentation shows 12,000 input tokens, of which
 4,000 were read from cache and 7,000 written. That leaves 1,000 ordinary
-ones[^openai-cache]. If one dashboard adds both providers without converting,
-its numbers are wrong. Reasoning tokens are billed as output tokens at OpenAI,
-even though you do not see them[^openai-reasoning].
+ones[^openai-cache]. Counted Anthropic's way, the input field of that same call
+would hold 1,000 instead of 12,000. If one dashboard adds both providers without
+converting, its numbers are wrong. Reasoning tokens are billed as output tokens
+at OpenAI, even though you do not see them[^openai-reasoning].
 
 The _finish reason_ deserves its own chart. It separates a model that finished
 from one that wants your code to run a
@@ -106,9 +112,8 @@ information, and the team could not see why. Full tracing in production showed
 whether the cause was a bad search query, a poor source or a failing
 tool[^multiagent].
 
-The figure shows one invented run that gave a wrong answer while every step
-reported success. The slowest step, the largest step and the wrong step are all
-different.
+The figure shows Karim's run, which is invented. The slowest step, the largest
+step and the wrong step are all different.
 
 ```figure
 name: agent-run-trace
@@ -134,6 +139,12 @@ guide:
 
 _Figure: Timings and token counts locate slowness and cost, and finding a wrong
 decision takes the content._
+
+The slowest step is `get_order`, at 2.8 seconds. The largest is the last model
+call, which reads 11,000 tokens because it now holds every old order. A team
+that fixes both gets the wrong answer faster and cheaper. The mistake is in the
+first model call, which asked `search_policy` for the year 2024. With content
+off, that call shows only 0.9 seconds, its token counts and a normal finish.
 
 ### The OpenTelemetry names
 
@@ -247,6 +258,12 @@ flowchart TD
 _Figure: A failure found in production stays useful once it becomes a test that
 the next version must pass._
 
+Karim replies "that is not what your website says", and the complaint flags his
+run. A random sample of 2% would probably have missed it. The judge may even
+pass the answer, because it matches the policy text that the agent retrieved. A
+person who opens the run sees the year, if the content was kept. Then the new
+test asks the same question and expects the current window.
+
 Before a real conversation becomes a test case, remove personal data from it, or
 write a synthetic input that triggers the same failure. For agents, also decide
 whether to check the final result or the
@@ -332,6 +349,11 @@ Keep customer IDs on spans and logs, and out of metric labels, because of
 | Judge a sample              | A small, predictable cost           | Rare failures slip through                                                                                                   |
 | Keep every trace            | Any user complaint can be looked up | Storage that grows with traffic                                                                                              |
 | Keep slow, costly, bad ones | Less storage, the odd runs survive  | You must [buffer whole traces](../../system-design/operations/distributed-tracing.md#head-and-tail-sampling) before deciding |
+
+A reasonable start is counts and timings for every run, plus content for a small
+sample and for flagged runs. Keep less content when one leaked prompt could hurt
+somebody. Judge every request only where the bad answers that a sample misses
+would cost more than the second model bill.
 
 ## Worked example
 

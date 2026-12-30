@@ -626,6 +626,11 @@ func Move(order int, from, to *Bag) bool {
 }
 ```
 
+Aya is courier 208 and Wim is 212, so both moves now start with Aya's lock.
+Whoever comes second waits there without holding anything. The first can take
+Wim's lock, finish, and release both. This lasts only as long as every function
+that takes two bags keeps to the same order.
+
 The first `if` isn't decoration. Move an order from Wim to Wim, and the function
 would wait for its own lock.
 
@@ -732,7 +737,9 @@ func (r *Radius) Replace(table map[string]int) { r.current.Store(&table) }
 ```
 
 To change one zone, clone the table, change the clone, and store it. A reader
-sees the old table or the new one, and never half of each. Unlike `Tracker`, a
+sees the old table or the new one, and never half of each. Writers get no such
+promise. If two dispatchers clone the same table and each change a zone, the
+second `Replace` throws away the change of the first. Unlike `Tracker`, a
 `Radius` needs a constructor, because before the first `Replace` there is no
 table to read. This works well for configuration and badly for the positions,
 which change more than a thousand times a minute and would be cloned every time.
@@ -741,7 +748,9 @@ which change more than a thousand times a minute and would be cloned every time.
 
 Every single operation is atomic, and your logic isn't. Suppose we let at most
 5,000 customers follow couriers at once. `if live.Load() < 5000 { live.Add(1) }`
-is Selma's bag again, with a gap between the question and the act.
+is Selma's bag again, with a gap between the question and the act. With 4,999
+customers watching, two more can both load 4,999 and both add one. Then there
+are 5,001.
 
 `CompareAndSwap` closes it. It stores the new value only if the old one is still
 what you thought:
@@ -761,10 +770,12 @@ func (s *Slots) Reserve() bool {
 }
 ```
 
-If someone else was faster, the swap fails and the loop looks again. That's
-about as much as we'd want to do with atomics by hand. The package itself warns
-that it takes great care, and points to channels and `sync` for ordinary
-work.[^atomic] As soon as two values have to agree with each other, use a mutex.
+Both customers may still load 4,999, but only one swap finds that number in
+place. The other swap fails, the loop looks again, reads 5,000, and returns
+false. That's about as much as we'd want to do with atomics by hand. The package
+itself warns that it takes great care, and points to channels and `sync` for
+ordinary work.[^atomic] As soon as two values have to agree with each other, use
+a mutex.
 
 ## Waiting for everybody
 
@@ -876,8 +887,8 @@ behind a mutex and store it only on success. Exercise 6 asks for that.
 
 It's 18:40, and 300 people open the app to find out whether dinner can wait.
 Each app asks how long a delivery in the harbor takes right now. Working that
-out means 200 ms of looking at routes, and doing it 300 times for one answer is
-silly. A cache would help, if only it weren't empty at that moment.
+out means 200 ms of looking at routes. Doing it 300 times is a minute of work
+for one answer. A cache would help, if only it weren't empty at that moment.
 
 `singleflight`, from the Go team's `golang.org/x/sync` module, joins equal
 questions while the answer is being worked out. The first caller with a key

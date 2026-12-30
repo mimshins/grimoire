@@ -808,9 +808,11 @@ up to 1s, doubled   320 requests,  40 in the worst tenth, last one at 1s
 
 Without the random part they all return after exactly one second. Fifty get in,
 270 are refused together, and those meet again two seconds later. They stay a
-crowd for seven rounds. Before the last round the server has nothing to do for a
-whole minute, while 20 phones sit out their pause. The random pause spreads the
-same 320 phones over one second, and nobody had to ask twice.
+crowd for seven rounds, of 320, 270, 220, 170, 120, 70, and 20 phones. That
+makes the 1,190 requests, although only 320 were needed. Before the last round
+the server has nothing to do for a whole minute, while 20 phones sit out their
+pause. The random pause spreads the same 320 phones over one second, and nobody
+had to ask twice.
 
 It's an arranged example, with a server that recovers at once and phones that
 all fail in one instant. AWS found the same shape in a simulation in 2015. Of
@@ -834,10 +836,12 @@ if err == nil || try == 3 || !s.retries.Allow() {
 That's
 [the limiter from chapter 10](./context-and-patterns.md#ten-texts-a-second),
 asked by the retries only. With 312 texts at once and a dead text company, 322
-requests go out instead of 936. On a normal day nobody notices that it exists.
-Google's SRE book describes the idea with a share of 10 percent.[^sre-overload]
-Payday sends one payment at a time and needs none. For a busy service it's the
-second thing I'd add, right after the key.
+requests go out instead of 936. Every text still gets its first try, and after
+ten retries the limiter says no. Without it, each of the 312 is sent three
+times. On a normal day nobody notices that the budget exists. Google's SRE book
+describes the idea with a share of 10 percent.[^sre-overload] Payday sends one
+payment at a time and needs none. For a busy service it's the second thing I'd
+add, right after the key.
 
 ## The bank is closed on Monday
 
@@ -1011,9 +1015,11 @@ source: Simulated with `code/lessons/idioms/guard/guard_test.go`.
 _Figure: After six seconds the polite server works at full speed, and every page
 it makes is for somebody who has left._
 
-The queue grows by 50 a second. As soon as it's two seconds long, each page is
-finished just after its customer has gone. It stays that way for as long as the
-crowd does.
+The queue grows by 50 a second. After four seconds 200 people are waiting, which
+is two seconds of work. Whoever joins then reaches the front at about six
+seconds, where the line for "Everybody may wait" falls to zero. From there on,
+each page is finished just after its customer has gone. It stays that way for as
+long as the crowd does.
 
 We expected the context to save us, since a customer who leaves is removed from
 the queue. We ran that, too, and got the same numbers. The queue then contains

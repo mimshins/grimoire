@@ -85,6 +85,12 @@ engineer who expects a reprimand will hold back details[^allspaw]. Without the
 details, nobody learns how the failure worked, so it is likely to
 repeat[^allspaw].
 
+Two accounts of one action show what is lost. An on-call engineer restarted
+every copy of a service at once, and the outage got worse. Afraid of a
+reprimand, the engineer writes "restarted the service". Without that fear, the
+account goes on: the runbook said to restart, and the same step had worked in
+March. Only the second account leads anyone to repair the runbook.
+
 Blameless does **not** mean these things:
 
 - **Nobody is accountable.** In Allspaw's account of Etsy, the engineers
@@ -139,6 +145,11 @@ Its critics point at the shape of the result:
 - **"Why" asks for a culprit.** Allspaw says that "why" leads easily to "who".
   "How" leads to the conditions and to a story of what happened[^hows].
 
+The first problem needs only two questions to appear. Why did the nightly backup
+fail? The disk was full. Why? One team answers that old backups were never
+deleted. Another answers that no alert watched the free space. Both answers are
+true, and each leads to a different repair, but a chain follows only one.
+
 Card concludes that Five Whys should be abandoned as a tool for root cause
 analysis, especially in patient safety. He still sees a use for it in
 teaching[^card]. A fair use in software is as an opening prompt, as long as you
@@ -174,6 +185,13 @@ guide:
 
 _Figure: The same decision can look sensible or foolish, depending on facts that
 its maker did not have._
+
+Look at decision 3, the restart, _at the time_. The engineer has a rollback that
+changed nothing, a runbook that says to restart, and a restart that worked in
+March. The hidden rows are of two kinds. "Has not happened yet" covers what
+followed the restart. "True, but not known to them" covers the moved report and
+the smaller connection pool. The second kind is worth collecting, because a team
+can make those facts visible next time.
 
 The way to fight the bias is to write the timeline before any judgment. Take the
 times from logs, chat, and deployment records. Then ask each person what they
@@ -286,6 +304,11 @@ user impact to recovery. It looks like a natural score for this work. It
 misleads, because most incidents are short and a few are very long, so the
 average swings with whichever long ones occur[^davidovic].
 
+Suppose a team has ten incidents in a quarter. Nine last 20 minutes and one
+lasts 480, so the average is (9 × 20 + 480) ÷ 10 = 66 minutes. In the next
+quarter all ten last 20 minutes, and MTTR falls to 20. That looks like a great
+success, but the team may only have been spared the long one.
+
 Štěpán Davidovič of Google tested this by simulation on public incident data
 from three companies[^davidovic]. For each company, he drew two random groups of
 incident durations, each half the size of its 2019 count. He shortened every
@@ -357,7 +380,9 @@ none free. A full restart then made failures much worse for four minutes.
 - 14:19 to 14:23: 4 minutes at 60%, so 480 attempts.
 - 14:23 to 14:33: 10 minutes at 8%, so 160 attempts.
 
-That makes 880 failed attempts out of 5,800, about 15%.
+That makes 880 failed attempts out of 5,800, about 15%. The four minutes after
+the restart account for more than half of them. At 8%, those minutes would have
+cost 64 attempts instead of 480.
 
 **Timeline.**
 
@@ -391,6 +416,11 @@ flowchart TD
 
 _Figure: No single box explains the outage, because the failure and its length
 needed several conditions together._
+
+The boxes answer three different questions. The moved report and the smaller
+pool explain why checkout failed. The missing log entry helps explain why it
+lasted: the engineer was paged at 14:06, and nobody looked at the queries until
+14:24. The runbook explains why 8% became 60%.
 
 - The report ran against the primary database, where its long queries competed
   with checkout. At 03:00 the competition did not show.

@@ -303,8 +303,10 @@ different errors, and neither matches the other.
 
 ### When yes or no isn't enough
 
-An order may also be too far away. Then the phone should say by how much, so the
-error has to carry numbers. Any type with an `Error` method is an error:
+An order may also be too far away. With a limit of 3,000 meters, a courier who
+taps "accept" at 4,100 has to be refused. The phone should say by how much, so
+the error has to carry both numbers. Any type with an `Error` method is an
+error:
 
 ```go
 // TooFarError says how far away a courier was, and how far is allowed.
@@ -697,8 +699,10 @@ case http.StatusGatewayTimeout:
 
 From 500 up, the client gets a fixed sentence and the log gets the error. Below
 that the client reads the error itself. So whoever maps an error to a 409 also
-publishes its text, together with everything that was wrapped around it. Read
-the whole line once before you do.
+publishes its text, together with everything that was wrapped around it. The
+error from 18:52 would reach Aya's phone as
+`accept order 1030571: already taken by courier 212`, and then she knows who
+beat her. Read the whole line once before you do.
 
 A 409 isn't logged as an error. Losing a race for an order is a normal Tuesday,
 and nobody should be woken for it. [Chapter 17](./http-servers-and-clients.md)

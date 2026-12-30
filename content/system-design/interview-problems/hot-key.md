@@ -145,8 +145,14 @@ requests per server per expiry, 1,500 a second in all. If the node slows to 100
 ms it is 30,000: load rises just when the node can least take it.
 
 **Staleness and memory.** An edit shows everywhere within a second, with no
-message sent. The hot key costs 10 KB per server. Cap the table, say at 10,000
-entries (100 MB), evicting the least recently used.
+message sent. A server sends its fetch at 12:00:00.000, and a slow node answers
+100 ms later with a price of 24. An edit to 19 lands just after the node has
+read the 24. The copy expires at 12:00:01.000, counted from the sending, so this
+server never shows 24 after that. Counted from the answer, it would live 100 ms
+more.
+
+The hot key costs 10 KB per server. Cap the table, say at 10,000 entries (100
+MB), evicting the least recently used.
 
 **No list of hot keys.** The copy of a rarely read product expires before the
 next read, and a viral product is nearly always in the table. So the table sorts
@@ -154,16 +160,19 @@ hot from cold by itself.
 
 - **Good at:** simplicity. No new machine or detector, and it works for a key
   nobody predicted.
-- **Costs:** up to a second of delay on every key read through it, and two
-  servers may briefly show different versions.
+- **Costs:** up to a second of delay on every key read through it. Two servers
+  may briefly show different versions, so a shopper who reloads can see 19 and
+  then 24 again.
 - **Breaks when:** readers need the newest value, or the fleet grows very large.
   The node gets servers ÷ TTL reads per hot key, so 10,000 servers send 10,000 a
   second.
 
 ### Solution 2 — Copies of the key on several nodes
 
-Store the value under ten names, `product:4711#1` to `product:4711#10`, so that
-it can live on several nodes.
+Solution 1 cools the node by letting servers answer with an old copy. If readers
+cannot accept that delay, every read must still go to the cache, so the key
+itself needs more homes there. Store the value under ten names, `product:4711#1`
+to `product:4711#10`, so that it can live on several nodes.
 
 1. The server looks in a configured list of keys that have copies.
 2. `product:4711` is on it, so the server draws a number from 1 to 10 at random.
@@ -205,14 +214,16 @@ copies.
 - **Good at:** freshness. A copy changes as soon as the edit reaches it, however
   many application servers there are.
 - **Costs:** every edit is ten writes. If one fails, readers flip between old
-  and new until a retry or an expiry fixes it. So give copies a TTL as a
-  backstop.
+  and new until a retry or an expiry fixes it. One read in ten then shows the
+  old price. So give copies a TTL as a backstop.
 - **Breaks when:** the hot key is not on the list. A product that goes viral at
   night has one copy until somebody adds it.
 
 ### Solution 3 — Detect hot keys and treat only those
 
-Let the servers find hot keys themselves, and change nothing for the rest.
+Solution 1 delays every product by up to a second to cool one of them, and
+Solution 2 waits for somebody to name that one. Let the servers find hot keys
+themselves, and change nothing for the rest.
 
 1. A server counts each key's reads in the current second. It handles only 5,000
    reads a second (500,000 ÷ 100), so an ordinary hash table is enough for the
@@ -310,10 +321,14 @@ The read is now the expensive side. Summing on every page view would cost
 once a second and caches the total, which is then an ordinary hot read.
 
 Neither way makes a retry safe. An "add one" that arrives twice counts twice,
-unless each request carries an
+and an "add 500" sent twice adds 500 views that nobody made. That holds unless
+each request carries an
 [idempotency key](../core-concepts/api-design.md#retries-and-idempotency-keys),
-an identifier that lets the store recognise a repeat. You also cannot split a
-limit such as "only 100 left" this simply, because no part knows the total. See
+an identifier that lets the store recognise a repeat.
+
+You also cannot split a limit such as "only 100 left" this simply, because no
+part knows the total. Two buyers who land on two parts could both be sold the
+last item. See
 [Atomic Operations](../concurrency-and-transactions/atomic-operations.md).
 
 ## In an interview

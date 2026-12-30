@@ -236,6 +236,10 @@ excludes impressions that the fraud detector marked.
 
 ### Solution 2 — Count as clicks arrive, store minute totals
 
+In Solution 1, the viral ad's dashboard reads its 200 million rows again every
+minute, although nearly all of them were there a minute ago. One day of minute
+totals for that ad is at most 1,440 rows.
+
 A [stream processor](../data-and-storage/stream-processing.md) is a program that
 runs forever, reads events as they arrive, and keeps running totals in memory
 and on local disk. [Flink](../core-technologies/flink.md) is one. It does the
@@ -287,10 +291,21 @@ window and emits a corrected total[^flink-windows]. We allow one hour. The job
 sends anything later to a separate "too late" output, so that click is counted
 somewhere and not silently lost.
 
+Follow one click on ad 42, stamped 12:00:20. What happens to it depends on when
+it reaches the job:
+
+- **At 12:01:10,** the window is still open. The click is in the next running
+  total.
+- **At 12:20,** the watermark has passed, and the total stood at 16. The window
+  reopens and emits 17, so a past minute on the dashboard changes.
+- **At 14:00,** the hour is over. The dashboard stays at 16, and only the "too
+  late" output knows about this click.
+
 **Writing totals.** Each write says "ad 42, 12:00, total 17", never "add 1".
 After a crash the job restarts from its last saved copy of its state. It then
-reads the log again from there, so it produces some writes a second time.
-Repeating "total 17" is harmless, while "add 1" would count twice
+reads the log again from there, so it produces some writes a second time. If the
+saved copy says 15, the job reads the last two clicks again and writes "total
+17" again, which is harmless. With "add 1", the store would now say 19
 ([what a sink must add](../core-technologies/flink.md#exactly-once-and-what-a-sink-must-add)).
 
 **The viral ad.** All of one ad's clicks go to one counting worker, which can
@@ -323,6 +338,10 @@ undercounts. But 2 million counters fit easily, so we stay exact.
   This works only as far back as you keep the log.
 
 ### Solution 3 — Stream for the dashboard, batch for the bill
+
+The click that reached Solution 2 at 14:00 was valid, and the advertiser got the
+visitor, but no total includes it. A bill needs a count that can wait for such
+clicks.
 
 Keep Solution 2 and add a second path from the same log. An _archiver_ copies
 every raw click into [object storage](../core-technologies/amazon-s3.md), a
@@ -360,6 +379,12 @@ reach the invoice._
    job now has days of hindsight that the stream never had. Guidelines require
    such filtering before a click counts[^mrc].
 5. Sum per ad, and **replace** day D's billing rows in one step.
+
+A visitor double-clicks around midnight. The first click happens and arrives at
+23:59:59 on day D − 1, the second at 00:00:01 on day D. The run for day D sees
+both, keeps the first, and then discards it, because it belongs to the day
+before. A run that read only day D's files would see one innocent click, and we
+would bill the impression on both days.
 
 Because the job replaces rows instead of adding to them, it is safe to run again
 ([idempotent jobs](../data-and-storage/batch-processing.md#idempotent-jobs-and-backfills)).
@@ -466,9 +491,10 @@ local file takes over, so the visitor does not wait.
 <details>
 <summary>A click server is offline for 30 hours. What do the dashboard and the bill show?</summary>
 
-At first the dashboard reads low. When the clicks arrive, they are more than an
-hour late, so the job sets them aside and the dashboard stays low. The recount
-reads them from the archive and bills them under the day they happened.
+At first the dashboard reads low. When the clicks arrive, all but those of about
+the last hour are more than an hour late. The job sets the older ones aside, so
+the dashboard stays low for those 29 hours. The recount reads all the clicks
+from the archive and bills them under the day they happened.
 
 </details>
 

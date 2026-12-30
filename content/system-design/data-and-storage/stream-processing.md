@@ -69,6 +69,10 @@ choice.
 
 ### Event time and processing time
 
+Mateo finishes a match at 12:00:40, on a train without a signal. His phone
+uploads the event at 12:07. A processor that counts on arrival leaves 12:00 one
+match short and gives 12:07 one too many.
+
 _Event time_ is when the event happened, as the system that produced it recorded
 it. _Processing time_ is when the pipeline observes it, by its own
 clock[^dataflow]. Event time never changes, but processing time keeps moving.
@@ -101,10 +105,14 @@ slices of event time, usually per key. Three shapes cover most needs[^dataflow]:
 - A _session window_ groups one key's events separated by less than an
   inactivity gap, so its length depends on the data. Use it for user visits.
 
+Mateo's match at 12:00:40 falls in one tumbling window of a minute. Sliding
+windows of five minutes that start every minute count it five times, from the
+11:56 window to the 12:00 one.
+
 Overlap costs storage. Flink stores a copy of an element for every window it
-belongs to, so a one-day window sliding every second is a bad idea. To build
-sessions, it starts with a window per event and merges it with its neighbors
-closer than the gap[^flink-windows].
+belongs to, so a one-day window sliding every second is a bad idea. That would
+be 86,400 copies of each element. To build sessions, Flink starts with a window
+per event and merges it with its neighbors closer than the gap[^flink-windows].
 
 ### Watermarks
 
@@ -154,6 +162,12 @@ _Figure: The watermark delay is the dial between latency and completeness. A
 short wait reports early and drops stragglers, and a long one is complete and
 late. Simplified: one key, no allowed lateness._
 
+Follow window 1, from 0 to 60 s, at the opening delay of 10 s. The event of 47 s
+arrives at 74 s, when the watermark is only at 53 s, so it counts. At 91 s the
+event of 88 s moves the watermark to 78 s, and the window fires with 6 of its 7
+events. The seventh, from 29 s, arrives at 112 s. Nothing at 91 s could tell the
+processor that it was missing.
+
 ### Late data, allowed lateness, and updates
 
 _Late data_ arrives after the watermark has passed its window's end, and by
@@ -175,7 +189,9 @@ new result can take one of three forms:
 
 Retractions matter when a later stage groups the results again. There, an old
 and a new value for one window may land on different keys, and both get
-counted[^dataflow][^s102].
+counted[^dataflow][^s102]. For example, a later stage counts the regions that
+had each total. One region reports 99 matches for 12:00, then 100. Without a
+retraction, that region counts under both totals.
 
 ### Stateful operators
 
@@ -214,6 +230,12 @@ state with the input offsets and rewinds both. Output that already left the
 engine still repeats unless the sink is idempotent or transactional
 ([how a sink closes the gap](../core-technologies/flink.md#exactly-once-and-what-a-sink-must-add)).
 
+A dashboard and the job's last snapshot both say 41. An event raises the state
+to 42, and the job sends "add 1". Then it crashes before the next snapshot. It
+restores 41, replays the event, and correctly holds 42 again. But the dashboard
+received "add 1" twice, so it shows 43. If the job sends "set to 42" instead,
+the repeat changes nothing.
+
 ## Trade-offs
 
 - **Latency against completeness.** The watermark delay and the allowed lateness
@@ -222,7 +244,9 @@ engine still repeats unless the sink is idempotent or transactional
   pipeline[^dataflow]. Early triggers report sooner and then refine the result.
 - **Streaming against batch.** Batch sees all its input and re-runs cheaply.
   Streaming is fresh, but it brings state, watermarks, a job that never ends,
-  and consumers that must accept results that change.
+  and consumers that must accept results that change. Choose streaming when an
+  answer loses its value within minutes. If tomorrow is soon enough, run the
+  batch job.
 
 ### Lambda architecture
 
@@ -251,8 +275,9 @@ original run should have computed.
 ## Failure modes
 
 - **Late data silently dropped.** With zero allowed lateness, the engine
-  discards a late event and nothing fails[^flink-windows]. Send late events to a
-  side output and count them.
+  discards a late event and nothing fails[^flink-windows]. A stalled window is
+  at least visible, but a count that is too low looks normal. Send late events
+  to a side output and count them.
 - **One idle partition stalls every window.** The watermark is a minimum over
   inputs, so a partition with no new events holds it back everywhere. Flink can
   mark an input idle after a timeout[^flink-watermarks].
@@ -324,12 +349,11 @@ go to a side output instead of vanishing.
 ```mermaid
 flowchart TD
     accTitle: The match-count pipeline
-    accDescr: Match events are counted in one-minute windows per region. On-time and late firings upsert the dashboard. Events later than the allowed lateness go to a side output that a batch job folds into the payout.
+    accDescr: Match events are counted in one-minute windows per region. On-time and late firings upsert the dashboard. Events later than the allowed lateness go to a side output. A batch job reads the same topic and computes the payout after 3 days.
     E[Match events topic] --> W[1-minute windows per region]
     W -->|on time and late firings| D[Dashboard, upsert]
     W -->|later than 10 min| S[Side output]
-    D --> B[Batch job over the log]
-    S --> B
+    E --> B[Batch job over the log]
     B --> P[Payout, final after 3 days]
 ```
 

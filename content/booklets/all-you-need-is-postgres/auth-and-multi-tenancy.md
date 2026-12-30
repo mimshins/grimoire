@@ -268,6 +268,11 @@ sequenceDiagram
 _Figure: Every request set its tenant correctly, and one of them still read as
 somebody else._
 
+`pool-leak` asks for Bram's order, so the mix-up goes wrong in two ways. Selma's
+screen, on connection A, is told that 999963 doesn't exist, and she may never
+cook it. Connection B still says 1644. If the next query there comes from a
+screen of 1659, that screen is shown the order of another restaurant.
+
 Databases aren't alone in this. In March 2023, some users of ChatGPT saw titles
 from other people's chats. A canceled request had left its answer behind on a
 pooled connection to Redis, and the next request on that connection picked it
@@ -489,9 +494,11 @@ and OWASP agrees that a fast hash will do here.[^owasp-session]
 Kofi asks why there's a table at all. A signed token could carry the restaurant
 in it, and no request would have to look anything up. It's a fair question, and
 the answer is the stolen tablet. A signed token is valid until it expires,
-whatever you've learned in the meantime. To take it back, you need a list of
-revoked tokens that every request checks, and then you have your table after
-all.[^owasp-jwt] With a row it's one statement:
+whatever you've learned in the meantime. One that was signed at ten in the
+morning for twelve hours is good until ten at night. If the tablet disappears at
+seven, the thief can read Selma's orders for three more hours. To take the token
+back, you need a list of revoked tokens that every request checks. Then you have
+your table after all.[^owasp-jwt] With a row it's one statement:
 
 ```sql
 DELETE FROM sessions AS s
@@ -592,6 +599,11 @@ sequenceDiagram
 
 _Figure: The restaurant exists for the length of one transaction, on the one
 connection that runs it._
+
+Ending a session has a limit here, and it's a small one. If somebody deletes
+Selma's session just after `1644` has come back, this request still gets its one
+order, because nothing looks at the session again. The next request finds no
+session.
 
 Create a login for Selma (the password is `extra syrup on the kunefe`), start
 the [`kitchen`](./code/cmd/kitchen/main.go) server as `app`, and be her browser.

@@ -94,6 +94,11 @@ removes the rows that left. It should leave the other rows alone, which is what
 stable [list keys](../components-and-state/ui-reactivity.md#keys) do in a
 framework.
 
+Put in 20,000 rows of 36 pixels, a box of 720, and an overscan of five. At a
+scroll position of 1,000, rows 27 to 47 are at least partly in view, so rows 22
+to 52 exist. That is 31 rows of 20,000. Scroll 36 pixels further, and row 22
+goes while row 53 arrives. The other 30 stay as they are.
+
 _Overscan_ is the extra rows rendered beyond each edge of the viewport. It is
 needed because scrolling and your script run on different threads. In Chromium,
 a _compositor thread_ scrolls what is already drawn without waiting for the
@@ -131,6 +136,12 @@ guide:
 
 _Figure: The list grows a thousand times, and the number of rows in the DOM
 stays the same._
+
+At the top of the list 10 rows exist: 8 in view and 2 spare ones below. Press
+"middle" and the count is 12, because now there are spare rows above too. The
+first of them starts at 159,808 px, and everything above it is empty spacer.
+Change 10,000 rows to 100,000 there. The spacer grows from 320,000 to 3,200,000
+px, and the DOM still holds 12.
 
 One limit is easy to miss. Browsers store positions in fixed-size numbers, so a
 box cannot be arbitrarily tall. Their source code puts the ceiling near 33.5
@@ -228,13 +239,22 @@ the scroll settles[^tanstack].
 above the ones on screen, so every index shifts. Remember an identity and a
 distance, not a pixel position: the key of the first visible message and how far
 into it the viewport starts. After the insert, set `scrollTop` to that message's
-new offset plus the distance. This is why rows need stable identifiers.
-TanStack's `anchorTo: 'end'` option does this, and its documentation warns that
-index keys cannot tell a prepend from an append[^tanstack].
+new offset plus the distance.
+
+Imagine that message `m-412` starts at 200 pixels and the reader is 30 pixels
+into it, so `scrollTop` is 230. Older messages with a total height of 4,000
+arrive above. `m-412` now starts at 4,200, so the code sets `scrollTop` to
+4,230, and the reader sees no movement. This is why rows need stable
+identifiers: the old index of `m-412` now belongs to another message. TanStack's
+`anchorTo: 'end'` option does this, and its documentation warns that index keys
+cannot tell a prepend from an append[^tanstack].
 
 ### What virtualization breaks
 
 The browser's own features work on elements. A row outside the window has none.
+Kofi searches a virtual log for ticket 7719 with the browser's find command. The
+ticket is in row 14,000, only the first rows exist, and the browser reports no
+match. He tells the customer that nothing was logged.
 
 | Feature        | What happens                                            | Partial repair                             |
 | -------------- | ------------------------------------------------------- | ------------------------------------------ |
@@ -245,6 +265,9 @@ The browser's own features work on elements. A row outside the window has none.
 | Printing       | Only rendered rows are on paper                         | A separate print view or an export         |
 | Selecting text | A long selection loses rows that leave                  | A "copy" or "export" action                |
 | Row state      | Typed text in a removed row is gone                     | Keep state in the data, not in the element |
+
+Lost typing costs the user their work. A printout with missing rows misleads as
+quietly as Kofi's search did, because nothing on it says that rows are missing.
 
 _ARIA_ is a set of HTML attributes that describe an element to assistive
 software, such as a

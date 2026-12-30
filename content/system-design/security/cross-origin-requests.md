@@ -96,15 +96,18 @@ everything below.
 
 ### Cross-site request forgery
 
-_Cross-site request forgery_ (CSRF) is an attack through the user's own browser.
-A hostile page makes it send a request to a site where the user is logged in.
-The browser adds the session cookie by itself, so the server cannot tell this
-request from a real one[^owasp]. The attacker can do whatever that user is
-allowed to do, such as change an email address or move money[^owasp].
+Lena is logged in to your shop, and she opens a page about cheap flights in
+another tab. That page holds a hidden form that posts `email=eve@evil.example`
+to your shop, and its script submits the form at once. Her browser adds the
+session cookie, unless one of the cookie rules below holds it back. Your server
+sees a valid session and changes Lena's address. The attacker never sees the
+cookie or the answer, and does not need to, because the write already happened.
 
-For example, a hostile page submits a hidden form that changes the user's email
-at your shop. The attacker never sees the cookie or the answer, and does not
-need to, because the write already happened.
+This is _cross-site request forgery_ (CSRF), an attack through the user's own
+browser. A hostile page makes it send a request to a site where the user is
+logged in. The browser adds the session cookie by itself, so the server cannot
+tell this request from a real one[^owasp]. The attacker can do whatever that
+user is allowed to do, such as change an email address or move money[^owasp].
 
 The attacker needs three things to line up:
 
@@ -112,9 +115,10 @@ The attacker needs three things to line up:
 2. The attacker can predict every part of the request.
 3. The server changes state when the request arrives.
 
-Each defense removes one of them. A secret token breaks the second. `SameSite`
-cookies break the first. Checking where the request came from stops the third.
-Never change state on `GET`, because a plain link or image can send it[^owasp].
+Each defense removes one of them. A secret token breaks the second, because the
+flight page cannot put the right value into its form. `SameSite` cookies break
+the first. Checking where the request came from stops the third. Never change
+state on `GET`, because a plain link or image can send it[^owasp].
 
 ### Cookies that stay home
 
@@ -132,6 +136,11 @@ _SameSite cookie_.
 
 A _top-level navigation_ changes the address bar. A _safe method_, such as
 `GET`, is one that only asks to read.
+
+`Strict` and `Lax` both keep the cookie off the flight page's form, which is a
+cross-site `POST`. They differ when Lena clicks a link to her order in a webmail
+page. With `Lax` she arrives logged in. With `Strict` the cookie stays behind,
+so your shop shows her a login page although she has a session.
 
 What happens when the server sets no value depends on the browser. The table
 shows the compatibility data in December 2026[^bcd].
@@ -206,12 +215,16 @@ function mayProceed(req: Request, trusted: Set<string>): boolean {
 }
 ```
 
-It rejects `same-site` unless the origin is on your list, because a subdomain
-deserves no trust by default. Run it before every handler, so that a new route
-is protected without anybody remembering to. The `Origin` fallback compares
-hosts without the scheme, so an old browser on a plain `http` page can pass.
-HTTP Strict Transport Security (HSTS), which makes the browser use HTTPS only,
-limits that[^valsorda].
+Lena's browser labels the flight page's form `Sec-Fetch-Site: cross-site`. The
+method is `POST` and the origin is not on the list, so the third test refuses
+it. When she changes her address on your own page, the label is `same-origin`,
+and the same test lets it pass. The check also rejects `same-site` unless the
+origin is on your list, because a subdomain deserves no trust by default.
+
+Run it before every handler, so that a new route is protected without anybody
+remembering to. The `Origin` fallback compares hosts without the scheme, so an
+old browser on a plain `http` page can pass. HTTP Strict Transport Security
+(HSTS), which makes the browser use HTTPS only, limits that[^valsorda].
 
 Letting a request with neither header through is a choice. A proxy that strips
 both headers would turn the check off, so OWASP advises blocking such requests
@@ -274,6 +287,10 @@ sequenceDiagram
 
 _Figure: A failed preflight means the real request is never sent. The real
 answer needs the CORS headers again, or the script cannot read it._
+
+The cookie is on the fourth arrow and not on the second. In the preflight, the
+server therefore judges only the origin, the method, and the headers. It does
+not know yet which user is there.
 
 The preflight answer must have a status from 200 to 299[^fetch]. So an
 authentication layer that answers 401 to `OPTIONS` breaks every preflight, since
@@ -339,6 +356,12 @@ guide:
 
 _Figure: CORS decides who reads. Whether a write happens depends on the cookie
 rules and on your own check._
+
+The figure opens on Lena's case: the hostile page posts a form, and the cookie
+has no `SameSite` in Safari or Firefox. The last row says that the script reads
+nothing, yet the server has already changed her data. Try all four CORS answers,
+and no row changes. Then tick **server checks writes**, and the server rejects
+the form although the cookie still arrives.
 
 ### What CORS does not do
 

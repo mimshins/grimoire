@@ -136,6 +136,11 @@ _Figure: The state is a fold over the events up to k. A snapshot cuts how much
 of the log a replay must read; a projection is the same fold, shaped for a
 reader._
 
+The log opens with six events: the account opens, then 100 in, 40 out, 250 in,
+80 out, and 60 in. That explains the balance of 290, which the single row could
+not do. Drag the replay to event 4, the last one in February. The balance is
+310, which is what the account held when March began.
+
 ### Aggregates, streams, and expected versions
 
 You group events into streams, one per
@@ -155,9 +160,17 @@ append and throws when the stream is not in that state[^kurrent]. It is
 [compare-and-set](../concurrency-and-transactions/atomic-operations.md#compare-and-set)
 applied to the end of a stream.
 
+The account holds 290 at version 6, and two withdrawals of 200 arrive together.
+Both handlers load version 6, and both decide that 290 covers 200. The first
+appends event 7 with expected version 6. The second also expects version 6, but
+the stream is now at 7, so the store refuses. Its handler reloads, finds 90, and
+refuses the withdrawal. Without the version, both appends would succeed and the
+account would be 110 below zero.
+
 The rule holds only inside one stream. One append does not protect an invariant
-that spans two aggregates, such as a transfer between accounts, so that needs a
-process across them.
+that spans two aggregates, such as a transfer between accounts. If the process
+dies after the withdrawal from one and before the deposit into the other, the
+money is in neither. So a transfer needs a process across them.
 
 ### Snapshots
 
@@ -179,9 +192,14 @@ same log. You can also build a new one later from the full history, by replaying
 the events from the first one[^fowler-es][^azure-es]. A read model is
 disposable: if it is wrong, drop it and rebuild it.
 
+A snapshot is a stored fold too, so ask who loads it. A snapshot helps the
+command handler load one aggregate sooner. A read model answers a query.
+
 Delivery to projections is usually at least once, so a projection must be
 idempotent. Typically it stores the position of the last event it applied and
-skips anything at or below it[^azure-es].
+skips anything at or below it[^azure-es]. In the figure, the deposit of 60 is
+event 6. If it arrives twice and the view adds it twice, the balance reads 350
+instead of 290. A view that stored position 6 skips the second copy.
 
 ### Why they pair well
 
@@ -217,8 +235,11 @@ code sees only the latest shape, and stored events never change[^azure-es].
 
 Young's rule decides which tool fits. A new version must be convertible from the
 old one, and if it cannot be, it is a new event, not a new
-version[^young-versioning]. Rewriting history in place is the last resort,
-because it breaks the audit trail that the log exists for[^azure-es].
+version[^young-versioning]. Imagine that `Deposited` gains a currency. If the
+bank held only euros until then, an upcaster can fill in `EUR`. If old deposits
+came in several currencies and nobody recorded which, the change needs a new
+event. Rewriting history in place is the last resort, because it breaks the
+audit trail that the log exists for[^azure-es].
 
 ### Deleting personal data
 
@@ -262,8 +283,9 @@ database[^fowler-cqrs] or
   translator that turns internal events into a stable external
   model[^young-versioning].
 - **Side effects on replay.** A handler that sends an email or charges a card
-  does it again when the log is replayed. Route external calls through a gateway
-  that knows it is in replay mode and stays quiet[^fowler-es].
+  does it again when the log is replayed. No rebuild takes back a second charge.
+  Route external calls through a gateway that knows it is in replay mode and
+  stays quiet[^fowler-es].
 
 ## In practice
 

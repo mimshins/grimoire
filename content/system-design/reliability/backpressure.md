@@ -109,6 +109,13 @@ _Figure: A bounded queue keeps the wait flat by holding the producer back or
 losing items. An unbounded queue turns the excess into a wait that never stops
 growing._
 
+The figure opens with 10 items a second going in, 6 coming out, and room for 20.
+The queue is full in the fourth second, and the producer then gets in at the
+consumer's 6 a second. Remove the limit, and after 60 seconds 246 items wait,
+the oldest for 24 seconds. The two dropping policies lose the same 226 items,
+but they keep different ones. With **drop the newest** the oldest survivor is
+about 3 seconds old, and with **drop the oldest** it is about 1.
+
 ### Back-pressure travels upstream
 
 Back-pressure works hop by hop. A stage that cannot keep up stops accepting. The
@@ -133,16 +140,21 @@ flowchart TD
 _Figure: Work flows down, and "slow down" flows up, one link at a time. One
 stage with an unbounded buffer would absorb the signal and break the chain._
 
+Suppose the worker read items into a list with no limit. When the database
+slowed, the queue would stay short and the API would keep saying yes. The
+backlog would grow inside the worker, where nobody refuses anything.
+
 ### Flow control in the transport
 
 _Flow control_ is back-pressure built into a protocol. In TCP, every segment
 carries a window: the number of bytes, past the last one acknowledged, that the
 receiver is willing to accept. The window is meant to track the receiver's free
-buffer space[^tcp]. When the application stops reading, its buffer fills and the
-window falls to zero. The sender then sends only a small probe now and then. The
-receiver may keep the window closed indefinitely, and the RFC's example is a
-printer out of paper[^tcp]. As a result, a slow reader slows a remote writer
-with no application code at all. (For TCP itself, see
+buffer space[^tcp]. A receiver with 8,000 bytes free offers a window of 8,000.
+The sender uses all of it, but the application has stopped reading. The buffer
+is full, so the window falls to zero. The sender then sends only a small probe
+now and then. The receiver may keep the window closed indefinitely, and the
+RFC's example is a printer out of paper[^tcp]. As a result, a slow reader slows
+a remote writer with no application code at all. (For TCP itself, see
 [Networking Essentials](../core-concepts/networking-essentials.md#tcp-and-udp).)
 For slow clients on long-lived connections, see
 [Real-Time Delivery](../networking-and-security/realtime-delivery.md#failure-modes).
@@ -245,7 +257,14 @@ oldest item has waited, not on depth.
   [circuit breaker](./circuit-breaker.md) stops calls to a dependency that is
   failing rather than slow.
 
+So block when the producer can afford to wait and little else shares its
+threads. Refuse when the caller still holds its copy and can send it again. Drop
+only when a lost item costs less than a late one.
+
 ## Failure modes
+
+The first two can lose accepted work without one error to the producer, so check
+for them first.
 
 - **An unbounded queue hides overload until the process dies.** The service
   accepts requests and latency climbs quietly. Then memory runs out, and every

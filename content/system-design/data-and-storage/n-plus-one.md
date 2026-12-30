@@ -77,8 +77,7 @@ database's own work, N+1 therefore costs (_N_ + 1) × round trip. Every fix cost
 1 or 2 × round trip, whatever _N_ is. The round trip sets the slope. The classic
 latency ladder puts one within a datacenter at half a millisecond
 ([Numbers to Know](../core-concepts/numbers-to-know.md#the-latency-ladder)), and
-it grows with distance. Ten items at 0.2 ms is 2.2 ms, and two hundred items at
-5 ms is 1,005 ms.
+it grows with distance. Ten items at 0.2 ms is 2.2 ms.
 
 ```figure
 name: query-timeline
@@ -102,6 +101,11 @@ guide:
 
 _Figure: Under N+1 the bar grows with the item count and again with the round
 trip. Every fix stays at one or two queries, so distance barely matters._
+
+The figure opens with 50 items and a 1 ms round trip. There N+1 takes 51 ms,
+against 2 ms for a batched `IN`. With 200 items and a 5 ms round trip, N+1 takes
+1,005 ms, against 10 ms for the batch. The longer round trip slowed both by the
+same factor of five, but the longer list slowed only N+1.
 
 ### Joins
 
@@ -178,6 +182,11 @@ sequenceDiagram
 _Figure: The resolvers still ask one at a time. The loader waits for the tick to
 end and sends one query for the distinct keys._
 
+The rule about order matters at the step where two rows come back. The database
+may return author 9 before author 7. If the batch function passes the rows on
+like that, posts by author 7 show the name of author 9, and nothing reports an
+error. So the function has to put the rows back in the order of the keys.
+
 That cache is not a shared cache like [Redis](../core-technologies/redis.md).
 You create a new loader when a request begins, because a loader shared between
 users could show one user's data to another[^dataloader].
@@ -220,6 +229,10 @@ request, and look for one statement repeated with different ids.
 | Batch endpoint         | 1 per hop   | Each item once                  | The related data lives in another service              |
 | Denormalized copy      | 0           | Copied into the parent at write | The read is hot, the related data rarely changes       |
 
+For a list page in an ORM, start with the second query. It costs one round trip
+more than a join, and in return no parent repeats and `LIMIT` counts parents.
+Prefer the join for a single-valued relation, where neither problem occurs.
+
 The last row trades read cost for keeping copies in step
 ([Data Modeling](../core-concepts/data-modeling.md#denormalization)).
 
@@ -244,12 +257,15 @@ on _N_, for exactly the data the code uses.
   each line item's product, which is 1 + _N_ + _N_ × _M_ queries. Fixing only
   the outer relation still leaves _N_ × _M_, so preload every level the code
   walks.
-- **A fix that changes the answer.** A join returns a parent once per child, so
+- **A fix that changes the answer.** This is worse than a slow page, because the
+  page is now fast and wrong. A join returns a parent once per child, so
   counting or paging over joined rows counts children. For example, `LIMIT 50`
   on the joined rows of orders with four items each returns 12 whole orders. An
   inner join also drops parents with no children, which Rails' `includes` avoids
   with a `LEFT OUTER JOIN`[^rails]. And two queries are two snapshots, so rows
-  can change between the main query and the prefetch[^django-qs].
+  can change between the main query and the prefetch[^django-qs]. If a customer
+  adds a line item at that moment, the page shows the old total beside the new
+  list.
 - **An `IN` list too long.** Databases cap the number of values or parameters a
   statement may carry. Oracle 19c allows at most 1,000 expressions in a list,
   and 26ai allows 65,535[^oracle]. SQLite caps host parameters at 999 before

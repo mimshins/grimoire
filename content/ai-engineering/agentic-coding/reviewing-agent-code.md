@@ -42,7 +42,10 @@ tidy, its description is confident, and neither tells you how much care went in.
 
 The agent may also have checked its work only against the tests in the
 repository. Where those are thin, [the checks pass](./verification-loops.md) and
-the behavior is still wrong.
+the behavior is still wrong. A shop's ticket says "support discount codes at
+checkout". The agent adds 7% tax first and then takes off the discount, so a 100
+item with a 10 code costs 97.00. The shop wanted the discount first, which gives
+96.30. No test combines the two, so everything is green.
 
 ## How it works
 
@@ -57,7 +60,10 @@ the behavior is still wrong.
 | Invented         | A package, method or setting that does not exist       | The model writes what is likely, which may not be true   |
 
 The last column is explanation, which no study here tested, and the last row is
-a form of [hallucination](../model-foundations/hallucination.md).
+a form of [hallucination](../model-foundations/hallucination.md). The 97.00
+belongs to the first row. Nothing in the diff looks odd, and only the shop's
+intent shows the fault. An invented method is easier to find, because it fails
+as soon as something runs it.
 
 The best direct evidence on "passes but is not wanted" comes from METR, a
 research group that tests AI systems. Four maintainers of three open-source
@@ -134,10 +140,12 @@ duplicate-code detector on your own changes and see.
 
 ### Invented dependencies
 
-A model sometimes writes an import or an install command for a package that does
-not exist. This is **package hallucination**. An attacker can collect such
-names, publish malicious packages under them, and wait for someone to install
-one. The attack is called **slopsquatting**[^churilov].
+The agent on the discount ticket imports `promo-parse-kit`, a name that it made
+up. This is **package hallucination**: a model sometimes writes an import or an
+install command for a package that does not exist. Today the install fails, and
+somebody notices. Next month it may succeed, because an attacker can collect
+such names, publish malicious packages under them, and wait for someone to
+install one. The attack is called **slopsquatting**[^churilov].
 
 Spracklen and colleagues generated 576,000 Python and JavaScript samples with 16
 models. Invented names made up at least 5.2% of package references for
@@ -204,7 +212,7 @@ name: planted-review
 alt:
   An agent's change with seven planted problems and ten review steps to switch
   on. With only the tests run, the tests are green and no problem is found. Each
-  further step finds its own problem.
+  further step finds one or two of the problems.
 guide:
   - "**The buttons** are review steps. An underlined one is switched on."
   - "**Each box** holds lines from one change. `+` marks an added line and `-`
@@ -217,6 +225,13 @@ guide:
 ```
 
 _Figure: Green tests say nothing about a problem that no test asks about._
+
+With only the tests on, the figure finds 0 of 7 problems. The sixth box shows
+one reason. In this change a test did ask for 96.3, and the agent replaced
+`toBeCloseTo(96.3)` with `toBeDefined()`. So any total passes, including the
+wrong one in the third box. The scanner and the AI reviewer raise the count to
+2, the joined SQL and the swallowed error. The other five stay until somebody
+takes the reading steps.
 
 ### Automated reviewers
 
@@ -253,6 +268,10 @@ source:
 
 _Figure: In this sample, people's comments led to fixes far more often than the
 tools' comments did._
+
+The bars also say how much you read for each fix. At 60%, five human comments
+contain three that lead to one. The best tool, at 19.2%, needs about five
+comments for one fix. The worst, at 0.9%, needs about 111.
 
 A second study looked at comments from coding agents on Python projects. For the
 three agents with enough comments, 54.8% to 72.9% were marked resolved. Comments

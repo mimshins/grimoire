@@ -132,6 +132,12 @@ sequenceDiagram
 _Figure: Calls carry the context in a header and grow one tree. Queued work
 starts its own trace and links back._
 
+Payment receives trace T with `c1` as the parent ID, so its span hangs under
+checkout's call. Checkout also puts T and `c2` on the message. The worker picks
+that up 40 seconds later, when the customer has long had an answer. If its spans
+joined T, a checkout of under a second would look 40 seconds long. So the worker
+starts trace U, and the link to `c2` still leads back to the order.
+
 Propagation breaks wherever something does not carry the context:
 
 - a communication library that nobody instrumented (Dapper names raw TCP
@@ -177,7 +183,10 @@ than a terabyte of traces a day[^dapper].
 target percentage, so it keeps whole traces with no missing
 spans[^otel-sampling]. The sampled flag carries the verdict downstream[^w3c].
 This is simple and cheap, but the decision comes before anything has happened.
-So it cannot promise to keep the traces with errors[^otel-sampling].
+So it cannot promise to keep the traces with errors[^otel-sampling]. A checkout
+arrives, and the gateway decides from its trace ID to drop it. Two seconds later
+the bank call fails, and nobody recorded the request that support will ask
+about.
 
 **Tail-based sampling** decides after it sees all or most of a trace. So it can
 keep every trace with an error, every trace over a latency threshold, or those
@@ -210,11 +219,12 @@ queue[^dapper]. A staircase of short, identical child spans is the
 [N+1 problem](../data-and-storage/n-plus-one.md#between-services).
 
 **Clock skew** distorts all of this, because a span's timestamps come from
-different machines. Dapper bounds a server span with the fact that a request is
-sent before it is received[^dapper]. At Uber, more than half of traces showed
-sequential sibling calls that overlapped by up to 1.7 ms because of clock drift.
-The analysis attributed the critical path wrongly until it tolerated small
-overlaps[^crisp]
+different machines. If payment's clock runs 5 ms behind checkout's, payment's
+span can start before the call that caused it. Dapper bounds a server span with
+the fact that a request is sent before it is received[^dapper]. At Uber, more
+than half of traces showed sequential sibling calls that overlapped by up to 1.7
+ms because of clock drift. The analysis attributed the critical path wrongly
+until it tolerated small overlaps[^crisp]
 ([Time and Clocks](../distributed-coordination/time-and-clocks.md#drift-skew-and-what-ntp-can-promise)).
 
 ```figure
@@ -242,6 +252,16 @@ guide:
 _Figure: Only the spans on the critical path set the request's time, and a
 dropped header or a head-sampling decision can hide them._
 
+Turn on the critical path and read `checkout` from its end. `payment`, which
+took 202 ms, returned last. Before it started, the last child to return was
+`pricing`, and before that `cart`. `inventory` ran beside `pricing` and finished
+52 ms earlier, so even an instant `inventory` would not shorten the 420 ms
+request.
+
+Between `pricing` and `payment` is a hole of 26 ms with no child span. Now drop
+the header. The hole grows to 240 ms, and this trace no longer shows that
+`payment` was the slow part.
+
 ## Trade-offs
 
 Dapper measured what recording costs on a web search cluster at fixed sampling
@@ -261,8 +281,10 @@ of cost and saves only storage downstream.
 Head sampling is cheap, stateless, and enough for aggregate questions, because a
 pattern that appears once in a busy service appears thousands of times[^dapper].
 Tail sampling answers questions about rare requests and needs a stateful tier.
-Zero-code instrumentation gives breadth on day one but sees only library calls.
-Code-based spans name the business steps, but every team has to keep that code.
+So start with head sampling, and pay for the tail when people ask about single
+requests that were slow or failed. Zero-code instrumentation gives breadth on
+day one but sees only library calls. Code-based spans name the business steps,
+but every team has to keep that code.
 
 ## Failure modes
 

@@ -107,9 +107,10 @@ and other later stages change its behavior.
 
 Their second argument concerns those later stages. Most benchmarks give one
 point for a right answer and nothing for anything else, including "I don't
-know". Under that rule, a guess always scores at least as well as declining. The
-authors argue that this keeps hallucination alive, because model builders
-optimize what leaderboards measure[^kalai].
+know". Under that rule, a guess always scores at least as well as declining. A
+model with a 10% chance of guessing a birthday earns 0.1 points on average if it
+guesses, and 0 if it declines. The authors argue that this keeps hallucination
+alive, because model builders optimize what leaderboards measure[^kalai].
 
 #### What declining costs
 
@@ -121,9 +122,10 @@ answers are wrong.
 
 In their simulation, a model errs on 25% of questions, and its confidence
 separates right from wrong about as well as published methods do. Cutting errors
-to 5% by declining then discards 52% of its right answers[^yona]. They propose
-that a model should answer and state its doubt in matching words, which models
-still do poorly.
+to 5% by declining then discards 52% of its right answers[^yona]. Out of 100
+questions it had 75 right answers, so it withholds 39 of them and gives 36. They
+propose that a model should answer and state its doubt in matching words, which
+models still do poorly.
 
 ### Calibration
 
@@ -170,8 +172,12 @@ them[^anthropic]:
 
 A quote helps because your code can check it. Search the document for the quoted
 string, and reject the answer if it is absent. That test proves the words exist.
-It does not prove that they support the claim, so sample some answers for a
-person to read.
+It does not prove that they support the claim.
+
+Lena asks a policy assistant whether contractors get parental leave. It says yes
+and quotes the handbook: "Staff may take 12 weeks of parental leave." The string
+is there, so the check passes. But the handbook defines staff as employees only,
+and the answer is wrong. So sample some answers for a person to read.
 
 Grounding changes where errors come from and leaves some behind. Even in
 summaries, where the source is right there, models add unsupported content, and
@@ -207,8 +213,13 @@ source:
   they behaved in 2024.
 ```
 
-_Figure: Retrieval lowered the hallucination rate and left it between one in six
-and one in three._
+_Figure: The products with retrieval hallucinated less often than GPT-4 without
+it, but still in about one answer in six to one in three._
+
+Lexis+ AI and Ask Practical Law AI both show 17% hallucinated, but they are not
+equally safe to read. Lexis+ AI gave 82 complete answers per 100 queries, so
+about 21% of those were hallucinated. Ask Practical Law AI gave only 37, so for
+it the share is about 46%.
 
 The systems differ in more than retrieval, so this compares products and is not
 a controlled experiment. The authors traced failures to poor search results and
@@ -228,15 +239,17 @@ wrong[^openai-blog].
 Go one step further and state the price. Kalai and colleagues call this an _open
 rubric_: the prompt says how a wrong answer and a refusal are scored[^kalai]. An
 instruction such as "a wrong answer costs three times what a right one earns"
-tells the model what to optimize. In their SimpleQA test, four 2025 models
-mostly declined more often as the stated penalty rose. At penalties of 3 and 9,
-all four still scored worse than if they had always declined[^kalai]. The
-instruction helps, and you still need your own check.
+tells the model what to optimize. The 10% birthday guess now averages 0.1 × 1 −
+0.9 × 3 = −2.6 points, so declining at 0 is better. In their SimpleQA test, four
+2025 models mostly declined more often as the stated penalty rose. At penalties
+of 3 and 9, all four still scored worse than if they had always
+declined[^kalai]. The instruction helps, and you still need your own check.
 
 Abstention moves errors into refusals, so count both. On SimpleQA, OpenAI
 reports 22% right and 26% wrong for gpt-5-thinking-mini, which declined 52%. Its
 o4-mini scored 24% right and 75% wrong, and declined 1%[^openai-blog]. Ranking
-by accuracy alone picks the second one.
+by accuracy alone picks the second one. Per 100 questions, it gives 2 more right
+answers and 49 more wrong ones.
 
 ### Verification by a second pass
 
@@ -300,6 +313,8 @@ that set could be noise.
 | Sampling and compare  | Unstable, arbitrary answers | Several times the generation | Consistent errors                  |
 
 Start with the cheapest check that brings outside information, often plain code.
+Use sampling where you have no source to check against, because it needs only
+the model.
 
 ## Worked example
 

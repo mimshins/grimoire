@@ -36,8 +36,10 @@ requires:
 
 An order service calls billing, then shipping, then inventory, and waits for
 each. It can only succeed when all of them are up, because a failure in one is a
-failure of the whole chain[^aws-guide]. It also has to change every time someone
-else wants to know about orders.
+failure of the whole chain[^aws-guide]. Order 7731 arrives while inventory is
+down. Billing has already charged the card, but the customer sees an error. The
+order service also has to change every time someone else wants to know about
+orders.
 
 Publishing `OrderPlaced` to a
 [broker](../../system-design/core-concepts/message-queues.md) removes both
@@ -124,6 +126,12 @@ The cost is data copied widely, and each consumer now has to maintain that
 state[^fowler]. The copy lags the source. Every field in the event is also a
 promise: changing it can break whoever reads it[^aws-guide].
 
+A customer places order 7731 at 10:00 and corrects the address at 10:05. The
+warehouse was down, so it reads the first event at 10:10. With a thin event, it
+asks the order service and gets the new address. If the order service is down
+too, the warehouse has to wait. With a fat event it never waits, but it works
+with the old address until it reads the correction, which is another event.
+
 ```figure
 name: event-styles
 alt: An order service, a broker and up to four consumers handle one placed order, using commands, thin events or fat events. With any one service down, it shows who finishes and counts messages and callbacks.
@@ -144,8 +152,14 @@ guide:
 _Figure: With a durable broker, a dead consumer only waits in every style. A
 dead source stops consumers only when they must call it back._
 
-The two are ends of a range. AWS advises you to start sparse, then add the
-fields that most consumers share, and check compatibility as you go[^aws-guide].
+Stop the order service while the style is a thin event. All three consumers are
+stuck, although each of them is up and holds the message. With the fat event or
+with commands, all three finish. Commands cost you when you add loyalty points:
+the order service must send a fourth one, while either event stays as it was.
+
+Thin and fat are the ends of a range. AWS advises you to start sparse, then add
+the fields that most consumers share, and check compatibility as you
+go[^aws-guide].
 
 ### Event contracts
 
@@ -164,6 +178,12 @@ each version and rejects one that breaks the configured rule[^confluent]:
 | Backward | New schema reads old data | Add optional, remove fields   | Consumers    |
 | Forward  | Old schema reads new data | Add fields, remove optional   | Producers    |
 | Full     | Both                      | Add or remove optional fields | Either       |
+
+To tell the first two apart, ask which is newer, the reader or the data. The
+order team adds an optional `giftNote`. If the warehouse upgrades first, it
+reads yesterday's events, which have no note. That is the backward case. If
+email still has the old schema when the first note arrives, that is the forward
+case.
 
 Confluent's registry defaults to backward, so that a consumer can rewind to the
 start of a topic. Plain modes compare only with the previous version, and the
@@ -186,6 +206,9 @@ A practical set of rules follows:
   but the team retiring a field has to know who reads it.
 
 ### Following a flow nobody owns
+
+Order 7731 is an hour old and has not shipped. Every service is healthy, and no
+log holds an error. Somebody deleted the warehouse's subscription this morning.
 
 With notification, a business flow can run across many subscriptions while no
 program text states it. Often the only way to see it is to watch the live
@@ -260,7 +283,8 @@ If the caller cannot continue without the result, call it.
   so a late `AddressChanged` cannot undo a newer one. See
   [ordering and partitions](../../system-design/core-concepts/message-queues.md#ordering-and-partitions).
 - **Lost events.** When you save to the database and then publish, you make two
-  writes that can fail apart. Use a
+  writes that can fail apart. A crash between them leaves an order that no
+  consumer hears about. Use a
   [transactional outbox](../../system-design/concurrency-and-transactions/transactional-outbox.md).
 - **Cycles.** A reaction publishes an event that leads back to its own trigger,
   and the loop runs until something stops it. AWS Lambda, for some services,

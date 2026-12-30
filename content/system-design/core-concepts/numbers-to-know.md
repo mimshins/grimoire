@@ -97,7 +97,9 @@ dividing rows of the table above.
 - **Memory to a datacenter round trip: 5,000×.** A call to another service costs
   as much as thousands of memory references. A
   [loop that makes one remote call per item](../data-and-storage/n-plus-one.md)
-  is the first thing to look for in a slow request.
+  is the first thing to look for in a slow request. A page that lists 50 orders
+  and asks for each customer in turn waits 50 × 0.5 = 25 ms in round trips. One
+  call for all 50 customers waits 0.5 ms.
 - **A datacenter round trip to a disk seek: 20×.** A seek-bound disk does 100
   random reads a second, while it reads 50 MB sequentially in the same second.
   How storage engines arrange data around that gap belongs to
@@ -133,8 +135,14 @@ guide:
     cross-continent round trip, and watch which bar takes over."
 ```
 
-_Figure: The slowest rung in use owns the request. Changing the count on a
-faster rung only matters once it grows by the ratio between the two._
+_Figure: The slowest rung in use usually owns the request. Changing the count on
+a faster rung only matters once it grows by the ratio between the two._
+
+The figure opens at 12 ms, and memory takes 10 of them, because the request
+makes 100,000 memory references and only 4 round trips. Set the round trips to
+50, and they add up to 25 ms and lead. Add one round trip across an ocean, and
+it is 150 ms of 185. Now reducing the 50 calls to 4 saves only 23 of those 185
+ms.
 
 The sum assumes the operations run one after another. If you run them in
 parallel, the cost becomes the slowest one instead of the total. That is Dean's
@@ -265,9 +273,11 @@ Before trusting a result, run four checks.
    which that decision flips: one node or many, one link or several.
 
 The fourth check answers how wrong an estimate may be. **It may be wrong by any
-factor that does not carry it across a threshold.** If the estimate is 20× under
-what one node can take, a 3× error changes nothing. If it is within 2× of the
-line, stop estimating and measure. Dean's advice is to write
+factor that does not carry it across a threshold.** Give one node a capacity of
+180,000 requests a second. An estimate of 9,000 is 20× under that, so a 3× error
+makes it 27,000 and changes nothing. If the estimate is within 2× of the line,
+stop estimating and measure. At 120,000, the same 3× error makes it 360,000,
+which is more than one node can take. Dean's advice is to write
 [microbenchmarks](../../software-engineering/runtime-and-performance/profiling.md#a-benchmark-you-can-trust),
 which also sharpen the next estimate[^dean].
 
@@ -295,6 +305,10 @@ source:
 
 _Figure: Independent errors partly cancel. With six rough inputs, nine estimates
 in ten are still within 5× — inside one order of magnitude._
+
+At five inputs, where the worst case is 32×, half of the estimates land within
+1.9× and nine in ten within 4.4×. That is good enough for the estimate of 9,000
+above, but it cannot settle the one of 120,000.
 
 ## Trade-offs
 

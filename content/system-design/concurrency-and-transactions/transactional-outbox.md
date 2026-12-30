@@ -113,6 +113,13 @@ guide:
 _Figure: The dual write fails in a different place depending on its order. The
 outbox turns every crash into either nothing or a repeat._
 
+The figure opens with a crash just after the commit. In the first lane the order
+is saved and 0 events were sent, so shipping never hears of it. The second lane
+is consistent here, because it published earlier. Move the crash to before the
+commit and run to the end. Now that lane fails instead: 1 event is out for an
+order that was rolled back. The outbox lane agrees both times, because its row
+commits or rolls back with the order.
+
 ### Polling the table
 
 The simplest relay is a loop: select unsent rows oldest first, publish them,
@@ -160,16 +167,42 @@ Upstream, the relay must read them in order. A log tailer does so by
 construction, but a poller has a trap.
 
 The database assigns `seq` when you insert a row, but the row becomes visible
-when its transaction commits. Transaction A takes 7, B takes 8 and commits
-first. A poller that remembers "highest `seq` sent" moves past 8 and never
-sees 7. A PostgreSQL sequence does not even promise in-order values across
-sessions once it caches them[^pg-sequence]. Selecting all unsent rows each time
-avoids the skip.
+when its transaction commits. Transaction A, for order 42, takes 7. Transaction
+B, for order 43, takes 8 and commits first. The poller here remembers the
+"highest `seq` sent":
 
-One order's events stay in order if each transaction updates the order's row
-before it inserts its outbox row. The second transaction waits on the first's
+```mermaid
+sequenceDiagram
+    accTitle: A poller skips an event that commits late
+    accDescr: Transaction A inserts row 7 and stays open. Transaction B inserts row 8 and commits. The poller asks for rows above 6, gets only 8, and remembers 8. A then commits, and the poller asks for rows above 8, so it never sees row 7.
+    participant A as Transaction A
+    participant B as Transaction B
+    participant O as Outbox
+    participant P as Poller
+    A->>O: insert seq 7
+    B->>O: insert seq 8
+    B->>O: commit
+    P->>O: rows above 6?
+    O-->>P: 8
+    Note over P: remembers 8
+    A->>O: commit
+    P->>O: rows above 8?
+    O-->>P: none
+```
+
+_Figure: Row 7 becomes visible only after the poller has moved past it._
+
+Order 42 is paid, its event is in the table, and shipping never hears of it. The
+lost message is back. A PostgreSQL sequence does not even promise in-order
+values across sessions once it caches them[^pg-sequence]. Selecting all unsent
+rows each time avoids the skip, because row 7 is still unsent at the next poll.
+
+One order's events stay in order under two conditions. The sequence must not
+cache, which is PostgreSQL's default[^pg-sequence]. Each transaction must also
+update the order's row before it inserts its outbox row. The second transaction
+then waits on the first's
 [row lock](./locks-and-deadlocks.md#shared-and-exclusive-locks), so it takes its
-`seq` only after the first one commits.
+`seq` only after the first one commits. With no cache, that `seq` is higher.
 
 ### At-least-once, and the inbox
 
@@ -185,7 +218,8 @@ consumers make the repeat harmless.
 The consumer-side counterpart of the outbox is the _inbox_: a table of the
 message ids a consumer processed. The handler inserts the id in the same
 transaction as its own changes. The id is the primary key, so a repeat fails the
-insert, and the handler rolls back and skips it[^richardson-idempotent]. The
+insert, and the handler rolls back and skips it[^richardson-idempotent]. If
+`OrderPaid` for order 42 arrives twice, shipping still creates one shipment. The
 event id from the outbox row travels with the message for exactly this purpose,
 and Debezium puts it in a header[^dbz-router][^morling]. A side effect outside
 the consumer's database, such as an email, needs the id passed on as an
@@ -216,6 +250,10 @@ The choice inside the pattern is the relay.
 | Load on the database | A query every interval, even when idle              | Reads the log, with no query on the table                   |
 | Ordering             | Careful: commit order is not id order               | Log order, by construction                                  |
 | Operations           | Any SQL database, code you own[^richardson-polling] | Per-database setup, a connector to run[^richardson-tailing] |
+
+Start with polling when a delay of one interval is acceptable and nobody runs a
+connector yet. Move to tailing when that delay is too long, or when the extra
+queries load the database too much.
 
 The outbox has costs of its own. You write every event twice, consumers see it
 after a delay, and they must be idempotent. The alternatives:
@@ -252,7 +290,8 @@ after a delay, and they must be idempotent. The alternatives:
   [lease](../distributed-coordination/leases-and-fencing.md#from-lock-to-lease),
   or split the rows by a hash of the aggregate id.
 - **The outbox row written outside the transaction.** A separate connection or
-  an auto-commit call turns the insert back into a second write. Test that
+  an auto-commit call turns the insert back into a second write. Lost and
+  phantom messages are then possible again, and no error says so. Test that
   rolling back the business change also removes the row.
 - **The event schema coupled to the table.** A payload that is the business row
   serialized as it is breaks consumers on every column rename. Write an explicit
@@ -292,8 +331,9 @@ finish inside the interval, the relay can move 500 × 4 = 2,000 rows a second,
 
 **Step 3 — Keep the order.** One relay runs at a time, under a lease. It selects
 all unsent rows by `seq`, never "above the last `seq` sent". It keys each
-message by order id. Because each transaction updates the order row first, one
-order's events get `seq` in commit order and reach one partition in that order.
+message by order id. The sequence keeps its default of no cache, and each
+transaction updates the order row first. So one order's events get `seq` in
+commit order and reach one partition in that order.
 
 ```mermaid
 flowchart TD

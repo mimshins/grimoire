@@ -97,8 +97,12 @@ it. Picture a jar that holds at most 200 tokens and gains 100 every second. Each
 request takes one token, and an empty jar means refusal. A quiet customer saves
 up to 200, then settles back to 100 a second.
 
-It stores two numbers, the tokens left and when they were counted. The daily
-quota is a count that restarts at midnight. See
+Ivo runs a hotel-booking site on this API. His program was idle for a while, so
+its jar is full, and then it sends 250 requests at once. The first 200 pass and
+50 are refused. Half a second later the jar holds 50 tokens again.
+
+The bucket stores two numbers, the tokens left and when they were counted. The
+daily quota is a count that restarts at midnight. See
 [other ways to count](../reliability/rate-limiting.md#how-it-works).
 
 ## Estimates
@@ -171,10 +175,11 @@ spread evenly._
 - **Good at:** speed and survival. A check is a memory lookup, and there is
   nothing shared to fail.
 - **Costs:** exactness. A **connection** is a channel that a client keeps open
-  and sends many requests over. A customer whose connections reach only 2
-  gateways gets 10 a second, a tenth of what it pays for. Small limits also do
-  not divide: the export burst of 5 gives each gateway a quarter of a token, so
-  no export would ever pass.
+  and sends many requests over. Ivo's program keeps two open, to gateways 3 and
+  9, and sends 60 requests a second, well within his plan. Once the small bursts
+  are spent, each gateway admits 5. He gets 10 a second, a tenth of what he pays
+  for. Small limits also do not divide: the export burst of 5 gives each gateway
+  a quarter of a token, so no export would ever pass.
 - **Breaks when:** the number of gateways changes. If you grow to 40 and each
   still allows 5, every customer's limit has silently doubled. So every gateway
   must learn the current count. A restart also forgets the day's count, so after
@@ -188,8 +193,9 @@ small values in memory and answers in well under a millisecond.
 company, describes keeping its token buckets in it[^stripe].
 
 **The trap: check, then add.** The obvious code reads the count, compares it,
-and writes it back. Two gateways can both read "1 token left" and both admit. So
-the read, the decision, and the write must be one
+and writes it back. Ivo has 1 token left when two of his requests reach gateways
+3 and 9 together. Both gateways read 1, both admit, and both write 0, so two
+requests passed on one token. The read, the decision, and the write must be one
 [atomic operation](../concurrency-and-transactions/atomic-operations.md#atomic-operations),
 a step that nothing can interrupt halfway.
 
@@ -201,7 +207,9 @@ need a script.
 
 **Several limits at once.** A request must be charged to every limit that
 applies or to none. If you charge one by one, a request that passes the daily
-quota and fails the export bucket has still used quota. So the script does this:
+quota and fails the export bucket has still used quota. A program whose exports
+are refused 1,000 times would lose 1,000 requests of its day. So the script does
+this:
 
 1. Read the customer's record.
 2. Refill each bucket for the time that passed, never above its burst.
@@ -242,6 +250,10 @@ the check and the charge._
 3. The store answers "admitted", or how long to wait.
 4. The gateway forwards an admitted request and returns the services' response.
    A refused request gets status 429 at once.
+
+Now Ivo's last token is safe. Gateways 3 and 9 both send `check`, and the store
+finishes one script before it starts the other. The first takes the token. The
+second finds none, so its request gets 429.
 
 The record's key holds the account identifier, so
 [sharding](../core-concepts/sharding.md), which spreads keys over store
@@ -359,6 +371,12 @@ guide:
 
 _Figure: Splitting the limit fails when traffic is uneven, sharing it costs a
 call per request, and leases trade calls for stranded tokens._
+
+With leases of 15, the gateways ask in turn and get 15, 15, 10, and 0 tokens.
+Gateways 1 and 2 each end with 5 unused, while gateway 4 refuses all 10 of its
+requests. The customer gets 30 of the 40 it paid for, at 4 store calls. With
+leases of 5, all 40 pass at 8 calls, and the shared store needs 40 calls. A
+smaller batch strands less and asks more often.
 
 ## Comparison
 

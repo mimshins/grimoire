@@ -37,9 +37,10 @@ requires:
 
 ## Why it matters
 
-A normal web page needs the network for its HTML, scripts, data, and saves. In a
-lift or on a train, the user gets an error page or an endless spinner. A form
-they just filled in can be lost.
+A normal web page needs the network for its HTML, scripts, data, and saves.
+Omar, a building inspector, fills in a report in a basement with no signal. He
+presses Save and gets an error page or an endless spinner. The form he just
+filled in can be lost.
 
 An _offline-first_ app treats the device as the first place to read from and
 write to, and the network as something that catches up later. The same design
@@ -120,9 +121,14 @@ close. The open pages were loaded by the old version, and the new worker now
 handles their later requests. If that can break them, do not call
 it[^lifecycle].
 
-Suppose an old tab asks for a script that it loads only when the user opens a
-dialog. The new worker removed the old cache, and the server
-[may no longer have the file](../frontend-in-practice/shipping-frontend-assets.md#a-chunk-that-is-gone).
+Omar has had the app open since morning. Its photo dialog lives in a script that
+the page loads only when he opens the dialog. At noon he opens a second tab, and
+the browser finds a new worker, which skips the wait and deletes the old cache.
+Back in the first tab, he opens the dialog, and the old page asks for the old
+file name. The cache no longer has that file. The server
+[may no longer have it](../frontend-in-practice/shipping-frontend-assets.md#a-chunk-that-is-gone)
+either, and in that case the dialog fails to open.
+
 Bundler documentation describes this error after a deploy, when a host removes
 the previous assets[^vite].
 
@@ -177,6 +183,12 @@ guide:
 _Figure: A strategy only has a choice to make when the device already holds a
 copy._
 
+The figure opens on the slow network, with an old copy saved. Cache-first and
+stale-while-revalidate look the same now, because both show the old copy at
+once. They differ on the next visit, when only the second one holds the new
+copy. Plain network-first shows the new copy after 8 seconds. With the limit,
+the user gets the old copy after 3 seconds and the cache still gets the new one.
+
 Network-first with a time limit takes the most care. Call it through
 `event.respondWith()` for page loads that use `GET`.
 
@@ -211,9 +223,11 @@ HTML names the scripts it needs. If the worker serves last week's HTML from its
 cache, the page asks for last week's file names. Any of them that is neither
 cached nor still on the server fails, and the user may see a blank page.
 
-So either fetch HTML network-first, or cache the HTML together with every file
-it names and switch them as one set. Keeping old files on the server for some
-weeks protects old tabs in both designs.
+So cache the HTML together with every file it names, and switch them as one set.
+Fetching HTML network-first avoids the fault only while the network answers in
+time. The code above saves the HTML alone, so its saved copy can name files that
+the device does not have. Keeping old files on the server for some weeks
+protects old tabs in both designs.
 
 #### Precaching and its size
 
@@ -234,12 +248,16 @@ the server did not confirm yet. It is the browser's cousin of the
 [transactional outbox](../../system-design/concurrency-and-transactions/transactional-outbox.md)
 on the server.
 
-A request can reach the server while its response is lost. The client cannot
-tell that apart from a request that never arrived, so it sends again. Give each
-write an
+Omar's tablet sends his report, and the server files it. Then the signal drops
+before the response arrives. The tablet cannot tell that apart from a request
+that never arrived, so it sends again, and the server files a second report.
+
+To prevent that, give each write an
 [idempotency key](../../system-design/core-concepts/api-design.md#retries-and-idempotency-keys)
-when the user makes it, and store the key with the item. The server must
-remember keys for longer than a device can stay offline.
+when the user makes it, and store the key with the item. The second attempt then
+carries the key of the first, so the server can recognize it. The server must
+remember keys for longer than a device can stay offline. A key only catches
+repeats of one write. It does not help when two people edit the same record.
 
 The function that empties the outbox sends the oldest item first and stops at
 the first temporary failure, which keeps the order. A
@@ -328,7 +346,9 @@ the server. A key difference between engines is how they settle two changes to
 one thing:
 
 - **Last write wins.** Cloud Firestore resolves several changes to one document
-  this way[^firestore]. It is simple, and one of the changes is gone.
+  this way[^firestore]. It is simple, and one of the changes is gone. While both
+  are offline, Omar marks a fire door `clear` and his colleague Lena marks it
+  `blocked`. If Omar's change counts as the last, Lena's warning vanishes.
 - **The server replays your change.** Replicache records the named function and
   its arguments, runs it again on the server, and then
   [rebases](../components-and-state/optimistic-updates.md#rebasing-on-the-truth)
@@ -364,8 +384,9 @@ the user wants the feature, and keep the app working if they refuse.
 ### Getting out of a bad release
 
 A worker that answers with broken files can prevent your fix from ever loading.
-The way out is the update check. The browser fetches the worker script for it,
-and by default ignores HTTP caching headers[^lifecycle].
+You repair the server, but the worker answers before the request gets there. The
+way out is the update check. The browser fetches the worker script for it, and
+by default ignores HTTP caching headers[^lifecycle].
 
 Keep a _kill switch_ ready: a replacement script at the **same URL**, with no
 `fetch` handler, so every request goes to the network again[^killswitch].
@@ -426,13 +447,13 @@ so cache each one when an inspector first opens it. The script
 
 **Step 2 — Choose a strategy per request.**
 
-| Request                | Strategy                                  | Reason                                 |
-| ---------------------- | ----------------------------------------- | -------------------------------------- |
-| Page navigation        | Network-first, 3 s limit                  | Fresh when possible, never stuck       |
-| Hashed scripts and CSS | Cache-first                               | The name changes when the content does |
-| Reference photos       | Cache-first, with the version in the name | Large and rarely changed               |
-| Today's job list       | Network, saved to IndexedDB               | The page shows the time of the copy    |
-| Submitting a report    | Outbox                                    | It must survive no signal              |
+| Request                | Strategy                                      | Reason                                              |
+| ---------------------- | --------------------------------------------- | --------------------------------------------------- |
+| Page navigation        | Network-first, 3 s limit, then precached HTML | Fresh when possible, and the fallback has its files |
+| Hashed scripts and CSS | Cache-first                                   | The name changes when the content does              |
+| Reference photos       | Cache-first, with the version in the name     | Large and rarely changed                            |
+| Today's job list       | Network, saved to IndexedDB                   | The page shows the time of the copy                 |
+| Submitting a report    | Outbox                                        | It must survive no signal                           |
 
 **Step 3 — Queue the report.** Write it to IndexedDB with a new key before any
 network call, then show "Saved on this tablet". If the answer to a send gets

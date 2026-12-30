@@ -44,8 +44,12 @@ The files arrive separately as well. An HTML document names the scripts and
 styles to load, and most apps fetch some
 [chunks](../web-performance/bundling-and-code-splitting.md#splitting-by-route-and-by-need)
 of code only when a screen needs them. So a release can fail in ways that no
-test of the new build shows. An open tab asks for a chunk that you deleted, or
-sends a request that the new server no longer understands.
+test of the new build shows.
+
+Ana opened the app on Monday and left the tab open. On Friday she clicks
+Settings for the first time. Her page asks for Monday's settings chunk, which
+Wednesday's release deleted, so the screen never opens. Even if the chunk is
+still there, it may send a request that the new server no longer understands.
 
 ## How it works
 
@@ -78,8 +82,10 @@ file costs only a short "not modified" answer.
 
 Scripts, styles, fonts, and images get hashed names. Other files with fixed
 names, such as a configuration file, get the rule for HTML. A file with a fixed
-name and a long lifetime is the trap. A purge can clear your CDN, but a browser
-reuses its fresh copy without asking anybody[^cache-control].
+name and a long lifetime is the trap. If `main.js` may be kept for a year, a
+returning visitor gets today's HTML and runs last month's script with it. A
+purge can clear your CDN, but a browser reuses its fresh copy without asking
+anybody[^cache-control].
 
 #### Hash cascades
 
@@ -146,6 +152,15 @@ guide:
 
 _Figure: Scripts first, old files kept, and hashed names together are what get
 all four visitors through._
+
+The figure opens with three visitors broken. Ben gets new HTML that names
+`main.v2.js`, which is not uploaded yet. Ana and Dee need `settings.v1.js`,
+which the release deleted. Upload the scripts first, and three still break. Ben
+now gets the old HTML, and its `main.v1.js` is already gone. The order helps
+only when the old files stay.
+
+Fixed names fail more quietly. Ana's old page asks for `settings.js` and gets
+the code of build 2, and no request fails.
 
 ### Tabs from last week
 
@@ -252,12 +267,19 @@ export async function loadScreen<T>(load: () => Promise<T>, url: string) {
 ```
 
 The two checks stop the loop. With no different build, or after one reload for
-that build, the wrapper throws again. The mark is kept per build because, in a
-rolling release, two servers can name two builds in turn. A single "last build"
-value would flip between them and keep reloading. Your
+that build, the wrapper throws again.
+
+The mark is kept per build because, in a rolling release, two servers can name
+two builds in turn. A tab on build 8 fails to load a chunk, and `version.json`
+says 9. The tab marks 9 and reloads. Now it runs build 9, but its next requests
+reach an old server, so the chunk is missing and the answer is 8. It marks 8 and
+reloads again. The third time, both marks exist, so it stops. A single "last
+build" value would flip between 8 and 9 and keep reloading.
+
+When the wrapper gives up, your
 [error boundary](../../software-engineering/code-design/error-handling.md#where-to-handle-it)
-then shows a message and a button that loads the page again. Use this wrapper
-for navigation. For a chunk behind a dialog, show the button and let the user
+shows a message and a button that loads the page again. Use this wrapper for
+navigation. For a chunk behind a dialog, show the button and let the user
 choose, because a reload would lose what they typed.
 
 Build tools may offer a hook. Vite emits a `vite:preloadError` event when a
@@ -286,6 +308,11 @@ app that you cannot force to update:
 - Add to the server before you release a frontend that depends on the addition.
 - Decide what the server answers to a build that is too old. A clear "please
   reload" status is better than a parsing error.
+
+A rename shows why the order matters. The server first sends both `name` and
+`fullName`, and then a frontend that reads `fullName` ships. Ana's tab still
+reads `name`, and it still works. If the server drops `name` that same day, her
+page has no name to show.
 
 The compiler cannot help, because it checks each build alone. See
 [Types at the Edges](./types-at-the-edges.md).

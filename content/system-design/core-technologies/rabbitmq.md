@@ -101,6 +101,11 @@ flowchart TD
 _Figure: The producer names an exchange and a key, and the bindings decide where
 the copies go._
 
+In `order.*.paid`, the `*` takes the word `eu`, so the email queue gets a copy.
+Send `order.paid` instead, and there is no middle word to take. The email queue
+gets nothing, while the audit stream still gets its copy, because `#` accepts
+any number of words. The producer cannot see the difference.
+
 A queue gets one copy of a message, even when two of its bindings
 match[^topic-tutorial]. Several consumers on that queue share its messages,
 while several queues each get their own copy. So
@@ -127,6 +132,11 @@ guide:
 
 _Figure: The same key and the same bindings reach different queues under each
 exchange type._
+
+On `topic`, `order.paid` reaches all three queues. On `direct`, audit drops out.
+Stay on `direct` and publish `order.refunded`: no queue matches, and the
+publisher gets no error. Back on `topic`, the same key reaches audit alone. So a
+catch-all binding can hide the fact that no other queue wanted the message.
 
 ### Publishing safely
 
@@ -168,6 +178,9 @@ which means a repeat does no extra harm.
 
 ### Consuming
 
+A confirm says that the broker has the message, and nothing about whether anyone
+did the work. That is the acknowledgement's job.
+
 A consumer subscribes to a queue, and the broker pushes messages to it. In
 _automatic_ mode the broker forgets a message as soon as it sends it, so a
 consumer crash loses it. In _manual_ mode the consumer answers[^confirms]:
@@ -180,6 +193,13 @@ consumer crash loses it. In _manual_ mode the consumer answers[^confirms]:
 
 When a channel or connection closes, the broker requeues everything it had not
 acknowledged, and marks those messages as redelivered[^confirms].
+
+Consider a worker that sends the email for order 512 and crashes before its
+`basic.ack`. The broker knows only that the acknowledgement is missing, so it
+gives the message to another worker, and the customer gets two emails. If the
+worker acknowledged first and crashed before sending, the customer would get
+none. A repeat can be made harmless and a lost email cannot, so acknowledge
+after the work.
 
 Push delivery needs a brake, or the broker sends a slow consumer more than it
 can hold. The _prefetch count_ is that brake: the largest number of
@@ -194,8 +214,9 @@ A higher prefetch raises throughput, because the next message is already
 waiting. It also leaves more messages to redo after a crash. The documentation
 says values from 100 to 300 usually give the best throughput, and that 1 is the
 most conservative[^confirms]. That range suits short tasks. For a task that
-takes seconds, use a small value. The work then goes to an idle consumer instead
-of waiting behind a busy one.
+takes seconds, use a small value. With a prefetch of 100 and a task of 2 s, one
+consumer can hold 200 s of work while its neighbor sits idle. A small value
+leaves that work in the queue, where the idle consumer can take it.
 
 ### Quorum queues and streams
 

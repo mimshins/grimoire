@@ -117,6 +117,10 @@ sequenceDiagram
 _Figure: A crash sends no goodbye, so callers learn of it only after the entry
 expires._
 
+The failed request is not the fault of an old copy. At that moment the caller's
+list matches the registry's, and asking again would return the same dead
+address. A fresher copy helps only after the entry expires.
+
 A planned shutdown is the easy case, because the instance can remove itself
 first and then
 [finish its open requests](../operations/health-checks.md#graceful-shutdown). A
@@ -139,6 +143,10 @@ such as which instance is slow. The price is a library in every language you
 use. Server-side discovery works with any caller, and the price is a proxy that
 must itself be found, scaled, and kept alive. That is the
 [usual choice of where balancing happens](../networking-and-security/load-balancing.md#where-balancing-happens).
+
+Choose server-side discovery when callers use many languages or you do not
+control them. Choose the library when the extra hop costs too much and you have
+only one or two languages to support.
 
 A [service mesh](../operations/sidecar.md#the-service-mesh) mixes the two. A
 proxy beside each instance picks the destination, so the application stays
@@ -185,7 +193,8 @@ DNS is a weak registry when the answer changes often, for three reasons:
   so take the direction and not the number.
 - **An open connection outlives the answer.** DNS is consulted when a connection
   is made. A connection pool that stays busy may not make a new one for hours,
-  so it never sees the new instances.
+  so it never sees the new instances. Scale `pricing` from five to ten, and that
+  caller still loads only the first five.
 
 Proxies differ on the last point. Envoy's _strict DNS_ mode treats the answer as
 the complete member list and drains connections to addresses that leave it. Its
@@ -244,6 +253,12 @@ guide:
 _Figure: The registry sets when a caller can learn of a death. What the caller
 does with a failed request sets what users feel._
 
+The figure opens with callers that get the new list after about 92 to 119
+seconds. Together they send 2,100 requests to the dead instance. Choose
+`eject after 3`, and the total falls to 10 × 3 = 30. Now stop c10 from
+refreshing. `retry elsewhere` hides its failures, but it still wastes 2 attempts
+a second with no end. Ejection stops it after three.
+
 A retry hides failures and adds load, because every attempt to the dead address
 is extra work and extra delay. Cap it with a
 [retry budget](../reliability/timeouts-and-retries.md#retry-budgets).
@@ -279,8 +294,10 @@ function nextList(current: string[], update: string[]): string[] {
 }
 ```
 
-The guard has a cost: it also refuses a real, large scale-down, so someone needs
-a way to override it. A load balancer's
+With five known instances, an update that lists two is refused, because 2 is
+less than 2.5, and an update that lists three is accepted. The guard has a cost:
+it also refuses a real scale-down from five to two, so someone needs a way to
+override it. A load balancer's
 [panic threshold](../networking-and-security/load-balancing.md#health-and-membership)
 is the same instinct applied to health.
 
@@ -327,26 +344,30 @@ Callers can also poll or be pushed to. Polling is simple, and its delay is the
 interval. A push or a [watch](../core-technologies/zookeeper.md#watches) reacts
 sooner, and the server must hold a connection per subscriber.
 
+On a platform that already registers instances, use what it gives you. Take on a
+client library or a mesh when callers need an informed choice of instance, and
+you can afford to run it.
+
 ## Failure modes
 
-- **A ghost entry.** An instance dies and its address is reused by another
-  program. Callers reach the wrong service, so each service should check the
-  identity of the peer, for example with
-  [mutual TLS](../networking-and-security/mtls.md).
 - **Mass expiry.** The registry is cut off from healthy instances and removes
   them all. Self-preservation and the shrink guard limit this.
-- **A flapping health check.** An instance leaves and rejoins the list every few
-  seconds, so callers keep rebuilding connections. Require several failures
-  before removal and several successes before return.
-- **A reconnect stampede.** A registry comes back and every instance and caller
-  reconnects at once. Add
-  [random delay](../reliability/thundering-herd.md#synchronized-clients).
 - **The registry takes everything with it.** Roblox reports a 73-hour outage in
   2021 with two root causes inside Consul. One was a new streaming feature under
   heavy load, and the other a slowdown in the store for its consensus log.
   Services found each other through Consul, its scheduler and secret store
   relied on it, and so did critical monitoring, which slowed the
   diagnosis[^roblox]. Keep your monitoring off the registry it has to watch.
+- **A ghost entry.** An instance dies and its address is reused by another
+  program. Callers reach the wrong service, so each service should check the
+  identity of the peer, for example with
+  [mutual TLS](../networking-and-security/mtls.md).
+- **A flapping health check.** An instance leaves and rejoins the list every few
+  seconds, so callers keep rebuilding connections. Require several failures
+  before removal and several successes before return.
+- **A reconnect stampede.** A registry comes back and every instance and caller
+  reconnects at once. Add
+  [random delay](../reliability/thundering-herd.md#synchronized-clients).
 
 ## In practice
 

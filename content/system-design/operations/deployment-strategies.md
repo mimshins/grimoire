@@ -36,7 +36,8 @@ requires:
   it with a baseline. You widen the share in steps and roll back automatically
   on a regression. This works only with enough traffic, the right metrics, and
   enough bake time.
-- In every strategy, two versions share the data, so schema changes ship first.
+- In every strategy except recreate, two versions share the data, so schema
+  changes ship first.
 
 ## Why it matters
 
@@ -71,7 +72,9 @@ until it reaches everyone. To roll back, you roll out the old version again
 (`kubectl rollout undo`)[^k8s-deploy]. A rolling update judges nothing, because
 it moves on whenever new instances report ready.
 [Readiness](./health-checks.md#liveness-readiness-and-startup) means that an
-instance can take traffic, not that it answers correctly.
+instance can take traffic, not that it answers correctly. A checkout release can
+start cleanly and then fail 4% of its requests. It is ready on every instance,
+so the rollout carries it to all of them.
 
 ### Blue-green
 
@@ -120,7 +123,9 @@ miss them[^sre-canary].
 away, so break every metric down by population[^sre-canary]. It is better still
 to compare with a _baseline_: fresh instances of the current version. You deploy
 them at the same time and size as the canary and give them the same traffic.
-Then cache warm-up and heap growth touch both sides equally[^spinnaker].
+Then cache warm-up and heap growth touch both sides equally[^spinnaker]. Next to
+instances that have run for days, a canary with an empty cache can look slow
+even when its code is fine.
 
 **Metrics that mean a user problem.** HTTP status and latency map most directly
 to what users feel. CPU is noisy and erodes trust in the process. You can
@@ -154,10 +159,23 @@ _Figure: With automatic rollback, a canary limits a bad release to a sliver of
 traffic. Blue-green undoes it at once, at twice the fleet, and a rolling update
 exposes everyone._
 
+The figure opens on a canary whose new version fails 4% of requests, where the
+old one fails 0.5%. At t1 it takes 5% of the step's 60,000 requests, which is
+3,000, and the bug fails 105 of them. The error rate of the whole service moves
+only from 0.5% to 0.7%. The comparison notices, and at t2 all traffic is back on
+the old version.
+
+Now choose blue-green. It also rolls back after one step, but all 60,000
+requests met the bug, so 2,100 failed.
+
 ### Two versions at once
 
 [Old and new code run together](../../frontend-engineering/frontend-in-practice/shipping-frontend-assets.md#tabs-from-last-week),
-and even blue-green shares the database:
+and even blue-green shares the database. Imagine a release that adds a required
+`currency` column in the same deploy as the canary that fills it. The canary
+works. The old version still takes 95% of the traffic and knows nothing about
+the column, so its inserts fail. A rollback makes this worse, because then only
+the old version is left. So plan each of these for both versions:
 
 - **Schemas** change on their own, before the code that needs them, by
   [expand and contract](../core-concepts/data-modeling.md#schema-evolution)[^fowler-bg]:
@@ -262,8 +280,12 @@ CheckoutFunction:
 
 Kubernetes lists rolling updates as best for most workloads and canaries for
 high-risk changes[^k8s-workloads]. Blue-green's two environments can also run a
-canary: you split the traffic instead of switching it[^sre-canary]. At a few
-requests a second a canary waits long for a signal, so prefer blue-green there.
+canary: you split the traffic instead of switching it[^sre-canary].
+
+At a few requests a second a canary waits long for a signal, so prefer
+blue-green there. In the [worked example](#worked-example), the canary needs 466
+requests to show even a gross bug. At 2 requests a second, a 5% canary collects
+them in 466 ÷ 0.1 = 4,660 seconds, or 78 minutes.
 
 ## Failure modes
 

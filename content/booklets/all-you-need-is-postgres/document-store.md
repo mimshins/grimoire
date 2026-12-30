@@ -29,8 +29,8 @@ terms:
 - Put data that differs from row to row in one `jsonb` column, next to ordinary
   columns for everything that every row has.
 - Ask with `@>`, and index with `jsonb_path_ops`. It answers `@>` from a smaller
-  index than the default operator class, and gives up only the question whether
-  a key exists.
+  index than the default operator class. It can't tell you whether a key exists,
+  and it reads everything for a piece without a value.
 - A key that you filter on all the time deserves a column. The planner knows
   nothing about `options ->> 'spice'`, and it guesses badly.
 - A missing key looks the same as a "no". Use `CHECK` constraints to insist on
@@ -283,8 +283,8 @@ UPDATE catering SET options = jsonb_set(options, '{spice}', '2') WHERE id = 1;
 The document is 125 kB of text, and 40 kB after compression. Changing the price
 wrote 129 bytes to the write-ahead log. Changing `spice` from 1 to 2 wrote
 43,604. A standby receives all of it, and vacuum has the old chunks to clean up.
-If your application counts clicks inside a large document, you have found a very
-expensive way to add one.
+If your application counts clicks inside this document, a thousand clicks write
+about 44 MB of log. You have found a very expensive way to add one.
 
 > [!NOTE]
 > PG 19: new values are compressed with `lz4` by default, where 18 uses
@@ -541,9 +541,10 @@ compare with. In fact 24,728 of them are mild.
 `@>` does better than its reputation. For a constant, the planner tries the
 operator on the sample of documents that `ANALYZE` kept, and counts the
 hits.[^selfuncs] That's why it expected 10,311 vegan dishes, in a part of the
-plan that we cut, and there are 10,435. It doesn't help with "at most 1",
-though, and it doesn't help when the documents are so large or so different that
-the sample says little.
+plan that we cut, and there are 10,435. The good guess was then spoiled by the
+blind one, because 0.5% of 10,311 is the 52 in the plan. `@>` doesn't help with
+"at most 1", though, and it doesn't help when the documents are so large or so
+different that the sample says little.
 
 So a key that you filter on every day gets promoted to a column. It can stay in
 the document, and Postgres can keep the two in step:

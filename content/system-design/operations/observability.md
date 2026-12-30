@@ -61,8 +61,11 @@ knowing its inner workings in advance. You can also handle novel problems (the
 "unknown unknowns") and answer "why is this happening?"[^otel-primer]
 
 Monitoring is the alarm, and observability is what you debug with once it rings.
-Both depend on _instrumentation_: code that emits traces, metrics, and logs. It
-must be complete enough that nobody has to add more to troubleshoot an
+To tell them apart, ask whether somebody knew the question before the failure.
+"Are checkouts slow?" can be an alarm today. "Are the slow ones all from one
+group of customers?" occurs to you during the incident. Both depend on
+_instrumentation_: code that emits traces, metrics, and logs. It must be
+complete enough that nobody has to add more to troubleshoot an
 issue[^otel-primer].
 
 ### Metrics
@@ -95,7 +98,7 @@ cost is volume, because storage and ingestion grow with traffic.
 A _trace_ follows one request through the services it touches, as a tree of
 _spans_. There is one span per unit of work, each with timings and attributes
 such as `http.request.method`[^otel-primer]. For propagation and sampling, see
-[Distributed Tracing](./distributed-tracing.md). A fourth signal, still under
+[Distributed Tracing](./distributed-tracing.md). Another signal, still under
 development in OpenTelemetry, is the
 [_profile_](../../software-engineering/runtime-and-performance/profiling.md#profiling-in-production):
 a recording of resource use at the level of code[^otel-signals].
@@ -162,6 +165,12 @@ guide:
 _Figure: A label multiplies a metric's series by its number of values, whatever
 the traffic. An event carries the same field for the cost of one more column._
 
+The figure opens with the three labels from above, so it shows 1,200 series and
+30 MB of memory. Tick `user_id`, and the same metric can reach 120 million
+series and 3 TB, while the events bar does not move. Untick it and raise the
+traffic tenfold. Now the events grow from 86.4 GB to 864 GB a day, and the
+series stay at 1,200.
+
 So ask per-user questions of other data. A _wide event_ is one structured record
 per request with every field you might slice by, such as user, endpoint, build,
 duration, and trace ID. Its cost follows traffic, so `user_id` is just one more
@@ -172,8 +181,10 @@ Keep per-request detail in events and traces, for debugging.
 
 Averages hide the tail. A service that averages 100 ms at 1,000 requests a
 second can easily have 1% of requests taking five seconds[^sre-monitoring] (see
-[Tail Latency](../reliability/tail-latency.md#percentiles-not-averages)).
-Prometheus offers two types for percentiles[^prom-hist]:
+[Tail Latency](../reliability/tail-latency.md#percentiles-not-averages)). Those
+requests add 1% × 5,000 = 50 ms to the average, so about 50 ms is left for the
+other 99%. An average of 100 ms describes neither group. Prometheus offers two
+types for percentiles[^prom-hist]:
 
 - A **summary** computes chosen quantiles inside the process. It is accurate,
   but you cannot aggregate it across instances, and it is fixed to the quantiles
@@ -184,6 +195,10 @@ Prometheus offers two types for percentiles[^prom-hist]:
 
 A service runs on many instances, so record latency as a histogram: see
 [why only buckets merge](../reliability/tail-latency.md#measuring-it-histograms).
+Picture one pod that served 900 requests in 0.1 s each, and a second that served
+100 in 2 s each. The average of the two p99 values is 1.05 seconds. But the
+slowest 1% of all 1,000 requests came from the second pod, so the real p99 is
+two seconds. Bucket counts show this, because you can add them.
 
 ### Correlation: trace IDs and exemplars
 
@@ -226,7 +241,10 @@ not say _why_, such as "a database refuses connections." Google's SRE book wants
 every page to be actionable and urgent, and to need thought rather than a
 robotic response. A person can react with urgency only a few times a day. So the
 book says to page on symptoms, and on causes only when they are definite and
-imminent[^sre-monitoring].
+imminent[^sre-monitoring]. One of 30 checkout pods dies at 03:00, and the other
+29 carry its load. A page would wake Tomas, the engineer on call, for something
+that no customer noticed. If 3% of checkouts fail, he should get up, whatever
+the cause is.
 
 With an [SLO](./slos-and-error-budgets.md), the best symptom is the
 [_burn rate_](./slos-and-error-budgets.md#alerting-on-burn-rate), which is how
@@ -244,7 +262,8 @@ open a ticket, see
 
 - **Aggregate early or late.** Metrics fix the questions at write time and are
   cheap to keep. Events keep raw facts and let you decide at query time, but the
-  storage bill tracks traffic.
+  storage bill tracks traffic. Use a metric for a question that you will ask
+  every minute, and events for one that names a customer or a request.
 - **White-box and black-box.** Instrumentation sees inside, even problems that
   retries mask. A probe that acts as a user sees only what users
   see[^sre-monitoring]. [Health Checks](./health-checks.md) are the simplest

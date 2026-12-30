@@ -694,6 +694,12 @@ flowchart LR
 _Figure: A generator is for what only the source knows. The rest can be done
 without one._
 
+The code of this chapter ends in three different boxes. `enumgen` serves `State`
+and `Zone` and needs their constants, so it had to be a generator. `Load` takes
+any struct and needs its tags, but no constants, so reflection will do. `Parse`
+asks only that each value can print itself, and for that a type parameter is
+enough.
+
 There is a second reason to generate, which the figure leaves out: speed. A
 generator can write out the code for each struct, and it will run like the code
 you'd have written yourself. Wait for a profile that shows you the reflection
@@ -774,6 +780,11 @@ else:
 ```
 
 _Figure: Nobody assigned to the key. The bytes under it were replaced._
+
+This is also how a name gets into the map twice. The third line of the new
+buffer is "Lotte" again. The map looks where "Lotte" belongs, and the key it
+filed there now reads "Wim\nH". That's no match, so it adds a second key and
+starts counting from one. A later refill can make two such keys read the same.
 
 The test had four lines, and the buffer holds 4,096 bytes, so it was never
 filled a second time.

@@ -103,6 +103,13 @@ things.
 | 16 of 50 success criteria       | WCAG 2.1 A and AA criteria that had any automatically found issues | The same report[^deque]                                       |
 | 13% to 40% of barriers, by tool | 13 tools on one test page with 142 barriers added on purpose       | UK Government Digital Service (GDS), updated April 2018[^gds] |
 
+The first two rows come from one report, and 16 of 50 is only 32%. Imagine a
+page with ten faults: eight labels with weak contrast, one image without `alt`,
+and one "Pay" control that the keyboard cannot reach. A scanner that finds the
+first two kinds has 9 of the 10 issues, or 90%. It has only 2 of the 3 criteria
+that failed, or 67%. For a customer who works by keyboard, it missed the fault
+that stops the purchase.
+
 GDS also counted warnings that ask a person to look, and then the best tool
 reached 50%[^gds]. Its figures are old, so they say little about any tool today.
 
@@ -135,6 +142,10 @@ source:
 
 _Figure: A scanner is strong on contrast and markup, and nearly blind to
 keyboard and focus._
+
+The tools found none of the issues with focus order or visible focus, and about
+one keyboard issue in 40. So a clean scan says almost nothing about the
+keyboard, and a check by hand should start there.
 
 One detail matters if you quote the headline. The report counts 4.1.1 Parsing,
 which WCAG 2.2 removed. Taking that row out of Deque's totals gives 53%, which
@@ -234,8 +245,8 @@ for one page. The timing and order are this entry's suggestion.
    way to pause, stop, or hide it[^wcag22].
 
 Headings come first in step 3 for a reason. In WebAIM's survey of screen reader
-users, 67.8% said headings are how they mainly find information on a long
-page[^webaim].
+users, 67.8% said that moving through headings is what they most likely do first
+to find information on a long page[^webaim].
 
 Which screen reader and browser? WebAIM received 1,780 responses in July and
 August 2026. Among the most common desktop pairs were these[^webaim]:
@@ -310,11 +321,19 @@ function compare(baseline: string[], found: string[]) {
 }
 ```
 
+The cart page has two entries in the file, `/cart color-contrast .total` and
+`/cart color-contrast .hint`. A change repairs `.hint` and adds a pale button on
+the payment page. The next scan finds `/cart color-contrast .total` and
+`/payment color-contrast .pay`. The build fails on `.pay` alone, which is in
+`added`, and `.hint` is in `gone`.
+
 Key each entry by rule and element rather than by the whole report, which holds
 HTML snippets that change for unrelated reasons[^playwright]. Turning off a
 whole rule, or excluding an element, hides new faults along with the old
 ones[^playwright]. Remove `gone` entries at once, so a fixed fault cannot come
-back unnoticed. Give the list an owner and a date, or it becomes permanent.
+back unnoticed. If `.hint` stayed in the file, somebody could break it again
+next month, and the build would pass. Give the list an owner and a date, or it
+becomes permanent.
 
 ```mermaid
 flowchart TD
@@ -329,6 +348,10 @@ flowchart TD
 
 _Figure: Each layer is slower than the one before and sees things the earlier
 one cannot._
+
+An "apply coupon" control built from a `div` can pass the scan and fail the
+manual pass, because Tab skips it. The fix goes back to the top, so it is
+scanned like any other change.
 
 **Overlays** are third-party scripts that promise to repair accessibility at run
 time, often with a floating widget. They are no substitute for this work. A
@@ -369,6 +392,10 @@ where you operate and what you sell, so ask a lawyer.
 | Manual pass         | Keyboard, zoom, announcements      | How experienced users really work    | Minutes per flow, needs practice |
 | Expert audit        | Criterion-by-criterion gaps        | Whether the task is pleasant to do   | Days, and a fee                  |
 | Sessions with users | Real barriers in real tasks        | Criteria that no participant met     | Recruiting, fees, and planning   |
+
+As a judgment, start with the scanner and the manual pass, because the pass
+finds keyboard faults that the scanner misses. Add sessions before a big
+release. Pay for an expert audit when you need an answer for each criterion.
 
 - **A scanner gate is cheap but narrow.** Its green result means "no rule
   fired", so never report it as "accessible". An empty `alt` on a meaningful

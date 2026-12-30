@@ -116,6 +116,13 @@ _Figure: The row layout reads one page for one order, and the column layout
 reads one column for one aggregate. Neither layout is cheaper for both.
 Arithmetic: `scripts/experiments/oltp-vs-olap.ts`._
 
+Fetching order 6 costs the row layout one page of 160 bytes. The column layout
+needs a block from each of five columns, which is 5 × 64 = 320 bytes. For the
+sum of the amounts, the row layout reads both pages, 320 bytes, and the column
+layout reads one block of 64. The rewrite is where columns lose most in bytes.
+They read and write all five blocks, 640 bytes in total, against 320 for the one
+page.
+
 ### Encoding, vectors, and skipping
 
 Reading fewer columns is only the first gain. Values of one column look alike,
@@ -141,7 +148,10 @@ which opens three more:
 - **Skipping.** Store the minimum and maximum of a column for each block (a
   _zone map_), and a filter can skip every block whose range cannot match.
   ClickHouse's `minmax` index does exactly this, and it suits columns that are
-  loosely sorted by value[^ch-skip]. PostgreSQL's
+  loosely sorted by value[^ch-skip]. A block with dates from 1 to 20 March
+  cannot hold an order from September, so a query for September never opens it.
+  If the orders were stored in random order, nearly every block would span the
+  whole year, and the query could skip almost none. PostgreSQL's
   [BRIN index](../core-technologies/postgresql.md#index-types) brings the same
   idea to a row store.
 
@@ -183,7 +193,10 @@ in one large _fact table_, with one row per order line and its quantities and
 prices. The fact table's foreign keys point at small _dimension tables_ such as
 customer, product, supplier, and date. A typical query restricts the facts
 through predicates on dimensions, then aggregates them grouped by other
-dimension attributes[^abadi]. How far to normalize the dimensions is a
+dimension attributes[^abadi]. For the revenue of March by region, the date table
+says which keys are days in March. The query sums the order lines with those
+keys, and the customer table says which region each line belongs to. How far to
+normalize the dimensions is a
 [data modeling](../core-concepts/data-modeling.md#denormalization) decision.
 
 ### HTAP: one system for both
@@ -216,6 +229,12 @@ and it charges the second copy's upkeep to the transactional system.
 | Warehouse fed by CDC              | Gap shrinks to the stream's lag                       | Change streams, schema changes, and replays to operate                      |
 | HTAP engine                       | One system, with analytics on current data            | Every write maintains a columnar copy, one source only, one vendor's limits |
 
+The choice depends on how old the numbers may be and how many sources they come
+from. With several sources, build a warehouse. Feed it in batches if a gap of
+hours is acceptable, and through CDC if it is not. HTAP fits when one database
+holds everything and the reports must be current. Until the reports are heavy, a
+replica may be enough.
+
 A [read replica](../core-concepts/replication.md)
 ([read scaling](./read-scaling.md#read-replicas-and-routing)) moves the load off
 the primary but keeps the row layout. A long query on a PostgreSQL standby also
@@ -244,7 +263,9 @@ C-Store resolves the tension with three parts:
 - **Analytics on stale data.** The pipeline falls behind or stops, and the
   dashboard keeps showing numbers with nothing to say they are old. When the
   extract takes only _new_ rows instead of _changed_ ones, you lose refunds and
-  corrections. Show the load time on every report, and alert on it.
+  corrections. An $80 order from Monday that is refunded on Thursday stays in
+  the revenue, because its row was already copied. Show the load time on every
+  report, and alert on it.
 - **A column store used for point lookups and small updates.** ClickHouse works
   in granules of 8,192 rows by default[^ch-index], so a lookup by key reads at
   least a granule of every column it returns[^ch-skip]. An `ALTER TABLE` update
@@ -304,6 +325,14 @@ orders whose `updated_at` moved since the last run into the warehouse. It takes
 changed rows, not only new ones, so refunds arrive. The warehouse merges them
 and rebuilds the daily table. If a run takes up to 15 minutes (a given), the
 dashboard is at most 75 minutes behind, and it says so in its header.
+
+A job that polls `updated_at` has
+[two gaps](./change-data-capture.md#three-ways-to-capture-changes). It can skip
+a transaction that commits after the run reads the table. So each run rereads
+the rows changed in the 15 minutes before the previous run started, and the
+merge absorbs the repeats. The job also never sees a deleted row. Two more
+givens close both gaps here: no transaction stays open for 15 minutes, and the
+shop never deletes an order.
 
 ```mermaid
 flowchart TD

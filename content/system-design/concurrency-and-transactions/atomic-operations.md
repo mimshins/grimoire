@@ -96,6 +96,12 @@ guide:
 _Figure: On the same schedule, read-then-write sells three units of two, but a
 check and a write done as one step sell exactly two._
 
+The figure opens with A, B, and C all holding a read of 2. Step on, and each of
+them writes 1, so the counter says 1 after three sales. On the same schedule,
+the atomic decrement needs three steps, and C is told that nothing is left.
+Compare-and-set gets the same result in eleven steps, because B is refused once
+and C twice.
+
 ### Atomic operations
 
 An operation is _atomic_ when the store applies it as one indivisible step. It
@@ -153,12 +159,18 @@ guard a whole
   `412 Precondition Failed`. The stated purpose is to prevent the "lost update"
   problem[^rfc9110].
 
-A refused writer reads again and **recomputes**. If it sends the old value again
-with the new version number, you have the lost update again. Under contention
-you lose the bet. Of _k_ clients that read the same version, exactly one can
-succeed, because the first success changes the version. If all of them retry at
-once, they need _k_ rounds and _k_(_k_ + 1)/2 conditional writes before every
-one of them succeeds.
+Priya and Leo both open an item's description at version 7. Priya corrects the
+size and saves, which makes it version 8. Leo fixes a typo and saves on
+condition that the version is still 7, so the store refuses him. A refused
+writer reads again and **recomputes**, so Leo applies his fix to Priya's text.
+If he sends his old text with the number 8 instead, the store accepts it. Her
+correction is gone, and you have the lost update again.
+
+Under contention you lose the bet. Of _k_ clients that read the same version,
+exactly one can succeed, because the first success changes the version. If all
+of them retry at once, they need _k_ rounds and _k_(_k_ + 1)/2 conditional
+writes before every one of them succeeds. For 500 clients that is 125,250
+writes.
 
 The pattern fits the case that Redis describes for `WATCH`, its check-and-set.
 Clients mostly touch different keys, so collisions are unlikely and you rarely
@@ -220,6 +232,10 @@ The _G-Counter_ (grow-only counter) solves both[^shapiro]:
 - **Value**: the sum of the entries.
 - **Merge**: the larger of the two values, entry by entry.
 
+Count the same two increments again. One replica holds `[1, 0]` and the other
+`[0, 1]`. They exchange states, both merge to `[1, 1]`, and the value is 2. If a
+state arrives a second time, the maximum is still `[1, 1]`.
+
 This merge is commutative, associative, and idempotent. States may therefore be
 lost, arrive out of order, or arrive twice. The replicas still converge once new
 state reaches each of them[^shapiro]. A decrement would break it, because taking
@@ -263,7 +279,8 @@ decrements, which need coordination[^bailis].
   counter goes negative. The condition has to be inside the operation.
 - **Retry storm.** On a hot record, compare-and-set lets one writer through per
   round and sends the rest back to read, so the slowest client may never win.
-  Cap the attempts and
+  This costs time, while the other three failures store a wrong value and report
+  success. Cap the attempts and
   [back off](../reliability/timeouts-and-retries.md#exponential-backoff), or
   move the record to an atomic operation.
 - **One writer skips the condition.** Compare-and-set protects only against

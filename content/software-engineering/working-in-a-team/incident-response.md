@@ -118,6 +118,11 @@ at all[^pagerduty], because someone deep in a log stops watching the rest.
 | Tell others         | Communications lead              | Customer and internal liaison |
 | Keep the record     | Commander or communications lead | Scribe                        |
 
+Replay the opening story with these jobs filled. The manager's question goes to
+the communications lead, so the engineer keeps reading logs. News of the second
+data center goes to the commander, who is free to act on it. The colleague
+brings the untested fix to the operations lead, who can refuse it.
+
 One person may hold several of these in a small incident. The separation matters
 most for changes, so in Google's model only the operations team modifies the
 system[^managing]. A response too large for one leader splits into smaller
@@ -173,6 +178,12 @@ guide:
 _Figure: Rolling back first halves the harm when the release is the cause, and
 adds harm when it is not._
 
+With the release bug, a rollback ends the outage at minute 15. That is 15
+minutes at 40% failing, or 6 full-outage minutes. Diagnosing first moves the end
+to minute 30 and the harm to 12. With the old bad record, the rollback only
+delays the real fix by 10 minutes, which costs 4. A right guess saves 6 here and
+a wrong one costs 4, so the guess does not have to be certain.
+
 ### Finding the cause under pressure
 
 A working system tends to keep working until something changes it, so ask what
@@ -187,6 +198,12 @@ triggers in thousands of its postmortems from 2010 to 2017[^wb-pm]. Among those
 eight, a new binary made up 37%, a new configuration 31%, and hardware only
 2%[^wb-pm].
 
+To tell a trigger from a cause, ask what would still be broken if the event had
+not happened. In the Google Cloud outage [described below](#in-practice), the
+trigger was a policy record with blank fields. The code that could not handle
+one was already there[^gcp]. Without that record the service would have kept
+running, and the next blank one would have crashed the same code.
+
 Beware of familiar stories. A common trap is to assume that today's failure has
 last month's cause[^troubleshooting]. Write down each idea, the test you ran,
 and the result, so that nobody repeats it[^troubleshooting].
@@ -199,10 +216,11 @@ at the top[^managing]. PagerDuty gives the job to a scribe, who notes key
 actions, status reports, and findings in the chat as they happen[^pagerduty].
 
 Write the time on each line. A useful entry says who did what, when, and what
-happened next. Those times let you line up an action with a change in the
-graphs, and they become the raw material of the [postmortem](./postmortems.md).
-Keep the document somewhere that does not depend on the system that is
-broken[^managing].
+happened next: "10:15, Leo finished the checkout rollback. 10:17, errors still
+at 40%." Whoever joins at 10:20 will not suggest a rollback. The times also let
+you line up an action with a change in the graphs, and they become the raw
+material of the [postmortem](./postmortems.md). Keep the document somewhere that
+does not depend on the system that is broken[^managing].
 
 ### Talking to people
 
@@ -251,8 +269,8 @@ not a law of nature[^oncall]:
 - With two people always on call and week-long shifts, one site needs at least 8
   engineers, each on call one week in four. With two sites, each needs at
   least 6.
-- An incident takes 6 hours on average once you count the follow-up, so the
-  limit is 2 incidents per 12-hour shift.
+- An incident takes 6 hours on average once you count the follow-up, so two of
+  them fill a 12-hour shift. The limit is therefore 2 incidents per shift.
 - Typical response times are 5 minutes for user-facing services and 30 minutes
   for less urgent ones.
 
@@ -260,6 +278,10 @@ The 2018 workbook keeps the target of at most 2 incidents per shift. For a
 rotation with a page or more per day, it advises shifts of at most 12
 hours[^wb-oncall]. Teams on several sites can "follow the sun" and avoid night
 shifts[^oncall].
+
+A page wakes Ines at 03:00 because a nightly job is slow, and the job finishes
+without her. After two weeks of this she silences the phone before she reads it.
+The next page is about checkout.
 
 **Alert fatigue** is what happens when so many alerts are noise that people stop
 taking any of them seriously. Frequent low-priority alerts can cause serious
@@ -293,7 +315,8 @@ Rehearse the mitigations too. An untried rollback is only a hope.
 
 **Ceremony against speed.** For a fault that one engineer can revert in five
 minutes, the full structure is overhead. Google's workbook suggests taking only
-the parts your organization needs[^wb-ir].
+the parts your organization needs[^wb-ir]. Add a named lead, at the latest, when
+a second person starts to change the system.
 
 **Fast global controls against safety.** A switch that reaches every server in
 seconds mitigates fast and can also break everything fast. The second Cloudflare
@@ -315,8 +338,9 @@ average can move by chance and hide a real improvement[^davidovic].
   missing permissions, approvals, and slow rollouts[^ghosh].
 - **The mitigation makes it worse.** Restarting everything at once sends a wave
   of requests to a dependency, which is a
-  [thundering herd](../../system-design/reliability/thundering-herd.md). Bring
-  capacity back gradually.
+  [thundering herd](../../system-design/reliability/thundering-herd.md). The
+  outage then grows, where the first two only prolong it. Bring capacity back
+  gradually.
 
 ## In practice
 

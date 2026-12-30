@@ -795,12 +795,14 @@ HINT:  The transaction might succeed if retried.
 ```
 
 Serializable promises that whatever commits could also have happened one
-transaction after another. Postgres gets there by watching what each transaction
-read, and it cancels one when the reads and writes form a pattern that might not
-fit any order.[^ssi] The watching itself makes nobody wait. The bill comes as
-the error above, a _serialization failure_, and the promise holds only among
-transactions that are serializable themselves. An import script in read
-committed goes around it.
+transaction after another. The fifteen dinners could not. If A had gone first, B
+would have read 10, and five more is too many. If B had gone first, A would have
+read 11, and there was no room for four. Postgres gets there by watching what
+each transaction read, and it cancels one when the reads and writes form a
+pattern that might not fit any order.[^ssi] The watching itself makes nobody
+wait. The bill comes as the error above, a _serialization failure_, and the
+promise holds only among transactions that are serializable themselves. An
+import script in read committed goes around it.
 
 | What goes wrong                         | Read committed | Repeatable read | Serializable |
 | --------------------------------------- | -------------- | --------------- | ------------ |
@@ -1092,11 +1094,12 @@ what is done. `CALL` it outside a transaction, or the first `COMMIT` is an
 error. Check what your migration tool does here, too.
 
 The backfill is the middle of a longer dance. First add the new column and
-deploy code that writes both. Then fill the old rows, and switch the readers.
-Only when no running version of the code reads the old column do you drop it.
-That's four deployments where one would be more satisfying, and at every point
-in between you can stop or go back. The mini-project makes you do it with a
-writer running.
+deploy code that writes both. If you filled the old rows before that, an order
+placed a minute later by the old code would have nothing in the new column. Then
+fill the old rows, and switch the readers. Only when no running version of the
+code reads the old column do you drop it. That's four deployments where one
+would be more satisfying, and at every point in between you can stop or go back.
+The mini-project makes you do it with a writer running.
 
 ```sql
 DROP PROCEDURE fill_state;
@@ -1228,10 +1231,14 @@ EXCLUDE USING gist (
 
 You give it a list of columns, each with an operator. Two rows are in conflict
 when every operator says yes, and the constraint refuses the second one.[^check]
-`&&` means "overlaps". The `WHERE` lets a cancelled reservation stay in the
-table without blocking anyone. The ranges are written `[start, end)`, with the
-end left out. So a party that leaves at 21:30 and one that arrives at 21:30 get
-along.
+`&&` means "overlaps". In the drawing, the Petrovs and the Silvas want the same
+table in the same restaurant, and their times share ninety minutes. All three
+operators say yes, so whoever comes second is refused. Put the Petrovs at table
+9, and one operator says no. Then both rows go in.
+
+The `WHERE` lets a cancelled reservation stay in the table without blocking
+anyone. The ranges are written `[start, end)`, with the end left out. So a party
+that leaves at 21:30 and one that arrives at 21:30 get along.
 
 It works through a GiST index, the kind that can search for overlaps. For plain
 numbers, GiST needs the bundled extension `btree_gist`.[^btree-gist] The schema

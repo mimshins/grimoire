@@ -550,6 +550,11 @@ flowchart LR
 _Figure: The first two checks need only the token, and the third needs the
 offer, so it happens in the query._
 
+Both refusals from the terminal are in it. The request without a token ended
+at 401. Courier 217 got past the first two questions and ended at 404, because
+the offer is Wim's. The staff token is genuine as well, but it stops at the
+second question, because only couriers accept offers.
+
 Why 404 for somebody else's offer, and not 403? Because 403 says that the offer
 exists. The HTTP standard allows a server to hide that by answering 404.[^http]
 It only works if both cases look alike in every way, so check the owner before
@@ -811,9 +816,11 @@ the host you checked can send you to one you didn't.
 Leyla wants any address in the world. Then checking the text can't work, since a
 harmless name can resolve to `10.0.0.5`. You could look the name up yourself,
 check the address, and then fetch. But the client looks it up again, and by then
-the answer may be a different one. The check has to sit where the connection is
-made, and `net.Dialer` has a place for it. `Control` is called for each
-connection, after the name has become an address and before anything is sent:
+the answer may be a different one. Your lookup gets a public address, and it
+passes. The client's lookup, a moment later, gets `10.0.0.5`, and the request
+goes there. The check has to sit where the connection is made, and `net.Dialer`
+has a place for it. `Control` is called for each connection, after the name has
+become an address and before anything is sent:
 
 ```go
 dialer := &net.Dialer{
@@ -892,10 +899,11 @@ says the same thing and has another tag. So read the raw bytes, check them, and
 only then decode. If you decode first and encode again for the check, you verify
 a message that nobody sent. Exercise 5 has one of those.
 
-A valid message can also be recorded and sent again tomorrow. Put a time and an
-id under the signature, refuse what is old, and remember the ids for that long.
-The Standard Webhooks specification describes such a header, and it's a good one
-to copy if you're designing your own.[^webhooks]
+A valid message can also be recorded and sent again tomorrow. Its tag is still
+right, so it could send a courier to a counter with no food on it. Put a time
+and an id under the signature, refuse what is old, and remember the ids for that
+long. The Standard Webhooks specification describes such a header, and it's a
+good one to copy if you're designing your own.[^webhooks]
 
 ## The day Nadia gets a login page
 

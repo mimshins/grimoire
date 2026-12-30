@@ -84,6 +84,12 @@ guide:
 _Figure: No mode gets all three. With local writes, you lose data when you lose
 the region. To lose none, every write must wait on a second region._
 
+The figure opens with a user near C whose write travels 80 ms to the primary in
+A. Fail A, and B takes over with room for only 20% of peak. All three regions
+wrote through A, so 300 acknowledged writes are missing. Now reset, choose the
+synchronous quorum, and fail A again. No write is missing. But the new leader is
+B, so the same user waits 150 ms to reach it and 150 ms more for its majority.
+
 ### Active-passive regions
 
 One region takes the traffic and another waits. This is the
@@ -113,11 +119,15 @@ every region serves traffic. That is easy for stateless services, so the
 question is the data. If every region may also write any record, you have
 [multi-leader replication](../core-concepts/replication.md#multi-leader-replication).
 Writes are fast everywhere, but two regions can accept different writes to one
-record. A DynamoDB global table in its default mode settles such conflicts by
+record. Priya in Frankfurt sets her company's seat limit to 50. In the same
+second, Tom in Virginia sets it to 80. Each nearby region says `ok`, and neither
+has heard of the other change. A DynamoDB global table in its default mode
+settles such conflicts by
 [last writer wins](../distributed-coordination/conflict-resolution.md#last-writer-wins)[^ddb],
-so one write silently disappears. Netflix's 2013 active-active design kept
-services stateless, forbade cross-region calls on the user's request path, and
-replicated data asynchronously with Cassandra[^netflix-aa].
+so one write silently disappears. If Tom's wins, no error tells Priya that her
+50 is gone. Netflix's 2013 active-active design kept services stateless, forbade
+cross-region calls on the user's request path, and replicated data
+asynchronously with Cassandra[^netflix-aa].
 
 Three ways avoid conflicts, or make them harmless:
 
@@ -148,6 +158,12 @@ loss and more write latency[^ddb].
 A _home region_ is the one region that accepts writes for a given user or
 tenant. All regions are active, but each record has one writer, so conflicts
 cannot happen. A local replica that lags can serve reads.
+
+Give Priya and Tom's company its home in Frankfurt. Priya's change stays local.
+Tom's crosses the ocean, and Frankfurt puts the two in order. The later one
+still replaces the earlier one, but no region has to pick a winner afterward.
+Fresh reads are not part of the promise. If Tom reloads from the replica in
+Virginia, he may see the old limit for a moment.
 
 ```mermaid
 flowchart TD
@@ -181,11 +197,14 @@ in this order:
 
 Some regions can still hold the old entry, so they must be
 [refused by their old number](../distributed-coordination/leases-and-fencing.md),
-or both homes will write. An _unplanned_ move, when the home region is down,
-cannot wait. It either accepts the loss of the unreplicated writes or blocks
-writes until the region returns. TAO switches a shard's master automatically
-when a database fails, and it reports writes that fail during the switch as
-failed[^tao].
+or both homes will write. Say the company moves from Frankfurt, version 7, to
+Dublin, version 8. Virginia still caches version 7, and forwards Tom's next
+change to Frankfurt with that number. Frankfurt knows version 8, so it refuses.
+
+An _unplanned_ move, when the home region is down, cannot wait. It either
+accepts the loss of the unreplicated writes or blocks writes until the region
+returns. TAO switches a shard's master automatically when a database fails, and
+it reports writes that fail during the switch as failed[^tao].
 
 ### Data residency
 
@@ -281,6 +300,11 @@ follow from where the system acknowledges a write.
 The RPO of an asynchronous design is the lag at the moment of failure, not a
 setting. DynamoDB's is typically a second or less, and can increase[^ddb].
 
+If one region is not enough, choose by what a lost second of writes costs. Where
+the business can accept it, use home regions, or a warm standby if minutes of
+downtime are also acceptable. Pay for the quorum only for records that must
+never disappear, such as billing.
+
 > [!IMPORTANT]
 > **One region with several zones is enough** when all of these hold:
 >
@@ -341,11 +365,12 @@ region, 1,350 in each EU region. That is 9,450 + 4,050 = 13,500 in total for a
 already, so an evacuation creates nothing.
 
 **Step 6 — Plan the evacuation.** Detection is automatic and a person starts the
-move[^dr]. The plan is 1 minute to page, 2 to decide, and 2 to move traffic.
-That fits the RTO, with no time to provision anything. A planned move drains the
-old home first, as under [Home regions](#home-regions). A dead home cannot
-drain. The tenant loses what was in flight, about the lag, and the higher
-version number keeps the old home from writing when it returns.
+move[^dr]. The plan is 1 minute to detect and page, 2 to decide, and 2 to move
+traffic. That uses the whole RTO, with no margin and no time to provision
+anything. A planned move drains the old home first, as under
+[Home regions](#home-regions). A dead home cannot drain. The tenant loses what
+was in flight, about the lag, and the higher version number keeps the old home
+from writing when it returns.
 
 **Step 7 — Rehearse.** Drain one region each month, under real traffic, and time
 it against the 5 minutes[^maelstrom].
@@ -355,8 +380,8 @@ point-in-time backups undo them. The directory and configuration span every
 region, so both roll out in stages and regions serve from cached copies.
 
 **The result.** The design has six regions, provisioned at 150% of peak. A lost
-region costs about the lag in document edits, no billing records, and under five
-minutes.
+region costs about the lag in document edits, no billing records, and the five
+minutes of the RTO.
 
 ## In an interview
 

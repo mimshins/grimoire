@@ -104,6 +104,12 @@ A _cryptographic hash function_ adds guarantees against an attacker[^fips202]:
 - **Collision resistance:** finding _any_ two inputs with one digest is
   infeasible.
 
+To tell the last two apart, ask who chose the first input. Nadia signs the
+digest of a contract that she wrote. To replace it, Tom must match her digest,
+which is a second preimage. If Tom writes both contracts, any pair that agrees
+will do, and he gives her the harmless one to sign. That freedom makes a
+collision much cheaper to find.
+
 **SHA-256** has a 256-bit digest[^fips1804]. A birthday search finds collisions
 in about 2^(n/2) tries for an n-bit digest[^shattered]. So SHA-256 gives 128
 bits of collision resistance and 256 of preimage resistance[^fips202]. **SHA-3**
@@ -126,11 +132,17 @@ accidents, but you need a key to catch tampering.
 **HMAC** turns a hash into a _message authentication code_, a tag that only
 holders of a shared key can compute. The formula is
 `H(K ⊕ opad, H(K ⊕ ipad, message))`, with any iterated cryptographic hash. The
-output has the hash's length[^rfc2104], which is 32 bytes for HMAC-SHA-256. The
-receiver recomputes the tag and compares. Someone without the key cannot make a
-matching tag for a changed message. The comparison must not stop at the first
-differing byte, or its timing leaks information, so use the library's
-constant-time compare[^pyhmac].
+output has the hash's length[^rfc2104], which is 32 bytes for HMAC-SHA-256.
+
+A webhook says `pay bob 100`, and someone on the way changes it to
+`pay bob 900`. With a plain SHA-256 beside it, they also replace the digest, and
+the receiver sees a perfect match. With an HMAC, the receiver recomputes the tag
+and compares. Someone without the key cannot make a matching tag for a changed
+message. The tag does not hide the message, and it does not stop anyone from
+sending the same valid message twice.
+
+The comparison must not stop at the first differing byte, or its timing leaks
+information, so use the library's constant-time compare[^pyhmac].
 
 ### Password hashing
 
@@ -142,7 +154,9 @@ same family[^shattered]. A _password hash_ fights back three ways:
 
 - **A salt** is a unique random value per user, stored beside the hash. Without
   it, the attacker checks one hashed guess against every account at once. With
-  it, they must hash each guess again for each user[^owasp].
+  it, they must hash each guess again for each user[^owasp]. In a table of
+  2,000,000 accounts, one guess costs 2,000,000 hashes instead of one. An attack
+  on a single account costs the same as before, so a salt is not enough.
 - **A tunable work factor**, so each guess is expensive for the attacker yet
   affordable for one login[^owasp].
 - **Memory hardness.** **Argon2** (RFC 9106) fills a configurable amount of
@@ -169,7 +183,9 @@ plaintext, and the tag adds up to 128 bits[^sp80038d].
 
 The tag matters because counter-mode ciphertext is _malleable_. Flipping a
 ciphertext bit flips the same plaintext bit, so an attacker who knows part of a
-message can rewrite it without the key[^sp80038d].
+message can rewrite it without the key[^sp80038d]. In ASCII, `1` is `31` in hex
+and `9` is `39`, which differ in one bit. Flip that bit in the ninth byte of an
+encrypted `pay bob 100`. With no tag to check, it decrypts to `pay bob 900`.
 
 ```figure
 name: three-transforms
@@ -191,6 +207,11 @@ guide:
 _Figure: Encoding hides nothing, a hash cannot be reversed, and authenticated
 encryption reverses only for the key holder. Cipher bits move one-for-one with
 the input, so only the tag catches a change._
+
+Choose the input `pay bob 100` and flip its bit, which turns it into
+`pay bob 101`. Only 1 of the 88 cipher bits changes, but 114 of the 256 digest
+bits do. Then tamper with the ciphertext. The key is still right, but the lane
+returns no plaintext at all.
 
 ### Asymmetric and hybrid encryption
 

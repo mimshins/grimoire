@@ -610,11 +610,11 @@ as an argument, so nobody can forget it:
 config.MaxConns = maxConns
 ```
 
-Dispatch allows 10 unless `DISPATCH_DB_MAX_CONNS` says otherwise. With three
-`dispatchd` and their workers, that leaves room for a deploy. You can also write
-`?pool_max_conns=20` into the URL. Only `pgxpool` understands that. When we gave
-the same URL to `database/sql`, it was passed on to Postgres, which refused the
-login:
+Dispatch allows 10 unless `DISPATCH_DB_MAX_CONNS` says otherwise. With two
+`dispatchd` and one worker that makes 30, and 60 if a deploy doubles them all.
+Postgres has room for that. You can also write `?pool_max_conns=20` into the
+URL. Only `pgxpool` understands that. When we gave the same URL to
+`database/sql`, it was passed on to Postgres, which refused the login:
 
 ```text
 server error: FATAL: unrecognized configuration parameter
@@ -745,7 +745,30 @@ In [chapter 5](./generics.md) it took a sorted index to find the offers that ran
 out. Now it's a single `UPDATE`, and it survives a restart. Its first version
 was one line long, and it could meet `Accept` coming the other way. `Accept`
 marks its own offer and then closes the others, while the sweep took them as it
-found them. Each could end up holding a row that the other one wanted.
+found them. Here Wim and Femi have offers for the same order, and both offers
+run out as Wim taps:
+
+```mermaid
+sequenceDiagram
+  accTitle: Accept and the first sweep block each other
+  accDescr: Accept locks Wim's offer and the sweep locks Femi's offer. Then the sweep asks for Wim's offer and waits, and Accept asks for Femi's offer and waits. Neither can go on.
+  participant A as Accept
+  participant W as Wim's offer
+  participant F as Femi's offer
+  participant S as Sweep
+  A->>W: mark accepted, row locked
+  S->>F: mark expired, row locked
+  S->>W: mark expired
+  Note over S: waits for Accept
+  A->>F: mark closed
+  Note over A: waits for the sweep
+```
+
+_Figure: `Accept` and the sweep each hold the row that the other one wants, and
+keep it until their transaction ends._
+
+If the sweep had come to Wim's offer first, it would have waited there without
+holding Femi's, and `Accept` would have finished.
 
 That is a _deadlock_. Postgres notices, and ends one of the two with the code
 40P01. If that was `Accept`, a courier got an error for a perfectly good tap. It
@@ -956,7 +979,9 @@ LEFT JOIN LATERAL (
 
 `LATERAL` lets the inner query use the courier of the outer one, so it runs once
 per courier, inside Postgres. For 12 couriers `List` took 0.13 ms, against 1.17
-ms for the 13 queries.
+ms for the 13 queries. Nobody would notice that millisecond. But put the half
+millisecond of the data center on every trip, and 13 of them add 6.5 ms where
+`List` adds 0.5.
 
 The `LEFT` is there for the courier who has just started and hasn't sent a
 position. Our first version had a `CROSS JOIN` in its place. It was as fast, its

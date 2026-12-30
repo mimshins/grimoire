@@ -72,7 +72,11 @@ round trips. This is an _import waterfall_.
 [HTTP/2 and HTTP/3](../../system-design/core-concepts/networking-essentials.md#http11-http2-and-http3)
 send many requests over one connection, which helps with files the browser
 already knows about. They do not tell it about files it has not discovered yet.
-With a given round trip of 100 ms, that chain waits at least 400 ms.
+
+Follow one chain: `main.js` imports `router.js`, which imports `dashboard.js`,
+which imports `dates.js`. With a given round trip of 100 ms, that chain waits at
+least 400 ms. If the browser knew all four names at the start, the requests
+could leave together, and the wait could shrink to about 100 ms.
 
 You can list the files early with `<link rel="modulepreload">`, which fetches a
 module, then parses and compiles it before anything imports it. The browser may
@@ -141,9 +145,13 @@ is harmless, it keeps what it is unsure about. You can give it two hints:
   result is unused[^webpack].
 
 Both hints are promises that nobody checks. A new file with a side effect, under
-an old `false`, can vanish from the build and break the app[^esbuild]. Take care
-with stylesheets that are imported only for their effect, because the list must
-name them[^webpack].
+an old `false`, can vanish from the build and break the app[^esbuild].
+
+Omar maintains a package of date helpers that is marked `false`. He adds a file
+that registers the German month names when it loads, and imports it only for
+that. No module uses an export of it, so the build may leave it out, and German
+users lose their month names. Take care with stylesheets that are imported only
+for their effect, because the list must name them[^webpack].
 
 A _barrel file_ is an `index.js` that only re-exports other files, so that you
 can write `import { Button } from "./ui"`. A tool must open the barrel and
@@ -178,6 +186,11 @@ guide:
 ```
 
 _Figure: One static import is enough to pull a module into the first load._
+
+The figure opens with every import static, so all 235 KB load first. Make
+`main imports settings` dynamic, and `settings` leaves with `chart`, which takes
+150 KB off the first load. `dates` stays, although `settings` needs it too,
+because `home` still imports it statically.
 
 The same holds in a real app. If any file in the first load imports the editor
 statically, the `import()` elsewhere saves nothing.
@@ -311,15 +324,24 @@ development mode is being explored[^vite-why].
 | Many tiny files         | Fine-grained caching                 | Worse compression and more per-file work   |
 | No bundler, import maps | No build step, simple to debug       | Waterfalls, unused exports and full source |
 
+Start with the route split, because only people who open a route wait for it.
+Split a feature out of its route when it is both heavy and rare. A small feature
+that most visitors use should stay in the route's chunk, because its split adds
+a wait and saves almost nothing.
+
 Prefetching is a trade too. Fetching code that the user never opens spends their
 data, and it competes with files the page needs now.
 [Loading priorities](./loading-priorities.md#telling-it-early) covers that
 ordering.
 
 Lazy chunks also add ways to fail. A route that loads one chunk, then another,
-then its data, is a new waterfall, so start those requests together. A tab
-opened before a deploy can ask for a file that is gone, and the `import()`
-rejects. Handle that rejection.
+then its data, is a new waterfall, so start those requests together.
+
+An open tab can also outlive its files. Lena opens the dashboard at 9:00. At
+9:30 a deploy replaces the reports chunk with one under a new hashed name, and
+the old file is deleted. She clicks Reports at 10:00. Her tab still asks for the
+old name, the file is gone, and the `import()` rejects. Handle that rejection,
+or her click can appear to do nothing.
 
 ## In practice
 

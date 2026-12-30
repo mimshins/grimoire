@@ -219,7 +219,8 @@ week.
 - **Costs:** every save uploads everything, and every other device downloads it.
   Our file costs 14 minutes per save and 300 GiB of old versions a month.
 - **Breaks when:** files are large and saved often. The queue of uploads grows
-  faster than a home connection drains it.
+  faster than a home connection drains it. If our file is saved every ten
+  minutes, each save leaves about four more minutes of uploading behind.
 
 ### Solution 2 — Fixed-size blocks, named by their contents
 
@@ -290,10 +291,16 @@ accept storing popular files once per owner.
 **Deleting old blocks safely.** A block is in use while a current version, or
 one replaced in the last 30 days, lists it. A background job collects the blocks
 that no such version lists. The danger is a race, where the order of two actions
-decides the result. The server tells a client "I have that block", the job
-deletes it, and then the client commits. Three rules close the race:
+decides the result.
 
-- Skip blocks uploaded or asked about in the last few days.
+At 10:00 the server tells the laptop "I have block 40", so the laptop does not
+send it. At 10:01 the job sees that no version lists block 40, and decides to
+delete it. At 10:02 the laptop commits version 8, which lists block 40. The
+server checks, and the block is still there. At 10:03 the job deletes it. Now
+the other devices cannot download version 8 in full. Three rules close the race:
+
+- Skip blocks uploaded or asked about in the last few days. Here that already
+  stops the job at 10:01.
 - The commit checks index rows, and the job deletes them, only under the
   account's lock, so one sees what the other did.
 - Delete the object after its row, and give every upload a new object key, so a
@@ -344,6 +351,12 @@ guide:
 
 _Figure: An insertion shifts every fixed boundary, while content boundaries move
 with the text._
+
+The figure opens with an `X` inserted at the start. In the fixed lane,
+`the quic` has become `Xthe qui`, the `c` has moved into the next block, and so
+on to the end. All 8 blocks are new. In the other lane the first chunk grows by
+one character, and its boundary still falls after `qui`. The other 7 chunks are
+the ones the server already has.
 
 A script cuts a random 64 MiB file both ways and counts what must be uploaded
 after each edit[^sim]. It uses 64 KiB pieces so that it runs in seconds. Read in
@@ -420,7 +433,7 @@ harder.
 - **A device returns after months.** Journal rows older than 30 days may have
   been trimmed. The server says the cursor is too old, and the client compares a
   full listing with its folder instead. It must treat unknown local files as
-  new, not delete them.
+  new, not delete them, because they may exist nowhere else.
 - **The file changes during an upload.** A chunk no longer matches its signed
   hash, so S3 refuses it, and the client scans the file again.
 

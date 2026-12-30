@@ -113,8 +113,11 @@ Every probe takes the same timing fields[^k8s-probes]:
 | `successThreshold`    | 1       | Successes in a row to pass again (must be 1 except readiness) |
 
 At the defaults, liveness restarts a hung container 20 to 30 seconds after it
-stops answering: one period to the first failure, then two more. A common
-pattern probes the same cheap endpoint for liveness and readiness, with a higher
+stops answering: one period to the first failure, then two more. If it hangs
+just after the probe at 0 s, the probes at 10, 20, and 30 s fail. The restart
+comes 30 seconds after the hang. If it hangs just before the first of these
+probes, the same three failures take only 20 seconds. A common pattern probes
+the same cheap endpoint for liveness and readiness, with a higher
 `failureThreshold` on liveness. The pod then leaves rotation before the kubelet
 kills it[^k8s-probes].
 
@@ -158,6 +161,11 @@ Amazon's Builders' Library sorts checks by depth[^yanacek]:
   peers, so it rarely fails on many servers at once.
 - A _dependency_ check looks at the systems that the server calls, so it fails
   everywhere when the dependency is down.
+
+One question separates liveness from readiness: would a restart fix it? A
+restart frees a deadlocked pod, but it does not make a slow database fast. If a
+restart would not help, ask whether the fault is in this instance alone. Only
+then does taking it out of rotation leave somebody else to do the work.
 
 So give each probe this job:
 
@@ -207,7 +215,12 @@ _Figure: Removal from the endpoints and the stop signal start together, so the
 app keeps serving briefly after SIGTERM rather than exiting at once._
 
 Because the two run in parallel, nothing guarantees that every proxy has stopped
-sending before the process sees `SIGTERM`. So the usual shape is:
+sending before the process sees `SIGTERM`. Imagine a checkout pod that exits the
+moment the signal arrives, while one proxy needs two more seconds to hear about
+it. For those two seconds the proxy sends checkouts to a pod that is gone, and
+buyers get errors during a routine deploy. If the pod first sleeps for five
+seconds, that covers this proxy, but not one that is six seconds late. So the
+usual shape is:
 
 - Sleep briefly in `preStop`.
 - Then stop accepting new work.
@@ -354,6 +367,11 @@ guide:
 _Figure: With a dependency in liveness, a 30-second database slowdown costs 85
 seconds below peak capacity. With process-only probes it costs only the
 slowdown._
+
+Step the default run to the point where the database recovers, at 40 s. No pod
+can use it, because all four restarted within the last ten seconds. The bottom
+lane stays at zero until 90 s, so the probes alone cause 50 seconds of this
+outage. Now switch the design, and the same lane jumps back to four at 40 s.
 
 **The result.** The new design has process-only liveness, readiness for warm-up
 and draining, and a 120-second startup budget. With it, a database blip costs 30

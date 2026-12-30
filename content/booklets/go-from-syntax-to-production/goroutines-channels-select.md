@@ -287,6 +287,9 @@ and those waiting to receive.[^chan-go] You can draw most channel bugs with it:
 _Figure: A send that finds no receiver and no room puts its goroutine in a
 queue, and only a receiver gets it out._
 
+One receive takes out one name and makes room for one more. So it frees one of
+the two senders, and the other still waits.
+
 The repair that Ines made that evening was one argument:
 
 ```go
@@ -297,6 +300,11 @@ This is a _buffered channel_. A send waits only when the buffer is full. There
 are three goroutines, and each sends at most once, so there is always room.
 Aya's goroutine leaves her name in the buffer and ends. When nobody can reach
 the channel any more, the garbage collector takes it, names and all.
+
+What it gives up is the meeting. After an unbuffered send, the sender knows that
+somebody has the value. After a buffered one it knows only that there was room,
+and nobody ever reads Aya's name. That is fine here, because one courier is
+enough.
 
 The next day the staircase was gone, and the graph had a gentle slope instead.
 We'll get to the slope.
@@ -692,6 +700,13 @@ sequenceDiagram
 
 _Figure: The stop goes out through one channel, and the news that everybody has
 stopped comes back through the other._
+
+Put the three couriers in the middle lane. Wim accepts, so `Offer` has its
+result and closes `done`. Joost's phone is still in his jacket, but his `ask`
+hears `done`, returns false, and his goroutine ends. Aya tapped just before
+`done` closed, and her goroutine is stuck at `accepted <- "Aya"`. The empty loop
+takes her name and throws it away, so she can end too. Now `asking.Wait`
+returns, and the waiter closes `accepted`.
 
 There is a price. If some `ask` ignores `done`, `Offer` hangs. We prefer that,
 because a test with one courier who never answers will find it, and in

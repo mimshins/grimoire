@@ -83,6 +83,12 @@ still reaches every consumer._
 The cards assume, as a given of the exercise, that all four teams read the
 shared record.
 
+The figure opens on a small request: Billing adds a tax-exempt flag. In the
+shared model, Billing edits the record, and Sales, Shipping, and Support must
+review a field that is not theirs. Switch to bounded contexts, and the same flag
+stays on Billing's card. Then let Sales split the published name. Now all three
+other teams update a translation, because the name crosses their boundary.
+
 ## How it works
 
 Domain-Driven Design (DDD) is an approach to complex software that Evans
@@ -106,11 +112,12 @@ everyone on the team, within one bounded context[^ref]. "Ubiquitous" means it is
 the same in speech, diagrams, documents, and code. It does not mean that the
 whole company shares it.
 
-Without it, experts use their jargon, developers use design terms, and someone
-translates in every meeting. Evans's remedy is to treat a change in the language
-as a change to the model. When the words change, you rename classes, methods,
-and modules[^ref]. Experts should object to terms that fail to convey the
-domain, and developers should watch for ambiguity that would trip up the
+In a warehouse, Mara reaches for an item and the shelf is empty. She calls that
+a short pick, and the developers call it status 3. Without a shared language,
+someone translates in every meeting. Evans's remedy is to treat a change in the
+language as a change to the model. When the words change, you rename classes,
+methods, and modules[^ref]. Experts should object to terms that fail to convey
+the domain, and developers should watch for ambiguity that would trip up the
 design[^ful].
 
 In code, the difference is visible:
@@ -199,6 +206,13 @@ The named relations are these[^ref]:
 | Open host service  | Upstream offers one protocol that every consumer uses                           | The protocol must stay coherent and serve many clients, so one-off needs stay outside                                              |
 | Published language | A well-documented shared format carries information between contexts            | Both sides translate, and the format has to be documented and maintained                                                           |
 | Separate ways      | No integration at all                                                           | Some duplicated effort, and no data flows between them                                                                             |
+
+One dependency can take several of these forms. Billing wants to send an invoice
+when a parcel arrives, so it needs the delivery time from Shipping. That makes
+Shipping upstream. If Shipping puts the request in its plan, the relation is
+customer-supplier. If Shipping has no time for it, Billing can conform and use
+Shipping's idea of a delivery as it is. If Support and Sales want the same data,
+one open host service can replace three private arrangements.
 
 The last row is a real option, because integration is always expensive and
 sometimes the benefit is small[^ref]. Teams often use an open host service and a

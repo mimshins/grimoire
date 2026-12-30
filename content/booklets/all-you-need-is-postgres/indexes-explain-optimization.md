@@ -334,9 +334,13 @@ equality, limits the part of the index that is read. Conditions further to the
 right are still checked in the index, but they don't necessarily make that part
 smaller.[^multicolumn]
 
-People will tell you to put the most selective column first. Ignore them. If
-both columns are compared with `=`, either order finds the same entries, and
-what matters then is which column other queries use alone.
+People will tell you to put the most selective column first. Ignore them.
+Restaurant 1 has 909 cancelled orders. An index on `(restaurant_id, status)`
+keeps those 909 entries side by side, and so does one on
+`(status, restaurant_id)`. If both columns are compared with `=`, either order
+finds the same entries. What matters then is which column other queries use
+alone. The tablet asks for a restaurant without a status, so here the restaurant
+goes first.
 
 ### When the first column is missing
 
@@ -719,11 +723,11 @@ ORDER BY total_exec_time DESC;
 ```
 
 Sort by total time, because that's where the machine's time goes. Half a
-millisecond, a million times an hour, deserves your attention more than a report
-that takes ten seconds once a night. Here one statement makes up 5% of the calls
-and more than 99% of the time. Then compare the mean with the maximum: 40 ms
-against 2,785. That gap is Greta's ticket, and it was there from the first day
-for anyone who looked.
+millisecond, a million times an hour, is 500 seconds of work in every hour. It
+deserves your attention more than a report that takes ten seconds once a night.
+Here one statement makes up 5% of the calls and more than 99% of the time. Then
+compare the mean with the maximum: 40 ms against 2,785. That gap is Greta's
+ticket, and it was there from the first day for anyone who looked.
 
 `pg_stat_statements` tells you which query, and leaves out the values that made
 it slow. For those, `auto_explain` writes the plan of any statement over a
@@ -1228,8 +1232,11 @@ LIMIT 20;
 ```
 
 Postgres compares the pair from left to right, as you would.[^rowcompare]
-Written as two separate conditions it would be wrong, since an older order with
-a higher id would go missing.
+Written as two separate conditions, `placed_at < …` and `id < 992173`, it would
+be wrong. Imagine that Greta has an order from the day before with the
+id 992500. The pair keeps it, because the older time already decides. The
+separate condition on the id drops it, and it was too old for the first page, so
+she never sees it at all.
 
 **5. Check the ordinary customer too.** An improvement for one user is sometimes
 paid for by the other hundred thousand. These are the pages visited for one view

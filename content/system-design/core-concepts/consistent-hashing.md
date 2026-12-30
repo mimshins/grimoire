@@ -37,7 +37,9 @@ service on each request.
 
 The obvious rule is `node = hash(key) % n`. It is fast and even, and it needs no
 state. It also breaks the moment `n` changes, because almost every key now maps
-to a different node. For a cache, that is a cluster-wide
+to a different node. With 4 nodes, a key whose hash is 29 lives on node 1,
+because 29 % 4 = 1. Add a fifth node, and 29 % 5 = 4. Every client now asks node
+4, which has never seen the key. For a cache, that is a cluster-wide
 [miss storm](../reliability/cache-stampede.md) that lands on the database. For a
 store, you have to migrate nearly all the data.
 
@@ -98,6 +100,10 @@ guide:
 _Figure: Add a node and watch what moves. Only the keys between the new node and
 its predecessor change owner. Everything else stays put._
 
+The figure opens with 11 keys on C, 8 on A, and 5 on B. Add a node, and D lands
+between A and C. It takes one key from C, while A and B lose nothing. But C
+still has 10 of the 24 keys, because the ring does not promise an even load.
+
 ### Lookup
 
 Keep the positions in a sorted array. To find an owner, binary-search for the
@@ -148,6 +154,11 @@ _Figure: One common shape for a join. Systems differ in how the nodes agree on
 membership. Dynamo-style stores gossip it between nodes[^dynamo], and others use
 a coordinator._
 
+Until the ring update arrives, clients keep asking E, which still has the keys.
+If D announced itself before the copy, those requests would reach a node without
+the data. The figure leaves out writes that reach E during the copy, and a real
+join needs an answer for those too.
+
 ### Virtual nodes
 
 With one position per node, the arcs are random, and random arcs are uneven, so
@@ -161,6 +172,10 @@ effects[^dynamo]:
 - A departing node's load spreads across many nodes rather than landing on a
   single successor.
 - A bigger machine can take more positions, and so a bigger share.
+
+Turn on virtual nodes in the ring figure while it has three nodes. C, A, and B
+go from 11, 8, and 5 keys to 9, 7, and 8. If D joins now, it takes four keys
+from B and three from C.
 
 ```chart
 type: line
@@ -312,8 +327,8 @@ lands on a single neighbor. That is the cascading overload from
   as versioned configuration, so two clients can tell when their views differ.
 
 **The result.** You have one ring with 150 positions per node, and you grow it
-one node at a time. No step chills more than 8% of the cache. The busiest node
-runs 11% above an even share, and a failure spreads its load fifteen ways.
+one node at a time. No step chills more than about 8% of the cache. The busiest
+node runs 11% above an even share, and a failure spreads its load fifteen ways.
 
 ## In an interview
 

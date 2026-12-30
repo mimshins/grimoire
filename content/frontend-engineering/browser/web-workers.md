@@ -105,6 +105,11 @@ surprise people[^clone]:
   private fields.
 - Getters and property settings such as "read only" do not survive.
 
+The page sends an instance of its `Order` class, with a price of 40, a quantity
+of 3, and a `total()` method. The worker receives the two numbers, and its call
+to `order.total()` throws, because the method stayed behind. If the worker sets
+its quantity to 5, the page's order still says 3.
+
 The cost grows with the size and shape of the data, because both sides walk the
 whole value. In 2019 the web developer Surma sent nested objects between threads
 on a 2018 laptop and two Android phones. The length of an object written as JSON
@@ -159,12 +164,18 @@ that[^coi]. Check `crossOriginIsolated` in code before you create the buffer.
 As of December 2026, Chromium alone also has a `Document-Isolation-Policy`
 header, from Chrome 137, which isolates one document without that pair[^dip].
 
+Copy, transfer, and shared memory differ in who may use the data afterward.
+After a copy, each side has its own. After a transfer, only the receiver can.
+With shared memory both can, in the same bytes, so they have to coordinate.
+
 ### What is worth moving
 
 Compare two times: how long the computation blocks the page, and how long the
 page spends writing and reading messages. A worker helps when the first is large
-and the second is small. It hurts when you send megabytes to save a few
-milliseconds of work.
+and the second is small. Assume that a copy costs 5 ms per megabyte on each
+side, as the worked example does. Sending 8 MB to avoid a 10 ms computation
+blocks the page for 40 ms, so it is worse than no worker. Receiving 0.1 MB from
+a 600 ms computation blocks it for 0.5 ms.
 
 A good fit has a small question and a lot of work, such as searching data the
 worker already holds. A poor fit is a small calculation on large page state. So
@@ -281,6 +292,12 @@ sequenceDiagram
 _Figure: Cancelling is a request, so the page must still ignore answers that
 were already on the way._
 
+Request 1 is a search for `lam`, and the user then types a `p`. The page cancels
+request 1, but a piece with rows for `lam` is already on its way. Without the
+identifier, the page would list those rows under the word `lamp`. The pause
+matters as much. If the worker ran one loop of 600 ms, the cancel and the search
+for `lamp` would both sit in its queue until the loop ended.
+
 Two other ways stop a worker. `worker.terminate()` kills it immediately, running
 code included[^html]. That is certain, but you lose everything the worker held
 and pay the start-up cost again. With shared memory, the page can set a flag
@@ -297,7 +314,8 @@ Listen for these:
 - `messageerror`, which fires when a message arrives but cannot be
   rebuilt[^html].
 - A rejected promise that nobody handles fires `unhandledrejection` inside the
-  worker only[^html].
+  worker only[^html]. The page hears nothing, and the user sees a search that
+  never finishes.
 
 So catch errors in the worker and send them back as ordinary replies, as the
 code above does. In the page, reject every pending job in the `error` handler,
@@ -346,7 +364,10 @@ browser can draw and handle input.
 
 Yielding is simpler because the data stays where it is. It fails when a step
 cannot be split, such as one library call that runs for 300 ms. A worker handles
-that, and it can use a second processor core.
+that, and it can use a second processor core. So start with yielding when the
+work splits into short steps and a later finish is acceptable. Choose a worker
+when a step cannot be split or the total time matters, provided that the large
+data can stay on the worker's side or move there as bytes.
 
 ## Worked example
 

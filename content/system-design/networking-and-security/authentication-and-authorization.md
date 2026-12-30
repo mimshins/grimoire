@@ -117,7 +117,10 @@ which hides the claims[^jwt].
 
 ### Access and refresh tokens
 
-You cannot take back a self-contained token, because it stays valid until `exp`.
+Alice's phone is stolen, and at 12:00 she signs out everywhere from her laptop.
+A session ends when the server deletes its row. A self-contained token issued at
+11:58 for a week cannot be taken back, because it stays valid until `exp`.
+
 So use two. An **access token** goes to APIs and lives minutes. A **refresh
 token** goes only to the authorization server, never to APIs, and buys new
 access tokens[^rfc6749]. That is what lets access tokens be short-lived, which
@@ -125,11 +128,15 @@ limits the damage of a leak[^oauth-bcp].
 
 Revocation then happens at the authorization server, which sees the refresh
 tokens. Revoke one, and the user is out when the current access token expires.
+If Alice's access token from 11:58 lives five minutes, the thief is out at
+12:03.
+
 For apps that cannot keep a secret, the server has two choices. It can bind a
 refresh token to one installed copy of the app with a key that the copy must
-prove it holds. Or it can _rotate_ the tokens. Rotation replaces the token on
-every use, so a stolen copy and the real one collide, and the server revokes the
-active token[^oauth-bcp].
+prove it holds. Or it can _rotate_ the tokens, which replaces the token on every
+use. A thief copies Alice's refresh token, but her app redeems it first and gets
+a new one. When the thief presents the old copy, the two collide, and the server
+revokes the active token[^oauth-bcp]. So Alice has to sign in again.
 
 ### OAuth 2.0 and OpenID Connect
 
@@ -174,6 +181,10 @@ sequenceDiagram
 
 _Figure: The code is useless without the verifier, which never left the app. The
 ID token stays in the app, and only the access token reaches the API._
+
+A thief who also saw the hash in the first redirect is no closer, because the
+server asks for the value that produced it. But PKCE protects only the code. A
+stolen access token still works until it expires.
 
 ### Service to service
 
@@ -250,6 +261,11 @@ guide:
 _Figure: The gateway can prove who Bob is, but only the service that holds order
 7781 can see that it is Alice's._
 
+The figure opens on the leak from the start of this page. Bob passes the five
+gateway checks, the sixth row says `unchecked`, and he gets `200` with Alice's
+order. Try **valid** in the same mode, and Alice's own request looks the same. A
+test that reads only your own orders therefore passes with the hole in place.
+
 ## Trade-offs
 
 **Session or self-contained token.** A session is small, and you can revoke it
@@ -268,6 +284,10 @@ use is a session again. Policy has the same tradeoff. Roles inside the token
 cost nothing to check but stay stale until refresh. A central authorization
 service is fresh, but it is one more network call on every request.
 
+Choose a session when sign-out must be immediate and every server can reach the
+store. Choose short-lived tokens when many services verify callers and a delay
+of one token lifetime is acceptable.
+
 ## Failure modes
 
 - **Tokens that live for days.** A leaked week-long JWT works for a week, and
@@ -275,7 +295,8 @@ service is fresh, but it is one more network call on every request.
 - **Accepting `alg: none` or the wrong key.** A JWT names its own algorithm, and
   some libraries trusted it. An attacker sets `none` and the token "validates"
   unsigned. Or the attacker switches `RS256` to `HS256`, so that the RSA public
-  key becomes an HMAC secret[^jwt-bcp]. The verifier, never the token, fixes the
+  key becomes an HMAC secret[^jwt-bcp]. Either way, the attacker writes the
+  claims and can be any user. The verifier, never the token, fixes the
   algorithms and keys, and it checks that the key belongs to the
   issuer[^jwt-bcp].
 - **Authentication without object checks.** Every route checks the token, but
@@ -284,8 +305,10 @@ service is fresh, but it is one more network call on every request.
 - **Tokens accepted by the wrong service, and the confused deputy.** A service
   can replay a token it received to another service, which accepts it unless it
   checks that `aud` names itself[^jwt-bcp]. Likewise, a service that calls
-  another with its own broad credentials lends every caller its authority. Pass
-  the user's identity along, and let the last service decide.
+  another with its own broad credentials lends every caller its authority. Bob
+  asks an invoice service for order 7781, and it fetches the order as itself.
+  The orders service sees a trusted caller and never hears of Bob. Pass the
+  user's identity along, and let the last service decide.
 - **Tokens in URLs and logs.** Browsers, proxies, and operating systems store
   and log URLs, so best practice forbids access tokens in a query
   string[^oauth-bcp]. Use the `Authorization` header, and keep it out of logs.
@@ -317,10 +340,12 @@ an API gateway. At peak, 400,000 users are active in an hour, sending 20,000
 requests per second. When a user signs out everywhere or an account closes, API
 access must stop within five minutes. These are givens of the exercise.
 
-**Step 1 — Sign-in.** Both apps are public clients, so neither can keep a
-secret. They use OpenID Connect with the authorization code flow and
-PKCE[^oauth-bcp]. The ID token tells the app who signed in. The app sends only
-the access token to the API, with `aud` set to `orders-api`.
+**Step 1 — Sign-in.** The mobile app is a _public client_, which cannot keep a
+secret. The web app signs in through its own backend, which can, so it is a
+_confidential client_[^rfc6749]. Both use OpenID Connect with the authorization
+code flow and PKCE[^oauth-bcp]. The ID token tells each client who signed in.
+The client sends only the access token to the API, with `aud` set to
+`orders-api`.
 
 **Step 2 — Session or token.** A session costs a store lookup on all 20,000
 requests per second. With a five-minute access token, the gateway verifies it

@@ -32,7 +32,7 @@ const PROBLEMS: { code: string; wrong: string; by: string[] }[] = [
   },
   {
     code: "+ total = addTax(cart) - discount",
-    wrong: "The ticket says: discount first, then tax.",
+    wrong: "The shop wants the discount first, then tax.",
     by: ["Check intent"],
   },
   {

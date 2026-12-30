@@ -506,10 +506,17 @@ There's a reason why the lock and the check for an open run are two statements.
 We tried it as one, with the check in the `WHERE` clause. `TestManySchedulers`
 lets eight schedulers loose on a single schedule, and in nine of ten attempts it
 found two runs open at once. A statement sees the database as it was when the
-statement began. Say another scheduler commits a run in the meantime. The row
-lock tells you about the new `ticks`, but the subquery on `jobs` still sees the
-old jobs. A volatile function takes a fresh snapshot for each query inside
-it,[^snapshot] so a second statement sees what the last holder of the lock did.
+statement began.
+
+With "all", the nights of the 19th and the 20th both need a run. Scheduler B's
+statement begins while A is still at work, and it reaches the schedule just
+after A has started the 19th and committed. The row lock shows B the new
+`ticks`, so B goes on to the 20th. But the subquery on `jobs` still sees the
+table from before A's commit, where no job is open. So B starts the 20th beside
+the 19th.
+
+A volatile function takes a fresh snapshot for each query inside it,[^snapshot]
+so a second statement sees what the last holder of the lock did.
 
 #### The loop
 
@@ -807,8 +814,9 @@ schedule moves on, and the night's invoices are still not there. Watch for dead
 runs as well as late ones.
 
 **A run that is always longer than its interval.** One slow night is absorbed.
-If every hourly run takes seventy minutes, "once" drops one now and then, and
-"all" falls further behind each day without ever failing. Compare the length of
+If every hourly run takes seventy minutes, a day has room for about 20 of them,
+and 24 come due. "Once" drops the difference. "All" keeps it, and falls three or
+four runs further behind each day without ever failing. Compare the length of
 the runs with the interval before the two meet.
 
 **Everybody at half past two.** People choose round times. At Google so many
@@ -825,8 +833,9 @@ in the meantime does not, and that takes an idempotency key
 ([chapter 12](./durable-workflows.md)).
 
 **A handler that looks at the clock.** `CURRENT_DATE` in a nightly job is a bug
-that waits for the first late run. The date also depends on the time zone of
-whichever session asks. Search your handlers for it, and for `time.Now()`.
+that waits for the first late run. That run is marked as done, and its invoices
+are for the wrong day. The date also depends on the time zone of whichever
+session asks. Search your handlers for it, and for `time.Now()`.
 
 ## Observe it
 

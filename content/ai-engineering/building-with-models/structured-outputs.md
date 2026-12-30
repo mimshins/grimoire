@@ -47,7 +47,8 @@ hundred and 10,000 calls a day, that is 100 broken requests every day.
 
 _JSON mode_ is a provider setting that closes part of the gap. It makes a
 finished reply valid JSON, but it does not check your keys or values[^openai].
-The stronger setting takes your schema and enforces it.
+The reply `{"Priority": "urgent"}` satisfies it and still breaks your code. The
+stronger setting takes your schema and enforces it.
 
 ## How it works
 
@@ -68,11 +69,13 @@ instead of a test of every token[^willard]. Their method is the base of the
 Outlines library.
 
 Nested structures need more, because the machine must remember how many brackets
-are open. A _context-free grammar_ is a set of rules that can refer to each
-other, and a machine with a stack reads it. XGrammar, one such engine,
-precomputes the tokens whose fate does not depend on the stack. For a JSON
-grammar and Llama 3.1, its authors cut the tokens left to check during
-generation to 120 of about 128,000[^xgrammar].
+are open. After `{"rows": [[1` it has to know that two square brackets and one
+brace still wait to be closed, in that order. With no limit on the depth, no
+fixed set of states can count them all. A _context-free grammar_ is a set of
+rules that can refer to each other, and a machine with a stack reads it.
+XGrammar, one such engine, precomputes the tokens whose fate does not depend on
+the stack. For a JSON grammar and Llama 3.1, its authors cut the tokens left to
+check during generation to 120 of about 128,000[^xgrammar].
 
 ```mermaid
 flowchart TD
@@ -110,6 +113,13 @@ guide:
 _Figure: Toy example. The mask can force a valid value that was not the model's
 first choice._
 
+At step 4 the model gives 55% to `urgent`, 30% to `high`, 10% to `low` and 5% to
+`Sure`. The mask removes `urgent` and `Sure`, so the two legal labels share
+everything: `high` gets 30 ÷ 40 = 75%. The reply then says `high`, and nothing
+in it shows that the model wanted another word. With the token limit on, the
+reply ends as `{"priority":"`. Each of its three tokens was legal, and the text
+is still not valid JSON.
+
 The pick can stay
 [greedy](../model-foundations/sampling-and-decoding.md#greedy-decoding) or
 random. When a single token is legal, such as a closing brace, the model has no
@@ -141,7 +151,9 @@ first-request delay. If you serve your own model, both are yours.
 
 The promise is narrow and useful: a reply that finishes normally parses, and it
 follows the parts of the schema that the engine enforces. Check these four gaps
-in code.
+in code. The first is the hardest to notice, because a false value can pass
+every check of shape. The others usually show up in the stop reason or in a
+validator.
 
 **True values.** The mask knows the grammar and nothing about your ticket. A
 well-formed `order_id` can be [invented](../model-foundations/hallucination.md).
@@ -222,7 +234,10 @@ The same schema can describe [tool arguments](./tool-calling.md).
 
 The model writes the object from first key to last, and each token depends on
 the ones before it. So order is part of the design. A key written after the
-verdict cannot inform it.
+verdict cannot inform it. A ticket complains about a late parcel and mentions
+the shipping fee. With `category` first, the model may write `billing` and then
+copy a sentence that fits. With `evidence` first, the sentence about the late
+parcel can already be there when it picks the category.
 
 - **Explanation before verdict.** Put `evidence` or a short `explanation` first.
   In one 2026 study, answer-first schemas often lowered accuracy, most sharply
@@ -287,6 +302,10 @@ complete reply[^openai].
 | JSON mode               | Valid JSON                  | Keys and values are unchecked          |
 | Schema enforcement      | Your shape                  | Schema subset, compile time            |
 | Answer freely, reformat | Room to reason in any style | A second call, and it can lose details |
+
+When code reads the reply and your provider supports the schema, start with
+schema enforcement. Pay for the second call only if your own test shows that the
+schema costs accuracy.
 
 ### Do format constraints hurt answers?
 

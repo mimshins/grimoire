@@ -79,8 +79,12 @@ that you wear one of two hats[^prep]:
   ones[^prep].
 
 The reason is diagnosis. When a test fails under the first hat, your last edit
-is wrong. When it fails after a mixed edit, you first have to work out whether
-the difference was intended.
+is wrong. A mixed edit is harder to read. Lena extracts the shipping rule and,
+in the same edit, raises the free-shipping limit from 5,000 to 6,000 cents. The
+test for a guest order of 5,500 cents now fails, because shipping was added. It
+may be the new limit at work, or a slip in the extraction, and the test cannot
+tell her which.
+
 [Review](../working-in-a-team/code-review.md#the-size-of-a-change) has the same
 problem. Google's guide for engineers says it is usually best to put
 refactorings in a separate change from features and fixes[^small]. It allows
@@ -129,6 +133,12 @@ guide:
 
 _Figure: A step can change behavior while every existing test passes._
 
+The slip is in the third step. The extracted `shipping` receives the subtotal,
+where the old code used the amount after the discount. The three original
+orders, of 2,000 and 8,000 cents, are on the same side of the limit either way.
+The added member order is 5,400 cents before the discount and 4,860 after it, so
+only that one shows the lost 500 cents of shipping.
+
 #### When a tool takes the step
 
 An editor or IDE can rename, extract and move code for you, using its parsed
@@ -165,6 +175,10 @@ this[^char]:
 2. Assert a value you know is wrong.
 3. Read the real value from the failure.
 4. Put the real value in the assertion, and repeat with other inputs.
+
+For the member order of 5,400 cents in the figure above, assert 0. The test
+fails and reports 5,360, so 5,360 goes into the assertion. You did not have to
+know the shipping rule to write it.
 
 Aim the inputs at the area you will change[^char], and try values on both sides
 of each limit. If a result looks like a bug, record it anyway and raise it
@@ -232,7 +246,8 @@ submitted on its own[^lsc].
 
 Three details matter at any size:
 
-- **Both forms must work during the change.** A forwarding function or a type
+- **Both forms must work during the change.** One shard may merge on Monday
+  while another waits a week for its owner. A forwarding function or a type
   alias lets old callers run while new ones move[^lsc].
 - **Flaky tests hurt more.** A [flaky test](../testing/flaky-tests.md) passes
   and fails on the same code. It slows the whole change, even when no shard did

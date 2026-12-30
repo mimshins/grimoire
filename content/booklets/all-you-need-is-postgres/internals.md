@@ -798,9 +798,10 @@ WHERE relfilenode = pg_relation_filenode('orders')
 Every visit adds one to the count, up to five. The sum left it at one, and
 you've added two. When a buffer is needed, a hand goes around all of them like
 the hand of a clock. It takes one off each count it passes and stops at the
-first zero.[^buffer-readme] A page that is used all the time is never at zero
-when the hand comes by. It's cheaper than keeping a list in order, and nearly as
-good.
+first zero.[^buffer-readme] If nobody asks for Bram's page again, its count of 3
+lasts for three rounds, and the fourth takes the buffer. A page that is used all
+the time is never at zero when the hand comes by. It's cheaper than keeping a
+list in order, and nearly as good.
 
 A miss in shared buffers isn't always a trip to the disk, because the operating
 system caches files as well. That is why the usual advice is 25% of the memory
@@ -809,7 +810,8 @@ for `shared_buffers`, and rarely more than 40%.[^config-resource]
 The other memory setting is `work_mem`, and the usual mistake is to read it as a
 limit per query. It's the limit for one sort, and a hash table may take twice as
 much. A query can have several of each, in several parallel processes, on every
-connection.[^config-resource] With 200 connections and 64 MB, a bad evening can
+connection.[^config-resource] With 200 connections and 64 MB, one sort on each
+is 12.8 GB, and one hash table on each can be twice that. So a bad evening can
 ask for more memory than the machine has. Leave it low, and look for `Disk:` or
 for more than one `Batches:` in the plans that matter. Raise it for those, with
 `SET LOCAL`.
@@ -1316,9 +1318,10 @@ ORDER BY live;
 A fifth is right for small tables and late for big ones. Since version 18
 there's a cap, `autovacuum_vacuum_max_threshold`, but it is 100 million rows.
 Give each of your largest tables an `autovacuum_vacuum_scale_factor` of 0.01 or
-0.02. When vacuum can't keep up, somebody will want to turn it off because it is
-"always running". It's always running because it's behind. Let it work harder,
-by raising `autovacuum_vacuum_cost_limit`.
+0.02. At 0.01, the courier positions get their vacuum after 43,871 dead rows and
+not after 876,477. When vacuum can't keep up, somebody will want to turn it off
+because it is "always running". It's always running because it's behind. Let it
+work harder, by raising `autovacuum_vacuum_cost_limit`.
 
 You couldn't really turn it off if you tried. A transaction number has 32 bits,
 and a busy database gets through four billion of them. After that they start

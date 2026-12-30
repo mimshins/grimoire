@@ -92,8 +92,15 @@ guide:
 ```
 
 _Figure: The defences cut the database calls at expiry from 24 to one per
-instance, then to one. But only serving stale and early refresh do it without
-making anyone wait._
+instance, then to one. Only serving stale does it without making anyone wait.
+Early refresh moves a few calls before expiry, and only the reads that refresh
+wait._
+
+Step across tick 5 and read its database calls and its **worst ms**. With no
+defence, 24 calls hit a database that can take 4. The slowest response takes 500
+ms. Singleflight still sends 8, twice the capacity. The lock sends 1, but its
+worst response stays at 500 ms, because the other readers wait for that one.
+Serving stale also sends 1, and its worst response is about 1 ms.
 
 ### Coalescing inside one process
 
@@ -157,7 +164,37 @@ per recompute. nginx exposes both edges. `proxy_cache_lock_age` lets one more
 request through if the first did not finish in time. After
 `proxy_cache_lock_timeout`, the waiters go to the origin themselves[^nginx].
 
-A holder that stalls past its lease can still overwrite a newer value. The TTL
+A holder that stalls past its lease can still overwrite a newer value. Here the
+page shows a price, which drops from 25 to 20 while instance A stalls.
+
+```mermaid
+sequenceDiagram
+    accTitle: A stalled lock holder overwrites a newer page
+    accDescr: Instance A takes the lock, reads price 25, and stalls. The price changes to 20 and the lock expires. Instance B takes the lock, reads 20, and writes the new page. A wakes and writes the old page with 25 over it.
+    participant A as Instance A
+    participant R as Redis
+    participant D as Database
+    participant B as Instance B
+    A->>R: 0 s: SET lock NX EX 5
+    R-->>A: OK
+    A->>D: 1 s: read price
+    D-->>A: 25
+    Note over A: stalls
+    Note over D: 3 s: price is now 20
+    Note over R: 5 s: lock expires
+    B->>R: 6 s: SET lock NX EX 5
+    R-->>B: OK
+    B->>D: 6 s: read price
+    D-->>B: 20
+    B->>R: 7 s: SET page, price 20
+    A->>R: 9 s: SET page, price 25
+```
+
+_Figure: The lock expired as it should, but nothing stops its former holder from
+writing. The cache now shows 25 while the database says 20._
+
+The token check guards only the release of the lock. A's write is an ordinary
+`SET`, so Redis accepts it, and readers see 25 until the page expires. The TTL
 bounds that damage, and a
 [fencing token](../distributed-coordination/leases-and-fencing.md#fencing-tokens)
 prevents it. Redis points to
@@ -176,8 +213,10 @@ the hard TTL[^aws-builders].
 
 HTTP calls it `stale-while-revalidate`. `max-age=600, stale-while-revalidate=30`
 means fresh for 600 s. After that, the cache may serve the stale copy for 30 s
-more while it revalidates without blocking. A refresh starts only if a request
-lands inside that window, so a sparse key still blocks some requests.
+more while it revalidates without blocking. A page stored at 10:00:00 is fresh
+until 10:10:00. A reader at 10:10:12 gets the old copy at once and starts the
+refresh. If nobody reads until 10:10:45, no refresh starts, the window is over,
+and that reader waits. So a sparse key still blocks some requests.
 `stale-if-error` covers origin errors the same way[^rfc5861].
 
 [CDNs](../networking-and-security/cdn.md) do it at the edge. On Cloudflare the
@@ -200,6 +239,11 @@ beside the value. On a miss, or when `now − Δ · β · ln(rand()) ≥ expiry`
 read recomputes and records the new Δ[^xfetch]. Since `ln(rand())` is negative,
 that term is a random head start: exponential, scaled by Δ, with mean β · Δ. At
 _r_ seconds before expiry, one read fires with probability `exp(−r / (β · Δ))`.
+
+A page takes Δ = 0.8 s to build and gets 2,000 reads a second, with β = 1. At 8
+s before expiry the probability is `exp(−10)`, about 1 in 22,000, so a refresh
+in that second is unlikely. At 4 s it is `exp(−5)`, about 1 in 150. If no read
+has refreshed the page by then, one almost certainly does so in that second.
 
 Scaling by Δ ties the head start to how long a refresh takes. The paper proves
 that the exponential choice is optimal, and it shows that the choice needs no
@@ -250,6 +294,9 @@ are not hot enough to stampede, and a key whose rate × recompute time is near
 one needs none of this.
 
 ## Failure modes
+
+The first two can bring the overload back to the database. The third is quieter:
+users read old data, and no error tells them.
 
 - **One recompute per instance.** Singleflight alone looks fine on eight
   instances, but it sends forty recomputes once an

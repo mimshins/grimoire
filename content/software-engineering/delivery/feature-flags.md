@@ -82,7 +82,10 @@ because each kind needs different care.
 
 - A _release flag_ lets incomplete code ship to production. Hodgson says it
   should generally not stay much longer than a week or two, though one that
-  holds back a product feature may stay longer[^hodgson].
+  holds back a product feature may stay longer[^hodgson]. In his model, its
+  answer is typically the same for the whole life of a deployed
+  version[^hodgson]. This page uses the name more widely, also for a flag that
+  you change without a deploy or roll out by user share.
 - An _experiment flag_ puts each user in a group and keeps them there, so that
   you can compare the groups.
 - A _kill switch_ is a long-lived ops (operations) flag that turns off something
@@ -139,6 +142,11 @@ A remote call for every server request would add network delay and make the flag
 service a part of your request path. So local evaluation is the usual choice on
 servers. It also keeps user data inside your application[^unleash-arch].
 
+The price is a short delay. The arrow from the flag service to the server SDK
+works in the background, and no request waits for it. With a poll every 15
+seconds, a server can go on using the old rule for about that long after you
+change it.
+
 #### Percentage rollouts
 
 A _percentage rollout_ turns a flag on for a share of users. Picking at random
@@ -154,6 +162,10 @@ function isOn(flagKey: string, userId: string, percent: number): boolean {
   return hash.readUInt32BE(0) % 10_000 < percent * 100;
 }
 ```
+
+The bucket is a number from 0 to 9,999. Imagine that Nina's is 1,234 for
+`new-checkout`. At 5% the limit is 500, so she sees the old page on every click.
+At 20% the limit is 2,000, and she gets the new one. At 50% she still has it.
 
 This gives two properties without storing anything per user. The same user gets
 the same answer on every server. Also, raising the percentage only adds users,
@@ -187,6 +199,11 @@ guide:
 _Figure: Without the flag name in the hash, every rollout starts with the same
 users._
 
+At 20%, `new-checkout` reaches 21 of the 100 users, `new-search` reaches 20, and
+3 users have both. Chance alone predicts about 4, which is 20% of 20%. Untick
+the flag name, and the same 19 users get both features. If those two features
+clash, all 19 meet the problem, and nobody has only one feature to compare with.
+
 Choose the hashed ID with care. A user ID keeps a person stable across devices.
 A session or device ID works before sign-in, but the answer can change at
 sign-in. Unleash returns a random bucket when it has neither a user nor a
@@ -202,6 +219,11 @@ each one asks for itself, they can disagree:
 - Two SDKs hash differently. As of August 2026, OpenFeature's maintainers
   reported this for percentage splits across the SDKs of flagd, their own flag
   engine[^of-update].
+
+Omar opens the checkout just after `new-checkout` was turned on. The web service
+has the new rule, and the pricing service does not. He gets the new page with a
+price for the old flow. Neither service reports an error, because each one
+followed the rules that it had.
 
 So decide once, where the request enters, and send the result with the request.
 [Trace context propagation](../../system-design/operations/distributed-tracing.md#context-propagation)
@@ -341,6 +363,12 @@ and have no rules at all. Then each check returns the default from your code.
 OpenFeature, an open standard for flag APIs, requires exactly that: an
 evaluation never throws, and returns the caller's default when anything goes
 wrong[^openfeature].
+
+At 14:00 Lea pulls a kill switch, and the running instances hide the
+recommendations panel. At 14:05 the flag service fails, and they still hide it.
+At 14:10 autoscaling adds an instance that has never seen the rules. If the
+default in the code is "panel on", that instance shows the panel again, under
+the same load that made Lea turn it off.
 
 So the default is a production decision:
 

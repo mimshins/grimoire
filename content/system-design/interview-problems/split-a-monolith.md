@@ -58,7 +58,8 @@ and keep shipping features.
 
 - A promotions change reaches production within a day.
 - A bad promotions change does not force other teams to roll back.
-- The shop may refuse coupon codes for under a minute, once.
+- The shop may refuse coupon codes for under a minute, once, and once more if it
+  rolls back.
 - You can undo every step until you delete the old code.
 
 **Out of scope:** choosing a cloud or a language.
@@ -91,6 +92,10 @@ One number decides something: the risk that **releasing everything together**
 adds. Assume each team's weekly changes are bad with the same probability p,
 independently. That is rough, but it shows the effect. One release in five
 fails, so 1 − (1 − p)⁶ = 0.2, which gives 1 − p = 0.8^(1/6) and p ≈ 3.7%.
+
+Over a year of 52 weekly releases, about 10 fail, and promotions breaks about 2
+of them. The others are somebody else's mistake, but if the release is rolled
+back, the promotions changes go too.
 
 _Decides:_ a team that releases alone fails about 3.7% of the time, not 20%, and
 undoes only its own work. You can get much of this without a split.
@@ -239,6 +244,12 @@ _Figure: The coupon is held before the order exists and confirmed only after._
    away a use that a real order holds. Requests time out within seconds, so no
    order is still half-made by then.
 
+If the monolith dies after saving, the outbox row is already on disk, so the
+confirm goes out later. If it dies right after "reserved, 10 off", one use of
+`SPRING` is pending and there is no order 71. Step 3 gives the use back after 15
+minutes. Until then the coupon looks more used than it is, which the single
+transaction never allowed. It still never goes past 100.
+
 **5. Move the data.** The tables have one owner at every moment.
 
 | Phase          | Writes go to | Quotes come from      | Undo                    |
@@ -309,7 +320,9 @@ It is still right when **all** of these hold:
 
 The next coupon checkout runs Solution 2's saga under real load for the first
 time. Going back is easy **only until the first new order**, because the old
-database does not have it.
+database does not have it. If order 72 arrives at 03:00 and a pricing bug shows
+at 03:20, repointing the load balancer leaves order 72 behind. Someone has to
+copy it back by hand, or fix the bug while customers wait.
 
 - **Good at:** no coexistence code, the fastest way off a dead platform.
 - **Costs:** no value until the end, and a freeze.

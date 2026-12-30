@@ -45,6 +45,9 @@ memory. Networks drop, laptops sleep, and browsers slow down hidden tabs, while
 the charts still look fine. And not everyone can see a line or tell red from
 green.
 
+Noor, an operator, glances at the wall at 14:10 and sees calm lines on all
+twelve charts. The connection died at 14:03, and the errors began at 14:05.
+
 ## Requirements
 
 **It must** show twelve line charts over a chosen range, such as the last hour
@@ -105,11 +108,15 @@ spike of 2,000 ms, and reduce it to 900 columns[^calc]:
 | The first one only                 | 110 ms              |
 | The smallest and the largest       | 2,000 ms            |
 
-The average and the first sample both erase the spike, so we keep **minimum and
-maximum** per column. A paper showed that four points per column (first, last,
-smallest, and largest) draw a one-color line chart with no wrong pixel. The
-groups must match the pixel columns exactly[^m4]. Minimum and maximum alone come
-close, with some wrong pixels where columns join[^m4], and we accept those.
+The average and the first sample both erase the spike. In its column, 95 samples
+near 100 and one of 2,000 average (95 × 100 + 2,000) ÷ 96, or about 120. The
+operator sees a small bump where a request took two seconds.
+
+So we keep **minimum and maximum** per column. A paper showed that four points
+per column (first, last, smallest, and largest) draw a one-color line chart with
+no wrong pixel. The groups must match the pixel columns exactly[^m4]. Minimum
+and maximum alone come close, with some wrong pixels where columns join[^m4],
+and we accept those.
 
 **Memory.** Two 4-byte numbers × 900 columns × 120 series = 864 kB, however long
 the page runs. _Decides:_ a fixed-size store is possible, so memory has no
@@ -132,11 +139,15 @@ The first chart call is the **snapshot**, the history that fills the screen
 once. Each chart has its own, so one slow query delays one chart. The **cursor**
 is the server's note of how far this client has read. It counts samples in the
 order the server _received_ them, not in the order of their timestamps. So a
-sample that arrives late still comes after the cursor and is not skipped. All
-copies of the query service must read one shared, ordered log, so a cursor means
-the same on each. When a cursor is too old to resume from, the server says so,
-and the client fetches snapshots again. Every answer also carries the server's
-current time.
+sample that arrives late still comes after the cursor and is not skipped. Server
+3's sample for 14:03:05 may arrive when the client has already read up to
+14:03:07. A cursor made of timestamps would ask for everything after 14:03:07
+and never get it.
+
+All copies of the query service must read one shared, ordered log, so a cursor
+means the same on each. When a cursor is too old to resume from, the server says
+so, and the client fetches snapshots again. Every answer also carries the
+server's current time.
 
 **The store.** For each series, the client keeps a fixed ring of _buckets_, one
 per pixel column. A bucket covers `step` milliseconds and holds the smallest and
@@ -185,6 +196,9 @@ the right.
 
 Buckets start at multiples of `step` counted from 1970, on both sides. If they
 started at "now", samples would regroup each second and the lines would shimmer.
+In the one-hour view, a bucket that covers seconds 0 to 3 would cover 1 to 4 a
+second later.
+
 A new range or width needs a new ring and snapshot. So does a corrected value,
 because a minimum or maximum cannot be undone. A sample stamped an hour ahead
 would empty the ring, so the query service must reject or correct such times.
@@ -385,7 +399,10 @@ reader making the writer slow down. `EventSource` has no method for that, only
 unread messages pile up in memory[^ws]. So the client protects itself. Its rings
 are fixed, and a newer value replaces an older one on screen. It also computes
 `Date.now() - serverTime` for each message. The lag is that difference minus the
-smallest one seen on this stream, which cancels the two clocks' disagreement.
+smallest one seen on this stream, which cancels the two clocks' disagreement. If
+the laptop's clock is 40 seconds ahead, the first difference may be 40.1
+seconds. A later message with 46.1 is therefore 6 seconds behind, not 46.
+
 Start the minimum again with each new stream, or one change of the laptop's
 clock would look like endless lag. If the lag passes 5 seconds, close the
 stream, drop the backlog, fetch fresh snapshots, and open a new one. Wait longer

@@ -68,7 +68,9 @@ const shares = {
   leaderWriteSickFollower: either(healthy, atLeast(2, [sick, healthy])),
   quorumOneSickCopy: atLeast(2, [sick, healthy, healthy]),
 };
-for (const [name, share] of Object.entries(shares))
+// Leader reads over all shards: the sick node leads 1 of every `nodes` shards.
+const wholeStoreReads = sick / nodes + healthy * (1 - 1 / nodes);
+for (const [name, share] of Object.entries({ ...shares, wholeStoreReads }))
   console.log(name, `${(share * 100).toFixed(3)}%`);
 
 assert.equal(nodes, 30);

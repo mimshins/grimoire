@@ -145,12 +145,18 @@ _Figure: The stalled client never learns that its lease ended, and only a check
 at storage stops its write. The scenario follows Kleppmann's
 analysis[^kleppmann]._
 
-The 8-second case shows what fencing does not do. It orders requests by token,
-but it knows nothing about time. The resource refuses a write from an expired
-lease only after it hears a newer token. So a new holder should present its
-token to the resource before it reads anything.
-[Replication](../core-concepts/replication.md#failover) does the same with a
-leader's term number.
+Client 1 checks its lease at 3 seconds, sees 7 seconds left, and stalls for 12.
+Its lease ends at 10, and client 2 writes B with token 8 at 12. Client 1 wakes
+at 15 and sends A with token 7. Without the check, A replaces B, and client 2
+was already told that B is stored. With it, storage has seen 8 and refuses 7.
+
+The 8-second case shows what fencing does not do. Client 1 now writes at 11, one
+second after its lease ended and one second before token 8 arrives, and storage
+accepts it. Fencing orders requests by token, but it knows nothing about time.
+The resource refuses a write from an expired lease only after it hears a newer
+token. So a new holder should present its token to the resource before it reads
+anything. [Replication](../core-concepts/replication.md#failover) does the same
+with a leader's term number.
 
 ### What the resource must do
 
@@ -184,8 +190,10 @@ minute[^chubby].
 ### Where the token comes from
 
 The token must never repeat or go backwards, even when the lock service loses a
-node. A counter on one machine cannot promise that. So the number comes from a
-service that orders its changes by
+node. A counter on one machine cannot promise that. It hands 7 to worker A and
+dies before its standby hears of it. The standby still stands at 6, so it hands
+7 to worker B as well. The resource sees two equal tokens and accepts both. So
+the number comes from a service that orders its changes by
 [consensus](./consensus-and-raft.md)[^kleppmann].
 
 | Service   | Number                     | What it is                                                                                                                                                                                                                                                             |
@@ -197,11 +205,13 @@ service that orders its changes by
 ### Leader leases
 
 A leader is a lock holder too. Its term number fences its writes. But when it
-answers a read from its own state, nobody who could reject the answer sees it.
-To be sure that it still leads, a Raft leader exchanges heartbeats with a
-majority before it answers a read-only request[^raft]. A _leader lease_ saves
-that round trip. Followers promise not to elect anyone else for a few seconds,
-and until then the leader answers reads alone, as Chubby's master does[^chubby].
+answers a read from its own state, nobody who could reject the answer sees it. A
+leader that was replaced a second ago may return an old value, and the client
+would believe it. To be sure that it still leads, a Raft leader exchanges
+heartbeats with a majority before it answers a read-only request[^raft]. A
+_leader lease_ saves that round trip. Followers promise not to elect anyone else
+for a few seconds, and until then the leader answers reads alone, as Chubby's
+master does[^chubby].
 
 The price is that safety now rests on clocks, and the Raft paper notes that the
 lease approach assumes bounded clock skew[^raft]. Leases need a known bound on
@@ -264,10 +274,16 @@ lease safe. A longer one lowers the odds of an overlap, but never to zero.
 The last row is how etcd describes its own locks. A version check at the store
 gives the exclusion, and the lease only cuts aborted requests[^etcd-why].
 
+Decide by asking what the resource can do. If it can compare a number, use a
+conditional write, and add the lease when redone work is expensive. If it
+cannot, a lock-delay or a kill narrows the gap. Neither closes it when the stall
+is long or the kill fails.
+
 ## Failure modes
 
 - **A token that goes backwards.** A counter kept on one node can be lost in a
-  failover, so a stale holder's number looks current again[^kleppmann].
+  failover, so a stale holder's number looks current again[^kleppmann]. The
+  fence then admits the stale write, and nothing reports an error.
 - **Expiry on a wall clock.** Redis expires keys by wall-clock time, so a clock
   shift can give one lock to two clients[^redlock].
 - **Unfenced side effects.** Storage rejects the stale write, but the email that

@@ -76,6 +76,11 @@ decides how it ends[^mysql-xa].
    a vote that does not arrive in time, means abort[^gray-lamport]. It sends the
    decision to every participant that voted yes, and each one applies it[^bhg].
 
+In the transfer, shard A holds the debit and shard B the credit. A writes its
+debit to stable storage and votes yes. B finds its disk full and votes no. The
+coordinator decides abort, and A undoes the debit, so no money has moved. Had A
+committed as soon as its own half was ready, the 40 would be gone.
+
 A yes vote is a promise: "whatever you decide, I can carry it out, even after a
 crash." Having made it, the participant gives up the right to abort on its
 own[^bhg].
@@ -90,17 +95,25 @@ the transaction is committed, even if no participant has heard yet.
 Recovery reads these records. A coordinator that restarts and finds a commit
 record knows that it decided commit, and can tell any participant that asks. One
 that finds no record may decide abort, because no participant can have been told
-to commit[^bhg]. That rule is why the record must come before the messages. XA
-makes it the default, _presumed rollback_: the coordinator records commit
-decisions and the list of participants, and records nothing for an abort[^xa].
+to commit[^bhg].
+
+That rule is why the record must come before the messages. In the reverse order,
+the coordinator tells shard B to commit and crashes before it writes anything. B
+keeps the credit. The restarted coordinator finds no record and aborts shard A,
+so 40 appears from nothing.
+
+XA makes "no record means abort" the default, called _presumed rollback_. The
+coordinator records commit decisions and the list of participants, and records
+nothing for an abort[^xa].
 
 ### The in-doubt window
 
 Between voting yes and hearing the decision, a participant is _in doubt_. The
 textbook term is its _uncertainty period_[^bhg]. It cannot abort, because the
-coordinator may already have logged commit. It cannot commit either, because
-another participant may have voted against it. It also keeps every lock it took,
-so rows it wrote stay blocked for other transactions[^pg-prepare].
+coordinator may already have logged commit. If shard A then undid its debit on
+its own, shard B would still add the 40. A participant cannot commit either,
+because another participant may have voted against it. It also keeps every lock
+it took, so rows it wrote stay blocked for other transactions[^pg-prepare].
 
 Suppose the coordinator fails after everyone voted yes. Then nobody alive knows
 the outcome, and the participants wait until someone repairs it[^gray-lamport].
@@ -132,6 +145,12 @@ guide:
 _Figure: A crash before the coordinator logs the decision forces an abort, and a
 crash after it delays the commit. Either way the participants hold their locks
 for the whole outage._
+
+Compare the two crashes from where P1 stands. In both it voted yes, heard
+nothing, and shows `IN DOUBT`. Only the coordinator's log differs, and P1 cannot
+read it, so any guess would be wrong in one of the two runs. Then let P2 vote no
+and crash the coordinator before logging. P1 and P3 are still in doubt, but now
+asking helps, because P2 knows that the answer can only be abort.
 
 ### Three-phase commit
 
@@ -212,6 +231,10 @@ writes an outgoing message into the same local transaction as the data, and a
 relay publishes it afterwards[^outbox]. Both give up isolation between the steps
 in exchange for independence.
 
+Choose 2PC when you control every participant and one half must never commit
+without the other. Choose a saga or an outbox when a participant cannot prepare,
+or when one stopped service must not block the rest.
+
 ## Failure modes
 
 - **The coordinator crashes in the in-doubt window.** Every prepared participant
@@ -225,8 +248,9 @@ in exchange for independence.
 - **Heuristic decisions.** A resource manager, or an operator acting by hand,
   commits or rolls back a prepared branch on its own and releases the locks. If
   the coordinator decided the other way, the transaction is now half committed.
-  XA requires the resource manager to report such a decision and remember it
-  until told to forget[^xa].
+  In the transfer, that is a debit without its credit, or the reverse. XA
+  requires the resource manager to report such a decision and remember it until
+  told to forget[^xa].
 - **Orphaned prepared transactions.** A prepared transaction that nobody
   finishes keeps its locks and blocks VACUUM from reclaiming space. In the
   extreme, it can force PostgreSQL to shut down to avoid

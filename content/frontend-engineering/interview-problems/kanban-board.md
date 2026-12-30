@@ -80,9 +80,10 @@ _Decides:_ long columns need attention. The script
 ### How the order is stored
 
 **Why not numbers.** With positions 1, 2, 3, a move to the top renumbers every
-card. Gaps (1024, 2048) only delay this, since 10 inserts at one spot leave no
-whole number free there. JavaScript's ordinary numbers (64-bit floating point)
-allow 52 halvings between 1 and 2.
+card. In a column of 500, one drag from bottom to top writes 500 rows. Gaps
+(1024, 2048) only delay this, since 10 inserts at one spot leave no whole number
+free there. JavaScript's ordinary numbers (64-bit floating point) allow 52
+halvings between 1 and 2.
 
 **Position keys.** Store a string instead, and sort cards by comparing strings.
 You can always make another string between two, if no key ends with the smallest
@@ -260,6 +261,11 @@ numbered changes with their move IDs, and the changes after a given number.
    change, so it
    [catches up](../../system-design/networking-and-security/realtime-delivery.md#reconnecting-and-catching-up).
 
+In the figure, Ana's confirmed board is at change 41 when `accepted` arrives. It
+still has her card in the old column, and only the pending move draws it in the
+new one. If her client dropped the pending move now, the card would jump back
+until change 42 came.
+
 #### When the move fails
 
 The server says no, or the request times out. On a timeout, first retry with the
@@ -287,9 +293,11 @@ says so.
 #### Updates during a drag
 
 A change can arrive while you hold a card, and redrawing then would slide the
-targets away. So apply it to the data, but **freeze the drawn order until the
-drop**. The drop names a neighbor ID, so it still means the right thing. If your
-card was moved or deleted, cancel the drag and say why.
+targets away. You aim at the gap below card 17, and Sam moves a card from
+another column to the top of yours. Everything slides down by one, and you drop
+above card 17 instead. So apply it to the data, but **freeze the drawn order
+until the drop**. The drop names a neighbor ID, so it still means the right
+thing. If your card was moved or deleted, cancel the drag and say why.
 
 #### Dragging with a pointer or a finger
 
@@ -359,8 +367,10 @@ of view, because removing it ends the pointer capture[^pointer].
 A filter hides cards but changes no data. So a drop between two visible cards
 needs a rule, because hidden cards may sit between them. Place the card
 **directly after the visible card above it**, or at the top of the column if
-there is none. A move can make a card stop matching the filter. Keep it on
-screen until the filter changes, so that it does not seem to vanish.
+there is none. If the column holds A, B, C and the filter hides B, dropping card
+X between A and C gives A, X, B, C. A move can make a card stop matching the
+filter. Keep it on screen until the filter changes, so that it does not seem to
+vanish.
 
 #### Undo and permissions
 
@@ -422,7 +432,9 @@ Three problems appear that the server used to solve.
   data types that let copies merge without a referee. His fix is to keep each
   card's position as one value where the last write wins[^move]. Column and key
   must be that _one_ value, or a merge can take the column from one move and the
-  key from another. Figma stores parent and position together for this
+  key from another. Ana's device writes _Done_ with key `V`, and Ben's writes
+  _Doing_ with key `k`. Merged separately, the card could end in _Done_ at `k`,
+  a place that nobody chose. Figma stores parent and position together for this
   reason[^figma-multi].
 - **Two cards, one key.** Two offline devices can insert into the same gap and
   make the same key. Nothing fits between two equal keys[^figma-order]. Sort by
@@ -476,9 +488,9 @@ is no signal.
 
 ## Failure modes
 
-- **The live connection drops.** The board looks fine but is old. Show
-  "Reconnecting", and catch up from the last change number. Refetch the board if
-  the gap is too large.
+- **The live connection drops.** The board looks fine but is old, so people plan
+  from it without knowing. Show "Reconnecting", and catch up from the last
+  change number. Refetch the board if the gap is too large.
 - **Keys reach the length limit.** Rebalance the column and send it as one
   change. Pending moves still work, because they name cards.
 

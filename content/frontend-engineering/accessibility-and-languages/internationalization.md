@@ -98,6 +98,10 @@ flowchart TD
 _Figure: A translator changes the catalog, while the code that asks for a key
 stays the same._
 
+Follow `invitedToProject` through it. The code sends the key, a name, and a
+project. The Polish catalog may put `{project}` before `{name}`, because the two
+paths meet only at the message format.
+
 ### Plurals and gender
 
 A _plural category_ is a group of numbers that take the same grammatical form in
@@ -171,6 +175,11 @@ guide:
 _Figure: A two-form test is right in English and wrong as soon as a language has
 more forms._
 
+The figure opens on Polish with 2, where both boxes say `2 miesiące`. With 5 the
+whole message changes to `5 miesięcy`. The glued one still says `5 miesiące`,
+because its test knows only "one" and "not one". A tester who tries 1, 2, and 22
+finds nothing wrong, and a user with five months left finds the bug.
+
 ### Dates, numbers, and names
 
 A _locale_ is a tag that says which language conventions to use, such as `de-DE`
@@ -196,13 +205,17 @@ for something that happened, such as a payment, and convert it for display.
 [Wall clocks](../../system-design/distributed-coordination/time-and-clocks.md#two-clocks-on-every-machine)
 explains why even that reading can be off.
 
-A future appointment is different. "09:00 in Warsaw next March" is a promise
-about a local clock. If a government changes its time rules before then, the
-instant you computed today no longer shows 09:00. RFC 9557 names this case: a
-change to a zone's rules changes which instant a future local time
-means[^rfc9557]. So store the local time and the zone name, such as
-`Europe/Warsaw`, and compute the instant when you need it. Repeating schedules
-have their own
+A future appointment is different. Ola books a visit for 09:00 in Warsaw next
+March. Suppose the city is due to be one hour ahead of UTC that day, so the
+server stores the instant 08:00 UTC. Then the government changes its time rules,
+and Warsaw will be two hours ahead. The stored instant now shows 10:00, but Ola
+still comes at 09:00 by the local clock, an hour before the system expects her.
+
+RFC 9557 names this case: a change to a zone's rules changes which instant a
+future local time means[^rfc9557]. So ask whether the event already happened or
+is a promise about a local clock. For a promise, store the local time and the
+zone name, such as `Europe/Warsaw`, and compute the instant when you need it.
+Repeating schedules have their own
 [daylight saving traps](../../system-design/distributed-coordination/job-scheduling.md#missed-and-overlapping-runs).
 
 `Temporal` is the newer JavaScript date API, with separate types for instants,
@@ -286,10 +299,10 @@ everywhere, such as a keyboard[^material]. One CSS rule that mirrors all icons
 gets these wrong, so decide icon by icon.
 
 Text that users typed needs one more step. A name in Arabic placed before "– 3
-reviews" in an English page can pull the number to the wrong side. The fix is
-_isolation_, which tells the browser to order that run on its own. Wrap the
-value in `<bdi>`, or put `dir="auto"` on an element that already holds only that
-value[^bidi].
+reviews" in an English page can pull the number to the wrong side. The reader
+then sees the 3 before the name and "reviews" after it. The fix is _isolation_,
+which tells the browser to order that run on its own. Wrap the value in `<bdi>`,
+or put `dir="auto"` on an element that already holds only that value[^bidi].
 
 ```html
 <li><bdi>مطعم النخيل</bdi> – 3 reviews</li>
@@ -328,7 +341,9 @@ const first = (text: string, n: number) =>
 The same API splits words, including in Thai, which has no spaces to split on.
 `Intl.Segmenter` has been in every engine since Firefox 125 in April
 2024[^temporal]. Also check which unit each limit counts. A database column, an
-input's `maxlength`, and a counter on screen can disagree about one string.
+input's `maxlength`, and a counter on screen can disagree about one string. With
+a limit of 10, the family emoji is far under if you count graphemes. It is one
+over in UTF-16 code units, and more than double in UTF-8 bytes.
 
 Sorting depends on the locale as well. The default `sort()` compares code units,
 so it puts `Zebra` before `apple`. An `Intl.Collator` sorts the way a language
@@ -388,6 +403,10 @@ differently because their locale data differs in version[^mf2].
 | Formatting      | Built-in `Intl`             | No locale data to download    | Output varies with the browser's data             |
 | Catalog loading | One file per language       | Small download                | A request on switch, and a loading state          |
 | Translation     | Machine translation, review | A fast first draft            | Reviewers still have to read it                   |
+
+Prefer MessageFormat 2 if your library and translation tools accept it, and ICU
+MessageFormat if not. The built-in `Intl` is enough unless two machines must
+print exactly the same text. Their locale data can differ.
 
 Machine translation is strong and uneven. In a 2025 research evaluation, human
 reference translations reached the top group for only six of 15 language pairs.

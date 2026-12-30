@@ -185,6 +185,12 @@ hand a host's own credentials to whoever asks. A stolen file then has few places
 to go. Enforce this outside the virtual machine, because code inside can get
 around rules set inside.
 
+Now follow the planted comment, and let the agent obey it. It looks for your
+keys and finds at most a pass for its own task. It tries to send that to the
+address, and the egress proxy refuses, because the host is not on the list.
+These rules do not hide the customer's code, or a secret committed in it.
+[Failure modes](#failure-modes) shows how those can still leave.
+
 **Start from prepared parts.** A cold start clones the repository and installs
 its libraries, which here takes several minutes. Two tricks remove most of that:
 
@@ -272,6 +278,9 @@ outside._
 
 ### Solution 2 — The loop outside, with a durable event log
 
+In Solution 1, a machine that dies in turn 39 takes 38 finished turns with it.
+The requirement allows a loss of one.
+
 Split the agent into three parts that fail separately. The loop keeps no state
 of its own, a log keeps everything, and a sandbox only runs commands. Anthropic
 describes moving its hosted agents from one container to this shape[^managed].
@@ -349,6 +358,14 @@ worker finishes its turn and gives up its lease before it shuts down.
 The old worker may only be slow. So each claim gets a higher number, and the log
 and the sandbox reject any older one. This is a
 [fencing token](../distributed-coordination/leases-and-fencing.md#fencing-tokens).
+
+Here is the date-bug task with both problems at once. Worker A holds claim 1. It
+logs "run the tests" as row 88, sends it to the sandbox, and freezes. Its lease
+was last renewed at 14:05:10, so it ends at 14:05:40. Worker B takes claim 2,
+reads the log, and finds row 88 with no result. It asks the sandbox about 88,
+gets the saved test output, and logs that as row 89. Then A wakes up and tries
+to log the same output. Its claim is 1, so the log refuses it. The tests ran
+once, and the log holds one result.
 
 **A sandbox dies.** The log remains, but the files are gone. So after every turn
 that changed files, the worker commits and pushes to the private copy. It also
@@ -446,15 +463,16 @@ probably crashing its workers. The hour counts working time. While a task waits
 for the user, snapshot its disk, destroy the machine, and close the task after a
 few days.
 
-**Fair scheduling.** Suppose 3,000 machine slots, and one customer submits 5,000
-tasks at once. In a single first-come queue, the next customer waits about 33
-minutes. Instead, keep one queue per customer. When a slot frees, which happens
-every 0.4 seconds, give it to the waiting customer who runs the fewest tasks
-compared with their share. A small customer then starts almost at once, and the
-large one still uses all idle slots. Add a cap per customer on running tasks and
-on tokens per minute. Amazon describes such per-customer quotas, including on
-the number of things running at once[^fairness]. Limit how many tasks one
-customer may have waiting, too, so a faulty script cannot fill your storage.
+**Fair scheduling.** Suppose all 3,000 machine slots are busy when one customer
+submits 5,000 tasks at once. In a single first-come queue, the next customer
+waits about 33 minutes. Instead, keep one queue per customer. When a slot frees,
+which happens every 0.4 seconds, give it to the waiting customer who runs the
+fewest tasks compared with their share. A small customer then starts almost at
+once, and the large one still uses all idle slots. Add a cap per customer on
+running tasks and on tokens per minute. Amazon describes such per-customer
+quotas, including on the number of things running at once[^fairness]. Limit how
+many tasks one customer may have waiting, too, so a faulty script cannot fill
+your storage.
 
 **Choose differently when:**
 

@@ -37,8 +37,9 @@ requires:
 
 A language model only produces text. It cannot read your database or issue a
 refund. Without tool calling, you ask the model to describe what it wants in
-prose and then parse that prose. The parser breaks as soon as the wording
-changes.
+prose and then parse that prose. Your parser looks for "refund order A-812", and
+one day the model writes "I would give back the shipping on A-812". The parser
+breaks as soon as the wording changes.
 
 Tool calling replaces the prose with a structured request. You tell the model
 which functions exist, and it answers with the name of one and its arguments in
@@ -70,6 +71,12 @@ sequenceDiagram
 
 _Figure: One tool call costs two model requests, and only your code can run
 anything._
+
+A customer wants the $5 shipping fee on order A-812 back. The model answers with
+call `c1`, the name `billing_refund`, the order number and the amount. No money
+has moved yet, because the reply is only text. Your code checks the call, runs
+it, and sends back a result marked `c1`. The model learns the outcome only from
+that message, so a wrong result can become a wrong answer to the customer.
 
 The model never receives your implementation. It sees the definition you sent
 and the result you returned[^handle][^openai]. The API also keeps no hidden
@@ -216,14 +223,18 @@ results. Handle it like a request from the public internet.
 | Limit result size | Cap or page the result before it enters the context[^writing]                                                                                  |
 
 [Authorization](../../system-design/networking-and-security/authentication-and-authorization.md#where-to-enforce)
-matters most. If your tool runs with a service account that can read every
-order, the model becomes a way for any user to read every order.
+matters most. A user asks about order B-977, which belongs to somebody else. The
+model writes a valid call, because nothing in the question says whose it is. If
+your tool runs with a service account that can read every order, the model
+becomes a way for any user to read every order.
 
 The idempotency key should come from the action, such as "refund the shipping of
-order A-812". A retried call is a new call with a new ID, so a key made from the
-call ID would not stop a second refund. If two refunds of one order can both be
-real, the key needs a part that tells them apart. The service must also still
-remember the key when the retry arrives, because keys expire.
+order A-812". The payment service makes the refund for `c1`, but its reply is
+lost, and the model asks again as `c2`. A retried call is a new call with a new
+ID, so a key made from the call ID would not stop a second refund. If two
+refunds of one order can both be real, the key needs a part that tells them
+apart. The service must also still remember the key when the retry arrives,
+because keys expire.
 
 With streaming, run calls only after the reply ended normally. Anthropic warns
 that after any other stop reason, the last call may be incomplete[^strict].
@@ -270,7 +281,8 @@ Anthropic runs Python, and OpenAI runs JavaScript, as of December
 
 The savings depend on the work. Anthropic reports 38% fewer billed input tokens
 on a benchmark with 75 tools and no change in accuracy. On one where each turn
-makes one or two calls, cost rose about 8%[^ptc].
+makes one or two calls, cost rose about 8%[^ptc]. So consider it for loops over
+many results, and call directly when one lookup answers the question.
 
 Your duties do not change, because each call from the program still reaches your
 code. Anthropic says its caller restriction is not a security boundary, and it
@@ -291,6 +303,10 @@ order record, fetch it first and put it in the prompt. If you only need data in
 a fixed shape, use [Structured Outputs](./structured-outputs.md).
 
 ## Failure modes
+
+An invented name or a missing field is a nuisance, because your check stops it
+before anything runs. A guessed value or a wrong tool is worse. The call looks
+valid, so it can pass the check and change real data.
 
 - **An invented or unknown tool.** The model names a function you did not send.
   Answer with an error that lists the real ones. Never map it to the nearest
@@ -328,8 +344,9 @@ tokens before counting any conversation.
 
 **2. Cut what is loaded.** Keep five common tools and defer 35. Five tools are
 3,000 tokens, the search tool is about 500[^advanced], and three tools found by
-search add 1,800. At most 5,300 tokens plus 286 is 5,586 per request, or about
-22,000 per ticket. That is 77% less.
+search add 1,800. At most 5,300 tokens plus 286 is 5,586 per request. Anthropic
+runs the search inside a request[^search], so the ticket still needs four. That
+is about 22,000 tokens per ticket, or 77% less.
 
 **3. Batch the reads.** The order and the parcel tracking are independent. One
 after the other, they take three model turns and two calls: 4.5 + 0.8 = 5.3
@@ -363,6 +380,11 @@ guide:
 
 _Figure: The model only writes requests. Every effect, and every check, happens
 in your code._
+
+Compare the two timeout cases. In both, the service refunds $5 at step 4 and
+your code never hears of it. Step 5 therefore says that the refund may or may
+not exist, because "failed" would be a guess. At step 6 the model calls again.
+With no key the total becomes $10, and with the key it stays at $5.
 
 **6. Check what is left.** The model can still refund a fee for a parcel that
 was on time, because the call is valid and permitted. Put the lateness rule in

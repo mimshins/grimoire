@@ -85,9 +85,9 @@ An operating system offers two kinds of clock[^clock-gettime].
   it, and consecutive readings never go backwards.
 
 Measure every duration on the monotonic clock, for example a timeout, a retry
-delay, or a latency. If somebody sets a wall clock back in the middle of a
-measurement, you get a negative duration. Keep the wall clock for what a person
-reads, such as a log line. Neither clock orders events across machines. A
+delay, or a latency. If somebody sets the wall clock back by 200 ms during a 50
+ms request, you get a negative duration, −150 ms. Keep the wall clock for what a
+person reads, such as a log line. Neither clock orders events across machines. A
 monotonic reading means nothing off its own machine, and you can compare wall
 clocks only as far as they agree.
 
@@ -105,6 +105,9 @@ time. The client notes when its request left (T1) and when the reply arrived
 The estimated offset is half of (T2 − T1) + (T3 − T4)[^rfc5905]. With a request
 delay _d₁_ and a reply delay _d₂_, that estimate is off by (_d₁_ − _d₂_) / 2. So
 it is exact only when both directions take equally long.
+
+A request of 60 ms and a reply of 20 ms put it wrong by 20 ms. The client cannot
+notice, because it learns only the total of 80 ms.
 
 What NTP offers, in its own words, is a "potential accuracy" of tens of
 microseconds on fast local networks[^rfc5905]. What it does not offer:
@@ -125,6 +128,10 @@ before_ event _b_, written _a_ → _b_, when one of these is true:
 1. _a_ and _b_ are in the same process and _a_ comes first.
 2. _a_ sends a message and _b_ receives it.
 3. Some event _c_ has _a_ → _c_ and _c_ → _b_.
+
+In the opening example, the client sends `x = 1` and then `x = 2`. Both are
+events in one process, so the first happened before the second. No clock error
+on A or B can change that.
 
 If neither _a_ → _b_ nor _b_ → _a_, the events are _concurrent_, which means
 that neither could have affected the other[^lamport]. Concurrent does not mean
@@ -176,6 +183,10 @@ guide:
 _Figure: A Lamport counter ranks every pair of events, even pairs that nothing
 connects. Only the vector shows which of those orders are real._
 
+Look at `c3` on C and `b2` on B. In `b2`, B receives a message from C, but C
+sent it before `c3`. The counters are 3 and 4, so Lamport order puts `c3` first,
+although it is drawn further right and came later.
+
 ### Vector clocks
 
 A _vector clock_ keeps what the single counter throws away: each process holds
@@ -190,6 +201,10 @@ Compare two timestamps entry by entry. If _a_'s vector is no larger than _b_'s
 in every entry, and they differ, then _a_ → _b_. If each is ahead of the other
 somewhere, the events are concurrent. Both statements also hold in
 reverse[^mattern].
+
+Switch the figure to vectors, in the order [A, B, C]. Now `c3` is [0,0,3] and
+`b2` is [2,2,2]. The first is ahead in C's entry and the second in A's and B's,
+so the two are concurrent.
 
 That is the test a replicated store needs. A version whose vector is contained
 in another's is an ancestor, and the store can drop it. Two versions with
@@ -211,6 +226,12 @@ It keeps the Lamport guarantee, stays within the synchronization error of the
 node's wall clock, and fits in 64 bits[^hlc]. Like a Lamport clock, it cannot
 prove happened-before from a smaller timestamp[^hlc].
 
+This repairs the opening example, if the client carries the stamp of its last
+write. A stamps `x = 1` with (80, 0). The client brings that to B, whose own
+clock reads 50. The larger reading is 80, so B stamps `x = 2` with (80, 1), and
+the later write wins. Without that stamp, B knows nothing of 80, and the write
+is lost as before.
+
 ### Bounded uncertainty: TrueTime and commit wait
 
 Spanner takes the other road and makes the physical clock state its own error.
@@ -226,6 +247,11 @@ average[^spanner]. So a transaction that starts after another one commits always
 gets the larger timestamp. Timestamp order then matches real-time order, as
 [linearizability](../core-concepts/cap-and-consistency.md#the-models-between-always-the-latest-and-eventually)
 requires[^spanner].
+
+With ε = 4 ms, a clock at true time 100 ms may answer `[96, 104]`. The
+transaction takes 104 as its timestamp and waits until `earliest` passes it, at
+about true time 108. That is a wait of 8 ms, or 2ε. Any transaction that starts
+later gets a `latest` of at least 108, so its timestamp is larger.
 
 ## Trade-offs
 
@@ -256,12 +282,12 @@ under
 
 ## Failure modes
 
+- **Skew larger than the gap between writes.** Last write wins drops the later
+  write and reports success, as in the worked example below.
 - **The wall clock runs backwards.** A step correction or a leap second makes a
   later reading smaller than an earlier one. During the leap second at the end
   of 2016, Cloudflare's DNS server computed a negative duration from two
   wall-clock readings and panicked[^cloudflare-leap].
-- **Skew larger than the gap between writes.** Last write wins drops the later
-  write and reports success, as in the worked example below.
 - **A Lamport order read as real order.** Sometimes only an event outside the
   system links two requests. For example, someone submits A, then phones a
   friend who submits B. The clocks can stamp B before A, because logical clocks

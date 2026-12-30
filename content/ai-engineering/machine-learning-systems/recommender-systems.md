@@ -53,8 +53,9 @@ next training data will contain.
 ### From millions to ten
 
 No model that is accurate enough to order a final list can also score millions
-of items for every request. So the work is split into stages, each looking
-harder at fewer items.
+of items for every request. If a site has 5 million videos and the model needs
+0.1 ms for each, one page takes 500 seconds. For 300 videos, it takes 30 ms. So
+the work is split into stages, each looking harder at fewer items.
 
 1. **Candidate generation** (also called _retrieval_) picks a few hundred items
    that might fit. It must be very cheap per item.
@@ -136,6 +137,11 @@ guide:
 _Figure: One rating from a new viewer changes her whole row, because people who
 liked that film also rated others._
 
+Eve starts with no ratings, so all her predictions are the average, 3.3. Give
+her a 5 for Heist, and Chase rises to 4.3 while Wedding falls to 2.7. Ben is one
+reason: he rated Heist 5, Chase 4, and Wedding 2. Now change her 5 to a 1. Chase
+drops to 2.0, and Picnic climbs to 4.3.
+
 **Implicit feedback** is what people do without being asked to judge, such as a
 click or a finished video.
 [Designing AI Features](../building-with-models/ai-interfaces.md#learning-from-use)
@@ -173,8 +179,11 @@ flowchart TD
 _Figure: The towers never mix before the final dot product, so item vectors can
 be computed before anyone asks._
 
-That separation is what makes retrieval fast. Finding the items with the highest
-dot product is a
+That separation is what makes retrieval fast. On the site with 5 million videos,
+the item path has already run 5 million times when Ana opens the page. Her
+request runs the user tower once and searches the index. A network that mixed
+user and item from its first layer would have to run once per video while she
+waits. Finding the items with the highest dot product is a
 [nearest neighbor search](../../system-design/data-and-storage/vector-search.md),
 which an index answers approximately without checking every item. YouTube
 reported that its live results were not very sensitive to which search algorithm
@@ -209,17 +218,24 @@ Time spent is still not the same as satisfaction, so a ranker can predict
 
 A 2019 YouTube ranker predicted engagement, such as clicks and watching, and
 satisfaction, such as likes and ratings. It combined the predictions by weighted
-multiplication, with weights that people tuned by hand[^mmoe]. Those weights are
-a product decision about what the company wants more of, and no model can make
-it for you.
+multiplication, with weights that people tuned by hand[^mmoe].
+
+Picture two videos. A shocking thumbnail has a 20% chance of a click and a 2%
+chance of a like, and a careful tutorial has 10% and 6%. Sorted by clicks, the
+thumbnail wins. With equal weights the products are 0.2 × 0.02 = 0.004 and 0.1 ×
+0.06 = 0.006, so the tutorial wins. Enough extra weight on clicks turns the
+order around again. Those weights are a product decision about what the company
+wants more of, and no model can make it for you.
 
 **Position bias** is the second trap. People click the first item more because
-it is first. If you train on raw clicks, the model learns that whatever the old
-system put on top is good. The 2019 ranker added a small side network that sees
-only the position and device, and its output is added during training. When the
-model answers real requests, the position is left out, so the main network's
-score has less of that effect in it. In a live test, this raised an engagement
-metric by 0.24%[^mmoe].
+it is first. Two equally good videos may get 10 clicks per 100 views in the top
+slot and 4 in the sixth. If you train on raw clicks, the model learns that
+whatever the old system put on top is good, so the first video stays there.
+
+The 2019 ranker added a small side network that sees only the position and
+device, and its output is added during training. When the model answers real
+requests, the position is left out, so the main network's score has less of that
+effect in it. In a live test, this raised an engagement metric by 0.24%[^mmoe].
 
 ### New users and new items
 
@@ -413,8 +429,15 @@ source: Simulation, `scripts/experiments/recommender-systems.ts`.
 _Figure: Exploring loses for the first two thousand requests and then wins,
 because it escapes unlucky starts._
 
+After 500 requests, exploring is behind by 7.84 − 7.6 = 0.24 points, which is
+about one click in total. After 20,000 it is ahead by 9.12 − 8.47 = 0.65 points,
+which is 130 clicks.
+
 At the end, the greedy rule's favorite was the best article in 60.3% of runs.
-With exploration it was 97.3%.
+With exploration it was 97.3%. Greedy fails more often than the 12% of Step 2,
+because a start can be unlucky without being empty. With one click in 20
+showings, the best article looks like 5%. A 7% article that keeps being shown
+settles near 7%, so the best one may never get another turn.
 
 **Step 5 — Plan what comes next.** A fixed 10% of random picks caps the rate at
 0.9 × 10 + 0.1 × 4.9 = 9.49%. So lower ε once the estimates are firm. Store each

@@ -148,6 +148,11 @@ sequenceDiagram
 _Figure: The client waits for the synchronous follower and never for the
 asynchronous one, so only the first is certain to hold the write._
 
+If the leader dies right after it sends `ok`, the synchronous follower has
+`x = 5` on disk, so promoting it keeps the write. The asynchronous follower may
+still hold the old value of `x`. If that one takes over, the client was told
+`ok` for a write that the new leader does not have.
+
 Synchronous replication loses a write only if both machines fail
 together[^pg-standby]. Its price is availability, because commits wait, possibly
 forever, if the synchronous follower stops[^pg-standby]. So real deployments
@@ -159,15 +164,24 @@ and the remaining candidates continue when one of them fails[^pg-standby].
 An asynchronous follower is always a little behind. The delay is the
 _replication lag_. It is typically under a second for a PostgreSQL standby that
 keeps pace[^pg-standby], and it is unbounded for one that does not. While GitHub
-recovered from that incident, its read replicas ran hours behind[^github].
+recovered from its 2018 incident, dozens of its read replicas ran hours
+behind[^github].
 
-A read from a follower is stale by its lag. Two guarantees name what users
-notice when that goes wrong[^terry]:
+A read from a follower is stale by its lag. Nadia signs out on a shared
+computer. The leader stores `signed out` and confirms. Her next page comes from
+a follower that has not applied the change, so it still says `signed in`. She
+cannot tell this from a logout that failed. She reloads and reaches a follower
+that is up to date, which says `signed out`. One more reload lands on the slow
+follower, and she is `signed in` again.
 
-- **Read-your-writes:** a session's reads reflect its own earlier writes.
-  Without it, a user saves a change, reloads, and the change is missing.
-- **Monotonic reads:** successive reads never go back in time. Without it, two
-  reloads hit two followers, and an older state replaces the newer one.
+Two guarantees name what she was missing[^terry]:
+
+- **Read-your-writes:** a session's reads reflect its own earlier writes. With
+  it, her first page already says `signed out`. It promises nothing about what
+  other people read.
+- **Monotonic reads:** successive reads never go back in time. With it, she
+  never returns from `signed out` to `signed in`. It does not promise a fresh
+  answer, because a reader who sees the old state every time never goes back.
 
 ```figure
 name: follower-lag
@@ -194,6 +208,11 @@ guide:
 _Figure: A follower knows only what the leader sent to it. When you read from
 it, you see the past. When you promote it, that past becomes the official
 history._
+
+The figure opens with the leader at `x = 3`, F1 at `x = 2`, and F2 at `x = 1`.
+Write twice and crash the leader at `x = 5`. F1 takes over at `x = 2`, and
+writes 3 to 5 are gone although the leader acknowledged them. With F1
+synchronous, the same crash loses nothing.
 
 Here are the fixes, cheapest first.
 [Read-Scaling Architecture](../data-and-storage/read-scaling.md#reading-your-own-writes)
@@ -297,6 +316,12 @@ sequenceDiagram
 _Figure: The follower, not the old leader, ends the old term. It saw term 8, so
 it refuses anything older._
 
+The follower learned about term 8 when it voted, before the old leader woke up.
+Without the number, the late append would look like any other, and the follower
+would mix two histories. The check protects only nodes that saw the newer term.
+A majority voted in term 8, so the old leader can no longer gather a majority
+for its writes.
+
 ### Multi-leader replication
 
 Several nodes accept writes, and each sends its changes to the others. It suits
@@ -311,7 +336,10 @@ second[^ddb-global].
 The price is the
 [_write conflict_](../distributed-coordination/conflict-resolution.md#when-two-copies-change-at-once):
 two leaders accept different writes to the same record, and neither knows until
-they exchange changes. Something has to decide the outcome.
+they exchange changes. Nadia's logout reaches the leader in one region. At the
+same moment, another open tab refreshes her login through the leader in a second
+region. One leader stores `signed out`, the other stores `signed in`, and both
+answer `ok`. Something has to decide the outcome.
 
 | Strategy                                                                               | How it decides                                                                                                                                                                    | What it costs                                                                                                                      |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -328,6 +356,11 @@ a key and counts answers[^dynamo]. Three numbers define the scheme[^dynamo]:
 - _N_: how many replicas hold each key.
 - _W_: how many must acknowledge before a write succeeds.
 - _R_: how many must answer before a read returns.
+
+Take three replicas, A, B, and C, with _W_ = 2 and _R_ = 2. Nadia's logout
+reaches A and B, so it succeeds, and C misses it. A read that asks B and C gets
+`signed out` from B and the older `signed in` from C, and it returns the newer
+one. Any other pair works too, because only one replica missed the write.
 
 If _W + R > N_, the replicas that acknowledged a write and the replicas that
 answer a read must share at least one member. So every read receives the latest
@@ -362,6 +395,10 @@ guide:
 _Figure: Overlap is arithmetic, because W + R > N forces a shared replica. Each
 path stops when more replicas are down than its quorum can spare._
 
+The figure opens on the same case, with `v2` for the logout and `v1` for the
+older state. Lower _R_ to 1 and the read asks only C, so it returns `v1`.
+Nothing reports an error, because one answer is all that this read needs.
+
 A replica that missed a write catches up in three ways:
 
 - **Read repair.** The coordinator sees a stale answer during a read and writes
@@ -390,7 +427,7 @@ which nodes hold a key's _N_ replicas.
 | Accepts writes   | One node                               | Several nodes                              | Any replica of the key            |
 | Write conflicts  | None                                   | Yes, and you must resolve them             | Yes, and you must resolve them    |
 | A node fails     | Failover: a pause, and its hazards     | The other leaders continue                 | One answer fewer                  |
-| Fresh reads from | The leader                             | The leader that took the write             | Any _R_ replicas, if _W + R > N_  |
+| Fresh reads from | The leader, if it still leads          | The leader that took the write             | Any _R_ replicas, if _W + R > N_  |
 | Fits             | Data with transactions and constraints | Writes in several regions, offline clients | Independent keys, always writable |
 
 You can turn these dials inside each design:
@@ -415,9 +452,8 @@ it replicates a mistaken delete as faithfully as any other write.
 
 ## Failure modes
 
-- **A read misses the user's own write.** The write went to the leader and the
-  read to a lagging follower. It looks like data loss, and users report it as
-  data loss.
+The first three can destroy writes that a client was told were safe.
+
 - **Acknowledged writes lost in a failover.** In GitHub's 2018 incident, a
   43-second network partition triggered an automated failover to another region.
   Each side then held writes the other lacked. In one busy cluster, 954 had
@@ -425,16 +461,19 @@ it replicates a mistaken delete as faithfully as any other write.
   minutes[^github].
 - **Split brain.** Two leaders accept writes after a partition or a long pause.
   Without fencing, both histories look valid.
-- **Writes stall behind a synchronous follower.** One crashed synchronous
-  standby can hold every commit[^pg-standby].
-- **A follower falls too far behind.** Either the leader keeps the log for it
-  until the disk fills, or the leader recycles the log. In that case you must
-  rebuild the follower from a fresh copy[^pg-standby].
 - **Last write wins with skewed clocks.** The store discards a write that
   happened later but carries an earlier timestamp, and nothing reports it.
   [Cassandra](../core-technologies/cassandra.md)'s documentation says its
   correctness depends on these clocks and asks for
   [time synchronization](../distributed-coordination/time-and-clocks.md#drift-skew-and-what-ntp-can-promise)[^cassandra].
+- **Writes stall behind a synchronous follower.** One crashed synchronous
+  standby can hold every commit[^pg-standby].
+- **A follower falls too far behind.** Either the leader keeps the log for it
+  until the disk fills, or the leader recycles the log. In that case you must
+  rebuild the follower from a fresh copy[^pg-standby].
+- **A read misses the user's own write.** The write went to the leader and the
+  read to a lagging follower. It looks like data loss, and users report it as
+  data loss. It corrects itself when the follower catches up.
 
 ## In practice
 
@@ -480,11 +519,14 @@ goal 2 fails. A failover drops what the followers did not receive, which is 500
 writes/s × 0.2 s = 100 acknowledged writes. So goal 3 fails too.
 
 **Step 3 — Tighten the leader.** Make the leader wait for either follower before
-it acknowledges, and send session reads to the leader. Goals 2 and 3 now hold,
-because any acknowledged write is on two machines. Goal 1 does not. When the
-leader's zone drops, writes stop for the length of an election. MongoDB's
-documentation puts a typical one at up to 12 seconds[^mongo-election]. At that
-length, 12 s × 500 = 6,000 logins and logouts wait or fail.
+it acknowledges, and send session reads to the leader. A leader that was cut off
+could still answer `active` after a logout. So before it answers a read, the
+leader confirms with a majority that it still leads[^raft]. A failover promotes
+the follower with the more complete log. Goals 2 and 3 now hold, because any
+acknowledged write is on two machines. Goal 1 does not. When the leader's zone
+drops, writes stop for the length of an election. MongoDB's documentation puts a
+typical one at up to 12 seconds[^mongo-election]. At that length, 12 s × 500 =
+6,000 logins and logouts wait or fail.
 
 **Step 4 — Go leaderless and choose W and R.** Sessions are independent keys,
 and each write replaces the whole session, so nothing needs a single ordered
@@ -563,8 +605,8 @@ writes, or when users are in several regions.
 
 **Say it in one breath:** "One leader takes the writes and two followers in
 other zones replay its log. The leader waits for one of them before it
-acknowledges, so a failover loses no acknowledged write. Reads that tolerate a
-second of staleness go to the followers."
+acknowledges, so a failover to the more complete one loses no acknowledged
+write. Reads that tolerate a second of staleness go to the followers."
 
 **Then name the cost you are accepting:**
 

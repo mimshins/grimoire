@@ -54,6 +54,12 @@ That makes quality something you can buy per request, with latency and money.
 
 ### Chain of thought
 
+A rota has 28 night shifts. Mei takes 9, Sam takes 2 more than Mei, and Ivo and
+Lea share the rest equally. Asked for Lea's number alone, a model has to produce
+4 at once. If it may write first, it puts down `9 + 2 = 11` and then
+`9 + 11 = 20`. Those lines become part of its input, so only `28 − 20` and a
+division by two are left.
+
 A _chain of thought_ is the series of intermediate steps that a model writes
 before its final answer. _Chain-of-thought prompting_ asks for it in the prompt,
 for example by showing a few solved examples that include their steps.
@@ -101,17 +107,22 @@ flowchart TD
 _Figure: Nobody grades the steps. Steps that lead to right answers become more
 likely because the answers pass._
 
+Give the rota question to this loop, with 4 as the known answer. Four solutions
+end in 4, 4, 8, and 17. The program passes the first two, and the update makes
+both more likely as whole texts. If the second one reached 4 through two errors
+that cancel out, those errors are rewarded too.
+
 DeepSeek reports that R1-Zero rose from 15.6% to 77.9% on AIME 2024, a
 competition math exam, over this training. Its responses also grew longer as
 training went on.[^r1] The longer reasoning emerged from the reward. The final
 R1 model added a few supervised stages, partly so that its reasoning would be
 easier to read.[^r1]
 
-The other approach scores the steps. A _reward model_ is a second model that
-predicts how good an output is. A _process reward model_ scores every step,
-while an _outcome reward model_ scores only the final result. In a 2023 study,
-OpenAI used both to pick the best of 1,860 solutions per problem, on part of the
-MATH benchmark:[^verify]
+The other approach scores the steps, so it can catch such a lucky solution. A
+_reward model_ is a second model that predicts how good an output is. A _process
+reward model_ scores every step, while an _outcome reward model_ scores only the
+final result. In a 2023 study, OpenAI used both to pick the best of 1,860
+solutions per problem, on part of the MATH benchmark:[^verify]
 
 | How the solution was picked | Problems solved |
 | --------------------------- | --------------- |
@@ -166,6 +177,12 @@ guide:
 _Figure: Voting amplifies whatever answer is most common. A checker can rescue a
 rare right answer, up to the limit of its own mistakes._
 
+The figure opens at 40% for one attempt. Nine attempts lift the vote to 66.5%
+and the checked choice to 86.6%. Now make the wrong answers all the same. The
+vote drops to 26.7%, below a single attempt, because on average 60% of the
+attempts now agree on one wrong value. The checked choice stays at 86.6%, since
+the checker judges each attempt alone.
+
 ### Effort and budget
 
 Current APIs do not ask you to write "think step by step". You set how much the
@@ -194,9 +211,10 @@ Hidden does not mean free:
 - Thinking is billed as output tokens at all three providers, shown or
   not.[^pricing][^openai][^google] The usage fields report the count.
 - It counts against the output limit. A low limit can spend everything on
-  thinking and return no answer.[^openai][^thinking][^google] So check why the
-  response stopped. For experiments, OpenAI suggests reserving at least 25,000
-  tokens.[^openai]
+  thinking and return no answer.[^openai][^thinking][^google] With a limit of
+  4,000 tokens and a problem that takes 6,000 of thinking, you pay for 4,000
+  output tokens and the user sees no answer. So check why the response stopped.
+  For experiments, OpenAI suggests reserving at least 25,000 tokens.[^openai]
 - It takes room in the [context window](./context-windows.md). Claude models
   that keep thinking from earlier turns also bill it again as input.[^pricing]
 
@@ -270,10 +288,11 @@ setups, it mentioned the exploit in under 2% of cases.[^faith] None of these
 shortcuts needed reasoning aloud, and behavior that does may be easier to
 catch.[^faith]
 
-So read a trace as a clue. It can show a misread requirement, but its silence
-does not prove that something played no part. A summary is one step further from
-the computation. [Verify the answer](../agentic-coding/verification-loops.md)
-itself with a test, a source, or a second check.
+So read a trace as a clue. It can show a misread requirement, such as "Mei is
+free on Monday" when your rules say that she is not. But its silence does not
+prove that something played no part. A summary is one step further from the
+computation. [Verify the answer](../agentic-coding/verification-loops.md) itself
+with a test, a source, or a second check.
 
 ## Trade-offs
 
@@ -284,6 +303,9 @@ itself with a test, a source, or a second check.
 | Reasoning model, high effort | Hidden output and waiting     | Gains flatten or reverse     | Hard math, debugging, planning                         |
 | Majority vote                | _n_ times the attempts        | Shared mistakes win the vote | Short answers that can be compared                     |
 | Best-of-n or retry           | Up to _n_ times, plus a check | The checker's mistakes       | A test or rule can judge the answer                    |
+
+Ask first whether a program can judge the answer. If it can, start with cheap
+attempts and retries before you pay for high effort.
 
 Parallel attempts add cost but little waiting time. A sequence of retries costs
 less on average and makes the unlucky requests slow. That is a
@@ -352,7 +374,7 @@ consider parallel calls when a person waits.
 **What this did not solve.** Without an exact checker, a failed rota can slip
 through, and the success figures no longer hold.
 
-**The result.** Low effort, up to two retries, and
+**The result.** Low effort, one low-effort retry, and
 [one escalation](../building-with-models/model-selection-and-routing.md#cascades)
 reach 96.8% at about half the price of a single high-effort call, under the
 givens.

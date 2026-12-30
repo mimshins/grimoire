@@ -127,6 +127,12 @@ log_. When the second pass reaches such a step, the step doesn't run. It hands
 over the result from the log, and the function carries on, none the wiser. That
 is a _replay_.
 
+Go back to 19:01 on Friday, and give Ines's two calls a log. The refund has its
+line, and then the deployment stops the server. After the restart, a worker
+begins at the first call again. The refund answers from the log, so Bram doesn't
+earn another 11.50. The kitchen call has no line, so it runs, and the kunefe
+comes off the ticket. This is Kofi's second idea, with a memory.
+
 The first step without a line in the log is where the old worker died, and from
 there on the work is real again. We'll call one refund that goes through all
 this a _run_. Each time a worker takes it up from the top is a _pass_.
@@ -732,12 +738,16 @@ languages share the flows, skip ahead to
 
 ## Failure modes
 
+The first two can send money that you can't take back. Most of the others only
+leave a run standing still.
+
 **The provider forgot your key.** Keys don't live forever. Stripe keeps them for
 at least 24 hours and may then remove them, and a request with a removed key
-counts as new.[^stripe] Our run keeps asking for a month. Say the answer to its
-first request got lost, and then the provider was down for two days. The next
-attempt may be a second refund. The same can happen after a weekend on which
-every worker was down.
+counts as new.[^stripe] Our run keeps asking for a month. On a Friday evening
+the provider returns Bram's 11.50, but its answer gets lost. Then the provider
+is down for two days. On Sunday our run gets through again, with the same key.
+If the provider has removed that key by then, Bram gets a second 11.50. The same
+can happen after a weekend on which every worker was down.
 
 So have somebody look at a failing run on the same day. And for a step that
 moves money, ask the provider what it has already done before you send an old

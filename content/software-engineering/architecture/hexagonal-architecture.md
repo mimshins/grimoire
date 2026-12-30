@@ -41,7 +41,9 @@ requires:
 A rule such as "a gift card cannot go below zero" often ends up inside an HTTP
 handler, between parsing the request and writing SQL. You can then run the rule
 only if you send a request to a server with a live database. A batch job that
-needs the same rule copies it, and a change of database means editing the rule.
+needs the same rule copies it. When the shop later changes the rule in the
+handler, the batch job still applies the old one. And a change of database means
+editing the rule.
 
 Alistair Cockburn described this as one error that appears on both sides of a
 program. Business logic gets tangled with the interaction with external things,
@@ -203,6 +205,12 @@ const cards = new InMemoryGiftCards([
 process.exitCode = await runCli(new Redemption(cards), process.argv.slice(2));
 ```
 
+Run it with `GC-7 500`. The CLI adapter turns the text `500` into a number and
+calls `redeem`. The core finds a balance of 2000 at version 1 and asks the port
+to save 1500. The stored card is still at version 1, so the CLI prints `ok`. In
+a shared store, another redemption could save between the read and the write.
+The stored version would then be 2, and the answer `conflict`.
+
 Constructor parameters are enough. If you use a
 [dependency injection](../code-design/solid-principles.md#depending-on-abstractions)
 container, only the composition root should refer to it[^seemann].
@@ -225,6 +233,10 @@ guide:
 
 _Figure: A swap between existing adapters changes one adapter file in use and
 the line that names it. The core cannot tell._
+
+Change Postgres to the remote API, and the version check moves from an `UPDATE`
+to an `If-Match` header. The middle box still shows one `redeem`, one `find`,
+and one `save`.
 
 ### Testing through the ports
 
@@ -296,7 +308,9 @@ also prescribes rings inside the core.
   - Errors pass through raw, so the core matches on SQL error codes or HTTP
     statuses. Translate them into the port's outcomes.
 - **A fake that lies.** The in-memory adapter accepts a stale write that the
-  real store refuses, so core tests pass and production fails.
+  real store refuses, so core tests pass and production fails. Remove the
+  version check from `memory.ts`, and two overlapping redemptions of 1500 from
+  one card of 2000 both return `ok`.
 - **A guarantee that needs two ports.** A crash can fall between saving the card
   and publishing an event. No interface fixes that. See the
   [transactional outbox](../../system-design/concurrency-and-transactions/transactional-outbox.md).
@@ -355,9 +369,9 @@ export function giftCardsContract(
 
 **Step 4 — Count the tests.** `Outcome` has five values, so you write five core
 tests against the fake. With, say, three contract cases and three driven
-adapters, the contract adds 9 runs. Suppose instead that you test every outcome
-through every pairing of 3 drivers and 3 stores. That takes 5 × 3 × 3 = 45 slow
-tests that mostly re-check the same rules.
+adapters, the contract adds 9 runs, for 14 in all. Suppose instead that you test
+every outcome through every pairing of 3 drivers and 3 stores. That takes 5 × 3
+× 3 = 45 slow tests that mostly re-check the same rules.
 
 **Step 5 — Plug in the ledger API.** Suppose the partner accepts a write only if
 the version still matches. Then `LedgerGiftCards` is a new file, it must pass

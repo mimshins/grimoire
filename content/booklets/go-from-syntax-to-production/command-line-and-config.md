@@ -149,9 +149,10 @@ SHIFT  COURIER  NAME      ZONE    STARTED       ENDED
 5060   260      Elif Ito  centre  Tue 18:40:01  -
 ```
 
-Courier 404 is still off duty. Elif Ito, who is number 260, has just been put on
-a shift she doesn't know about. The cure is a flag that parses ids in base 10,
-and exercise 4 asks you for it.
+Courier 404 is still off duty. Read as octal, `0404` is 4 × 64 + 4, which is
+260, and that is Elif Ito. She has just been put on a shift she doesn't know
+about. The cure is a flag that parses ids in base 10, and exercise 4 asks you
+for it.
 
 This chapter uses `dispatch-flat`. In
 [`dispatch`](./code/dispatch/cmd/dispatchctl/run.go), the version from
@@ -540,7 +541,7 @@ line. The package is frozen.
 
 Somebody will parse your table. They'll start with `awk '{print $5}'`, and it
 will work until a courier has a middle name. Offer them `--json` before that
-happens:
+happens. This is our sample data, with far fewer deliveries than a real week:
 
 ```sh
 $ dispatchctl payouts show --week 2027-01-04 --json |
@@ -734,8 +735,9 @@ WaitDelay 100ms  returned after 300ms: signal: killed
 
 In the first line the shell died on time and we waited three seconds anyway. The
 `sleep` it had started was still alive and still held the other end of our pipe,
-and `Output` reads until the pipe is closed. If you give a command a timeout,
-give it a `WaitDelay` too, or the timeout is a suggestion.
+and `Output` reads until the pipe is closed. In the second line we stopped
+reading 100 milliseconds after the 200 were over. If you give a command a
+timeout, give it a `WaitDelay` too, or the timeout is a suggestion.
 
 One rule is older. `exec.Command("payout.sh")` doesn't find a `payout.sh` in the
 current directory, even if your `PATH` says that it should. Go refuses since

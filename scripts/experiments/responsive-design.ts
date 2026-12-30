@@ -39,11 +39,13 @@ for (const [name, f] of [
     );
   }
 }
-let zoom = 1;
-while (growth(heading, 1200, zoom) < 2) zoom += 0.01;
-console.log(`\nheading reaches 2x at ${Math.round(zoom * 100)}% zoom`);
+// Between the limits, zoom * size(W / zoom) = zoom * intercept + slope * W.
+const doubled =
+  (2 * size(heading, 1200) - heading.slope * 1200) / heading.intercept;
+console.log(`\nheading reaches 2x at ${Math.round(doubled * 100)}% zoom`);
 
 assert.equal(size(heading, 320), 24);
 assert.equal(size(heading, 1200), 40);
+assert.ok(Math.abs(growth(heading, 1200, doubled) - 2) < 1e-9);
 assert.ok(growth(heading, 1200, 5) > 2);
 assert.ok(growth(steep, 1200, 5) < 2);

@@ -55,7 +55,8 @@ exist to prevent[^kent]:
 
 - Renaming the user means rewriting every one of their orders.
 - If you rewrite only some of those rows, the store holds two names for one
-  user, and nothing says which is right.
+  user, and nothing says which is right. Order 101 has the new name, and 103
+  still says Ada.
 - A user who placed no orders has no row to keep a name in.
 
 If you move the name into a table of its own, all three problems disappear.
@@ -181,6 +182,11 @@ guide:
 _Figure: The copy turns a two-row read into a one-row read, and a one-row rename
 into one write per order. Try a rename that stops half-way._
 
+Ada is user 1, with five orders. Renaming her writes 1 row on the left and 6 on
+the right: her user row and five copies. Stop that rename half-way, and only two
+copies have the new name. The other three orders still show the old one, and
+reading one of them gives no sign that it is wrong.
+
 Count the rows. With the name stored once, a read touches 2 rows and a rename 1.
 With the name copied, a read touches 1 row and a rename touches 1 + _k_, where
 _k_ is the number of copies. The copy saves one row per read and costs _k_ rows
@@ -226,7 +232,9 @@ A table of flat rows is one shape. Four others are in common use. Three of them
 closely related data as one unit, an
 [_aggregate_](../../software-engineering/architecture/ddd-building-blocks.md#aggregates),
 and fetch it whole. That works well when reads line up with the aggregate, and
-badly when a question cuts across it[^aggregate].
+badly when a question cuts across it[^aggregate]. If each order is stored with
+its lines, "show order 104" is one read. "Who bought a kettle?" has to open
+every order, unless a second structure leads from products to orders.
 
 | Model       | The unit you read and write                                                | Makes cheap                                            | Makes expensive                                                                     |
 | ----------- | -------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
@@ -316,6 +324,13 @@ flowchart TD
 _Figure: Embed only what the parent owns, reads, and can hold. Reference
 anything shared, and remember that a copied field brings its fan-out with it._
 
+Ask the questions about Ada's record. You could put all her orders inside it and
+show her history with one read. The first answer is yes, but the second is no,
+because she can keep ordering for years. So each order stays separate and holds
+her key. The kettle passes the first two questions and stops at the third, since
+other orders contain it too. That is why the line keeps its key and copies two
+fields.
+
 The second question is strict for two reasons. Stores cap the size of a record:
 a MongoDB document at 16 mebibytes[^mongo-limits], a DynamoDB item at 400
 KB[^ddb-limits]. And long before the list reaches the cap, every read and write
@@ -355,8 +370,10 @@ encoded records[^protobuf]:
 - Changing a field's number is not safe.
 - A deleted field's number is reserved, so it is never reused.
 
-A rename, a split, or a new type is not additive. So you do it in three steps,
-and you can release your code after any of them[^parallel]. This is _expand and
+A rename, a split, or a new type is not additive. If you rename `total` to
+`total_cents` in one step, servers with the old code still ask for `total` until
+the deploy ends. They no longer find it. So you do it in three steps, and you
+can release your code after any of them[^parallel]. This is _expand and
 contract_, also called _parallel change_:
 
 - Add the new form beside the old.
@@ -387,6 +404,9 @@ The central trade is between the write side and the read side.
 | A question nobody asked | A new query, usually with a new index | A scan, or a new copy that you must backfill |
 | Storage                 | Each fact once                        | Each fact once per copy                      |
 
+Start with each fact stored once. Copy one when it is read far more often than
+it changes, and when you can afford its largest fan-out.
+
 Before copying a fact by hand, ask who else could keep the copy:
 
 - **An index** is a copy the database maintains, arranged for one kind of
@@ -407,7 +427,8 @@ Before copying a fact by hand, ask who else could keep the copy:
 ## Failure modes
 
 - **Copies that disagree.** A fan-out stops half-way, or two writers race, and
-  the store holds two values for one fact. Name one copy the
+  the store holds two values for one fact. A reader can get the wrong one
+  without any error. Name one copy the
   [source of truth](../data-and-storage/polyglot-persistence.md#system-of-record-and-derived-data).
   Make the fan-out safe to run again. Where copies must change together, use a
   [transaction](./transactions.md).

@@ -549,6 +549,11 @@ sequenceDiagram
 _Figure: The server goes on answering until the proxy has stopped sending it
 anybody._
 
+Between the first 503 and the second, the proxy still sends new requests to A.
+They get their answers, because A's port is open. The browser's stream would
+stay on A, because the proxy moves only new requests. So A ends it, and then the
+browser asks the proxy again and lands on B.
+
 With the drain, we stopped a server with forty streams again and asked for
 `/readyz` one second after the signal:
 
@@ -625,11 +630,14 @@ the details.[^gc-guide]
 
 **CPU is a brake.** A container over its CPU limit isn't killed. It's stopped
 for the rest of a period, which is usually 100 milliseconds, and then goes
-on.[^gomaxprocs] From outside, that looks like a slow server with an idle
-processor. The default on Linux takes the CPU limit into account if the `go`
-line in `go.mod` says 1.25 or higher.[^gomaxprocs] A new toolchain with an old
-`go` line doesn't turn that on. Raise the line, and remove old overrides of
-`GOMAXPROCS` that were there to compensate.
+on.[^gomaxprocs] With a limit of two CPUs, it may use 200 milliseconds of CPU
+time per period. Eight threads that run at the same time use that up in 25
+milliseconds, and then everything stands still for 75. From outside, that looks
+like a slow server with an idle processor. The default on Linux takes the CPU
+limit into account if the `go` line in `go.mod` says 1.25 or
+higher.[^gomaxprocs] A new toolchain with an old `go` line doesn't turn that on.
+Raise the line, and remove old overrides of `GOMAXPROCS` that were there to
+compensate.
 
 These are the numbers for our container.
 [Chapter 27](./profiling-and-performance.md) shows how to choose yours.
@@ -881,6 +889,11 @@ old.[^parallel-change] For our column that takes four releases:
 | 4       | Drops `meters`                                 | Only `straight_meters` | `straight_meters` |
 
 Each row can run beside its neighbors, and you can check that with a finger.
+While release 1 rolls out, the old worker may save an offer with 30 in `meters`
+and nothing in `straight_meters`. The new server still reads `meters`, so the
+courier sees 30. If it read the new column already, it would find nothing there.
+That's why reading moves one release later than writing.
+
 Between 1 and 2 the old rows get their value, with a plain
 `UPDATE offers SET straight_meters = meters WHERE straight_meters IS NULL`. Do
 that after the last server of the old version is gone, since until then it keeps

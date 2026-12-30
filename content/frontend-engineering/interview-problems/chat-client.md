@@ -125,8 +125,14 @@ conversation, or one member could overwrite another's message on screen.
 
 A
 [temporary id](../components-and-state/optimistic-updates.md#temporary-identities)
-that the server replaces breaks here, because the live copy of your message can
-arrive first and then shows twice.
+that the server replaces breaks here. Omar sends "Ship it", and his tab shows it
+as `tmp-1`. The server stores it as number 813, and the live copy of 813 reaches
+his tab before the answer to his request. Nothing says yet that 813 and `tmp-1`
+are one message, so he sees "Ship it" twice.
+
+The `id` and the `seq` therefore answer different questions. The `id` says
+whether two copies are the same message. The `seq` says where the message
+belongs, and whether one before it is missing.
 
 ```ts
 type Message = {
@@ -226,6 +232,11 @@ the number up to which it holds everything, called _complete_ here.
    answer, so a number that the server does not return cannot cause a loop.
 4. The screen redraws. A conversation never loaded only updates its counters.
 
+Omar's tab holds everything up to 812, and then 814 arrives. The tab keeps it,
+but complete stays at 812, because 813 is missing. It calls `?after=812` and
+gets 813 and 814. The second copy of 814 changes nothing, 813 takes its place
+above it, and complete moves to 814.
+
 A jump reveals a loss only when a later message arrives. A server can crash
 after saving the newest message and before pushing it, while the connection
 stays healthy. So the client also calls `GET /conversations` every 5 minutes,
@@ -254,7 +265,10 @@ drives the rhythm because a hidden tab's timers may run late, including the
 5. Apply the held events, then continue live.
 
 The socket opens _before_ the fetch, so no message falls between them, and
-`merge` removes extra copies. The general idea is in
+`merge` removes extra copies. In the other order, the fetch could report 812 as
+the newest. Then 813 is stored, and only after that does the socket open. Nobody
+pushes 813 to this tab, so Omar misses it until a later message or the next
+check of the list reveals the gap. The general idea is in
 [reconnecting and catching up](../../system-design/networking-and-security/realtime-delivery.md#reconnecting-and-catching-up).
 
 ```mermaid
@@ -307,6 +321,8 @@ In **sending**, only the engine sends the `PUT`.
 1. A socket event is only a hint. The engine then reads `/changes` after its
    cursor, as it does after a break and on a timer. Positions may have holes, so
    applying a pushed event and moving the cursor could skip a lost one forever.
+   With the cursor at 500, event 501 is lost and 502 arrives. A cursor moved to
+   502 never asks for 501 again, and the jump alone does not prove a loss.
 2. It writes the messages _and_ the new cursor in one transaction, so both
    happen or neither does. A crash can never leave the cursor ahead of the data.
 3. It tells the tabs "conversation 12 changed" through a
@@ -327,6 +343,10 @@ flowchart TD
 
 _Figure: The tabs never talk to the server, so they cannot disagree about what
 it said._
+
+If Omar sends from Tab A with no network, Tab B can show the message too,
+because both draw from one database. In Solution 2, each tab draws from its own
+memory.
 
 - **Good at:** opening at once, reading offline, and one connection per browser
   instead of one per tab. 30 days of this user's messages is about 30 MB on
@@ -378,8 +398,9 @@ A sentinel at the top of the list, or a "Load older messages" button, starts
 `?before=`. New rows go _above_ what the person is reading, so the text jumps
 down. Browsers can correct this, but not when the box is scrolled to the very
 top, and Safari got the feature only in September 2026[^anchoring]. So turn it
-off with `overflow-anchor: none` and do it yourself. `box` scrolls, and `first`
-is the oldest row shown:
+off with `overflow-anchor: none` and do it yourself. If the older rows push the
+text down by 3,000 pixels, scroll down by the same 3,000. `box` scrolls, and
+`first` is the oldest row shown:
 
 ```ts
 function prepend(box: HTMLElement, first: HTMLElement, older: Node): void {
@@ -399,11 +420,11 @@ explains.
 #### Unread marks
 
 The server stores the highest `seq` each person read in each conversation, and
-the unread count is the newest `seq` minus it. Your own messages move your mark
-forward. The client reports a new mark only when the newest message is in view
-in a visible, focused window. Otherwise a tab left open overnight marks
-everything read. The server keeps the larger number and sends it to all the
-person's tabs and devices.
+the unread count is the newest `seq` minus it. With 814 as the newest and a mark
+at 810, four are unread. Your own messages move your mark forward. The client
+reports a new mark only when the newest message is in view in a visible, focused
+window. Otherwise a tab left open overnight marks everything read. The server
+keeps the larger number and sends it to all the person's tabs and devices.
 
 #### Typing signs
 
@@ -489,10 +510,10 @@ and scrolled with keys. Every message action is a real `button`.
 
 ## Failure modes
 
-- **The browser's database refuses the write,** for example because the disk is
-  full. Keep the text in the box and say that it was not sent.
 - **The browser deletes the outbox.** Safari can remove an unused site's
   data[^webkit], and no design here saves an unsent message from that.
+- **The browser's database refuses the write,** for example because the disk is
+  full. Keep the text in the box and say that it was not sent.
 - **The session expires, or another person signs in.** Keep the outbox and send
   only in its author's session. Sign-out warns about unsent messages, then
   deletes them, the drafts, and the cache.

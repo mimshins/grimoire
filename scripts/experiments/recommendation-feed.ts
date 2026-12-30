@@ -99,6 +99,7 @@ const budget = {
   "video features": 10,
   ranking: 40,
   rules: 5,
+  "save seen IDs": 10,
 };
 const used = Object.values(budget).reduce((a, b) => a + b, 0);
 show("latency budget used, ms", used);

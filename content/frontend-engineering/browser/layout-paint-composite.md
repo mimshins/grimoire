@@ -93,6 +93,11 @@ flowchart TD
 
 _Figure: The earlier a change enters, the more stages it pays for._
 
+Send the drawer through it. Its `left` changes geometry, as `top` does, so each
+frame enters at Layout and pays for Paint and Composite too. A slide of 300 ms
+at 60 frames a second is 18 frames, and so 18 layouts. With `transform`, and a
+layer of its own, each frame can enter at Composite and skip all 18.
+
 ### What each property costs
 
 | You change               | Style | Layout | Paint | Composite | Why                                 |
@@ -141,9 +146,14 @@ cards.forEach((card, i) => {
 });
 ```
 
-In the first loop, each pass after the first forces a layout, so 500 cards mean
-about 500 layouts. In the second loop the reads see a layout that is still
-valid, and the writes are applied together before the next frame.
+Follow two cards through the first loop. Reading card 1 is free, because the
+last layout is still valid. Writing card 1 marks that layout as out of date. Now
+card 2 asks for its height, which the change to card 1 may affect. So the
+browser must run layout before it can answer. Each later pass repeats this, so
+500 cards mean about 500 layouts. If one layout takes 2 ms, the page freezes for
+about a second. In the batched version the reads see a layout that is still
+valid, and the writes are applied together before the next frame. That is one
+layout, or 2 ms.
 
 Many calls can force layout. A list kept by Paul Irish from Chromium's source
 includes `offset*`, `client*` and `scroll*` sizes, `getBoundingClientRect()`,
@@ -208,15 +218,17 @@ stylesheet[^wc].
 
 ### What covers what
 
-When boxes overlap, something has to be on top. A positioned element can take a
-`z-index`, and you would expect the larger number to win. It wins only inside
-its **stacking context**.
+When boxes overlap, something has to be on top, and a positioned element can
+take a `z-index` to influence that. Card A has `opacity: 0.99` and holds a menu
+with `z-index: 9999`. Its neighbor, card B, has `z-index: 1`, and it covers the
+menu. The larger number wins only inside its **stacking context**.
 
 A stacking context is a group of elements that is painted as one unit. The
 browser sorts the group's members among themselves. Then the whole group takes
 one place in its parent's order[^zindex]. Nothing outside can slip between its
-members, and no member can rise above the group's own place. So `9999` inside a
-group at level 0 still loses to a sibling of the group at level 1.
+members, and no member can rise above the group's own place. The opacity makes
+card A such a group, at level 0. The browser compares that 0 with card B's 1, so
+B is on top. The menu's `9999` counts only against other things inside card A.
 
 Within one context the painting order runs, roughly, from negative `z-index`, to
 ordinary boxes, to positioned boxes at `auto` or `0`, to positive
@@ -333,6 +345,11 @@ you hoped to avoid[^cv].
 | `content-visibility: auto`      | Off-screen work is skipped           | Size guesses, scrollbar movement, later work on arrival |
 | Fewer elements                  | Every layout and style pass shrinks  | A long list then needs code to draw only visible rows   |
 
+Start with the first two rows, because they cost the least. Add `contain` where
+nothing has to leave the box, and `content-visibility` where most of a long page
+is off-screen. Keep `will-change` for a few elements whose animation starts late
+in a recording.
+
 Animating a `transform` changes only how a box looks, so text around it does not
 reflow. When the layout really has to change, the
 [_FLIP_ technique](../css-and-layout/motion-and-transitions.md#moving-something-that-changed-layout)
@@ -340,6 +357,9 @@ changes it once and then animates a `transform` from the old place to the new
 one.
 
 ## Failure modes
+
+The first two make the page slow. The last three cover or clip a menu or a
+tooltip, so the user may not be able to use it at all.
 
 - **Hidden forced layouts.** A library calls `getBoundingClientRect()` inside
   your loop, so your code looks clean while each pass still forces layout.

@@ -702,12 +702,13 @@ container's own limit is not soft, and the kernel can still kill the
 process.[^limiter][^metrics][^guide]
 
 For a container in which Go uses most of the memory and you know the rest, the
-GC guide suggests leaving 5 to 10 percent free to begin with. A large C heap can
-need far more. Measure the live heap under the kind of traffic you really get,
-and leave room above it for what is allocated between two collections. If the
-live heap alone fills the budget, find out what keeps it alive. Lowering the
-limit is like asking someone to sweep a room in which all the furniture is
-staying.
+GC guide suggests leaving 5 to 10 percent free to begin with. Of our 512 MiB
+that's about 26 to 51, so `GOMEMLIMIT` would start between 461 and 486 MiB. A
+large C heap can need far more. Measure the live heap under the kind of traffic
+you really get, and leave room above it for what is allocated between two
+collections. If the live heap alone fills the budget, find out what keeps it
+alive. Lowering the limit is like asking someone to sweep a room in which all
+the furniture is staying.
 
 ## Small headers can retain big arrays
 
@@ -796,6 +797,11 @@ the keys still have to be equal.[^swiss][^mapcode]
 
 _Figure: One check on the control word can rule out six slots before any full
 key comparison._
+
+Say Tomasz opens order 1048211, and the `H2` of that key is `2f`. The lookup
+compares the key in slot 1, and then the one in slot 4 if the first is a
+different order. If neither is 1048211, the empty slot 7 ends the search, and
+the order isn't in the map.
 
 In the drawing `80` means empty and `FE` means deleted, and a search treats the
 two differently. An empty slot ends a search that has found nothing. A deleted
@@ -886,9 +892,18 @@ zone, and the cleanups too. If drawing takes long,
 
 `runtime.AddCleanup` (Go 1.24) schedules a function for the time after `fresh`
 has become unreachable. By then `Get` may have drawn a new outline for the same
-zone. So `forget` compares the weak pointers before it deletes the key. They
-keep their identity after `Value` returns `nil`, and an old one never equals a
-new one.[^cleanup][^weak]
+zone.
+
+Both maps let go of the zone `north`, and a collection finds its outline
+unreachable. Before the cleanup runs, the courier map asks for `north` again,
+and `Get` stores a new outline under that name. Then the old cleanup arrives. If
+it went by the name alone, it would delete the new entry. The operations map
+would find nothing and draw a second `north`, while the courier map still holds
+the first.
+
+So `forget` compares the weak pointers before it deletes the key. They keep
+their identity after `Value` returns `nil`, and an old one never equals a new
+one.[^cleanup][^weak]
 
 The function and its argument must not refer to the outline, or it stays
 reachable and the cleanup never runs. The closure above has only the table and

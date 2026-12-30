@@ -104,6 +104,10 @@ Two kinds of waiting exist, and they are easy to confuse.
 - A _parser-blocking script_ stops the parser itself, so no further DOM is
   built.
 
+To tell them apart, ask whether the DOM still grows during the wait. If it does,
+the page can appear as soon as the wait ends. If it does not, the rest of the
+HTML still has to be parsed afterward.
+
 **Stylesheets block rendering.** A `<link rel="stylesheet">` or `<style>`
 element written in the HTML is render-blocking by default[^html-semantics],
 unless its `media` attribute does not match, as with `media="print"` on a
@@ -177,6 +181,13 @@ guide:
 _Figure: A script with no attribute in the head makes the paint wait for it, and
 its place relative to the stylesheet changes how long._
 
+The figure opens with a 60 ms script after the stylesheet. The script has loaded
+at 60 ms, but it may not run before the stylesheet arrives at 300. It runs until
+350, the body takes 100 more, and the paint comes at 450. Place the script
+before the CSS, and it runs at 60. The body is parsed by 210, so the paint waits
+only for the stylesheet, at 300. Without the scanner, that stylesheet is first
+requested at 110, when the script is done, and the paint slips to 410.
+
 ### The frame
 
 Once parsing has produced enough content and nothing blocks rendering, the
@@ -226,6 +237,12 @@ flowchart TD
 
 _Figure: With site isolation, an embedded frame from another site does not share
 memory with the page around it (Chromium's process names[^rng])._
+
+A buyer types a card number into the `pay.test` frame. An attacker's script in
+`shop.example` uses a renderer bug to read all the memory of its own process.
+The number is not there, because the frame lives in the other renderer. The
+protection ends at the site. A frame from `pay.shop.example` counts as the same
+site, so isolation does not promise it a process of its own.
 
 Engines differ here and in their internals. _Blink_ is the engine of Chromium,
 _WebKit_ of Safari, and _Gecko_ of Firefox. Status is as of December 2026.

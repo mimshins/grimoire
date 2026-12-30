@@ -168,10 +168,15 @@ has the arithmetic, and a grid applies it to rows and to columns. The parts are:
 - **The view,** a new server object, described next.
 
 **Why a view.** With offsets, a row inserted above you shifts every later
-position, so blocks fetched at different times repeat or skip rows. A _cursor_,
-"the rows after this one", avoids that but cannot jump to row 500,000 when the
-user drags the scrollbar. So the server, on each new sort or filter, saves the
-ordered list of matching IDs and returns a handle to it:
+position, so blocks fetched at different times repeat or skip rows. Ana sorts by
+newest and loads rows 0-99. A new order arrives at the top, so the row at 99
+moves to 100. Her next block, 100-199, starts with an order she already has. A
+deletion does the reverse. The row at 100 moves up to 99, into a block that she
+has already loaded, and she never sees it.
+
+A _cursor_, "the rows after this one", avoids that but cannot jump to row
+500,000 when the user drags the scrollbar. So the server, on each new sort or
+filter, saves the ordered list of matching IDs and returns a handle to it:
 
 ```http
 POST /orders/views      { "sort": "date desc", "filter": "status:open" }
@@ -207,6 +212,10 @@ flowchart TD
 _Figure: Scrolling never waits for the network, because a missing block shows
 placeholders until it arrives._
 
+Ana scrolls until rows 8,250 to 8,269 are on screen. Even with the spares, they
+all lie in the block that starts at 8,200. If it is not in the cache, she sees
+20 rows of placeholders, and one request, `from=8200&count=100`, fills them.
+
 **The main request, step by step:**
 
 1. The grid creates a view and sizes the spacer from `total`.
@@ -230,8 +239,9 @@ the Chrome limit up to six screen pixels per page pixel. The grid keeps its own
 position in _real_ pixels, from 0 to the table height minus the box height. The
 scrollbar's range maps proportionally onto that, so both ends stay exact: the
 bottom of the bar shows the last row. One scroll pixel stands for 6.4 real
-ones[^script]. Rows are placed relative to the box, not at `row × 32` inside the
-spacer.
+ones[^script]. Halfway down, the scrollbar is near 2.5 million pixels, the real
+position is near 16 million, and 16 million ÷ 32 is row 500,000. Rows are placed
+relative to the box, not at `row × 32` inside the spacer.
 
 Keys change the real position first, then set the scrollbar to match. Never
 compute the position back from that value, because the browser may round it and
@@ -349,10 +359,12 @@ function setRange(s: Selection, [a, b]: Range, on: boolean): Selection {
 }
 ```
 
-`flipped` lists the exceptions to `all`[^script]. Even a range over rows that
-were never loaded is two numbers, though many single clicks make a longer list.
-A new sort starts a new view, so clear the selection and say so. A block of
-cells is one row range plus a list of column IDs.
+`flipped` lists the exceptions to `all`[^script]. Ana selects all 412,380 rows
+and then unticks 8,200 to 8,299. The state is `all: true` with one flipped
+range, `[8200, 8299]`, and it stands for 412,280 rows. Even a range over rows
+that were never loaded is two numbers, though many single clicks make a longer
+list. A new sort starts a new view, so clear the selection and say so. A block
+of cells is one row range plus a list of column IDs.
 
 A bulk action sends the selection to the server, which runs it as a background
 job. It carries no row versions, so the job skips rows changed since the view
@@ -492,12 +504,13 @@ cannot bring unrendered rows within reach, so test with real screen readers.
 
 ## Failure modes
 
+- **A save fails after the user scrolled away.** Unnoticed, this can cost the
+  user's work. Keep a visible count, "2 edits not saved", with a button that
+  jumps to each. Warn before the tab closes.
 - **The view expired overnight, or its store restarted.** The next request gets
   `410`. Create a new view and clear the selection with a message, because old
   ranges would now point at different rows. Unsaved edits survive, since they
   are keyed by row ID.
-- **A save fails after the user scrolled away.** Keep a visible count, "2 edits
-  not saved", with a button that jumps to each. Warn before the tab closes.
 
 ## In an interview
 

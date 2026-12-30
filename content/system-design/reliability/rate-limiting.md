@@ -71,9 +71,15 @@ Each caller has a bucket that holds up to _b_ tokens and refills at _r_ tokens
 per second. A request takes one token, and if the bucket is empty, you reject
 the request. Stripe limits each user's request rate this way[^stripe]. Over time
 a caller gets _r_ per second. After a quiet spell it can spend _b_ at once, so
-it gets at most _b_ + _r_ in any one second. The state is a count and a
-timestamp. When the next request arrives, you compute the refill from the
-elapsed time.
+it gets at most _b_ + _r_ in any one second.
+
+A reporting script has a bucket of 100 tokens that refills at 50 per second. It
+was idle all night, so the bucket is full. At 09:00 it sends 120 requests at
+once, and the limiter passes 100 and rejects 20. After 200 ms the bucket has 50
+× 0.2 = 10 new tokens, so 10 more can pass.
+
+The state is a count and a timestamp. When the next request arrives, you compute
+the refill from the elapsed time.
 
 ### Leaky bucket
 
@@ -96,25 +102,31 @@ themselves[^redis-incr].
 
 The flaw is the reset, which lets regular spikes through[^cloudflare]. With a
 limit of _L_, a caller can send _L_ at the end of one window. It can then send
-_L_ more at the start of the next, which is 2_L_ in a moment.
+_L_ more at the start of the next, which is 2_L_ in a moment. With 5,000 allowed
+per hour, a script can send 5,000 at 10:59:59 and 5,000 more at 11:00:00. Both
+counters are within the limit, but the backend gets 10,000 requests in about a
+second.
 
 ### Sliding window log
 
 Keep the timestamp of every request in the last window. On each request, drop
 the old ones and count the rest. The count is exact at every instant, so there
-is no boundary to exploit. The price grows with the limit: a caller allowed
-5,000 requests an hour means up to 5,000 timestamps read on every
-check[^cloudflare]. A Redis sorted set is the usual store
-([Redis](../core-technologies/redis.md#what-it-is-good-at)).
+is no boundary to exploit. At 11:00:00 the log still holds the 5,000 timestamps
+from a second earlier, so it refuses the whole second batch. The price grows
+with the limit: a caller allowed 5,000 requests an hour means up to 5,000
+timestamps read on every check[^cloudflare]. A Redis sorted set is the usual
+store ([Redis](../core-technologies/redis.md#what-it-is-good-at)).
 
 ### Sliding window counter
 
 Keep only the counters for the current and the previous fixed window. Weight the
 previous one by how much of it the last full window still covers. In
 Cloudflare's example, there are 42 requests in the previous minute and 18 in the
-current one, 15 seconds in. That gives an estimate of 42 × 45/60 + 18 = 49.5.
-The method assumes that the previous window's requests were spread evenly. Yet
-on 400 million requests from 270,000 sources, it wrongly allowed or limited only
+current one, 15 seconds in. The last full minute still covers 45 seconds of the
+previous window, so the estimate is 42 × 45/60 + 18 = 49.5. The method assumes
+that the previous window's requests were spread evenly. If all 42 came in its
+first 10 seconds, none of them still counts, and the true number is 18. Yet on
+400 million requests from 270,000 sources, it wrongly allowed or limited only
 0.003%[^cloudflare].
 
 ```figure
@@ -136,6 +148,12 @@ guide:
 _Figure: The same requests and limit, with different promises. The fixed window
 lets the boundary double the limit, and the log never exceeds it. The token
 bucket passes at most its size plus one second of refill._
+
+At a limit of 4, the fixed window lets four requests through in the last second
+before the 5 s mark, and four right after it. The log refuses the ones right
+after 5 s, because the earlier ones are still inside its second. The token
+bucket falls between them. It lets 7 through in its busiest second, under its
+ceiling of 4 + 4 = 8.
 
 ### What to count by
 
@@ -165,11 +183,13 @@ A caller's requests land on many gateway instances, each seeing only its share.
 - **A central store.** Every instance checks one counter in
   [Redis](../core-technologies/redis.md#what-it-is-good-at) or similar, as one
   [atomic operation](../concurrency-and-transactions/atomic-operations.md#atomic-operations).
-  Redis's fixed window wraps `INCR` and `EXPIRE` in a transaction. Its
-  single-counter variant warns that a client failing between the two leaks the
-  key, and it fixes that with a script that does both[^redis-incr]. Stripe keeps
-  its token buckets in Redis[^stripe]. This is exact, but it costs a round trip
-  per request and adds a store that every request depends on.
+  With a separate read and write, two gateways can both read 99 against a limit
+  of 100. Both allow their request, both write 100, and 101 got through. Redis's
+  fixed window wraps `INCR` and `EXPIRE` in a transaction. Its single-counter
+  variant warns that a client failing between the two leaks the key, and it
+  fixes that with a script that does both[^redis-incr]. Stripe keeps its token
+  buckets in Redis[^stripe]. This is exact, but it costs a round trip per
+  request and adds a store that every request depends on.
 - **Local limits, synchronized.** Each instance limits from memory and learns
   the global picture periodically. Envoy shares a global quota among proxies
   through periodic load reports[^envoy]. Cloudflare relies on
@@ -214,7 +234,9 @@ flight[^sre-cascade]. Four rules make it work.
    Amazon records how long each request waited and throws it out when it is too
    old[^aws-shed].
 4. **Serve the newest first.** Under overload, last in, first out serves the
-   clients that still wait. Google suggests LIFO or the CoDel
+   clients that still wait. With a 3 s queue and clients that give up after 2 s,
+   first in, first out answers only people who have left. The server is fully
+   busy, and its goodput is zero. Google suggests LIFO or the CoDel
    algorithm[^sre-cascade]. Amazon uses LIFO where the protocol allows
    it[^aws-shed].
 
@@ -315,8 +337,9 @@ protection sits last, where it can see its load._
 
 **Step 3 — Redis is down.** Failing closed would take the whole API down with
 it. Fail open, as Stripe does[^stripe], and the local buckets still hold. At
-worst a key reaches all six gateways at 50 per second each. That is 300 per
-second, six times its plan, but bounded.
+worst a key reaches all six gateways at 50 per second each. That is a sustained
+300 per second. Six full buckets also pass their bursts, so the first second can
+bring 6 × 150 = 900. Both are six times its plan, but bounded.
 
 **Step 4 — The quotas do not add up.** A thousand keys at 50 per second promise
 50,000 per second against 8,000 of capacity. When many peak together, every

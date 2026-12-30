@@ -43,8 +43,11 @@ requires:
 
 ## Why it matters
 
-Without a target, the unspoken goal is 100%. Every incident and every launch
-then becomes an argument that whoever argues harder wins.
+Priya wants to launch the new checkout on Friday. Omar is on call that weekend,
+remembers the last outage, and wants to wait. Without a target, the unspoken
+goal is 100%, so neither can say how much failure would be acceptable. Every
+incident and every launch then becomes an argument that whoever argues harder
+wins.
 
 And 100% is the wrong goal. Users reach a service through phones, networks, and
 browsers that fail far more often than it does. On a 99% reliable smartphone, a
@@ -198,9 +201,12 @@ SLO[^wb-alert]:
   minutes.
 
 The share of budget that a burn spends is burn rate × alert window ÷ budget
-window. So an alert on a rate above 36 for one hour pages when 5% of a 30-day
-budget is gone[^wb-alert]. One burn rate is still not enough. At 35, that rule
-never fires, yet the budget is gone in 20.5 hours[^wb-alert].
+window. A bad deploy that fails 5% of requests on a 99.9% service burns at 5 ÷
+0.1 = 50. If it lasts two hours of the 720 in 30 days, it spends 50 × 2 ÷ 720 =
+13.9% of the budget. The formula also turns a budget share into a threshold. An
+alert on a rate above 36 for one hour pages when 5% of a 30-day budget is
+gone[^wb-alert]. One burn rate is still not enough. At 35, that rule never
+fires, yet the budget is gone in 20.5 hours[^wb-alert].
 
 ### Multiwindow, multi-burn-rate alerts
 
@@ -220,6 +226,13 @@ rate × 0.1%. A slow burn that would still empty the budget becomes a ticket for
 the next working day. The short window stops the alert five minutes after the
 errors stop, instead of an hour later[^wb-alert].
 
+At steady traffic, two cases show why the first rule needs both windows. A
+five-minute blip at 3% errors is over 1.44% in the short window. The hour that
+contains it averages only 3% × 5 ÷ 60 = 0.25%, so the rule stays quiet. Then
+comes a full outage of 20 minutes, which the team fixes. Ten minutes later, the
+last hour still averages 20 ÷ 60 = 33% errors. But the last five minutes have
+none, so this rule no longer fires.
+
 ### Composing SLOs across dependencies
 
 A _critical dependency_ is one whose failure causes the service to fail. A
@@ -227,7 +240,8 @@ A _critical dependency_ is one whose failure causes the service to fail. A
 more available than all of its critical dependencies at once[^calculus]. If
 their failures were independent, that bound is the product of their
 availabilities. For example, two dependencies at 99.95% cap the service at about
-99.90% before its own bugs spend anything.
+99.90% before its own bugs spend anything. Each may be down for 21.6 minutes in
+30 days. Together that is about 43 minutes, the whole budget of a 99.9% service.
 
 This leads to the _rule of the extra nine_. Google's rule of thumb is that
 critical dependencies offer one more nine than the service. The reason is that
@@ -256,11 +270,15 @@ before the policy acts, the SLO is too loose[^wb-slo].
 
 **Simple or precise alerts.** The multiwindow rule has many parameters, and a
 fast burn trips all its rules at once unless you suppress alerts[^wb-alert]. A
-single burn-rate rule is easier, but it misses slow burns.
+single burn-rate rule is easier, but it misses slow burns. Choose it only if
+something else watches the remaining budget. A burn just below a threshold of 36
+empties it in less than a day, so a weekly look is too late.
 
 **Aggregate or per customer.** One SLO can hide a customer whose every request
 fails. Per-customer SLOs, however, swing wildly for customers with few
-requests[^wb-slo].
+requests[^wb-slo]. A customer who sends 20 requests a month drops to 95% with
+one failure. So give the large customers their own SLO, and keep the small ones
+in the aggregate.
 
 ## Failure modes
 
@@ -268,7 +286,8 @@ requests[^wb-slo].
   and you may need heroics to keep it[^sre-slo]. Today's numbers are at most a
   first draft, which you revise toward what users need[^wb-slo].
 - **SLI measured where users are not.** Server metrics stay green while the load
-  balancer, the network, or the page's own scripts fail users. Move the
+  balancer, the network, or the page's own scripts fail users. This one is easy
+  to miss, because the budget and the alerts trust the same blind SLI. Move the
   measurement toward the user[^wb-slo].
 - **Too many SLOs.** Every metric in the dashboard becomes an objective, and
   none wins an argument. If quoting an SLO never changes a priority, drop

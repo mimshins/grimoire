@@ -156,6 +156,13 @@ a service. But a stage can only use what earlier stages established. For
 example, Kong's limiter counts by consumer when you configure an authentication
 plugin, and by client IP address when you configure none[^kong-ratelimit].
 
+In the figure, each flood request costs 7 units with the box off, and ends in a
+`401`. With the box on, it costs 4 and ends in a `429`, because authentication
+never runs. Now choose **over quota**. With the box off, the limiter knows the
+caller and stops it after 9 units. With the box on, it sees only an address
+under its limit. The request reaches the service, costs 32 units, and returns
+`200`, so the quota was never enforced.
+
 Products make the order explicit. Envoy selects the route first, passes the
 request through its chain of HTTP filters, and ends with the router filter that
 makes the upstream call[^envoy-life]. Kong Gateway 3.17 gives every bundled
@@ -190,8 +197,12 @@ Configuration is declarative, which means it lists the routes and policies that
 should exist. It reaches running instances as an update without a redeploy,
 called a _hot reload_. Each Kong data plane caches the last configuration on
 disk. So it keeps serving, and can restart, while the control plane is
-down[^kong-hybrid]. A control-plane outage stops changes, not traffic. The
-larger risk is a wrong change that reaches every instance.
+down[^kong-hybrid]. A control-plane outage stops changes, not traffic.
+
+The larger risk is a wrong change that reaches every instance. Iris mistypes one
+route, and the control plane sends it out like any correct one. Now all
+instances send `/orders` to the catalog service. Replacing one does not help,
+because the new instance gets the same configuration.
 
 ### Aggregation and backends for frontends
 
@@ -204,8 +215,11 @@ it. Sam Newman credits the name to Phil Calçado of SoundCloud[^bff].
 Both cost something. Aggregation is application logic, so someone decides which
 calls run in parallel and what to return when one fails[^bff]. The merged call
 is also as slow as its slowest branch
-([Fan-out and Fan-in](../reliability/fan-out-and-fan-in.md)). A general-purpose
-gateway that aggregates for every client becomes every team's bottleneck[^bff].
+([Fan-out and Fan-in](../reliability/fan-out-and-fan-in.md)). An event page
+makes three calls in parallel: 40 ms for details, 60 ms for seats, and 900 ms
+for reviews. The merged answer takes 900 ms, unless the page may appear without
+its reviews. A general-purpose gateway that aggregates for every client becomes
+every team's bottleneck[^bff].
 
 ## What it is good at
 
@@ -228,8 +242,9 @@ gateway that aggregates for every client becomes every team's bottleneck[^bff].
 - **A single point of failure, by design.** Run two or more instances in
   separate zones behind a load balancer, and keep them stateless. Kong's `local`
   rate-limit policy counts in each node's memory, so it drifts as you add nodes.
-  The accurate policies share a store such as
-  [Redis](./redis.md)[^kong-ratelimit].
+  With four nodes and a limit of 100 a minute, a caller spread evenly over them
+  gets 400 requests a minute through. The accurate policies share a store such
+  as [Redis](./redis.md)[^kong-ratelimit].
 - **One more hop.** Every request gets parsed twice and crosses a second
   connection, taken from a pool[^envoy-life]. You count that cost in
   [round trips](../core-concepts/networking-essentials.md#counting-round-trips).
@@ -263,8 +278,10 @@ A **managed** gateway such as Amazon API Gateway runs the data plane for you, so
 you have nothing to patch or scale. In exchange you accept fixed quotas, and
 throttles that AWS applies "on a best-effort basis"[^aws-throttling]. A
 **self-hosted** one, such as Kong or Envoy, exposes every setting and leaves
-redundancy and upgrades to you. Either way, set a timeout per route and decide
-retries on purpose, because somebody else chose the defaults.
+redundancy and upgrades to you. Prefer the managed one when your slowest and
+largest responses fit its quotas, and nobody wants to run proxies. Either way,
+set a timeout per route and decide retries on purpose, because somebody else
+chose the defaults.
 
 | Setting                       | Product                     | Documented value                                                       |
 | ----------------------------- | --------------------------- | ---------------------------------------------------------------------- |

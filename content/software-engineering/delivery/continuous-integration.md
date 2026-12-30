@@ -122,6 +122,11 @@ flowchart TD
 _Figure: The artifact is built once, and every later stage tests that same
 file._
 
+A merge that compiles but fails the slower tests shows what the arrows mean. Its
+artifact exists already, and it stays in the store without ever reaching
+staging. The repair is a new merge, so it enters at the top, gets an artifact of
+its own, and passes every stage again.
+
 Order the checks so that a failure arrives early. Suppose a lint check (a scan
 of the code for likely mistakes) takes 1 minute and fails 6% of runs. An
 end-to-end test takes 20 minutes and fails 3%. Assume the two fail independently
@@ -180,8 +185,12 @@ function cacheKey({ command, env, inputs }: Step): string {
 ```
 
 The danger is an input the key does not list, such as a tool version or a file
-fetched from the network. The cache then returns an old output for a new
-situation. Bazel's documentation makes safe reuse conditional on the build being
+fetched from the network. Tomas upgrades the compiler on the CI machines. The
+command, the environment and the source files are the same, so the key above is
+the same too. The cache returns the file that the old compiler made. The run is
+green, and nothing says that the new compiler never touched this code.
+
+Bazel's documentation makes safe reuse conditional on the build being
 _reproducible_, which means the same inputs give the same output[^bazel]. A
 shared cache is also a place to plant a bad file. Both Bazel and Gradle describe
 letting only CI machines write to it[^bazel][^gradle].
@@ -231,6 +240,10 @@ sequenceDiagram
 
 _Figure: Both changes were green, and neither was ever tested with the other._
 
+Look at the moment when A merges. The mainline becomes v2, and B's green result
+still describes v1. Nothing warns its author. One more run of B on top of v2
+would have found the call to the old `f` before the merge.
+
 Uber measured this in its Android and iOS repositories over nine months. With 2
 pending changes that touched related code, the chance of a real conflict was 5%.
 With 16 it was 40%[^uber].
@@ -274,9 +287,15 @@ guide:
 _Figure: Batching multiplies capacity while bad changes are rare, and lowers it
 when they are common._
 
-The reason is arithmetic. A batch of 8 costs one run when it is green. At 5% bad
-changes it is red about a third of the time, because any one of the 8 can spoil
-it. The splitting then costs more runs.
+The reason is arithmetic. A 30-minute pipeline has room for 16 runs in 8 hours.
+A batch of 8 costs one run when it is green. At 5% bad changes, all 8 are good
+with a chance of 0.95⁸, or 66%, so about a third of the first runs are red. With
+the splitting, the model needs 3.2 runs per batch on average. So 16 runs decide
+16 ÷ 3.2 × 8 = 40 changes, against 16 when each change runs alone.
+
+At 30% bad changes, almost every batch of 8 is red, and it needs 10 runs on
+average. The same 16 runs then decide about 13 changes, fewer than without
+batches.
 
 **When the mainline breaks anyway**, treat it as the team's first priority.
 Others are building on broken code. Fowler's advice is that reverting the faulty
@@ -340,6 +359,10 @@ agree on what CI is.
 | Shared build cache     | Skipped work on every machine        | A cache to secure, and wrong output if an input is missing from a key |
 | Continuous deployment  | Small releases and fast feedback     | You must trust the automated checks and be able to roll back          |
 | Long branches, late CI | Unfinished work stays out of the way | Large merges of unpredictable length, and late discovery of conflicts |
+
+You can combine the first two rows. Put the checks that are fast and fail often
+before the merge. Move a slow check after it only when the queue cannot keep up,
+and when somebody will revert as soon as that check fails.
 
 CI is not free, and it does not fit everyone. Fowler says it suits a committed
 and skilled team with good tests. A classical open-source project, with one or

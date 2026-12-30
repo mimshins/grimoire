@@ -60,7 +60,8 @@ The two quick repairs each give something up:
   MySQL has two settings for this, a step and an offset, intended for
   source-to-source replication[^mysql]. The keys stay unique without any
   talking. But the step fixes how many writers there can be, and the numbers no
-  longer say which row came first.
+  longer say which row came first. A busy server 1 may have reached 9,001 while
+  a quiet server 2 issues 402.
 
 ## How it works
 
@@ -103,8 +104,10 @@ P(collision)    ≈ 1 − e^(−n(n−1) / 2N)  ≈  n² / 2N   while small
 ```
 
 The square is the _birthday bound_: collisions become likely near the square
-root of _N_, not near _N_. For UUIDv4, _N_ = 2¹²², it takes about 3.3 × 10¹⁵ IDs
-for a one-in-a-million chance of any duplicate, and 2.7 × 10¹⁸ for an even
+root of _N_, not near _N_. The reason is that every pair is a chance to collide.
+In a space of 1,000,000 values, 1,000 IDs form 499,500 pairs, and the formula
+already gives 39%. For UUIDv4, _N_ = 2¹²², it takes about 3.3 × 10¹⁵ IDs for a
+one-in-a-million chance of any duplicate, and 2.7 × 10¹⁸ for an even
 chance[^script]. For UUIDv7 only IDs from the same millisecond can collide, in a
 space of 2⁷⁴: 10,000 of them collide with probability about 3 × 10⁻¹⁵[^script].
 
@@ -126,8 +129,13 @@ size[^announce]. Its answer, _Snowflake_, concatenates three fields[^snowflake]:
 | worker   | 10   | which generator made the ID                       |
 | sequence | 12   | a counter for IDs made in the same millisecond    |
 
-Time comes first, so comparing two IDs compares their times. The widths are the
-whole capacity plan:
+Follow worker 5, which makes its third ID in a millisecond, exactly 1,000 ms
+after the epoch. The sequence started at 0, so it is now 2. The ID is 1,000 ×
+2²² + 5 × 2¹² + 2 = 4,194,324,482. An ID made at 1,001 ms is at least 1,001 ×
+2²² = 4,198,498,304, whichever worker makes it. Time comes first, so comparing
+two IDs compares their times.
+
+The widths are the whole capacity plan:
 
 - 2⁴¹ ms ÷ (1,000 × 86,400 × 365.25) ≈ **69.7 years** from the epoch.
 - 2¹⁰ = **1,024 workers**.
@@ -179,6 +187,12 @@ guide:
 
 _Figure: Refusing to go backwards prevents duplicates only while the generator
 remembers its last timestamp._
+
+Row 1 is the ID 164, which A made at 10 ms with sequence 0. Set A's clock back
+to 7 ms and A refuses, because it remembers 10. After a restart it remembers
+nothing, so it issues 116 at 7 ms. That ID is out of order but still unique.
+Three milliseconds later the clock reads 10 again, the sequence starts at 0, and
+A issues 164 a second time.
 
 The real server also checks at startup that its clock is within 10 seconds of
 its peers' average[^snowflake]. A smaller step that happens across a restart can

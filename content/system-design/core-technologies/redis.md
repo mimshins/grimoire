@@ -70,6 +70,10 @@ and moves to the next[^latency]. Three things follow.
   for free.
 - **One slow command stalls every other client**[^latency].
 
+Picture a `DEL` of a huge value that holds the thread for two seconds, while
+4,000 small commands arrive every second. By the end, 8,000 of them are waiting,
+although each needs less than a microsecond of work.
+
 Other threads never run commands. Background threads free memory and do slow
 I/O. Optional I/O threads, off by default, read requests and write
 replies[^conf].
@@ -163,6 +167,11 @@ guide:
 _Figure: Each mode buys a shorter gap between the last write on disk and the
 crash. Only `always` closes that gap, and nothing here closes the replica's._
 
+The figure opens on snapshots. The last one covers write 10, so a restart after
+the crash loses writes 11 to 14. The replica holds 12 writes, so a failover
+loses only two. Now choose _fsync always_. The restart loses nothing, but the
+failover still loses the same two.
+
 ### Replication and Sentinel
 
 Replication is
@@ -203,12 +212,20 @@ when a key contains `{…}`, only the text inside the braces is hashed, so
 
 ### Transactions, scripts, and pipelining
 
+One command is atomic, but two in a row are not. A key holds a player's best
+score, 900. Two servers `GET` it at the same time, one with a new score of 950
+and one with 920. Both see 900, so both decide to write. If 920 lands last, the
+better score is gone.
+
 `MULTI` … `EXEC` queues commands and runs them as one block that no other
 client's command can interrupt. There is no rollback: if one command fails, the
 rest still run[^transactions]. `WATCH` makes `EXEC` abort when a watched key has
 changed, which is
 [optimistic locking](../concurrency-and-transactions/atomic-operations.md#compare-and-set)[^transactions].
-A server-side script does the same job in one call and is usually simpler and
+The block alone would not save the 950, because each server read before its
+block began. If each server calls `WATCH` before its `GET`, the later `EXEC`,
+with 920, aborts. That server reads again, finds 950, and gives up. A
+server-side script does the same job in one call and is usually simpler and
 faster[^transactions].
 
 With _pipelining_, a client sends several commands without waiting for each
@@ -257,7 +274,9 @@ but promises nothing about atomicity.
   pages then make a busy instance copy nearly all of its memory[^latency]. A big
   snapshot can stop Redis from serving for up to a second[^persistence].
 - **A lock on Redis is not safe by itself.** The key can vanish in a failover,
-  and Redis's own documentation says to add
+  if the primary dies before its replica receives it. The promoted replica then
+  gives the same lock to a second client while the first still works. Redis's
+  own documentation says to add
   [fencing tokens](../distributed-coordination/leases-and-fencing.md#fencing-tokens)[^locks].
 - **Cluster cannot run a multi-key operation across slots**[^cluster]. One key
   also lives on one node, so you cannot spread a single huge value.

@@ -91,6 +91,12 @@ flowchart TD
 _Figure: The target never goes into the estimate. The two meet only when
 somebody decides what to promise._
 
+For the trade show, the target might be nine weeks, because the show has a date.
+The estimate is ten. They do not fit, so the path goes through the lower box:
+fewer features, a later event, or a risk that somebody accepts by name.
+Rewriting the ten as nine makes the boxes fit, but the work is as long as
+before.
+
 Work has a range of possible outcomes, so an honest estimate is a probability
 statement. "Ten weeks" hides how likely ten weeks is. McConnell's advice is to
 ask, of any single number, whether it is really a target[^mcconnell].
@@ -99,11 +105,11 @@ ask, of any single number, whether it is really a target[^mcconnell].
 
 **The planning fallacy.** This is the habit of predicting that your own task
 will finish sooner than similar tasks usually did. Buehler, Griffin, and Ross
-asked university students when they would hand in their honors thesis. The
-answers below cover the 33 who finished while the study kept records. The
-average answer was 33.9 days and the average result 55.5 days, and only 29.7%
-finished by their own date[^buehler]. Even their "everything goes as poorly as
-possible" date was met by fewer than half[^buehler].
+asked 37 university students when they would hand in their honors thesis. For
+the 33 who finished while the study kept records, the average answer was 33.9
+days and the average result 55.5 days[^buehler]. Only 29.7% finished by their
+own date[^buehler], which matches 11 of all 37 students. Even their "everything
+goes as poorly as possible" date was met by fewer than half[^buehler].
 
 The same paper found the likely mechanism. People built the estimate from a
 story about how this task would go, and set aside what had happened before. In a
@@ -137,11 +143,11 @@ and management studies, but not in psychology studies[^halkjelsvik].
 **Anchoring** is the pull of a number you heard first. Løhre and Jørgensen asked
 software professionals to estimate a web application. The median answer without
 a prompt was 40 hours. Another group was first asked whether it would take less
-than 998 hours. Their median was 160, although most of them thought the work
-would take less than 998[^lohre]. Across three experiments with 381 people,
-vaguer anchors and less credible sources did not weaken the effect[^lohre]. No
-reliable way to undo an anchor is known, so keep budgets and hoped-for dates
-away from the people who estimate[^jorgensen].
+than 998 hours. Their median was 160, four times as much, although most of them
+thought the work would take less than 998[^lohre]. Across three experiments with
+381 people, vaguer anchors and less credible sources did not weaken the
+effect[^lohre]. No reliable way to undo an anchor is known, so keep budgets and
+hoped-for dates away from the people who estimate[^jorgensen].
 
 **Padding does not simply fix it.** _Parkinson's law_ says that work expands to
 fill the time available, and Jørgensen warns that too-high estimates can lower
@@ -162,11 +168,16 @@ cost for thousands of IT projects.[^flyvbjerg]
   far more frequent than a bell curve predicts. In part of the tail it was so
   heavy that an average has no stable value.
 
-That study measures cost, mostly of whole IT projects, and leaves out cancelled
-ones. Its "typical project is on budget" also differs from the surveys above,
-where most projects overran[^surveys]. The data sources differ, so do not quote
-either as a law. What both suggest is that rare, very large misses deserve a
-plan of their own.
+Ten invented projects with equal estimates show how the first two can both be
+true. Nine cost exactly their estimate, and the tenth costs nine times as much.
+The median ratio is 1.0, and the mean is (9 × 1 + 9) / 10 = 1.8. One project
+spent the whole overrun.
+
+Flyvbjerg's study measures cost, mostly of whole IT projects, and leaves out
+cancelled ones. Its "typical project is on budget" also differs from the surveys
+above, where most projects overran[^surveys]. The data sources differ, so do not
+quote either as a law. What both suggest is that rare, very large misses deserve
+a plan of their own.
 
 ### Ranges instead of points
 
@@ -185,16 +196,19 @@ but a mean total of 50. Adding up "most likely" numbers therefore promises too
 little.
 
 Means add, but spreads do not add so simply. Each of those tasks has a standard
-deviation of 10/6 days. If the ten tasks miss independently, their variances
-add, and the total has a standard deviation of about 5 days[^davis]. If one
-shared cause makes them all miss together, it is about 17. Tasks in one project
-often share causes, so treat the smaller figure as optimistic.
+deviation of 10/6 days, or about 1.7. If the ten tasks miss independently, their
+variances add, and the total has a standard deviation of √10 × 1.7, about 5
+days[^davis]. If one shared cause makes them all miss together, nothing cancels,
+and it is 10 × 1.7, about 17. One standard deviation above the mean is then 67
+days instead of 55. Tasks in one project often share causes, so treat the
+smaller figure as optimistic.
 
 The formula cannot repair bad inputs. Experts' minimum-to-maximum ranges are
 systematically too narrow, even when they are asked for 90% confidence.
 Jørgensen recommends setting the range from your own past estimation
 errors[^jorgensen]. If last year's tasks ran between 0.8 and 2 times their
-estimate, apply that spread to today's number.
+estimate, apply that spread to today's number. An estimate of 10 days becomes 8
+to 20 days.
 
 **The cone of uncertainty** is the picture of a range that narrows as a project
 goes on. In McConnell's version, an estimate at the first idea can be off by 4
@@ -238,8 +252,10 @@ throughput gives one number and throws away the bad weeks.
 
 A _Monte Carlo_ simulation keeps them. It picks one past week at random,
 subtracts that week's throughput from the backlog, and repeats until nothing is
-left. Then it does the whole thing 10,000 times. The share of trials finished by
-week _n_ is your confidence for week _n_.
+left. One trial for 40 items might draw weeks of 4, 0, 7, 3, 5, 6, 2, 3, 6, and
+5 items. After nine of them 36 items are done, and the tenth week brings 41, so
+this trial says 10 weeks. The simulation does the whole thing 10,000 times. The
+share of trials finished by week _n_ is your confidence for week _n_.
 
 ```ts
 function weeksNeeded(history: number[], backlog: number): number {
@@ -281,6 +297,10 @@ guide:
 
 _Figure: One history gives different dates for different confidence levels. With
 the first history and 40 items, the average date is close to a coin flip._
+
+The figure opens with 40 items at 85%, and the cut stands at 12 weeks. The
+average gives 10 weeks, which 54% of trials met. So two more weeks turn a coin
+flip into a date that at least 85% of trials met.
 
 The method assumes that future weeks resemble past weeks, that items are of a
 similar mix, and that the backlog is complete. It also draws each week on its
@@ -347,10 +367,15 @@ they predict, so ask whether you need one yet[^jorgensen].
 Formal models are no sure upgrade over experts, and combining the two tends to
 help[^surveys][^jorgensen].
 
+Start from the throughput forecast when you have weeks of history and a stable
+kind of work, and from similar projects when you do not. If the date cannot
+move, forecast the scope instead.
+
 ## Failure modes
 
 - **The estimate becomes the promise.** A single number loses its doubt as it
-  travels. Send the range and the confidence together.
+  travels, so a stand is booked and customers are told on the strength of a
+  guess. Send the range and the confidence together.
 - **Bargaining the estimate.** "Can you make it eight?" moves the number without
   changing the work. Move scope or date instead.
 - **A backlog that grows.** New work and split items appear during the project.

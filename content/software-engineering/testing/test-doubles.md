@@ -49,7 +49,10 @@ to do with your code.
 
 So you replace the dependency with something you control. The price is that the
 test now runs a configuration that production never runs[^meszaros]. If the
-stand-in is wrong, the test passes and the program fails.
+stand-in is wrong, the test passes and the program fails. Ana signs up with an
+address that already has an account. The stand-in answers "taken", as its author
+expected. The real database throws an error that nobody handles, so Ana sees a
+broken page.
 
 ## How it works
 
@@ -137,6 +140,13 @@ class FakeUsers implements Users {
 }
 ```
 
+Call `signUp` for `ana@example.com` with the spy as its mailer. With the stub,
+the answer is `"taken"` although nobody ever signed up, and `sent` stays empty.
+With the fake, the first call gives `"added"` and `sent` gets one entry. A
+second call gives `"taken"`, and `sent` still has one. The fake remembers, so it
+can test a sequence. The stub is quicker to write, but it knows only the answer
+that you typed.
+
 A _mocking library_ generates stubs, spies, and mocks for you, so you write no
 class for each test[^swe]. Java has Mockito, C++ has googlemock, and Python
 ships `unittest.mock`[^swe]. The libraries often call every generated object a
@@ -182,7 +192,9 @@ styles of
 [test-driven development](./testing-strategy.md#when-to-write-the-test), which
 is writing the test before the code. In his account, a _classical_ tester uses a
 double when the real object is awkward. A _mockist_ tester uses a mock for any
-object with interesting behavior[^fowler].
+object with interesting behavior[^fowler]. If `signUp` also used an address
+parser with rules of its own, the classical tester would let the real parser
+run. The mockist would replace it and check the call.
 
 The mockist case is about design more than about speed. Freeman, Pryce,
 Mackinnon, and Walnes, who developed the technique, describe writing a test with
@@ -255,6 +267,12 @@ guide:
 
 _Figure: Only a test that touches the real store can notice that it changed, and
 only if it asks about that behavior._
+
+When a duplicate starts to throw, four of the five rows stay green. The stub and
+the fake still answer `taken`, because that is what their author believed. Only
+the row that runs against the real store fails, and it has found a real bug.
+With the rewrite, the only red row is a false alarm: the mock test met an
+unexpected call to `has`.
 
 The usual repair is a _contract test_: one suite of expectations about the
 interface, run against every implementation. The fake passes it, and so does the

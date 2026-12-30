@@ -60,7 +60,8 @@ not need, or risks a ride to save that cost.
 - 1,000,000 drivers online at the busiest time, each reporting every 4 seconds.
 - 10 million rides a day. The busiest hour runs at three times the average.
 - The largest city has 50,000 drivers online on 1,600 km².
-- The first offer goes out within 5 seconds of a request, if a driver is near.
+- In normal operation, the first offer goes out within 5 seconds of a request,
+  if a driver is near.
 - A driver never holds two rides, and a ride never has two drivers, even after a
   crash. The system never forgets a ride that a driver accepted.
 
@@ -164,8 +165,11 @@ UPDATE trip SET state = 'offered', driver_id = :driver,
 WHERE id = :trip AND state = 'searching';
 ```
 
-If two requests pick the same driver, the index rejects the second write, and
-that request tries its next candidate. No lock is held while the driver thinks.
+Lina and Omar ask for a car at the same moment, and driver 42 is the closest to
+both. Two servers read the same positions and both pick 42. Lina's update
+commits first. Omar's would create a second live trip for driver 42, so the
+index rejects it, and his request tries its next candidate. No lock is held
+while the driver thinks.
 
 **The offer expires,** because a phone in a tunnel never answers. It is a
 [lease](../distributed-coordination/leases-and-fencing.md#from-lock-to-lease) on
@@ -181,7 +185,10 @@ WHERE id = :trip AND state = 'offered' AND driver_id = :driver
 ```
 
 `offer_no` counts the offers of one trip, so a late tap on an old offer matches
-nothing. It works like a
+nothing. Driver 42 taps "accept" on Lina's offer 1, and a tunnel delays the tap
+until the offer has timed out. If offer 2 is now with driver 57, the row names
+another driver. If 57 declined and offer 3 is with 42 again, only the old number
+1 stops the tap. The number works like a
 [fencing token](../distributed-coordination/leases-and-fencing.md#fencing-tokens),
 a number that lets the store reject a late writer. The database's clock judges
 the deadline, not the phone's. A job runs every second, returns overdue offers
@@ -244,9 +251,9 @@ _Figure: One store answers both "who is near" and "who is taken"._
 
 ### Solution 2 — Positions in memory, trips in a database
 
-Split the two kinds of data. Positions go to an index held in memory, which
-never writes them to disk. Trips stay in a relational database with the rules
-above.
+Solution 1 pays for a durable write on data that expires in seconds, so split
+the two kinds of data. Positions go to an index held in memory, which never
+writes them to disk. Trips stay in a relational database with the rules above.
 
 ```mermaid
 flowchart TD
@@ -345,8 +352,19 @@ shorten the average wait[^uber], and Lyft solves a batch every few
 seconds[^lyft].
 
 If you take riders one at a time, the first rider can get a driver whom the
-second needed far more. Finding the cheapest one-to-one pairing is the
-_assignment problem_, which the Hungarian method solves[^lyft].
+second needed far more. This time Lina asks a second before Omar, and only two
+drivers are free:
+
+| Rider | To driver 42 | To driver 57 |
+| ----- | ------------ | ------------ |
+| Lina  | 300 m        | 400 m        |
+| Omar  | 200 m        | 800 m        |
+
+Solution 2 gives Lina her closest car, 42, and leaves Omar with 57. The two cars
+drive 300 + 800 = 1,100 m. A batch that holds both requests sends 57 to Lina and
+42 to Omar, for 400 + 200 = 600 m. Lina's car comes 100 m farther, and Omar's
+comes 600 m less. Finding the cheapest one-to-one pairing is the _assignment
+problem_, which the Hungarian method solves[^lyft].
 
 ```mermaid
 flowchart TD
@@ -431,15 +449,16 @@ few thousand drivers, take Solution 1 and move positions out later.
 
 ## Failure modes
 
-- **An index node dies.** You lose only the positions of its cities, and no trip
-  or offer. Every driver reports within 4 seconds, so a replacement fills in one
-  interval. That is why the index saves nothing to disk. A half-empty index says
-  "no drivers", so keep trips `searching` for 8 seconds after a node starts.
 - **The trip database fails over,** which means a replica takes over from the
-  primary. Keep a
+  primary. A lost write here would forget an accepted ride. So keep a
   [synchronous replica](../core-concepts/replication.md#synchronous-and-asynchronous-followers),
   which has each change before the writer hears success. New rides in that city
   pause until it takes over.
+- **An index node dies.** You lose only the positions of its cities, and no trip
+  or offer. Every driver reports within 4 seconds, so a replacement fills in one
+  interval. That is why the index saves nothing to disk. A half-empty index says
+  "no drivers", so keep trips `searching` for 8 seconds after a node starts. A
+  first offer can then take longer than the 5 seconds of normal operation.
 - **A trip service dies after writing an offer.** The deadline is in the row, so
   the expiry job returns it to `searching`.
 - **A driver's phone goes silent.** A free driver drops out after 12 seconds. A

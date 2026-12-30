@@ -138,6 +138,12 @@ document frequency, and document length[^es-fulltext]. A match counts for more
 when the term is frequent in this document and rare across the others. The score
 also weighs this against how long the document is.
 
+Go back to the figure and pick `running shoes`, with only lowercase on. The list
+for `running` holds D1 and D5, and the list for `shoes` holds only D1. So D1
+scores ½ + 1 = 1.5 and leads, and D5 scores 0.5. Now switch on stemming. D6,
+_Shoe repair shop_, takes second place, because its `shoe` is now the same term.
+Stemming finds more documents, and some of them are not what the person meant.
+
 ### Shards and the path of a search
 
 An index is [sharded](../core-concepts/sharding.md): every document belongs to
@@ -198,6 +204,11 @@ searchable a moment later._
    document. A _segment merge_ combines segments into fewer, larger ones, and
    only then do deleted documents leave the disk[^es-size-shards].
 
+Hana corrects a listing at 10:00:00.3, and her request is acknowledged. A search
+at 10:00:00.6 still shows the old title, and one after the refresh at 10:00:01
+shows the new one. If the node crashes in between, the correction is not lost,
+because it is in the translog.
+
 ### Query and filter context
 
 A query clause runs in one of two contexts. In _query context_ it answers "how
@@ -205,7 +216,10 @@ well does this document match?" and contributes to the score. In _filter
 context_ it answers only "does it match?". Elasticsearch computes no score
 there, and it caches frequently used filters[^es-query-filter]. So the words the
 user typed belong in query context. The conditions around them, such as
-`status = published`, a date range, or a category, belong in a filter.
+`status = published`, a date range, or a category, belong in a filter. To tell
+them apart, ask whether one document can meet the condition better than another.
+One title can match "trail shoes" better than another. But a pair either costs
+less than 100 euros or it does not.
 
 ### Aggregations and doc values
 
@@ -237,8 +251,10 @@ retrieval by distance, not by matching terms.
 
 - **Not a system of record.** Nothing groups writes to several documents. Even a
   bulk request reports each operation separately, and some can fail while others
-  succeed[^es-bulk]. A search does not see an acknowledged write until the next
-  refresh[^es-nrt]. A read can also see a write that an isolated primary never
+  succeed[^es-bulk]. If 3 operations of 500 fail and the indexer does not read
+  the report, three listings stay missing or stale while every search succeeds.
+  A search does not see an acknowledged write until the next refresh[^es-nrt]. A
+  read can also see a write that an isolated primary never
   acknowledges[^es-read-write]. So the truth stays in a primary store, which
   feeds the index by
   [change data capture](../data-and-storage/change-data-capture.md) or a
@@ -253,9 +269,11 @@ retrieval by distance, not by matching terms.
   shard costs memory and a search thread, so a thousand 50 MB shards are far
   more expensive to search than one 50 GB shard[^es-size-shards].
 - **Deep pagination.** `from + size` may not exceed 10,000 by default, because a
-  search takes heap and time in proportion to it. The documented alternative is
-  `search_after`[^es-index-settings], which continues from the last hit instead
-  of counting from the top. This is
+  search takes heap and time in proportion to it. The best hits can all sit on
+  one shard. So for hits 9,981 to 10,000, each of four shards offers its own top
+  10,000. That is 40,000 candidates for a page of 20. The documented alternative
+  is `search_after`[^es-index-settings], which continues from the last hit
+  instead of counting from the top. This is
   [cursor pagination](../core-concepts/api-design.md#pagination).
 - **Mapping explosion.** With dynamic mapping, documents that keep introducing
   new keys keep adding fields, until the mapping causes out-of-memory

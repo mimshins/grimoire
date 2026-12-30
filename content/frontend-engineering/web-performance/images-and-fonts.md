@@ -81,9 +81,13 @@ condition wins.
 
 The _device pixel ratio_ (DPR) is the number of physical pixels per CSS pixel.
 The browser divides each file's width by the `sizes` length, which gives that
-file's _density_. An 800w file in a 280px slot has density 2.86. The HTML
-Standard then chooses the first file, from the lowest density up, whose density
-is at least the DPR. If none is, it takes the densest[^html].
+file's _density_. The HTML Standard then chooses the first file, from the lowest
+density up, whose density is at least the DPR. If none is, it takes the
+densest[^html].
+
+With the 280px slot above, the three boat files have densities of 1.43, 2.86,
+and 5.71. A screen with DPR 1 takes the 400w file, and one with DPR 2 takes
+800w. At DPR 3 the 800w file falls just short, so the choice is 1600w.
 
 ```mermaid
 flowchart TD
@@ -127,6 +131,11 @@ guide:
 
 _Figure: A `sizes` that overstates the slot downloads bytes the screen cannot
 show, and one that understates it blurs the picture._
+
+The figure opens on the costly mistake. The slot is 400px on a 2x screen, so
+800w would do, but `sizes` claims `100vw`, which is 1200px. The browser takes
+2400w: 864 kB instead of 96 kB in the toy model. Claim `200px` and it takes
+400w, which has half the pixels across that the slot needs.
 
 A missing `sizes` means `100vw`[^html], which is why a small thumbnail can
 download the largest file. A hand-written `sizes` also goes stale when the
@@ -274,6 +283,13 @@ The values are the CSS specification's recommendations, and `auto` leaves the
 policy to the browser[^fonts4]. With `optional`, a font that misses the first
 moment is not used for that view, so the text never swaps.
 
+Picture a slow connection on which the font arrives 2 seconds after the text
+could have been drawn. With `block`, the reader looks at an empty paragraph for
+those 2 seconds. With `swap` or `fallback`, she reads in the fallback font
+almost from the start, and the text is redrawn at 2 seconds. If the font needs 5
+seconds, `swap` still redraws, perhaps in the middle of her sentence. `fallback`
+gives up before that and leaves the text alone.
+
 ### Smaller fonts
 
 A font file holds drawings, called _glyphs_, for every character it covers.
@@ -371,6 +387,11 @@ is approximate, because one width factor cannot match every letter.
 | No web font             | Nothing to download or swap | The design looks different on every system           |
 
 Three or four widths per slot is a reasonable start, not a measured rule.
+
+Fix the widths before the format, because a newer format saves bytes but no
+decoded memory. For text, use `swap` with metric overrides when the design needs
+the web font. When it does not, choose `optional` or no web font, because the
+text then never moves.
 
 ## Worked example
 

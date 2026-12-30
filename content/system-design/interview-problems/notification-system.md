@@ -46,8 +46,9 @@ addressed by a _device token_, a string the phone gives the app.
 The hard part is that providers are **slow**, **fail**, and **refuse** calls
 above a _rate limit_, a fixed number of messages per second or minute. A call
 that times out may or may not have sent, so trying again risks a **duplicate**.
-And a campaign puts millions of messages in line, so a **login code** that joins
-the same line arrives too late.
+And a campaign puts millions of messages in line. Omar asks for a **login code**
+at 18:00, just after marketing has queued this week's offers. If his code joins
+the same line, it arrives too late.
 
 ## Requirements
 
@@ -111,8 +112,8 @@ campaign takes 20,000 seconds (5.6 hours). By SMS, at 100 a second, it takes
 
 _Decides:_ messages must wait somewhere, so there are queues. And suppose the
 campaign and a login code share one first-in, first-out line, where messages
-leave in the order they arrived. A code that arrives just after the campaign
-then waits 1,000 seconds against a target of 5.
+leave in the order they arrived. Omar's code, just behind the campaign, then
+waits 1,000 seconds against a target of 5. It became useless after 300.
 
 **Records.** 20 million ordinary messages plus 10 million campaign messages are
 30 million a day. Keeping a 1 KB status record for 30 days is 900 GB. During a
@@ -166,7 +167,8 @@ guard.
    record from `waiting` to `sending` in one _conditional write_, a write that
    succeeds only if the record is still `waiting`. So two processes cannot both
    take it. If it is still `sending` long after the timeout, nobody knows
-   whether it went out.
+   whether it went out. A process that died just before the call leaves the same
+   record as one that died just after it.
 
 For that unknown case you can only choose. Send a login code or a receipt again,
 because silence is worse than a repeat. Mark a campaign message `unknown` and
@@ -216,8 +218,8 @@ traffic._
   bug fix means redeploying 30 services. Pending retries live in memory and
   vanish on restart unless each service stores them itself.
 - **Breaks when:** the services together exceed a provider limit. Each sees only
-  its own traffic, so a campaign from one causes 429 refusals for the login
-  codes of another. A shared counter could split the limit, but then you have
+  its own traffic, so a campaign from one causes 429 refusals for the urgent
+  messages of another. A shared counter could split the limit, but then you have
   started to build a central service without getting its benefits.
 
 ### Solution 2 — A central service with one queue per channel
@@ -275,8 +277,9 @@ forever.
 - **Good at:** surviving provider trouble. Work waits in the queue, the caller
   is already answered, and limits are enforced in one place.
 - **Costs:** a service and a queue that every team depends on.
-- **Breaks when:** a campaign runs. The login code joins the push or SMS queue
-  behind it. In the push case above it waits up to 1,000 seconds.
+- **Breaks when:** a campaign runs. An urgent message on the same channel joins
+  the queue behind it. A security alert sent by push waits up to 1,000 seconds.
+  A login code sent by SMS waits even longer if the campaign goes by SMS.
 
 ### Solution 3 — A pipeline with priorities and per-user planning
 
@@ -342,12 +345,18 @@ flowchart TD
 _Figure: The decision about what to send is made apart from the sending, so each
 can be scaled and changed alone._
 
+An order update arrives at 23:00 for a user whose quiet hours end at 07:00. It
+takes the detour through the scheduler and joins the normal queue in the
+morning. Omar's login code skips the detour, because the planner never delays an
+urgent message.
+
 **Check as late as possible.** The sender, not the API, reads preferences, quiet
 hours, expiry, and the device token. A campaign message may wait 20 minutes, and
-a scheduled one a week. If the API checked at intake, a user who opts out in
-that time would still get the message. The cost is one lookup per send, up to
-10,000 a second. So the senders cache the answers, and the service deletes the
-cached copy when a user changes a setting.
+a scheduled one a week. Omar turns offers off at 18:05, and a sender reaches his
+campaign message at 18:15. If the API had checked at intake, he would still get
+the message. The cost is one lookup per send, up to 10,000 a second. So the
+senders cache the answers, and the service deletes the cached copy when a user
+changes a setting.
 
 **Templates.** The request carries a template name and data, so text changes in
 one place. The API fixes the version at intake, and the sender renders it for
@@ -420,12 +429,12 @@ few messages, and you can tolerate a lost retry, use Solution 1.
 
 ## Failure modes
 
+- **The record store is down.** Sending pauses on every channel, because sending
+  without a claim would trade delay for duplicates. So the store keeps copies
+  that can take over.
 - **A provider is down.** SMS and email move to the second provider. Push waits,
   and expired messages are dropped. Alarm on the age of the oldest queued
   message.
-- **The record store is down.** Sending pauses, because sending without a claim
-  would trade delay for duplicates. So the store keeps copies that can take
-  over.
 - **A caller loops,** inventing new keys. Give each caller a
   [quota](../reliability/rate-limiting.md#rate-limits-and-quotas).
 
