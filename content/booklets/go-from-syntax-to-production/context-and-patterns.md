@@ -4,7 +4,7 @@ summary:
   How to stop work that nobody wants any more, how to do twelve things at once
   without ruining the thirteenth, and how to find the goroutines that stayed.
 type: open
-status: draft
+status: reviewed
 tags: [go, concurrency, context, cancellation]
 last-verified: 2026-12-30
 chapter: 10

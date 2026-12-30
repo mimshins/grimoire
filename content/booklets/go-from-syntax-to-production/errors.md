@@ -4,7 +4,7 @@ summary:
   How to write errors that name their cause, choose what kind to make, handle
   each one once, and keep panics for the mistakes that are your own.
 type: open
-status: draft
+status: reviewed
 tags: [go, error-handling]
 last-verified: 2026-12-30
 chapter: 4

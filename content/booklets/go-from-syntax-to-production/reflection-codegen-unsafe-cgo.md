@@ -4,7 +4,7 @@ summary:
   Four ways past the edge of ordinary Go, what each of them can see, what each
   one costs, and how to tell when you should turn back.
 type: open
-status: draft
+status: reviewed
 tags: [go, reflection, code-generation, unsafe, cgo]
 last-verified: 2026-12-30
 chapter: 28

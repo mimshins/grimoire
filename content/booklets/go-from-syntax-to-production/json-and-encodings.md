@@ -4,7 +4,7 @@ summary:
   How Go reads and writes JSON with encoding/json/v2, what it lets through, what
   changed from the old package, and how to move a running service over.
 type: open
-status: draft
+status: reviewed
 tags: [go, json, encoding, migration]
 last-verified: 2026-12-30
 chapter: 16

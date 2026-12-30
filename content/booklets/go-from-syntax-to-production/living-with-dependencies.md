@@ -4,7 +4,7 @@ summary:
   How to answer a vulnerability report, decide what is worth depending on,
   upgrade it on purpose, and keep tools and private code apart from the rest.
 type: open
-status: draft
+status: reviewed
 tags: [go, dependencies, security, tooling]
 last-verified: 2026-12-30
 chapter: 12

@@ -4,7 +4,7 @@ summary:
   Three bugs that got past good tests, one in time, one in the input, and one in
   a measurement, and the tools in Go's toolchain that find them.
 type: open
-status: draft
+status: reviewed
 tags: [go, testing, fuzzing, concurrency, benchmarks]
 last-verified: 2026-12-30
 chapter: 22

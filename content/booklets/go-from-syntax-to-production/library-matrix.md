@@ -4,7 +4,7 @@ summary:
   For each need, how far the standard library takes you, the sign that it has
   stopped being enough, and the library we'd take then.
 type: appendix
-status: draft
+status: reviewed
 tags: [go, dependencies, libraries]
 last-verified: 2026-12-30
 chapter: D

@@ -2,7 +2,7 @@
 title: Glossary
 summary: The book's terms, each in a sentence, with the page that explains it.
 type: appendix
-status: draft
+status: reviewed
 tags: [go, reference]
 last-verified: 2026-12-30
 chapter: F

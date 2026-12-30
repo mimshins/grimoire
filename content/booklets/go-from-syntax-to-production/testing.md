@@ -4,7 +4,7 @@ summary:
   Why tests with 94 percent coverage missed Friday's bug, and how plain Go
   tests, fakes, shared suites, and a real Postgres would have caught it.
 type: open
-status: draft
+status: reviewed
 tags: [go, testing]
 last-verified: 2026-12-30
 chapter: 21

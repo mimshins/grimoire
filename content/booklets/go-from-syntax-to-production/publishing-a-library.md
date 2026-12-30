@@ -4,7 +4,7 @@ summary:
   Taking the money code out of two services, giving it an API that can be kept,
   and publishing eight versions of it to a module proxy on your own machine.
 type: open
-status: draft
+status: reviewed
 tags: [go, modules, api-design, versioning]
 last-verified: 2026-12-30
 chapter: 13

@@ -4,7 +4,7 @@ summary:
   An error that is nil and isn't, shifts that never end, and how to design types
   in a language without classes, enums, or sum types.
 type: open
-status: draft
+status: reviewed
 tags: [go, structs, interfaces, embedding]
 last-verified: 2026-12-30
 chapter: 3

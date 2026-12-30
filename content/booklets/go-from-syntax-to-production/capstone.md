@@ -4,7 +4,7 @@ summary:
   Bram's dinner goes through every part of Dispatch while you break four things
   on purpose, and Marit's crontab gets its ending.
 type: open
-status: draft
+status: reviewed
 tags: [go, architecture, reliability]
 last-verified: 2026-12-30
 chapter: 30

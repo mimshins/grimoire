@@ -5,7 +5,7 @@ summary:
   couriers that leaves two of them waiting forever, and when a mutex does it
   better."
 type: open
-status: draft
+status: reviewed
 tags: [go, concurrency, goroutines, channels]
 last-verified: 2026-12-30
 chapter: 8

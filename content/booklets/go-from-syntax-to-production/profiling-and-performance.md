@@ -4,7 +4,7 @@ summary:
   Three days of tuning that nobody noticed, the profiles that found the real
   delay, and how to tell when a Go program is fast enough.
 type: open
-status: draft
+status: reviewed
 tags: [go, performance, profiling]
 last-verified: 2026-12-30
 chapter: 27

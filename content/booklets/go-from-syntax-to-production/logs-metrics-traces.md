@@ -4,7 +4,7 @@ summary:
   One slow request, followed from a phone call to its cause with log/slog and
   OpenTelemetry, and what it costs to have the evidence ready beforehand.
 type: open
-status: draft
+status: reviewed
 tags: [go, logging, metrics, tracing]
 last-verified: 2026-12-30
 chapter: 20

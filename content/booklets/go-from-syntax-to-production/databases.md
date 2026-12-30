@@ -4,7 +4,7 @@ summary:
   How Go borrows database connections and forgets to return them, what pgx adds,
   and how Dispatch keeps its orders, money, and schema in Postgres.
 type: open
-status: draft
+status: reviewed
 tags: [go, databases, postgresql]
 last-verified: 2026-12-30
 chapter: 18

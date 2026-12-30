@@ -4,7 +4,7 @@ summary:
   How to write a function or a type once for many types, what Go 1.27 adds for
   methods, and how to tell when plain code would have been the better choice.
 type: open
-status: draft
+status: reviewed
 tags: [go, generics, type-system]
 last-verified: 2026-12-30
 chapter: 5

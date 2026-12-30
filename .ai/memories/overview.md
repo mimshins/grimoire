@@ -52,8 +52,8 @@ review them before interviews. Human orientation is
   is published: 23 chapters, six appendices, and runnable code in `code/`. The
   author marked it `reviewed` on 2026-12-28 and reads it after that. The second,
   [`go-from-syntax-to-production`](../../content/booklets/go-from-syntax-to-production/README.md),
-  is a complete draft that the author hasn't read: 31 chapters, seven
-  appendices, and code in `code/`, on Go 1.27.
+  is published too: 31 chapters, seven appendices, and code in `code/`, on Go
+  1.27. The author marked it `reviewed` on 2026-12-30.
 - The site is more than the entries: a map, a library, learning paths
   (`content/paths.yaml`), practice cards, an arcade of figures, and progress and
   notes kept in the browser

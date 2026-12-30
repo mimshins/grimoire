@@ -4,7 +4,7 @@ summary:
   The basic pieces of Go, taught through the bugs they cause, from a bonus that
   is always zero to a retry that stops waiting and a day of 23 hours.
 type: open
-status: draft
+status: reviewed
 tags: [go, types, control-flow, time]
 last-verified: 2026-12-30
 chapter: 1

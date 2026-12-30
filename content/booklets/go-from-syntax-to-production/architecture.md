@@ -4,7 +4,7 @@ summary:
   How one file that everybody edits becomes four modules, deploy by deploy while
   the service stays up, and what the new shape costs in lines, files, and speed.
 type: open
-status: draft
+status: reviewed
 tags: [go, architecture, modules, dependency-injection, refactoring]
 last-verified: 2026-12-30
 chapter: 24

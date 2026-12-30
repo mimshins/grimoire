@@ -4,7 +4,7 @@ summary:
   How Go picks the version of everything it builds, itself included, what each
   line of go.mod is for, what go.sum proves, and the commands that show it.
 type: open
-status: draft
+status: reviewed
 tags: [go, dependencies, versioning, tooling]
 last-verified: 2026-12-30
 chapter: 11

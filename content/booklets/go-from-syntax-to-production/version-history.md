@@ -4,7 +4,7 @@ summary:
   The changes from Go 1.18 to 1.27 that you'll use, what to expect of 1.28, the
   habits to drop after years away, and how to move an old project up.
 type: appendix
-status: draft
+status: reviewed
 tags: [go, versions, upgrades]
 last-verified: 2026-12-30
 chapter: C

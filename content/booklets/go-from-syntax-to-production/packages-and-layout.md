@@ -4,7 +4,7 @@ summary:
   How to name and cut Go packages, break an import cycle, avoid init, lay out a
   service, and let go vet, staticcheck, golangci-lint and go fix check the rest.
 type: open
-status: draft
+status: reviewed
 tags: [go, architecture, tooling]
 last-verified: 2026-12-30
 chapter: 7

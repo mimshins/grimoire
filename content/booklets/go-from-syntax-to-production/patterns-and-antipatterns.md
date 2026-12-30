@@ -5,7 +5,7 @@ summary:
   few patterns Go programs use, how each goes too far, and what to write
   instead.
 type: open
-status: draft
+status: reviewed
 tags: [go, patterns, code-review, retries, idempotency, resilience]
 last-verified: 2026-12-30
 chapter: 23

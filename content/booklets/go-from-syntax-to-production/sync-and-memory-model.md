@@ -4,7 +4,7 @@ summary:
   Why a counter loses updates when goroutines share it, what "happens before"
   means, and which lock, atomic, or helper to use when they have to share.
 type: open
-status: draft
+status: reviewed
 tags: [go, concurrency, synchronization]
 last-verified: 2026-12-30
 chapter: 9

@@ -4,7 +4,7 @@ summary:
   A courier accepts an order in another courier's name. Repairing that leads to
   PINs, sessions, certificates, and everything else that strangers send you.
 type: open
-status: draft
+status: reviewed
 tags: [go, security, authentication, authorization]
 last-verified: 2026-12-30
 chapter: 25

@@ -4,7 +4,7 @@ summary:
   The files around the code of a Go project, whole and ready to copy, with the
   reason for each line that has one and what to change first.
 type: appendix
-status: draft
+status: reviewed
 tags: [go, tooling, ci, deployment]
 last-verified: 2026-12-30
 chapter: E

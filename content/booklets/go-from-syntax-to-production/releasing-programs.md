@@ -4,7 +4,7 @@ summary:
   How a Go program learns its own version, how to build it for machines you
   don't have, and how to ship it so that people can check what they got.
 type: open
-status: draft
+status: reviewed
 tags: [go, releases, builds, goreleaser]
 last-verified: 2026-12-30
 chapter: 14

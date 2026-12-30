@@ -4,7 +4,7 @@ summary:
   How a 13 MB program does the work of a 660 MB one, by reading, copying,
   limiting, and saving data without ever holding all of it.
 type: open
-status: draft
+status: reviewed
 tags: [go, io, files, streams]
 last-verified: 2026-12-30
 chapter: 15

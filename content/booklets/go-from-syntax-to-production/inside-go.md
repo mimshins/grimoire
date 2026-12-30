@@ -4,7 +4,7 @@ summary:
   Follow a stalled request through the scheduler, then see what a Go program
   pays to allocate, retain, and scan memory.
 type: open
-status: draft
+status: reviewed
 tags: [go, runtime, garbage-collection]
 last-verified: 2026-12-30
 chapter: 26

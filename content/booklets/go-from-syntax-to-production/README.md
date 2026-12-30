@@ -3,7 +3,7 @@ title: Go, From Syntax to Production
 summary:
   Go 1.27 from the first line to a running service. The language, concurrency,
   modules and publishing, the standard library, and the runtime.
-status: draft
+status: reviewed
 ---
 
 # Go, From Syntax to Production

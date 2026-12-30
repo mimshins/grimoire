@@ -4,7 +4,7 @@ summary:
   What net/http does for you, what it leaves open for ever, and how to serve,
   stream, shut down, and call other people's servers without hanging.
 type: open
-status: draft
+status: reviewed
 tags: [go, http, server-sent-events, websockets]
 last-verified: 2026-12-30
 chapter: 17

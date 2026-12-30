@@ -4,7 +4,7 @@ summary:
   What Go gives you before you install anything else, when it is the wrong
   choice, and a first server that you run, test, debug, and build.
 type: open
-status: draft
+status: reviewed
 tags: [go, tooling, dependencies]
 last-verified: 2026-12-30
 chapter: 0

@@ -4,7 +4,7 @@ summary:
   The books, papers, talks, and posts worth an evening, and then the manuals and
   package pages the chapters cite.
 type: appendix
-status: draft
+status: reviewed
 tags: [go, reference]
 last-verified: 2026-12-30
 chapter: G

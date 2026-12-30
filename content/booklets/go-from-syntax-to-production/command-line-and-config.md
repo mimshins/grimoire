@@ -4,7 +4,7 @@ summary:
   How to write commands that refuse what they don't understand, fit into a pipe,
   and stop when asked, and settings that are checked before work starts.
 type: open
-status: draft
+status: reviewed
 tags: [go, cli, configuration]
 last-verified: 2026-12-30
 chapter: 19

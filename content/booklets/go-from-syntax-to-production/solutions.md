@@ -2,7 +2,7 @@
 title: Solutions
 summary: Answers to every self-check and exercise, chapter by chapter.
 type: appendix
-status: draft
+status: reviewed
 tags: [go, exercises]
 last-verified: 2026-12-30
 chapter: A

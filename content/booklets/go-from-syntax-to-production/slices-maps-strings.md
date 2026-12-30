@@ -4,7 +4,7 @@ summary:
   How Go's three everyday collections are laid out in memory, and how that
   explains lists that overwrite each other, maps that crash, and half a letter.
 type: open
-status: draft
+status: reviewed
 tags: [go, slices, maps, strings]
 last-verified: 2026-12-30
 chapter: 2

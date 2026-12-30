@@ -4,7 +4,7 @@ summary: >-
   The way from a merged change to a courier's phone: checks, a small image, a
   polite shutdown, ways to replace a running version, and the way back.
 type: open
-status: draft
+status: reviewed
 tags: [go, deployment, containers, operations]
 last-verified: 2026-12-30
 chapter: 29

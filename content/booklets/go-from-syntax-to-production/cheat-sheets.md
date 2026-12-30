@@ -4,7 +4,7 @@ summary:
   Tables and short programs for looking things up, from what a symptom usually
   means to a first server with sane settings.
 type: appendix
-status: draft
+status: reviewed
 tags: [go, reference, debugging]
 last-verified: 2026-12-30
 chapter: B

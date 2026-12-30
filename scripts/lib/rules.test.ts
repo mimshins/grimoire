@@ -128,15 +128,15 @@ test("frontmatter rules: status, tags, dates, title", () => {
 });
 
 test("a reviewed entry cannot carry unresolved markers, and old ones are stale", () => {
-  const marked = entry({
-    data: { status: "reviewed" },
-    extra: "This is [unverified].",
-  });
-  assert.ok(
-    messages(checkEntry(marked, scan(marked.body), { today })).some(m =>
+  const refused = (extra: string) => {
+    const marked = entry({ data: { status: "reviewed" }, extra });
+    return messages(checkEntry(marked, scan(marked.body), { today })).some(m =>
       /cannot carry/.test(m),
-    ),
-  );
+    );
+  };
+  assert.ok(refused("This is [unverified]."));
+  assert.ok(refused("TODO(mim): find the number."));
+  assert.ok(!refused("Go has `context.TODO()` for this."));
 
   const old = entry({ data: { "last-verified": "2024-01-01" } });
   const issues = checkEntry(old, scan(old.body), { today });

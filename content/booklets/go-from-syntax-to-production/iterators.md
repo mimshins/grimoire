@@ -5,7 +5,7 @@ summary:
   stops early or something fails, and when a plain slice is still the better
   answer.
 type: open
-status: draft
+status: reviewed
 tags: [go, iterators, api-design]
 last-verified: 2026-12-30
 chapter: 6

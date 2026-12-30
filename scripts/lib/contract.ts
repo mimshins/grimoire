@@ -128,8 +128,11 @@ export const RESERVED_FILES = [
 
 export const STATUSES = ["draft", "reviewed"];
 
-/** Markers that must be resolved before an entry is `reviewed`. */
-export const UNRESOLVED = /\[unverified\]|<!--\s*TODO|\bTODO\b/;
+/**
+ * Markers that must be resolved before an entry is `reviewed`. Go's
+ * `context.TODO()` is not one.
+ */
+export const UNRESOLVED = /\[unverified\]|<!--\s*TODO|(?<!\.)\bTODO\b/;
 
 /** An entry older than this (days since `last-verified`) is reported stale. */
 export const STALE_AFTER_DAYS = 365;
