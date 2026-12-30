@@ -370,9 +370,10 @@ its first `##` is the preface. Each `##` is a part, and lists its chapters in
 reading order. A part whose name starts with "Part" gets a page of its own in
 the PDF. A planned chapter is a line without a link.
 
-A booklet is **published whole**. Until its `status` is `reviewed`, `pnpm dev`
-shows it and the site leaves it out. Only the author sets that status, and the
-check refuses it while a chapter is planned or still a draft.
+A booklet needs a [scene for its cover](./design.md#booklets) before it is
+published, and it is **published whole**. Until its `status` is `reviewed`,
+`pnpm dev` shows it and the site leaves it out. Only the author sets that
+status, and the check refuses it while a chapter is planned or still a draft.
 
 ### The chapters
 

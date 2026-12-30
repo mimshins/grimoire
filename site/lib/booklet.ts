@@ -6,8 +6,9 @@
  */
 import path from "node:path";
 
-import { sigilSvg, titleOf } from "./atlas.ts";
+import { titleOf } from "./atlas.ts";
 import { namesOf } from "./content.ts";
+import { sceneSvg } from "./covers.ts";
 import { type Binding, pageNumber } from "./markdown.ts";
 import { AUTHOR, LICENSE_URL, SITE_URL } from "./seo.ts";
 import type { Booklet, Page, Rendered } from "./types.ts";
@@ -25,7 +26,7 @@ export const chapterLabel = ({ data: { chapter } }: Page) =>
 
 /** Decoration: the title is always in the text beside it. */
 export const cover = (booklet: Page) =>
-  `<div class="cover" aria-hidden="true"><span>grimoire</span>${sigilSvg(booklet.url)}<strong>${escapeHtml(titleOf(booklet))}</strong><span>${AUTHOR.name}</span></div>`;
+  `<div class="cover" aria-hidden="true">${sceneSvg(booklet.url)}<span>grimoire</span><strong>${escapeHtml(titleOf(booklet))}</strong><span>${AUTHOR.name}</span></div>`;
 
 const idOf = (page: Page) =>
   page.kind === "booklet" ? "preface" : path.posix.basename(page.url);

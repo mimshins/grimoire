@@ -25,6 +25,7 @@ import {
 } from "./atlas.ts";
 import { bindingOf, bookDocument, printUrl } from "./booklet.ts";
 import { dropDrafts, loadContent, termsPage } from "./content.ts";
+import { sceneOf } from "./covers.ts";
 import { renderPage } from "./layout.ts";
 import { createMarkdown, fenceLanguages, THEMES } from "./markdown.ts";
 import { generatedPages, lostPage, pageBody } from "./pages.ts";
@@ -135,6 +136,11 @@ export async function build({ dev = false, drafts = false } = {}) {
       errors.push(
         `content/${page.file}: the display face cannot draw ${missing.join(" ")} in the title or summary`,
       );
+    }
+  }
+  for (const { file, url, data } of content.booklets) {
+    if (data.status === "reviewed" && !sceneOf(url)) {
+      errors.push(`content/${file}: draw its cover in site/lib/covers.ts`);
     }
   }
   const { paths, errors: pathErrors } = await loadPaths(content);

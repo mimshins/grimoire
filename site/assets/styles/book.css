@@ -55,11 +55,14 @@
   }
 }
 
+/* Chrome shrinks a book to fit its widest line, so a cover in millimeters would
+   not reach the edges. */
 body > .cover {
   page: cover;
-  width: 210mm;
-  height: 296.9mm;
-  padding: 26mm 22mm;
+  width: 100%;
+  height: calc(100vh - 1px);
+  aspect-ratio: auto;
+  padding: 0 10.5% 9.5%;
   border: 0;
   border-radius: 0;
   font-size: 11pt;
@@ -67,13 +70,13 @@ body > .cover {
   -webkit-print-color-adjust: exact;
 }
 
-body > .cover .sigil {
-  width: 360px;
-  margin-block: auto;
+body > .cover .cover__scene {
+  width: calc(100% / 0.79);
+  margin: 0 calc(-10.5% / 0.79) 14mm;
 }
 
 body > .cover strong {
-  margin-bottom: 14mm;
+  margin-top: 4mm;
   font-size: var(--display-0);
   line-height: 1.2;
 }

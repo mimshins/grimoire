@@ -4,7 +4,8 @@ Grimoire's visual identity and the rules that keep it coherent. Tokens live in
 [`site/assets/styles/tokens.css`](../site/assets/styles/tokens.css); this
 document says what they mean and when to use them. The reasons are in
 [ADR-003](../decisions/ADR-003-visual-identity.md) and
-[ADR-009](../decisions/ADR-009-reader-progress-and-sigils.md).
+[ADR-009](../decisions/ADR-009-reader-progress-and-sigils.md), and for the
+covers in [ADR-018](../decisions/ADR-018-booklet-cover-scenes.md).
 
 ## Identity
 
@@ -21,7 +22,8 @@ and the figures.
   of dots, a dot-grid well behind plots and diagrams, the mark drawn on a 7×7
   grid, and a 9×9 sigil for every entry.
 - **It fills in.** The art is the reader's progress: sigils light up as entries
-  are read. Nothing is drawn only to decorate.
+  are read. Nothing is drawn only to decorate. The one picture is the scene on a
+  booklet's cover.
 - **Typed, not drawn.** Labels, tags, and metadata are monospace text —
   `[ reviewed ]`, `FIGURE 1.` — rather than pills, badges, or icons.
 - **Lines, not fills.** Structure comes from hairlines and spacing. Blocks are
@@ -166,8 +168,13 @@ The home page and eight more are generated from the entries by
 A booklet uses the same identity, and it must feel like a book
 ([ADR-016](../decisions/ADR-016-booklets.md)).
 
-- **The cover** is ink in both themes, with the booklet's sigil lit in the
-  accent. It is an object and not a card, so it is the one filled block.
+- **The cover** is ink in both themes, under a scene from an arcade game that
+  does not exist. It is an object and not a card, so it is the one filled block.
+- **A scene shows what the book is about** in one look, with a few large shapes.
+  It is original: no character, level, or logo from a real game, and no
+  project's mascot. It is 104 by 72 pixels, written as text in
+  [`covers.ts`](../site/lib/covers.ts) with the colors listed there, and shown
+  at two screen pixels to the cell. A booklet cannot be published without one.
 - **On the web,** the sidebar shows the parts and the numbered chapters in place
   of the handbook's tree. Previous and next stay inside the booklet. A chapter
   has the reader's notes, but no sigil, no "mark as read", and no views.
@@ -200,8 +207,8 @@ draws in `site/lib/share-card.ts`:
 - **What it says:** the mark and the wordmark, the section, the title, and the
   summary. Nothing is written for it by hand, so a new entry has one at once.
 - **An entry** shows its sigil in its section's hue. A booklet and its chapters
-  show the booklet's sigil. **Any other page** shows the sigils of the entries
-  it leads to.
+  show the scene from the cover. **Any other page** shows the sigils of the
+  entries it leads to.
 - **Everything is a square pixel** on the dark surface, in the display face at a
   whole multiple of its grid. The title takes the largest size that fits.
 

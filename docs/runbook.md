@@ -49,6 +49,7 @@ and esbuild compiles what the browser loads. Neither checks types, so run
 | `site/lib/atlas.ts`      | Realms, cards, figures, paths, the map, and the browser's data        |
 | `site/lib/pages.ts`      | The home page, the eight generated pages, and `404.html`              |
 | `site/lib/booklet.ts`    | A booklet's cover, and the whole booklet as one page for print        |
+| `site/lib/covers.ts`     | The scenes on the covers, one character a pixel                       |
 | `site/lib/seo.ts`        | Metadata for search engines and link previews, and the sitemap        |
 | `site/lib/share-card.ts` | The picture a shared link shows, drawn for every page                 |
 | `site/lib/build.ts`      | Orchestrates a build and copies assets, fonts, and Mermaid            |

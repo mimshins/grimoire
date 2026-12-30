@@ -1,7 +1,7 @@
 /**
  * The picture a link preview shows, drawn for every page by the build: the
  * page's title and summary in the display face, its section's hue, and its
- * sigil. Everything on it is a square pixel, so it is painted into a buffer and
+ * sigil, or the scene from its booklet's cover. Everything on it is a square pixel, so it is painted into a buffer and
  * written as a PNG with Node's zlib: no browser, no image library.
  *
  * `share-glyphs.json` holds the display face as bitmaps: ten rows of six cells
@@ -13,6 +13,7 @@ import { crc32, deflateSync } from "node:zlib";
 import { sigilRows } from "../assets/scripts/sigil.ts";
 import { titleOf } from "./atlas.ts";
 import { ancestors } from "./content.ts";
+import { sceneOf } from "./covers.ts";
 import glyphs from "./share-glyphs.json" with { type: "json" };
 import type { Atlas, Page } from "./types.ts";
 
@@ -181,7 +182,8 @@ export function shareCard(page: Page, atlas: Atlas) {
   const { fill, bitmap, text, png } = createCanvas();
   const isHome = page.kind === "home";
   const booklet = page.kind === "chapter" ? page.parent! : page;
-  const isEntry = page.kind === "entry" || booklet.kind === "booklet";
+  const isBooklet = booklet.kind === "booklet";
+  const isEntry = page.kind === "entry" || isBooklet;
   const realm = atlas.realmOf.get(page);
   const color = realm ? realmColor(realm.hue) : ACCENT;
   const right = CARD.width - MARGIN;
@@ -226,16 +228,21 @@ export function shareCard(page: Page, atlas: Atlas) {
   }
 
   const top = 146;
-  const sigil = isEntry ? 9 * 24 : 0;
+  const scene = isBooklet ? sceneOf(booklet.url) : null;
+  const art = scene ? 104 * 3 : page.kind === "entry" ? 9 * 24 : 0;
   const title = isHome ? summary.replace(/\.$/, "") : titleOf(page);
   const { lines, scale } = fitTitle(
     title,
-    right - MARGIN - (sigil && sigil + 40),
+    right - MARGIN - (art && art + 40),
     bottom - top,
   );
   lines.forEach((line, index) =>
     text(line, MARGIN, top + index * 11 * scale, scale, TEXT),
   );
-  if (sigil) bitmap(sigilRows(booklet.url), right - sigil, top, 24, color);
+  if (scene) {
+    for (const layer of scene) {
+      bitmap(layer.rows, right - art, top, 3, layer.color);
+    }
+  } else if (art) bitmap(sigilRows(page.url), right - art, top, 24, color);
   return png();
 }

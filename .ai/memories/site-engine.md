@@ -34,9 +34,13 @@ Details: [`docs/runbook.md`](../../docs/runbook.md#the-site-engine); reasons:
   ([ADR-013](../../decisions/ADR-013-typescript.md)).
 - **Sigils and hues** come from an entry's address and its section's order
   ([ADR-009](../../decisions/ADR-009-reader-progress-and-sigils.md)).
-- **Keep:** a strict build, relative URLs only, nothing fetched from third
-  parties, content readable without JavaScript, no framework, no reads from
-  `.ai/`.
+- **Booklet covers** are scenes written as text in `site/lib/covers.ts`
+  ([ADR-018](../../decisions/ADR-018-booklet-cover-scenes.md)). The printed
+  cover is sized to the page, never in millimeters: Chrome shrinks a whole book
+  to fit its widest line.
+- **Keep:** a strict build, relative URLs only (except in `404.html`), nothing
+  fetched from third parties, content readable without JavaScript, no framework,
+  no reads from `.ai/`.
 - **Contracts live in three places at once:** the doc, the code, and the check
   (`scripts/lib/contract.ts`, `scripts/lib/rules.ts`). Change them together.
 - **`pnpm check` cannot tell whether a page is true.** It finds a missing

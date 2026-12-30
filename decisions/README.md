@@ -53,3 +53,4 @@ ADR's "Options considered".
 | [015](./ADR-015-frontend-engineering-domain.md)             | The Frontend Engineering domain                          | Accepted |
 | [016](./ADR-016-booklets.md)                                | Booklets, on the web and as a PDF                        | Accepted |
 | [017](./ADR-017-verification-stage.md)                      | Verification by a fresh reader                           | Accepted |
+| [018](./ADR-018-booklet-cover-scenes.md)                    | Arcade scenes on the booklets' covers                    | Accepted |
