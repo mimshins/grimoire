@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [performance, frontend, browser, http]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [resource prioritization, resource hints]
 terms:
   Fetch priority: "#the-browser-already-guesses"
@@ -26,8 +26,8 @@ requires:
 - A page's files share one limited connection, so the browser ranks them. Most
   hints change that ranking or the moment a file is discovered. They do not make
   the bytes travel faster.
-- The most common problem is _late discovery_. The browser cannot request an
-  image that only a stylesheet or a script names until it reads that file.
+- A common problem is _late discovery_. The browser cannot request an image that
+  only a stylesheet or a script names until it reads that file.
 - Fix discovery first, ideally with a plain `<img>` in the HTML. Then use
   `preload` for what stays hidden and `fetchpriority` to reorder what is known.
 - Lazy-load what is off screen. Never lazy-load the main image.
@@ -139,7 +139,7 @@ Three details matter:
   can reuse the download. It is required. The standard treats a missing or
   unknown value as an error, and Chromium then fetches nothing and logs a
   warning[^as]. A valid but wrong value, such as `fetch` for a script, can
-  download the file twice[^preload].
+  download the file twice, because the later request does not match[^as].
 - `crossorigin` must match how the file will be requested later. Fonts are
   fetched with
   [CORS](../../system-design/security/cross-origin-requests.md#cors), the
@@ -306,10 +306,10 @@ desktop and 79 on mobile[^tp].
 
 A _tag manager_ is a third-party script that loads other scripts, which people
 configure in a web console instead of in your code. The domain
-`googletagmanager.com`, which also serves Google's analytics tag, appeared on
-56% of desktop pages and 54% of mobile pages. Across all third parties, the
-median chain of "this script loaded that one" was 3 deep[^tp]. The risk is that
-weight arrives with no code review.
+`googletagmanager.com` also serves the tag that Google Analytics and Google Ads
+use[^gtag]. It appeared on 56% of desktop pages and 54% of mobile pages. Across
+all third parties, the median chain of "this one loaded that one" was 3
+deep[^tp]. The risk is that weight arrives with no code review.
 
 These scripts cost bandwidth like any file, and they also run on the
 [main thread](../browser/tasks-microtasks-frames.md#one-thread-for-everything),
@@ -505,9 +505,11 @@ requests that are not page navigations.
     <https://web.dev/articles/fetch-priority>
 
 [^webkit]:
-    WebKit. "DefaultResourceLoadPriority.cpp" and "CachedResource.cpp", source
-    code, main branch. Accessed December 2026.
+    WebKit. "DefaultResourceLoadPriority.cpp", its header with the value for
+    `async` scripts, and "CachedResource.cpp", source code, main branch.
+    Accessed December 2026.
     <https://github.com/WebKit/WebKit/blob/main/Source/WebCore/loader/DefaultResourceLoadPriority.cpp>,
+    <https://github.com/WebKit/WebKit/blob/main/Source/WebCore/loader/DefaultResourceLoadPriority.h>,
     <https://github.com/WebKit/WebKit/blob/main/Source/WebCore/loader/cache/CachedResource.cpp>
 
 [^gecko]:
@@ -520,14 +522,16 @@ requests that are not page navigations.
     IETF, 2022. <https://www.rfc-editor.org/rfc/rfc9218>
 
 [^preload]:
-    web.dev. "Preload critical assets to improve loading speed." Accessed
-    December 2026. <https://web.dev/articles/preload-critical-assets>
+    Houssein Djirdeh, Jeremy Wagner, Milica Mihajlija. "Preload critical assets
+    to improve loading speed." web.dev, 2018.
+    <https://web.dev/articles/preload-critical-assets>
 
 [^as]:
-    WHATWG. "HTML Standard", the `as` attribute of `link`.
-    <https://html.spec.whatwg.org/multipage/semantics.html#attr-link-as>.
-    Chromium, "preload_helper.cc", source code, main branch. Accessed
-    December 2026.
+    WHATWG. "HTML Standard", the `as` attribute of `link`, and the preload key
+    that a later request has to match.
+    <https://html.spec.whatwg.org/multipage/semantics.html#attr-link-as>,
+    <https://html.spec.whatwg.org/multipage/links.html#preload-key>. Chromium,
+    "preload_helper.cc", source code, main branch. Accessed December 2026.
     <https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/loader/preload_helper.cc>
 
 [^cors]:
@@ -567,6 +571,10 @@ requests that are not page navigations.
     Muhammad Jazlan, Muhammad Abu Bakar Aziz. "Third Parties." Web Almanac 2025,
     HTTP Archive, 2026, including the data behind Figure 3.6.
     <https://almanac.httparchive.org/en/2025/third-parties>
+
+[^gtag]:
+    Google. "Set up the Google tag with gtag.js." Google for Developers, 2026.
+    <https://developers.google.com/tag-platform/gtagjs>
 
 [^facade]:
     Chrome for Developers. "Lazy load third-party resources with facades." 2020.

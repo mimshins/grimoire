@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, training]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [fine-tuning]
 terms:
   LoRA: "#lora"
@@ -440,7 +440,7 @@ Follow-ups to expect:
 <details>
 <summary>Your tuned model scores 92% on 300 test cases and the prompt scores 90%. What do you say?</summary>
 
-It is too early to call it better. Each score has a range of about 3.4 points,
+It is too early to call it better. Each score has a range of more than 3 points,
 and the gap is only 6 cases. Both ran on the same cases, so look at the ones
 that only one of them got right, and add more cases before you decide.
 
@@ -513,9 +513,9 @@ your data on the new base, and run the same test set.
     Neural Network." arXiv, 2015. <https://arxiv.org/abs/1503.02531>
 
 [^google]:
-    Google Cloud. "Introduction to tuning." Gemini Enterprise Agent Platform
-    documentation. Accessed December 2026.
-    <https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/tuning>
+    Google Cloud. "Introduction to tuning." Gemini platform documentation.
+    Accessed December 2026.
+    <https://docs.cloud.google.com/gemini/platform/models/capabilities/tuning>
 
 [^fireworks]:
     Fireworks AI. "Training overview." Documentation. Accessed December 2026.

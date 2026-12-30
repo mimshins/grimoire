@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, search, indexing]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 13
 terms:
   tsvector: "#from-text-to-lexemes"
@@ -61,7 +61,7 @@ The typing error is only the first complaint you could make about `ILIKE`.
 Search for "eggs" and it misses every dish made with one "egg". Search for "ice"
 and it proudly returns 16 different dishes, because "rice", "spiced", and
 "sliced" all contain those three letters. It has no opinion about which result
-should come first. And it reads the whole table each time, all 896 pages of it.
+should come first. And it reads the whole table each time, all 477 pages of it.
 
 Only that last one has a quick cure. An index on _trigrams_, groups of three
 letters, can answer a `LIKE` with a wildcard on both ends:[^trgm]
@@ -790,7 +790,8 @@ same expression computes them all again.[^alter]
 > locale provider. Before, they always used libc. If your database uses ICU or
 > the builtin provider, some results can change. The release notes recommend
 > that you reindex after `pg_upgrade` and recompute stored tsvectors.[^pg19] The
-> database in this book uses libc.
+> database in this book uses libc. The English stemmer changed in 19 as well,
+> and some words get a different stem.[^pg19] That affects libc databases too.
 
 **A word list that lags behind.** The word list is a snapshot. If a restaurant
 adds "pumpkin manti", a search for "pumpkin" works at once, since it goes to the

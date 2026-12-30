@@ -102,5 +102,5 @@ console.log(
   `${GIVENS.uploadsPerDay} x ${GIVENS.abandonedShare} x ${GIVENS.abandonedAt} x ${size(GIVENS.typical)} = ${orphanedPerDay / GIB} GiB of parts a day`,
 );
 console.log(
-  `after 30 days with no rule: ${(orphanedPerDay * 30) / GIB} GiB; with an abort rule at ${GIVENS.abortAfterDays} days: at most ${(orphanedPerDay * GIVENS.abortAfterDays) / GIB} GiB`,
+  `after 30 days with no rule: ${(orphanedPerDay * 30) / GIB} GiB; with an abort rule at ${GIVENS.abortAfterDays} days: about ${(orphanedPerDay * GIVENS.abortAfterDays) / GIB} GiB`,
 );

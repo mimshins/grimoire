@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [architecture, data-modeling]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [DDD, strategic design]
 terms:
   Ubiquitous language: "#ubiquitous-language"
@@ -62,7 +62,7 @@ name: context-lens
 alt:
   Four team cards, Sales, Billing, Shipping, and Support, show a customer as one
   shared record or four separate models. Choosing a change request marks which
-  teams edit, translate, or are untouched.
+  teams edit, review, translate, or are untouched.
 guide:
   - "**Each card** is one team and the fields its code sees under the word
     customer."

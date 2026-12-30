@@ -39,7 +39,7 @@ allows.[^gofix-blog]
 | `atomic.AddInt64(&n, 1)`                      | `n.Add(1)`, with `n` an `atomic.Int64` | 1.19  | [9](./sync-and-memory-model.md)     |
 | A loop that looks for an element              | `slices.Contains`                      | 1.21  | [2](./slices-maps-strings.md)       |
 | `sort.Slice` for numbers or strings           | `slices.Sort`                          | 1.21  | [2](./slices-maps-strings.md)       |
-| An `if` that keeps a number in bounds         | `min` and `max`                        | 1.21  | [1](./values-types-control-flow.md) |
+| An `if` that keeps an integer in bounds       | `min` and `max`                        | 1.21  | [1](./values-types-control-flow.md) |
 | `name := name` at the top of a `range` loop   | Nothing                                | 1.22  | [1](./values-types-control-flow.md) |
 | `for i := 0; i < n; i++`                      | `for i := range n`                     | 1.22  | [1](./values-types-control-flow.md) |
 | `range strings.Split(s, ",")`                 | `range strings.SplitSeq(s, ",")`       | 1.24  | [6](./iterators.md)                 |
@@ -103,7 +103,7 @@ The rest waits for the `go` line:
 
 | What changes when the line reaches it                                             | Line |
 | --------------------------------------------------------------------------------- | ---- |
-| An older Go refuses to build the module                                           | 1.21 |
+| An older Go refuses to build the module, or fetches one that can                  | 1.21 |
 | `panic(nil)` is a run-time error                                                  | 1.21 |
 | Each round of a loop has its own variable                                         | 1.22 |
 | `ServeMux` reads methods and `{id}` in its patterns                               | 1.22 |
@@ -327,7 +327,7 @@ There's also a `uuid` package now. If your only reason for a dependency was
 | `go vet` looks for a forgotten `Err` after a loop | Half a file, or half a result, no longer passes for a whole one   | [15](./files-and-streams.md), [18](./databases.md) |
 | `go fix` leaves `omitempty` alone                 | The flag from step 4 above can go                                 | [7](./packages-and-layout.md)                      |
 | `sync.Counter`                                    | A counter that many goroutines can hit without waiting for a turn | [9](./sync-and-memory-model.md)                    |
-| `http.Server` limits forms and query parameters   | One setting for all handlers                                      | [17](./http-servers-and-clients.md)                |
+| `http.Server` limits forms and query parameters   | Three settings on the server count for all handlers               | [17](./http-servers-and-clients.md)                |
 | A new connection pool in `http.Transport`         | `MaxConnsPerHost` counts HTTP/2 as well, so check your numbers    | [17](./http-servers-and-clients.md)                |
 | The `procmem` profile                             | It accounts for memory that the heap profile doesn't show         | [27](./profiling-and-performance.md)               |
 | `GORESTRICTEDBUILD=1`                             | Build a stranger's code without starting Git or a C compiler      | [12](./living-with-dependencies.md)                |

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [rendering, performance]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [hydration, islands architecture]
 terms:
   Hydration: "#html-that-does-not-react-yet"
@@ -184,10 +184,10 @@ differs from the HTML it received. The usual causes are:
   change the HTML before hydration starts[^angular].
 
 The fix is to make both runs see the same inputs. Put the value in the embedded
-state, for example the render time or a random seed[^vue]. If the server cannot
-know a value, such as the reader's time zone, render a neutral placeholder and
-fill it after hydration[^vue][^react]. The review date is such a case, because
-both runs have the same moment and differ only in the zone.
+state, for example the render time or a random seed[^vue][^svelte]. If the
+server cannot know a value, such as the reader's time zone, render a neutral
+placeholder and fill it after hydration[^vue][^react]. The review date is such a
+case, because both runs have the same moment and differ only in the zone.
 
 Frameworks react differently, so check yours. As of December 2026:
 
@@ -290,9 +290,10 @@ _Resumability_ removes the second run. The server writes into the HTML the
 application state, the component boundaries, and where each event handler's code
 lives. The browser runs a small loader that listens for events on the whole
 page. On a click, it fetches the code for that handler and continues from the
-saved state[^qwik]. Qwik and Marko are two open-source examples[^qwik][^marko].
-As of October 2026, Qwik 2.0 is a release candidate that also fetches code in
-the background so that it is there when needed[^qwik].
+saved state. Qwik, an open-source framework, works this way[^qwik]. Marko also
+skips the second run, but its code attaches the event listeners at
+startup[^marko]. As of October 2026, Qwik 2.0 is a release candidate that also
+fetches code in the background so that it is there when needed[^qwik].
 
 The costs come from the same design:
 
@@ -315,7 +316,7 @@ The costs come from the same design:
 | Full hydration          | All components         | Waits for the whole page to hydrate          | Apps where most of the screen is interactive |
 | Islands                 | Interactive parts only | Waits for that island                        | Content pages with a few widgets             |
 | Lazy triggers           | What loads first       | May wait for a download                      | Long pages with rarely used parts            |
-| Resumability            | A small loader         | Waits for that handler, unless fetched early | New apps that accept serialization rules     |
+| Resumability            | A small loader in Qwik | Waits for that handler, unless fetched early | New apps that accept serialization rules     |
 | HTML plus small scripts | Only what you write    | Server round trip for server-driven changes  | Forms, lists and admin screens               |
 
 Look first at how much of the page has controls. If nearly all of it does,
@@ -340,12 +341,12 @@ Treat these as hints, and measure your own page.
   frameworks differ in purpose too, so this does not show that islands caused
   the gap.
 - **A small lab study.** Gieda and Miłosz built one three-page site in Astro and
-  in Next.js, and ran Google's lab tool Lighthouse 100 times. They measured
-  Total Blocking Time, which is how long the main thread was too busy to
-  respond. For static generation, its mean was 173 ms for Astro and 1,137 ms for
-  Next.js. Largest Contentful Paint, the time until the main content shows, went
-  the other way: 3,939 ms against 1,938 ms[^gieda]. It compares two frameworks
-  on one machine, not islands against hydration.
+  in Next.js, and ran Google's lab tool Lighthouse 100 times on each page. They
+  measured Total Blocking Time, which is how long the main thread was too busy
+  to respond. For static generation, its mean was 173 ms for Astro and 1,137 ms
+  for Next.js. Largest Contentful Paint, the time until the main content shows,
+  went the other way: 3,939 ms against 1,938 ms[^gieda]. It compares two
+  frameworks on one machine, not islands against hydration.
 - **A vendor's position.** web.dev says field data shows that full rehydration
   is rarely the best choice, but the article gives no numbers for that[^webdev].
 
@@ -500,7 +501,7 @@ so user data can turn into markup. Escaping `<` as `\u003c` prevents it, and
 ## Sources
 
 [^webdev]:
-    Miller, Osmani. "Rendering on the Web." web.dev. Accessed December 2026.
+    Osmani, Miller. "Rendering on the Web." web.dev. Accessed December 2026.
     <https://web.dev/articles/rendering-on-the-web>
 
 [^react]:

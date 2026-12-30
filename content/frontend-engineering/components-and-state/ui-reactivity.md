@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, ui, rendering, performance]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [UI reactivity, frontend framework internals]
 terms:
   Declarative UI: "#state-in-page-out"
@@ -123,8 +123,8 @@ Vue also compares virtual trees, but it can use what its template compiler
 already knows. The compiler marks the parts that never change, and it records
 what kind of change each element can have. At run time Vue then skips the static
 parts. Vue calls this a _compiler-informed virtual DOM_[^vue-render]. It is a
-hybrid with the second family, because a Vue component re-runs only when
-something it read has changed[^vue-render].
+hybrid with the second family, because Vue records what a component reads and
+re-runs it when one of those values changes[^vue-render].
 
 ### Keys
 
@@ -149,9 +149,9 @@ position when you give no key, and its documentation warns that this causes
 subtle bugs[^react-lists]. A random key is worse, because no key ever matches,
 so every row is rebuilt and typed input is lost[^react-lists].
 
-So use an ID that comes with the data and is unique among its siblings. A
-position is safe only when the list never reorders, inserts or deletes in the
-middle.
+So use an ID that comes with the data and is unique among its siblings. For rows
+that hold state, a position is safe only when items never move. That means no
+reordering, and adding or removing only at the end.
 
 Vue behaves the same way. Without a key, it patches rows in place by position.
 Its documentation calls this efficient, but suitable only when rows do not rely
@@ -312,9 +312,9 @@ runtime would have to discover again on each update.
 
 A compiler can only reuse safely what it can understand. React Compiler assumes
 that components follow React's rules, such as not changing data that existed
-before the render. Its authors warn that code can break a rule in ways that
-tools do not detect. A compiler upgrade that changes what is cached can then
-change behavior, so they advise end-to-end tests[^compiler].
+before the render[^react-commit]. Its authors warn that code can break a rule in
+ways that tools do not detect. A compiler upgrade that changes what is cached
+can then change behavior, so they advise end-to-end tests[^compiler].
 
 ### Batching and scheduling
 
@@ -322,8 +322,8 @@ One click often changes several values. Rendering after each write would show
 half-finished screens and waste work, so frameworks _batch_: they collect the
 writes and update once.
 
-React 18 and later batch updates from event handlers, timers and
-promises[^react18]. Solid 2.0 batches by default in a
+In an app started with `createRoot`, React 18 and later batch updates from event
+handlers, timers and promises[^react18]. Solid 2.0 batches by default in a
 [microtask](../browser/tasks-microtasks-frames.md#tasks-and-microtasks), which
 is a callback that runs as soon as the current code finishes. A surprise
 follows: reading a value straight after setting it returns the old one, until
@@ -348,13 +348,13 @@ until it returns.
 | --------------------- | -------------------------------------- | ---------------------------------------- |
 | You write             | Plain values and functions             | Values in boxes, or compiler syntax      |
 | Work per update       | Grows with the subtree that re-renders | Grows with the number of readers         |
-| Cost paid up front    | Two trees to build and compare         | A dependency graph to build and keep     |
+| Cost paid up front    | A virtual tree to build and keep       | A dependency graph to build and keep     |
 | Typical mistake       | State held too high, so much re-runs   | A read outside tracking, so nothing runs |
 | Where reads can break | Stale values captured by a closure     | After an `await`, or after unpacking     |
 
 The last row for signals is concrete. Angular tracks only reads that happen
 synchronously, so a signal read after an `await` adds no
-dependency[^angular-signals]. In Svelte, unpacking a reactive object into
+dependency[^angular-signals]. In Svelte, unpacking a `$state` object into plain
 variables copies the values at that moment, so the copies never update[^svelte].
 
 Signals fit best where small values change often inside a large tree, such as a
@@ -377,10 +377,10 @@ where state belongs.
 **Benchmarks say less than they seem to.** A well-known one,
 js-framework-benchmark, times operations on a large table, such as creating
 1,000 rows, swapping two rows or selecting one[^jsfb]. Your page may spend its
-time in data processing, layout, images or third-party scripts, which a table
-test does not exercise. A benchmark can show a framework's overhead on one shape
-of work. It cannot say whether that overhead is your problem, so profile your
-own slow interaction first. A
+time in data processing, images or third-party scripts, which a table test does
+not exercise. A benchmark can show a framework's overhead on one shape of work.
+It cannot say whether that overhead is your problem, so profile your own slow
+interaction first. A
 [trustworthy benchmark](../../software-engineering/runtime-and-performance/profiling.md#a-benchmark-you-can-trust)
 copies the real workload.
 
@@ -423,14 +423,13 @@ and returns.
 `App`, `Header`, `Filter`, `Table` and 300 rows, which is 304 functions. A
 status change does the same, although one cell differs.
 
-**Step 3 — Skip what did not change.** Memoize `Header`, `Filter` and `Row`, by
-hand or with a compiler, and keep their other props stable, including the change
-handler. Give each row a `selected` flag instead of the whole set, and replace
-only the order that changed. A status change now runs `App`, `Table` and one
-`Row`. A keystroke that keeps all rows runs `App`, `Filter` and `Table`. In both
-cases 302 prop sets are compared, for `Header`, `Filter` and 300 rows. If the
-profile still shows these comparisons, a fine-grained store can update one
-status with one binding.
+**Step 3 — Skip what did not change.** Memoize `Header`, `Filter` and `Row` by
+hand, and keep their other props stable, including the change handler. Give each
+row a `selected` flag instead of the whole set, and replace only the order that
+changed. A status change now runs `App`, `Table` and one `Row`. A keystroke that
+keeps all rows runs `App`, `Filter` and `Table`. In both cases 302 prop sets are
+compared, for `Header`, `Filter` and 300 rows. If the profile still shows these
+comparisons, a fine-grained store can update one status with one binding.
 
 **Step 4 — Let typing go first.** A letter may remove most rows, or bring them
 back. In React, move the input's text into state inside `Filter`, so that the

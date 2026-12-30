@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [context management]
 terms:
   Context budget: "#the-context-budget"
@@ -159,10 +159,13 @@ The saving can be large because tool definitions are long. Anthropic's example
 of five connected [Model Context Protocol](./model-context-protocol.md) (MCP)
 servers has 58 tools in about 55,000 tokens. It puts its search tool at about
 500 tokens, and the 3 to 5 tools found at about 3,000[^anthropic-tools]. Suppose
-the first request searches, and the found tools stay for the rest of the task.
-Over 20 requests, loading everything sends 1,100,000 tokens of definitions. With
-tool search, it is 500 + 19 × 3,500 = 67,000. The count leaves out the search
-call itself. These are token counts, so your bill depends on caching too.
+the first request asks for a search that your own code runs. The found tools
+then arrive with the second request and stay for the rest of the task. Over 20
+requests, loading everything sends 1,100,000 tokens of definitions. With tool
+search, it is 500 + 19 × 3,500 = 67,000. If the provider runs the search, the
+found tools already load during the first request, which makes it about 70,000.
+Both counts leave out the search call itself. These are token counts, so your
+bill depends on caching too.
 
 Fewer visible tools can also improve the choice between them. Anthropic reports
 that Claude's tool selection degrades above 30 to 50 tools[^anthropic-search].
@@ -236,12 +239,12 @@ automatically a cheaper one.
 
 "Smaller" is not the goal in itself. Anthropic's advice is the smallest set of
 high-value tokens that still gives the outcome you want. For system prompts, it
-warns that minimal does not mean short[^anthropic-context]. The ACE paper, from
-ICLR 2026, keeps a growing playbook of lessons and updates it item by item. It
-reports 10.6% better results on average than strong baselines on agent tasks. It
-also shows the risk of rewriting a context as a whole. In a case study of
-another method, one rewrite shrank 18,282 tokens to 122, and accuracy fell from
-66.7 to 57.1[^ace].
+warns that minimal does not necessarily mean short[^anthropic-context]. The ACE
+paper, from ICLR 2026, keeps a growing playbook of lessons and updates it item
+by item. It reports 10.6% better results on average than strong baselines on
+agent tasks. It also shows the risk of rewriting a context as a whole. In a case
+study of another method, one rewrite shrank 18,282 tokens to 122, and accuracy
+fell from 66.7 to 57.1[^ace].
 
 Needs also change with the model. In July 2026, Anthropic reported removing over
 80% of its coding agent's system prompt for models such as Claude Opus 5. It saw
@@ -265,10 +268,10 @@ Written notes age in the same way. A December 2026 preprint gave three Claude
 models bug-fix tasks, with one outdated sentence in an `AGENTS.md` instruction
 file. The wrong value reached the final patch in 12.5% to 20.8% of runs, and in
 none of the runs without the note[^stale]. The study had 24 tasks, and the
-effect on patches came from a few of them. A renamed function sent the agents
-searching for the old name, but it never reached a patch. The harm came from
-changed conventions, such as a different exception type, which run without an
-error[^stale].
+effect on patches came from a few of them. When the note held an old name or
+path, agents searched for it in nearly half of the runs, but it never reached a
+patch. The harm came from changed conventions, such as a different exception
+type, which run without an error[^stale].
 
 Fetch current facts instead of storing them. When you must store one, keep its
 source and date, and delete the old version.
@@ -486,7 +489,7 @@ results for the old type.
 [^anthropic-context]:
     Anthropic, "Effective context engineering for AI agents." Engineering
     blog, 2025.
-    <https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents>
+    <https://www.anthropic.com/research/effective-context-engineering-for-ai-agents>
 
 [^claude5]:
     Shihipar, T. "The new rules of context engineering for Claude 5 generation
@@ -496,7 +499,7 @@ results for the old type.
 [^anthropic-tools]:
     Anthropic, "Introducing advanced tool use on the Claude Developer Platform."
     Engineering blog, 2025.
-    <https://www.anthropic.com/engineering/advanced-tool-use>
+    <https://www.anthropic.com/research/advanced-tool-use>
 
 [^anthropic-search]:
     Anthropic, "Tool search tool." Claude Platform documentation.

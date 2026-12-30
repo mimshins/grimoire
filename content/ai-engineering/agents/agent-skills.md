@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [SKILL.md]
 terms:
   Skill description: "#how-a-skill-is-found"
@@ -488,67 +488,67 @@ miss it. You pay for it on every call, so keep it short.
 
 [^spec]:
     Agent Skills project. "Specification."
-    `<https://agentskills.io/specification>`. Accessed December 2026.
+    <https://agentskills.io/specification>. Accessed December 2026.
 
 [^describe]:
     Agent Skills project. "Optimizing skill descriptions."
-    `<https://agentskills.io/skill-creation/optimizing-descriptions>`. Accessed
+    <https://agentskills.io/skill-creation/optimizing-descriptions>. Accessed
     December 2026.
 
 [^evaluate]:
     Agent Skills project. "Evaluating skill output quality."
-    `<https://agentskills.io/skill-creation/evaluating-skills>`. Accessed
+    <https://agentskills.io/skill-creation/evaluating-skills>. Accessed
     December 2026.
 
 [^scripts]:
     Agent Skills project. "Using scripts in skills."
-    `<https://agentskills.io/skill-creation/using-scripts>`. Accessed
+    <https://agentskills.io/skill-creation/using-scripts>. Accessed
     December 2026.
 
 [^anthropic]:
     Anthropic. "Agent Skills." Claude documentation.
-    `<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview>`.
+    <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview>.
     Accessed December 2026.
 
 [^claudecode]:
     Anthropic. "Extend Claude with skills." Claude Code documentation.
-    `<https://code.claude.com/docs/en/skills>`. Accessed December 2026.
+    <https://code.claude.com/docs/en/skills>. Accessed December 2026.
 
 [^codex]:
     OpenAI. "Build skills." ChatGPT and Codex documentation.
-    `<https://learn.chatgpt.com/docs/build-skills>`. Accessed December 2026.
+    <https://learn.chatgpt.com/docs/build-skills>. Accessed December 2026.
 
 [^gemini]:
     Google. "Agent Skills." Gemini CLI documentation.
-    `<https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md>`.
+    <https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md>.
     Accessed December 2026.
 
 [^lf]:
     The Linux Foundation. "Agentic AI Foundation Announces Four New Projects:
     Agent Skills, Open Responses, OpenEnv, and OpenSandbox." 2026.
-    `<https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox>`.
+    <https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox>.
 
 [^skillsbench]:
     Xiangyi Li et al. "SkillsBench: Benchmarking How Well Agent Skills Work
     Across Diverse Tasks." arXiv:2602.12670v4, 2026.
-    `<https://arxiv.org/abs/2602.12670>`.
+    <https://arxiv.org/abs/2602.12670>.
 
 [^wild]:
     Yujian Liu et al. "How Well Do Agentic Skills Work in the Wild: Benchmarking
     LLM Skill Usage in Realistic Settings." arXiv:2604.04323, 2026.
-    `<https://arxiv.org/abs/2604.04323>`.
+    <https://arxiv.org/abs/2604.04323>.
 
 [^vercel]:
     Jude Gao. "AGENTS.md outperforms skills in our agent evals." Vercel
     blog, 2026.
-    `<https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals>`.
+    <https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals>.
 
 [^vulns]:
     Yi Liu et al. "Agent Skills in the Wild: An Empirical Study of Security
     Vulnerabilities at Scale." arXiv:2601.10338, 2026.
-    `<https://arxiv.org/abs/2601.10338>`.
+    <https://arxiv.org/abs/2601.10338>.
 
 [^malicious]:
     Yi Liu et al. "'Do Not Mention This to the User': Detecting and
     Understanding Malicious Agent Skills in the Wild." arXiv:2602.06547v4, 2026.
-    `<https://arxiv.org/abs/2602.06547>`.
+    <https://arxiv.org/abs/2602.06547>.

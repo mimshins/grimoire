@@ -6,7 +6,7 @@ summary:
 type: technology
 status: reviewed
 tags: [messaging, streams, replication, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 covers: Apache Kafka 4.4
 aliases: [Apache Kafka]
 terms:
@@ -105,13 +105,14 @@ a committed record, where a majority quorum needs twice _f_ plus one[^design].
 ```mermaid
 sequenceDiagram
     accTitle: One write with acks=all
-    accDescr: The producer sends a batch to the partition leader. The followers fetch it, the leader moves the high watermark past it, and only then acknowledges the producer.
+    accDescr: The producer sends a batch to the partition leader. The followers fetch it, and their next fetch tells the leader that they hold it. The leader moves the high watermark past it, and only then acknowledges the producer.
     participant P as Producer
     participant L as Leader
     participant F as Followers
     P->>L: batch, offset 41
-    F->>L: fetch
+    F->>L: fetch from 41
     L-->>F: record 41
+    F->>L: fetch from 42
     Note over L,F: high watermark 42
     L-->>P: acked, offset 41
 ```
@@ -137,14 +138,15 @@ replica" can be one broker. Three settings decide what happens then:
   watermark also stops moving, whatever `acks` says[^topic-configs].
 - **`unclean.leader.election.enable`**, on the topic. The controller elects a
   new leader from the ISR, or from the eligible leader replicas described below.
-  With neither, the partition stays offline. With the setting on, an out-of-sync
-  replica may lead instead, and whatever it lacks is
+  With neither, the partition stays offline until one of them returns. With the
+  setting on, an out-of-sync replica may lead instead, and whatever it lacks is
   gone[^design][^topic-configs].
 
 New clusters since 4.1 also track _eligible leader replicas_. These are the
-replicas that left the ISR while it was below the minimum. The high watermark
-has not moved since, so they hold every committed record and are safe to
-elect[^upgrade][^kip-966].
+replicas whose departure left the ISR below the minimum. The high watermark has
+not moved since, so they hold every committed record and are safe to
+elect[^upgrade][^kip-966]. The controller strikes off one that restarts after an
+unclean shutdown, because it may have lost records[^kip-966].
 
 ```figure
 name: isr-acks
@@ -197,9 +199,10 @@ by default, makes the retry safe. The broker gives each producer an id and drops
 a sequence number that it already wrote[^design][^producer-configs].
 _Transactions_ extend that to several partitions and to consumer offsets, which
 gives [exactly-once](../core-concepts/message-queues.md#delivery-guarantees)
-processing between Kafka's own topics[^design]. The idempotent producer alone
-covers only its own retries. A consumer can still receive a record twice after a
-rebalance.
+processing between Kafka's own topics[^design]. It holds for consumers set to
+`read_committed`, which is not the default[^design]. The idempotent producer
+alone covers only its own retries. A consumer can still receive a record twice
+after a rebalance.
 
 ### The consumer
 
@@ -213,12 +216,12 @@ here: a committed _record_ is on every in-sync replica, and a committed _offset_
 is one group's bookmark. _Consumer lag_ is the distance from a partition's log
 end to that committed offset[^ops].
 
-Kafka ships two rebalance protocols. The _classic_ one is still the client
-default[^consumer-configs]. The _consumer_ protocol (KIP-848, production-ready
-since 4.0) assigns on the broker, incrementally, without the classic one's
-group-wide synchronization barrier[^rebalance]. Share groups, production-ready
-since 4.2, go further. In them, several consumers share a partition and
-acknowledge records one by one[^upgrade].
+Consumer groups have two rebalance protocols. The _classic_ one is still the
+client default[^consumer-configs]. The _consumer_ protocol (KIP-848,
+production-ready since 4.0) assigns on the broker, incrementally, without the
+classic one's group-wide synchronization barrier[^rebalance]. Share groups,
+production-ready since 4.2, go further. In them, several consumers share a
+partition and acknowledge records one by one[^upgrade].
 
 ### Retention and compaction
 
@@ -415,10 +418,11 @@ unread in the old one. So per-customer order breaks across the change.
 <summary>A consumer group is stopped for ten days on a topic with default retention, then restarted with default consumer settings. What does it read?</summary>
 
 It reads only records produced after it restarts. Retention deleted the segments
-its committed offset pointed into, so the offset is out of range.
-`auto.offset.reset=latest` then moves the group to the end of the log. Retention
-removed three days, and the group skips the seven still on disk without an
-error.
+its committed offset pointed into. Kafka also discards the offsets of a group
+that has been empty for seven days, by default[^broker-configs]. Either way, no
+usable offset is left, and `auto.offset.reset=latest` moves the group to the end
+of the log. Retention removed three days, and the group skips the seven still on
+disk without an error.
 
 </details>
 
@@ -452,6 +456,10 @@ error.
     Apache Kafka. "Consumer and Share Consumer Configs." Kafka 4.4
     documentation, 2026.
     <https://kafka.apache.org/44/configuration/consumer-configs/>
+
+[^broker-configs]:
+    Apache Kafka. "Broker Configs." Kafka 4.4 documentation, 2026.
+    <https://kafka.apache.org/44/configuration/broker-configs/>
 
 [^rebalance]:
     Apache Kafka. "Consumer Rebalance Protocol." Kafka 4.4 documentation, 2026.

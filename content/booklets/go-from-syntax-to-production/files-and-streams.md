@@ -1081,10 +1081,10 @@ func unpackFile(root *os.Root, name string, src io.Reader) error {
 The check of `h.Size` came later, because counting what leaves gzip wasn't
 enough. A tar archive can hold a _sparse file_, which has holes, and the archive
 only notes where they are. The tar reader fills them with zeros.[^tar] Those
-zeros never pass through gzip, so `AtMost` doesn't count them. An archive of a
-few hundred bytes got past our first version and left a file of 200 MB. `h.Size`
-is the full size, with the holes. `AtMost` stays, because headers and skipped
-entries cost work too.
+zeros never pass through gzip, so `AtMost` doesn't count them. An archive of
+less than 200 bytes got past our first version and left a file of 200 MB.
+`h.Size` is the full size, with the holes. `AtMost` stays, because headers and
+skipped entries cost work too.
 
 `tr` is one reader for the whole archive. After each `Next` it reads as if it
 were the current file, and it reports the end when that file is over.

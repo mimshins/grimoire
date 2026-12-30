@@ -432,9 +432,9 @@ that belongs together, and we name the version. `go get -u ./...` upgrades
 whatever your packages use, direct or not, all at once. When something breaks
 after that, you don't know which of them did it.
 
-`-u=patch` is the careful version, which stays within the current minor
-versions.[^cmd] Neither flag promises that anybody has tried the result with
-your program.
+`-u=patch` is the careful version, which picks patch releases.[^cmd] A module
+can still jump further, because a patch release of another one may ask for more.
+Neither flag promises that anybody has tried the result with your program.
 
 You can try a version without touching `go.mod`. Copy the two files, and point
 `-modfile` at the copy. Back in `notes`, where we raised x/net to v0.65.0:

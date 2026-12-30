@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [networking, http, performance, compression, security]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [HTTP compression, content compression]
 terms:
   Content-Encoding: "#accept-encoding-and-content-encoding"
@@ -34,11 +34,11 @@ requires:
 - The client lists the codecs it reads in `Accept-Encoding`. The server picks
   one, names it in `Content-Encoding`, and adds `Vary: Accept-Encoding` so that
   caches keep the variants apart.
-- Large JSON and HTML shrink 5× to 10× under gzip. Compressed media does not
-  shrink at all.
+- In this entry's experiment, large JSON and HTML shrink 5× to 10× under gzip.
+  Compressed media does not shrink at all.
 - Every client reads gzip, while Brotli and Zstandard compress smaller or
-  faster. The top **levels** can cost a hundred times the CPU to save a few
-  percent more.
+  faster. The top **levels** can cost a hundred times the CPU for a body about
+  10% to 20% smaller.
 - Compression pays for big text on slow or metered links, but it loses on tiny
   bodies.
 - Compressing a secret together with attacker-controlled input leaks the secret
@@ -54,7 +54,8 @@ money.
 The cost is CPU on both ends and memory for the compressor's window. For a
 155-byte reply on a datacenter link, it buys nothing. So you decide compression
 per response rather than switch it on for a whole server. nginx, for example,
-compresses only `text/html` unless you tell it otherwise[^nginx].
+leaves gzip off by default. Once you turn it on, it compresses only `text/html`
+until you list more types[^nginx].
 
 ## How it works
 
@@ -71,7 +72,7 @@ and the media type still describes what it decodes to.
   uncoded form too[^rfc9110].
 - **`Content-Encoding`** in the response names the codings that the server
   applied, in order. The client decodes them before it uses the body, and `ETag`
-  describes the coded bytes[^rfc9110]. The registered names are
+  describes the coded bytes[^rfc9110]. The names of the three common codings are
   `gzip`[^rfc9110], `br`[^rfc7932], and `zstd`[^rfc8878].
 
 ### Caches and Vary
@@ -141,7 +142,7 @@ entropy-code the result.
 | Zstandard | RFC 8878[^rfc8878] | Up to 8 MB over HTTP[^rfc9659]        | The fastest at its low levels in this entry's experiment, supports trained dictionaries |
 
 The DEFLATE specification sets expectations. English text usually compresses
-2.5× to 3×, and incompressible data grows by at most 5 bytes per 32 KB
+2.5× to 3×, and incompressible data need not grow by more than 5 bytes per 32 KB
 block[^rfc1951]. A bigger window finds repeats further apart, but it costs
 memory. A Zstandard decoder must hold the whole window, and it may refuse a
 frame that asks for more than it allows[^rfc8878]. Over HTTP, 8 MB is a rule on
@@ -224,7 +225,8 @@ as never indexed[^rfc7541].
 HPACK assumes that frames arrive in one total order, which
 [HTTP/3](../core-concepts/networking-essentials.md#http11-http2-and-http3) over
 QUIC does not give. So **QPACK** reworks the idea so that a lost packet on one
-stream does not block the headers of the others[^rfc9204].
+stream need not block the headers of the others. An encoder can still accept
+that risk in exchange for smaller headers[^rfc9204].
 
 ### Beyond HTTP: gRPC and Kafka
 
@@ -296,11 +298,13 @@ the transfer time saved. The [worked example](#worked-example) lets you run it.
 
 ## In practice
 
-- **nginx** compresses on the fly with gzip at level 1 by default. Unless you
-  configure it, it compresses only `text/html` above 20 bytes. Its page says
+- **nginx** leaves gzip off by default. With only `gzip on`, it compresses on
+  the fly at level 1, and only `text/html` of 20 bytes or more. Its page says
   compression "often helps to reduce the size of transmitted data by half or
   even more"[^nginx].
-- **gRPC** maps levels such as "low" and "high" to gzip 3 and gzip 9[^grpc].
+- **gRPC** lets a server ask for a level such as "low" or "high", and maps it to
+  a codec that the client reads. Its documentation gives gzip 3 and gzip 9 as
+  examples[^grpc].
 
 ## Worked example
 
@@ -431,7 +435,8 @@ millisecond to compress it. Compression there buys egress cost and capacity.
 
 HPACK's dynamic table assumes header blocks arrive in one total order. QUIC
 delivers streams independently, so a lost packet on one stream would stall
-header decoding on the others. QPACK tolerates out-of-order delivery.
+header decoding on the others. QPACK stays correct when data arrives out of
+order, and its encoder can avoid the stall.
 
 </details>
 

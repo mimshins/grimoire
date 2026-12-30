@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [availability, fault-tolerance, load-balancing, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [health check, probes, health probe, health endpoint]
 terms:
   Liveness probe: "#liveness-readiness-and-startup"
@@ -112,14 +112,17 @@ Every probe takes the same timing fields[^k8s-probes]:
 | `failureThreshold`    | 3       | Failures in a row before acting                               |
 | `successThreshold`    | 1       | Successes in a row to pass again (must be 1 except readiness) |
 
-At the defaults, liveness restarts a hung container 20 to 30 seconds after it
+At the defaults, liveness gives up on a hung container 20 to 30 seconds after it
 stops answering: one period to the first failure, then two more. If it hangs
-just after the probe at 0 s, the probes at 10, 20, and 30 s fail. The restart
+just after the probe at 0 s, the probes at 10, 20, and 30 s fail. The decision
 comes 30 seconds after the hang. If it hangs just before the first of these
-probes, the same three failures take only 20 seconds. A common pattern probes
-the same cheap endpoint for liveness and readiness, with a higher
-`failureThreshold` on liveness. The pod then leaves rotation before the kubelet
-kills it[^k8s-probes].
+probes, the same three failures take only 20 seconds. The restart can take
+longer. The kubelet first asks the container to stop, and it waits up to the
+grace period, 30 seconds by default[^k8s-probes].
+
+A common pattern probes the same cheap endpoint for liveness and readiness, with
+a higher `failureThreshold` on liveness. The pod then leaves rotation before the
+kubelet kills it[^k8s-probes].
 
 Each probe uses one mechanism[^k8s-probes]:
 
@@ -228,17 +231,17 @@ usual shape is:
 - Exit with time to spare.
 
 The API server does the same with `--shutdown-delay-duration`: it keeps serving
-while `/readyz` reports shutdown[^k8s-api-health]. _Connection draining_ is the
+while `/readyz` reports failure[^k8s-apiserver]. _Connection draining_ is the
 balancer's half. Some balancers learn membership only from health checks. Behind
 one, the instance fails readiness first and serves until the balancer notices.
 
 ### Load balancer health checks
 
-Balancers outside Kubernetes probe the same way. An AWS Application Load
-Balancer checks each target every 30 seconds on path `/`, with a 5-second
-timeout, and expects status 200. A target is unhealthy after 2 failures in a row
-and healthy again after 5 successes, and every balancer node checks every
-target[^alb-health].
+Balancers outside Kubernetes probe the same way. By default, an AWS Application
+Load Balancer checks each instance or IP target every 30 seconds on path `/`. It
+allows 5 seconds and expects status 200. A target is unhealthy after 2 failures
+in a row and healthy again after 5 successes, and every balancer node checks
+every target[^alb-health].
 
 A guard _fails open_ when it cannot do its job and lets work through instead of
 refusing it. If every target is unhealthy at once, an Application Load Balancer
@@ -300,8 +303,9 @@ To replace a failed primary, use
 ## In practice
 
 - **The Kubernetes API server** serves `/livez` and `/readyz`, holds readiness
-  until etcd and its caches are available, and keeps serving for a configured
-  delay while `/readyz` reports shutdown[^k8s-api-health].
+  until etcd and its caches are available[^k8s-api-health]. At shutdown it keeps
+  serving for a configured delay while `/readyz` reports
+  failure[^k8s-apiserver].
 - **Fleet automation** can ask for more than up or down. When servers report
   their software version in health replies, a central monitor can keep stale
   "zombie" servers out of service[^yanacek].
@@ -310,12 +314,12 @@ To replace a failed primary, use
 
 **The situation.** A checkout service runs four pods (A to D) behind a
 Kubernetes Service and shares one database. Three pods carry peak load, and a
-pod starts in 50 seconds. These are givens of the exercise, not measurements of
-a real system. One endpoint, `/health`, runs a database query and serves as both
-liveness and readiness probe, with `initialDelaySeconds: 60`,
-`periodSeconds: 10`, and `failureThreshold: 3`. The job is to survive a slow
-database, a deadlock, and a slow new pod without losing more than each fault
-costs.
+pod starts in 50 seconds. A pod that is told to stop exits at once. These are
+givens of the exercise, not measurements of a real system. One endpoint,
+`/health`, runs a database query and serves as both liveness and readiness
+probe, with `initialDelaySeconds: 60`, `periodSeconds: 10`, and
+`failureThreshold: 3`. The job is to survive a slow database, a deadlock, and a
+slow new pod without losing more than each fault costs.
 
 **Step 1 — Replay a database blip.** The database is slow from 10 s to 40 s.
 Pods A and C fail probes at 10, 20, and 30 s and restart at 30 s. B and D probe
@@ -420,9 +424,9 @@ so it needs a balancer that fails open or a deliberate decision.
 <details>
 <summary>A service starts in 3 minutes and has only a liveness probe at the defaults. What happens, and what fixes it?</summary>
 
-Liveness allows `initialDelaySeconds + 3 × 10` seconds, which is 30 at the
-defaults. So the kubelet kills the container before it finishes, every time, and
-it ends in `CrashLoopBackOff`. A startup probe on the same endpoint with
+Liveness allows at most `initialDelaySeconds + 3 × 10` seconds, which is 30 at
+the defaults. So the kubelet kills the container before it finishes, every time,
+and it ends in `CrashLoopBackOff`. A startup probe on the same endpoint with
 `failureThreshold × periodSeconds` above 180 seconds holds liveness off until
 start-up is done.
 
@@ -469,6 +473,11 @@ balancer sends the traffic, the targets that still work can serve it.
     The Kubernetes Authors. "Kubernetes API health endpoints." Kubernetes
     documentation, v1.38, 2026.
     <https://kubernetes.io/docs/reference/using-api/health-checks/>
+
+[^k8s-apiserver]:
+    The Kubernetes Authors. "kube-apiserver." Kubernetes documentation,
+    v1.38, 2026.
+    <https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/>
 
 [^k8s-lifecycle]:
     The Kubernetes Authors. "Pod Lifecycle." Kubernetes documentation,

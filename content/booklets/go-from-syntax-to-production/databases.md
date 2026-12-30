@@ -405,15 +405,17 @@ if err != nil {
 ```
 
 `sql.ErrNoRows` stops here. In [chapter 4](./errors.md) the couriers' reports
-were files, and a map broke because it asked for `os.ErrNotExist`. The callers
-of this store ask for `ErrNotFound`, and they won't notice where the shifts
-live. If more than one row matches, `Scan` takes the first and says
-nothing.[^sql] When there must be only one, let a unique index say so.
+were files. A map that asked for `os.ErrNotExist` would have broken once they
+moved to a database. The callers of this store ask for `ErrNotFound`, and they
+won't notice where the shifts live. If more than one row matches, `Scan` takes
+the first and says nothing.[^sql] When there must be only one, let a unique
+index say so.
 
 ### NULL is not a zero
 
 `ended` in that query is no `time.Time`. The courier Wim is still on duty, so
-the column is `NULL`, and `NULL` doesn't fit:
+the column is `NULL`, and `NULL` doesn't fit. A query for that column alone
+shows it:
 
 ```text
 sql: Scan error on column index 0, name "ended_at": unsupported Scan,
@@ -641,7 +643,7 @@ couriers, err := pgx.CollectRows(rows, pgx.RowToStructByName[Courier])
 
 A column without a field, or a field without a column, is an error the first
 time the query runs. We use this for structs that look like their rows. For
-`Order`, where two columns become one `money.Amount`, a scan function of ten
+`Order`, where two columns become one `money.Amount`, a scan function of 18
 lines is clearer than teaching a mapper about money.
 
 Arguments can have names as well, and here you should take the longer type name.
@@ -670,14 +672,15 @@ func isViolation(err error, code string) bool {
 }
 ```
 
-`errors.AsType` (Go 1.26) would save a line. `StartShift` uses the function to
-turn two failures into answers that a person can act on:
+`errors.AsType` (Go 1.26) would save the declaration. `StartShift` uses the
+function to turn two failures, 23505 and 23503, into answers that a person can
+act on:
 
 ```go
 switch {
-case isViolation(err, uniqueViolation): // 23505
+case isViolation(err, uniqueViolation):
 	return Shift{}, ErrOnDuty
-case isViolation(err, foreignKeyViolation): // 23503
+case isViolation(err, foreignKeyViolation):
 	return Shift{}, ErrUnknownCourier
 case err != nil:
 	return Shift{}, fmt.Errorf("start shift: %w", err)
@@ -1159,7 +1162,7 @@ var migrations embed.FS
 ```
 
 [`migrate.go`](./code/dispatch-flat/internal/dispatch/migrate.go) runs those
-that the database hasn't seen. It has 55 lines, and this is the core:
+that the database hasn't seen. It has 56 lines, and this is the core:
 
 ```go
 func apply(ctx context.Context, tx pgx.Tx, name string) error {
@@ -1522,7 +1525,7 @@ database.
   of pages on `database/sql`, if you work with another database.
 - The documentation of
   [`pgxpool.Config`](https://pkg.go.dev/github.com/jackc/pgx/v5@v5.14.1/pgxpool#Config).
-  Every field has a sentence about what happens when you get it wrong.
+  It explains the limits of the pool and the hooks around a connection.
 - PostgreSQL's chapter on
   [concurrency control](https://www.postgresql.org/docs/18/mvcc.html). It
   explains the locks and levels that this chapter only used.

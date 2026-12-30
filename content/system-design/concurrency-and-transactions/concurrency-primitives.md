@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [concurrency, threads, synchronization]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [synchronization primitives, thread synchronization]
 terms:
   Race condition: "#races-and-the-critical-section"
@@ -34,9 +34,9 @@ terms:
   thread in at a time. Read-write locks, semaphores, and condition variables are
   variations for many readers, for _N_ at a time, and for waiting.
 - An **atomic variable** makes one operation on one value indivisible, with no
-  lock. **Compare-and-swap** writes only if nobody else wrote first, and you
-  retry it in a loop. A **channel** avoids sharing, because one thread owns the
-  data.
+  lock. **Compare-and-swap** writes only if the value is still the one you read,
+  and you retry it in a loop. A **channel** avoids sharing, because one thread
+  owns the data.
 - Locks bring deadlock, starvation, priority inversion, and contention. Share
   less, hold locks briefly, take them in one order, and prefer a ready-made
   concurrent structure to your own.
@@ -284,17 +284,19 @@ Four rules keep the cost down:
 - **Starvation.** A thread never gets its turn because others keep getting in
   first. A steady stream of readers could shut a writer out. For that reason,
   Go's read-write lock blocks new readers once a writer is waiting[^go-sync].
-- **Priority inversion.** A high-priority thread that is ready to run does not
-  run, while a lower-priority one does. The cause is often contention for a
-  lock[^posix-defs].
+- **Priority inversion.** A high-priority thread that did not choose to wait is
+  not running, while a lower-priority one is. The cause is often contention for
+  a shared resource, such as a lock[^posix-defs].
 - **Contention.** Many threads that want one lock pass through it one at a time,
   so added cores add waiting instead of throughput. A program that spends more
   time synchronizing than computing can get slower with more CPUs[^go-faq].
 
 ## In practice
 
-- **Go**'s toolchain includes a race detector (`go build -race`) that reports a
-  data race and halts the program[^go-mem].
+- **Go**'s toolchain includes a race detector (`go build -race`) that reports
+  the data races it sees while the program runs. By default the program goes on
+  after a report. With `GORACE="halt_on_error=1"` it exits at the first
+  one[^go-race].
 - **Java** ships the read-write lock as a library interface. Its documentation
   says only
   [profiling](../../software-engineering/runtime-and-performance/profiling.md#time-spent-waiting)
@@ -455,6 +457,10 @@ spends its time retrying.
 
 [^go-mem]:
     Go. "The Go Memory Model." Version of June 6, 2022. <https://go.dev/ref/mem>
+
+[^go-race]:
+    Go. "Data Race Detector." Go documentation.
+    <https://go.dev/doc/articles/race_detector>
 
 [^go-sync]:
     Go. "Package sync." Standard library documentation.

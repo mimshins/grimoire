@@ -7,7 +7,7 @@ summary:
 type: technology
 status: reviewed
 tags: [messaging, queues, distributed-systems]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 covers: RabbitMQ 4.4.2
 aliases: [AMQP broker]
 terms:
@@ -206,9 +206,9 @@ can hold. The _prefetch count_ is that brake: the largest number of
 unacknowledged messages the broker lets be in flight. At the limit, delivery
 stops until an acknowledgement frees a slot. So it works as
 [credit-based back-pressure](../reliability/backpressure.md#credits-demand-and-pull).
-A value of 0 means no limit, so set it yourself[^confirms]. Prefetch is the AMQP
-0-9-1 name. An AMQP 1.0 consumer controls the flow by granting the broker
-credit[^amqp].
+A value of 0 means no limit, although a quorum queue stops at 2,000, so set it
+yourself[^confirms]. Prefetch is the AMQP 0-9-1 name. An AMQP 1.0 consumer
+controls the flow by granting the broker credit[^amqp].
 
 A higher prefetch raises throughput, because the next message is already
 waiting. It also leaves more messages to redo after a crash. The documentation
@@ -225,7 +225,7 @@ RabbitMQ 4 has three structures, chosen when you declare them with the
 
 | Type    | Copies                                | Reading a message             | Use it for                   |
 | ------- | ------------------------------------- | ----------------------------- | ---------------------------- |
-| Classic | one node, not replicated[^quorum]     | removes it                    | temporary or losable data    |
+| Classic | one node, not replicated[^quorum]     | removes it on acknowledgement | temporary or losable data    |
 | Quorum  | replicated, three by default[^quorum] | removes it on acknowledgement | work you must not lose       |
 | Stream  | replicated, every node[^streams]      | removes nothing               | replay and very many readers |
 
@@ -325,8 +325,8 @@ still read data already on their node[^partitions].
 
 Two nodes therefore tolerate no failure, and three tolerate one[^partitions].
 Version 4.3 removed the older store, Mnesia, and with it the partition handling
-settings such as `pause_minority` and `autoheal`. A 4.4 node accepts those keys
-and ignores them[^partitions].
+strategies such as `pause_minority` and `autoheal`. A 4.4 node accepts the old
+`cluster_partition_handling` key and ignores it[^partitions].
 
 ### Other surprises
 
@@ -339,15 +339,15 @@ and ignores them[^partitions].
 
 ## Operating it
 
-| Setting                    | Default            | Decides                                            |
-| -------------------------- | ------------------ | -------------------------------------------------- |
-| Queue type                 | classic[^quorum]   | Whether a node failure loses messages              |
-| Publisher confirms         | off[^confirms]     | Whether the producer learns that a publish failed  |
-| Prefetch count             | no limit           | Work in flight per consumer[^confirms]             |
-| `delivery-limit`           | 20[^quorum]        | When a failing message is dropped or dead-lettered |
-| `consumer_timeout`         | 30 min[^consumers] | How long a delivery may stay unacknowledged        |
-| `vm_memory_high_watermark` | 0.6[^memory]       | When publishing stops for memory                   |
-| `disk_free_limit`          | 50 MB[^disk]       | When publishing stops for disk                     |
+| Setting                    | Default                              | Decides                                            |
+| -------------------------- | ------------------------------------ | -------------------------------------------------- |
+| Queue type                 | classic[^quorum]                     | Whether a node failure loses messages              |
+| Publisher confirms         | off[^confirms]                       | Whether the producer learns that a publish failed  |
+| Prefetch count             | no limit, or 2,000 on a quorum queue | Work in flight per consumer[^confirms]             |
+| `delivery-limit`           | 20[^quorum]                          | When a failing message is dropped or dead-lettered |
+| `consumer_timeout`         | 30 min[^consumers]                   | How long a delivery may stay unacknowledged        |
+| `vm_memory_high_watermark` | 0.6[^memory]                         | When publishing stops for memory                   |
+| `disk_free_limit`          | 50 MB[^disk]                         | When publishing stops for disk                     |
 
 Apply queue limits and dead-letter settings with _policies_, which are rules
 matched on queue names that you can change while the broker runs[^queues].
@@ -431,7 +431,8 @@ but one consumer sends 5 emails per second against 110 arriving. So either the
 email states the order's current status, or email jobs take another route. The
 relay sends them to a modulus-hash exchange with the order id as the routing
 key, in place of the two topic bindings[^modulus]. With one active consumer per
-queue, 22 queues leave no spare capacity, so use more, such as 32.
+queue, 22 queues leave no spare capacity, so use more, such as 32. The delayed
+retry of step 5 still lets a later email pass one that failed.
 
 **The result.** One exchange feeds two quorum queues and one stream. One server
 can fail without losing a confirmed event in the quorum queues. With 16

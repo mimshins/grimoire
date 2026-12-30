@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [security, web, databases]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [injection attack, code injection]
 terms:
   SQL injection: "#sql-injection"
@@ -313,16 +313,17 @@ injected `<base>` tag from moving your relative addresses[^csp3]. The
 2026), lets a trusted script load more scripts with `createElement`. It also
 makes the browser ignore host lists, `'self'`, and `'unsafe-inline'` for
 scripts[^csp3]. An attacker who controls the address of such a script gets it
-loaded, so the draft says to avoid the keyword when you can[^csp3].
+loaded. The draft calls the keyword easy to deploy, and still says to avoid it
+when you can[^csp3].
 
-Host lists deserve this caution because of what Weichselbaum and colleagues at
+Host lists deserve caution too, because of what Weichselbaum and colleagues at
 Google found in 2016. They examined 26,011 distinct policies from about 1.7
-million hosts, and 94.72% of the policies could be bypassed[^csp]. One reason
-was that popular allowed hosts also served files that let an attacker run
-script.
+million hosts, and 94.72% of the policies could be bypassed. In 75.81% of all
+policies the host list was enough for that, because popular allowed hosts also
+served files that let an attacker run script[^csp].
 
 That study is ten years old, and weak policies remain common. The 2025 Web
-Almanac, a yearly crawl by HTTP Archive, found `unsafe-inline` in 92% of the
+Almanac, a yearly report by HTTP Archive, found `unsafe-inline` in 92% of the
 headers that set `script-src`, and a nonce in about 20%[^almanac]. The keyword
 allows any inline script, although browsers ignore it in some policies, for
 example with a nonce and `strict-dynamic`[^almanac].

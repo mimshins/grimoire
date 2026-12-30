@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [concurrency, consistency, databases, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [atomic operations, commutative operations]
 terms:
   Read-modify-write: "#the-read-modify-write-cycle"
@@ -256,9 +256,9 @@ Use an atomic operation when the store can express the change. Use
 compare-and-set when it cannot and conflicts are rare. Use a lock or a stricter
 isolation level when conflicts are common. Two limits always apply.
 
-**One record.** Each tool protects a single record. A rule across rows, such as
-one that debits one account and credits another, needs a
-[transaction](../core-concepts/transactions.md). Its isolation level must
+**One record.** Each of the three lock-free tools protects a single record. A
+rule across rows, such as one that debits one account and credits another, needs
+a [transaction](../core-concepts/transactions.md). Its isolation level must
 prevent the anomaly in question.
 [Serializability](./serializability.md#schedules-and-serial-order) is the bar
 for such interleavings.

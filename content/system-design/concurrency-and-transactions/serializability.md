@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [transactions, isolation, concurrency, databases]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [serializable isolation]
 terms:
   Conflict serializability: "#conflicts-and-the-precedence-graph"
@@ -169,14 +169,16 @@ reads a row of which the other writes a newer version, so the edges run T1 → T
 
 So SSI does not search for cycles. It aborts a transaction when it finds that
 _dangerous structure_. That is cheaper, and it sometimes aborts a transaction
-that would have been harmless[^ports].
+that would have been harmless[^ports]. As at repeatable read, a transaction also
+fails when it writes a row that a concurrent transaction changed and
+committed[^pg-iso].
 
 PostgreSQL remembers what each transaction read with
 [predicate locks](./locks-and-deadlocks.md#predicate-locks-and-phantoms). They
-block nothing, and PostgreSQL keeps them until every overlapping transaction
-finishes[^pg-iso]. A read-only transaction declared `DEFERRABLE` waits for a
-snapshot that cannot be part of an anomaly, then runs with no tracking and no
-risk of abort[^pg-iso][^ports].
+block nothing. PostgreSQL often has to keep them after the commit, until
+overlapping read-write transactions finish[^pg-iso]. A read-only transaction
+declared `DEFERRABLE` waits for a snapshot that cannot be part of an anomaly,
+then runs with no tracking and no risk of abort[^pg-iso][^ports].
 
 ### Serializable, strictly serializable, linearizable
 
@@ -317,8 +319,8 @@ guide:
   - "Swap steps to find an order with no cycle, and note what it has to do."
 ```
 
-_Figure: The outage was a write skew. No lock on a single row would have stopped
-it, because the two drains write different rows._
+_Figure: The outage was a write skew. A lock on only the row that each drain
+writes would not have stopped it, because the two rows are different._
 
 **Step 3 — Count the exposure.** Two three-step transactions can take turns in
 6! / (3! × 3!) = 20 orders. An enumeration finds a cycle in 15 of them. The
@@ -349,8 +351,8 @@ its victim so that an immediate retry does not fail the same way[^ports].
 
 **Step 6 — Name what it did not solve.** The load balancer is another system.
 You tell it after the commit, in a step that must be safe to repeat. Also,
-serializability lets an older snapshot, such as a replica, answer the status
-page. So nothing should decide from what the page shows.
+serializability lets an older snapshot answer the status page. So nothing should
+decide from what the page shows.
 
 **The result.** With one isolation level and one retry loop, no order leaves
 both gateways drained. Status reads never wait, and an overlap costs one retry.
@@ -390,8 +392,9 @@ T3 before T1.
 
 Under locking, readers and writers of the same row wait for each other, so long
 reads and frequent writes stall. SSI readers work from a snapshot and block
-nobody. An abort needs two read-write dependencies in a row, and a lone reader
-beside a lone writer never forms them.
+nobody. Two writers of one row still conflict. Any other abort needs two
+read-write dependencies in a row, and a lone reader beside a lone writer never
+forms them.
 
 </details>
 

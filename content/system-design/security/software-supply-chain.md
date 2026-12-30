@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [security, deployment]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [supply chain security, supply chain attack]
 terms:
   Transitive dependency: "#code-you-did-not-write"
@@ -214,8 +214,9 @@ a call path to the vulnerable code[^mir].
 
 Do not carry that number to your service. The study measured published Java
 libraries from 2021 and 2022, not running applications. It also built its call
-graphs statically, and such a graph can have edges that never run and can miss
-others[^mir]. Use reachability to order the work, together with the
+graphs statically, and such a graph can have edges that never run[^mir]. Static
+call graphs can also miss calls that do happen, as a study of 31 Java programs
+measured[^sui]. Use reachability to order the work, together with the
 [severity score](./threat-modeling.md#ranking-what-you-found), and still upgrade
 the rest on a schedule.
 
@@ -234,12 +235,13 @@ tools for this without long-lived keys. The builder proves its identity with a
 short-lived token, gets a short-lived certificate, and the signature goes into a
 public log that anyone can inspect[^npmprov].
 
-**Trusted publishing** applies the same idea to the upload. You name one CI
+**Trusted publishing** applies the same idea to the upload. You name a CI
 workflow to the registry, and that workflow publishes with a short-lived
 identity instead of a stored password. npm and PyPI both offer it[^santos]. npm
 also adds provenance by itself when the repository and the package are public
-and the build runs on GitHub Actions or GitLab[^npmtp]. The older ways to
-publish stay open on npm until you set the package to disallow tokens[^npmtp].
+and the build runs on GitHub Actions or GitLab[^npmtp]. As of December 2026, a
+stored token can still publish on npm until you set the package to disallow
+tokens[^npmtp].
 
 **SLSA**, "Supply-chain Levels for Software Artifacts", grades how much you can
 trust provenance. In version 1.2, the build track has these levels[^slsa]:
@@ -262,7 +264,7 @@ where to look.
 ### The pipeline is a target
 
 The build pipeline reads every dependency, holds secrets and has the right to
-publish. That makes it the most valuable machine you run.
+publish. That makes it one of the most valuable machines you run.
 
 The TanStack attack chained three weaknesses, and each was needed[^tanstack]:
 
@@ -337,8 +339,8 @@ which makes changes visible in review and updates heavy.
   hardware offered on the EU market. It entered into force on 10 December
   2024[^cra].
   - Since 11 September 2026, they must report actively exploited vulnerabilities
-    and severe incidents, with an early warning within 24 hours. This covers
-    products already on the market[^cra].
+    and severe incidents, with an early warning within 24 hours of becoming
+    aware of them. This covers products already on the market[^cra].
   - From 11 December 2027, the main duties apply. They include handling
     vulnerabilities, in components too, for a stated support period. A product
     that was on the market before that date falls under them only after a
@@ -520,6 +522,11 @@ cycle, and record why it can wait.
     Mir, Keshani, Proksch. "On the Effect of Transitivity and Granularity on
     Vulnerability Propagation in the Maven Ecosystem." 2023.
     <https://arxiv.org/abs/2301.07972>
+
+[^sui]:
+    Sui, Dietrich, Tahir, Fourtounis. "On the Recall of Static Call Graph
+    Construction in Practice." ICSE, 2020.
+    <https://ecs.wgtn.ac.nz/foswiki/pub/Main/JensDietrich/recall.pdf>
 
 [^santos]:
     Santos-Grueiro. "A Difference Without a Distinction: A Measurement Study of

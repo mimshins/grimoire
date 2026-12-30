@@ -20,6 +20,8 @@ The entries are in reading order. They cover:
 - how a group agrees on one history
 - how a lock survives a pause
 - how news spreads without a coordinator
+- how copies that changed apart become equal again
+- how a caller finds a service whose addresses keep changing
 - how a standby takes over
 - how work that is due later runs on some machine
 

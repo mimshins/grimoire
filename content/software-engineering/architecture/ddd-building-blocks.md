@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [architecture, data-modeling, transactions, concurrency, consistency]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [tactical DDD, tactical design]
 terms:
   Entity (DDD): "#entities-and-value-objects"
@@ -244,7 +244,8 @@ Reads that only display data can query the tables directly, as long as all
 _changes_ go through the repository[^ms-repo].
 [CQRS](../../system-design/data-and-storage/cqrs-and-event-sourcing.md#cqrs-separate-models-for-writes-and-reads)
 takes that split further. Microsoft's guide also records that repositories are
-not mandatory, since an ORM context already acts as one[^ms-repo].
+not mandatory. Entity Framework's `DbContext` already implements the
+pattern[^ms-repo].
 
 ### Domain services
 

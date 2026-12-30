@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [caching, latency, capacity-planning, evaluation, distributed-systems]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/caching.md
 ---
@@ -130,8 +130,9 @@ All three end a request the same way:
 3. **Return 10 videos and record them.**
 
 Removed videos are few, so every feed server keeps that list in memory and
-refreshes it every 10 seconds. Seen videos are many. At 100 a day for a month,
-3,000 8-byte IDs per user come to 1.2 TB. A
+refreshes it every 10 seconds. Seen videos are many. Leave room for 100 a day
+for a month, which is 3,000 IDs of 8 bytes. For all 50 million monthly users,
+that is 1.2 TB. A
 [Bloom filter](../data-and-storage/probabilistic-data-structures.md#bloom-filters),
 a compact "seen or not" structure with a small error rate, needs about 180 GB at
 1% errors. It cannot remove an ID, so keep one filter per week and drop the
@@ -370,7 +371,7 @@ Videos need freshness too: features, vector, and index entry within the hour.
 > [!NOTE]
 > As of December 2026, the funnel is changing. A _generative recommender_ reads
 > the user's history in order and writes out the next items itself. Kuaishou's
-> authors report that one such model, OneRec, got 1.6% more watch time than
+> authors report that one such model, OneRec, got 1.68% more watch time than
 > their staged system, in a test on 1% of traffic[^onerec]. LinkedIn reported
 > one model-based retrieval in place of several sources, followed by a ranker
 > that reads the history in order[^li]. These are the builders' own accounts.
@@ -592,8 +593,8 @@ users or logs, maybe the users the new model served worst.
     <https://arxiv.org/abs/2502.18965>
 
 [^li]:
-    LinkedIn Engineering. "Engineering the next generation of LinkedIn's
-    Feed." 2026.
+    Danchev. "Engineering the next generation of LinkedIn's Feed." LinkedIn
+    Engineering Blog, 2026.
     <https://www.linkedin.com/blog/engineering/feed/engineering-the-next-generation-of-linkedins-feed>
 
 [^chaney]:
@@ -612,5 +613,5 @@ users or logs, maybe the users the new model served worst.
 
 [^srm]:
     Fabijan et al. "Diagnosing Sample Ratio Mismatch in Online Controlled
-    Experiments." KDD, 2019.
+    Experiments: A Taxonomy and Rules of Thumb for Practitioners." KDD, 2019.
     <https://exp-platform.com/Documents/2019_KDDFabijanGupchupFuptaOmhoverVermeerDmitriev.pdf>

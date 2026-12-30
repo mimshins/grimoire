@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [partitioning, queues, streams, http, capacity-planning]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/message-queues.md
   - ../core-concepts/consistent-hashing.md
@@ -89,10 +89,10 @@ is about 200 KB and 45 KB. (A TiB is 1,024⁴ bytes, and a KB here is 1,000.)
   for the ones that do not.
 - Storage: 1 billion × 45 KB = **45 TB a month**.
 
-_Decides:_ bandwidth is modest. In a 2008 experiment called IRLbot, a single
-server crawled 6.3 billion pages in 41 days, about 1,790 a second[^irlbot]. So
-we want several machines to survive failures and to grow, not because one cannot
-download fast enough. Pages belong in
+_Decides:_ bandwidth is modest. In a 2007 experiment with a crawler called
+IRLbot, a single server crawled 6.3 billion pages in 41 days, about 1,790 a
+second[^irlbot]. So we want several machines to survive failures and to grow,
+not because one cannot download fast enough. Pages belong in
 [object storage](../core-technologies/amazon-s3.md), a service that keeps large
 files cheaply across many disks. We pack many pages into each file, because a
 billion tiny files would mean a billion write requests.
@@ -102,8 +102,9 @@ found 41 billion distinct addresses while crawling 6.3 billion pages[^irlbot].
 That is about 62 links a page and 6.5 new addresses per page crawled. For us: 62
 billion links a month, about **24,000 "have we seen this?" checks a second**.
 
-**How big is the set of seen URLs?** 1 billion pages × 6.5 ≈ 6.5 billion, and we
-size for 10 billion.
+**How big is the set of seen URLs?** 1 billion pages × 6.5 ≈ 6.5 billion in the
+first month. We size for 10 billion, and the budget per domain described below
+has to keep the set there.
 
 | How it is stored                     | Memory for 10 billion URLs     | What can go wrong                                    |
 | ------------------------------------ | ------------------------------ | ---------------------------------------------------- |
@@ -148,11 +149,11 @@ request at a time per host, then pause for ten times as long as that fetch took,
 and at least one second. The obvious alternative, a fixed pause, is too hard on
 a slow server and too timid with a fast one. The factor of ten is what Mercator,
 a well-documented research crawler, used in production[^src]. Lengthen the pause
-on a 429 ("too many requests") or a server error, as Google's crawler
-does[^google]. This is [rate limiting](../reliability/rate-limiting.md) applied
-to ourselves. Many host names can share one machine. So keep the same kind of
-limit per IP address, the machine's numeric address, as the BUbiNG crawler
-does[^bubing].
+on a 429 ("too many requests") or a server error. Google's crawler also slows
+down then[^google]. This is [rate limiting](../reliability/rate-limiting.md)
+applied to ourselves. Many host names can share one machine. So keep the same
+kind of limit per IP address, the machine's numeric address, as the BUbiNG
+crawler does[^bubing].
 
 With a 2-second fetch, the crawler asks a host once every 2 + 20 = 22 seconds.
 So 386 fetches a second need at least 386 × 22 ≈ **8,500 hosts** with work
@@ -197,15 +198,16 @@ really differ.
 
 **Fingerprint content.** Mirrors, or a session number in the address, give one
 page many URLs. If you already know the fingerprint of a downloaded page, do not
-index the page or follow its links. In one Mercator crawl 8.5% of pages were
-duplicates[^mercator].
+index the page or follow its links. In one Mercator crawl, 8.5% of the documents
+fetched were duplicates[^mercator].
 
 **Spider traps** are address spaces that never end, such as a calendar or pages
-generated to catch crawlers. No automatic test finds them all[^mercator], so
-limit the damage. Refuse very long URLs (say 2,000 characters), and give each
-domain a **budget** of pages that grows with how many _other_ domains link to
-it. The budget works because a trap can invent endless pages but not endless
-outside links. IRLbot used this idea against spam sites[^irlbot].
+generated to catch crawlers. Mercator's authors knew of no automatic way to
+avoid them[^mercator], so limit the damage. Refuse very long URLs (say 2,000
+characters), and give each domain a **budget** of pages that grows with how many
+_other_ domains link to it. The budget works because a trap can invent endless
+pages but not endless outside links. IRLbot used this idea against spam
+sites[^irlbot].
 
 **JavaScript pages are a cost decision.** Some pages build their text in the
 browser. To see it, you need a _headless browser_, one with no screen, as Google
@@ -232,7 +234,8 @@ fetch pages. Keep the seen fingerprints in one shared fast store such as
    object storage. It then sets the host key to expire after the pause.
 5. It normalizes each link and **adds its fingerprint if absent**, one step in
    the store, so two workers cannot both think a URL is new. New URLs go into
-   the queue.
+   the queue. If the worker dies between the two, that URL is lost, because the
+   rerun finds its fingerprint.
 6. It confirms the message. If the worker dies before that, the queue hands the
    URL to someone else
    ([redelivery](../core-concepts/message-queues.md#acknowledgements-and-redelivery)).
@@ -252,8 +255,8 @@ _Figure: Every worker can take any URL, so all the coordination has to happen in
 the shared store._
 
 - **Good at:** simplicity, for a few thousand known sites. Workers hold nothing,
-  so adding or losing one changes only the speed. A crash repeats a handful of
-  pages.
+  so adding or removing one changes only the speed. A crash repeats a handful of
+  pages and may lose a few links.
 - **Costs:** 24,000 seen-checks a second cross the network to one store, and
   every URL costs extra round trips for the host pause.
 - **Breaks when:** the queue fills with runs of one host. Most links on a page
@@ -340,9 +343,11 @@ another machine take over a shard.
   seen-check is local.
 - **Costs:** a stateful system to build, with disk queues, recovery and moving
   shards. IP limits hold only within one machine.
-- **Breaks when:** pages must stay fresh at different rates. A frontier forgets
-  a URL once it is fetched. Re-reading means feeding all known URLs back in
-  rounds, and a month-long round is far from a day.
+- **Breaks when:** pages must stay fresh at different rates. This frontier
+  forgets a URL once it is fetched. Feeding all known URLs back in rounds takes
+  a month a round, which is far from a day. Mercator could also put each fetched
+  URL straight back, with a priority from its change history[^src]. But a
+  priority is only an order, so nothing promises a re-read within a day.
 
 ### Solution 3 — Continuous crawl with a schedule per URL
 
@@ -420,8 +425,9 @@ crawler visits a page. The important list is always daily. That costs 10 million
 × 30 = 300 million fetches a month, leaving 700 million for new pages and other
 re-reads. Google likewise weighs popularity and staleness[^google].
 
-**State and crashes.** Ten billion records of about 100 bytes are 1 TB, about
-125 GB on each of 8 machines. The job keeps them on local disk
+**State and crashes.** A record takes about 150 bytes, 100 of them for the URL.
+Ten billion records are 1.5 TB, about 190 GB on each of 8 machines. The job
+keeps them on local disk
 ([state backends](../core-technologies/flink.md#keyed-state-and-state-backends)).
 After a crash the job restores its last
 [checkpoint](../core-technologies/flink.md#checkpoints-and-barriers), a saved
@@ -438,14 +444,14 @@ one pause before resuming each host.
 
 ## Comparison
 
-| Requirement             | 1. One queue, shared store       | 2. Queue per host, partitioned    | 3. Log and per-URL schedule          |
-| ----------------------- | -------------------------------- | --------------------------------- | ------------------------------------ |
-| 386 pages a second      | Yes, if hosts are well mixed     | Yes                               | Yes                                  |
-| One request per host    | Checked per URL, many rejections | Built into the queues             | Built into the scheduler             |
-| Important pages in 24 h | Needs an outside re-feeder       | Only with an extra schedule       | Yes, it is what the record holds     |
-| Seen-check              | A network call, one shared store | Local to the owner                | Local to the owner                   |
-| Crash                   | Redelivers a few messages        | Replay the machine's own log      | Restore a checkpoint, replay the log |
-| Parts to run            | Queue, store, workers            | Stateful crawlers, object storage | Log, stream job, fetchers, storage   |
+| Requirement             | 1. One queue, shared store                | 2. Queue per host, partitioned    | 3. Log and per-URL schedule          |
+| ----------------------- | ----------------------------------------- | --------------------------------- | ------------------------------------ |
+| 386 pages a second      | Yes, if hosts are well mixed              | Yes                               | Yes                                  |
+| One request per host    | Checked per URL, many rejections          | Built into the queues             | Built into the scheduler             |
+| Important pages in 24 h | Needs an outside re-feeder                | Only with an extra schedule       | Yes, it is what the record holds     |
+| Seen-check              | A network call, one shared store          | Local to the owner                | Local to the owner                   |
+| Crash                   | Redelivers a few messages, may lose links | Replay the machine's own log      | Restore a checkpoint, replay the log |
+| Parts to run            | Queue, store, workers                     | Stateful crawlers, object storage | Log, stream job, fetchers, storage   |
 
 ## Recommendation
 

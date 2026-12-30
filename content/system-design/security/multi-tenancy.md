@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [security, architecture, databases]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [tenant isolation, multi-tenant architecture, SaaS tenancy]
 terms:
   Tenant: "#what-a-tenant-is"
@@ -296,7 +296,7 @@ through a join.
 Restoring one tenant is the part people forget. A
 [backup](../reliability/backups.md) of a shared database restores everyone, so
 one tenant's rows have to be extracted and merged back. In April 2022, a
-maintenance script at Atlassian deleted 883 customer sites belonging to 775
+maintenance script at Atlassian deleted 883 sites, which represented 775
 customers[^atlassian]. The data stores also held other customers' data, so
 Atlassian could not simply roll them back. It had not automated restoring a
 large set of customers into the running environment, and some waited up to 14
@@ -312,10 +312,10 @@ data with it, usually through
 and destroy the key to make every copy encrypted under it unreadable. This is
 [crypto-shredding](../data-and-storage/cqrs-and-event-sourcing.md#deleting-personal-data).
 The step is final. AWS KMS, for example, makes you wait 7 to 30 days before it
-deletes a key, because nothing encrypted under it can be recovered
-afterwards[^kms]. Keys do not replace the tenant check, because an application
-that may decrypt for any tenant will happily decrypt the wrong one. Encrypted
-columns are also hard to search or index.
+deletes a key, because afterwards, with few exceptions, nothing encrypted under
+it can be recovered[^kms]. Keys do not replace the tenant check, because an
+application that may decrypt for any tenant will happily decrypt the wrong one.
+Encrypted columns are also hard to search or index.
 
 ## Trade-offs
 

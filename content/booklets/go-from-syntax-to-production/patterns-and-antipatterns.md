@@ -86,7 +86,7 @@ A Go program needs few of them, and several shrink to a function.
 ## A struct with names on it
 
 Chapter 7 met this problem as
-[`accept(1048211, 212, true, false)`](./packages-and-layout.md#how-long-is-a-line).
+[`accept(1048211, 212, true, false)`](./packages-and-layout.md#leave-early).
 Uber's guide suggests a comment at the call, `true /* force */`, and calls a
 type of its own the better way.[^uber-naked] A comment wouldn't have helped
 Ines. It would have said `/* keep-alive */` in front of the sandbox.
@@ -631,10 +631,10 @@ Some providers keep the first answer to a key, even if it was an error, and
 repeat it to you.[^stripe] A courier with a new bank account needs a new key as
 well. First make sure the old one paid nothing.
 
-Read the small print of your provider. Stripe can remove a key after 24 hours,
-and then the same key counts as a new request.[^stripe] That's why payday marks
-what it has sent. If the process dies after the bank books the payment but
-before `MarkSent`, all we have is the key.
+Read the small print of your provider. Version 1 of Stripe's API can remove a
+key after 24 hours, and then the same key counts as a new request.[^stripe]
+That's why payday marks what it has sent. If the process dies after the bank
+books the payment but before `MarkSent`, all we have is the key.
 
 A refusal tells us why the bank said no. A timeout tells us nothing about
 whether it paid. This is the same problem as
@@ -1061,16 +1061,17 @@ than any of these rows.
 
 ## Before you write it yourself
 
-We tried the libraries for the second half of this chapter, as of 30 December:
+We looked at the libraries for the second half of this chapter, as of 30
+December:
 
-| Library                    | Version           | State                                  | Our take                                          |
-| -------------------------- | ----------------- | -------------------------------------- | ------------------------------------------------- |
-| sony/gobreaker             | v2.4.0, Jan 2026  | Small, quiet, one job, no dependencies | Use it when you want a breaker                    |
-| failsafe-go                | v0.9.9, Dec 2026  | Very active, still v0                  | When you must combine three policies or more      |
-| cenkalti/backoff           | v7.1.5, Dec 2026  | Very active, no dependencies           | Good. The default time limit is 15 min            |
-| avast/retry-go             | v5.1.1, Nov 2026  | Active                                 | Fine, you don't need both                         |
-| hashicorp/go-retryablehttp | v0.7.8, June 2025 | Maintained, few releases               | Check the retry policy before using it for writes |
-| golang.org/x/time/rate     | v0.16.0           | By the Go team                         | For limits and retry budgets                      |
+| Library                    | Version           | State                                         | Our take                                          |
+| -------------------------- | ----------------- | --------------------------------------------- | ------------------------------------------------- |
+| sony/gobreaker             | v2.4.0, Jan 2026  | Small, quiet, one job. Its tests need testify | Use it when you want a breaker                    |
+| failsafe-go                | v0.9.9, Dec 2026  | Very active, still v0                         | When you must combine three policies or more      |
+| cenkalti/backoff           | v7.1.5, Dec 2026  | Very active, no dependencies                  | Good. The default time limit is 15 min            |
+| avast/retry-go             | v5.1.1, Nov 2026  | Active                                        | Fine, you don't need both                         |
+| hashicorp/go-retryablehttp | v0.7.8, June 2025 | Maintained, few releases                      | Check the retry policy before using it for writes |
+| golang.org/x/time/rate     | v0.16.0           | By the Go team                                | For limits and retry budgets                      |
 
 Sources: the repositories and documentation of gobreaker,[^gobreaker]
 failsafe-go,[^failsafe] backoff,[^backoff] retry-go,[^retry-go]
@@ -1368,9 +1369,8 @@ Solutions are in [appendix A](./solutions.md).
   read one text about retries, read this one.
 - Mike Ulrich,
   [_Addressing Cascading Failures_](https://sre.google/sre-book/addressing-cascading-failures/),
-  [chapter 22](./fuzzing-benchmarks-synctest.md) of _Site Reliability
-  Engineering_, 2016. How one full server takes down its neighbors, and in which
-  order to stop it.
+  chapter 22 of _Site Reliability Engineering_, 2016. How one full server takes
+  down its neighbors, and what you can do about it.
 - Rob Pike,
   [_Self-referential functions and the design of options_](https://commandcenter.blogspot.com/2014/01/self-referential-functions-and-design.html), 2014.
   Where the options came from, with a version that can undo itself.

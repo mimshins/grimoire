@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, performance, web, observability]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [web vitals, page speed metrics]
 terms:
   User-centric metric: "#what-the-user-feels"
@@ -347,7 +347,7 @@ field.
 A _single-page app_ changes its content and URL with JavaScript, without
 [loading a new page](../components-and-state/client-side-routing.md#a-page-change-without-a-page-load).
 This is a _soft navigation_. The stable metrics count the whole session as one
-page view. So one LCP comes from the landing view, while INP and CLS pile up
+page view. So one LCP comes from the landing view, while INP and CLS are taken
 across every view[^softnav]. Priya lands on a product list that paints in 1.9 s,
 then opens five products that take 4 s each. The visit reports an LCP of 1.9 s,
 and the five slow screens leave no trace in that number.

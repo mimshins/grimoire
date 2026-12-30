@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [harness engineering, agent scaffold]
 terms:
   Agent hook: "#hooks"
@@ -173,8 +173,8 @@ esac
 
 On turn 40 the command matches the first pattern, so the push never runs. The
 model reads the message and can put its change in a new commit instead of the
-amended one. This catches an honest mistake, not a determined one, because
-`git push origin +main` also forces and passes the check. Real protection
+amended one. This catches only the simplest form. `git push origin main --force`
+and `git push origin +main` also force, and both pass the check. Real protection
 belongs on the server. Hooks also have gaps of their own:
 
 - In Claude Code, on most events a crash or a timeout lets the action proceed.
@@ -245,8 +245,8 @@ Independent studies from 2026 give a calmer picture:
 - **Pairs can still differ a lot.** In the same study, one harness trailed the
   others by 8 to 9 points with one model and led one by 14 with another[^rerun].
 
-Not every study agrees. Liu and Han quote others where harnesses on one model
-span more than 20 points. In one of them, a harness scored 19.1% with a minimal
+Not every study agrees. Liu and Han quote one where five harnesses on one model
+span 27.4 points. In that study, a harness scored 19.1% with a minimal
 connection to the benchmark and 73.4% with a full one[^rerun]. So a large spread
 may partly measure the test setup.
 
@@ -455,12 +455,12 @@ and behavior checks, and compare with the noise between two unchanged runs.
 [^ma]:
     Lance Martin, Gabe Cemaj, Michael Cohen, Anthropic. "Scaling Managed Agents:
     Decoupling the brain from the hands." 2026.
-    <https://www.anthropic.com/engineering/managed-agents>
+    <https://www.anthropic.com/research/managed-agents>
 
 [^apps]:
     Prithvi Rajasekaran, Anthropic. "Harness design for long-running application
     development." 2026.
-    <https://www.anthropic.com/engineering/harness-design-long-running-apps>
+    <https://www.anthropic.com/research/harness-design-long-running-apps>
 
 [^oai]:
     Ryan Lopopolo, OpenAI. "Harness engineering: leveraging Codex in an

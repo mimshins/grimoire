@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, forms, validation, accessibility]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [web forms, form handling]
 terms:
   Constraint validation: "#what-the-browser-already-does"
@@ -101,8 +101,8 @@ appear.
 
 Only controls with a `name` attribute are sent. Disabled controls, unchecked
 boxes and buttons other than the one that submitted are left out[^html-forms].
-`new FormData(form)` gives script the same list of names and values, so you do
-not have to read inputs one by one.
+`new FormData(form)` gives script the same names and values, except the clicked
+button's. So you do not have to read inputs one by one.
 
 Pressing Enter in a text field usually submits too. This is _implicit
 submission_, and it acts as a click on the form's first submit button. If that
@@ -250,9 +250,10 @@ form.addEventListener("submit", event => {
 is sending the form.
 
 A long form also needs an _error summary_: a box at the top that lists every
-error, each as a link to its field. GOV.UK moves focus to the summary rather
-than the first field, and repeats each message word for word in both
-places[^govuk]. For a short form, focusing the first bad field is enough.
+error, each as a link to its field. GOV.UK shows one even for a single error. It
+moves focus to the summary rather than the first field, and repeats each message
+word for word in both places[^govuk]. For a short form, focusing the first bad
+field is a simpler choice.
 
 Do not disable the submit button until the form is valid. A disabled button does
 not say what is missing, cannot run the check that would tell, and also blocks
@@ -533,7 +534,8 @@ the person works and when the page becomes hidden.
 [^html-forms]:
     WHATWG. "HTML Standard: Forms (form control infrastructure, form submission,
     constraints, autofill)." Living Standard. Accessed December 2026.
-    <https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-submission-2>
+    <https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-submission-2>,
+    <https://html.spec.whatwg.org/multipage/forms.html#dom-form-requestsubmit>
 
 [^html-input]:
     WHATWG. "HTML Standard: The input element." Living Standard. Accessed

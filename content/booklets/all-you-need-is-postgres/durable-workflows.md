@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, workflows, sagas, idempotency]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 12
 terms:
   workflow: "#start-again-from-the-top"
@@ -673,10 +673,10 @@ what it costs.
 
 Third, giving up. When a step has used its retries, it returns an error. If the
 function returns that error too, the workflow ends as `ERROR`, and a restart
-doesn't pick it up again. With the ten retries above, that takes less than half
-a minute, because DBOS waits five seconds at most between two of
-them.[^dbos-steps] The dish is struck by then, and Bram has no money. Give the
-steps that call other companies far more patience:
+doesn't pick it up again. If every try fails at once, the ten retries above are
+used up in less than half a minute, because DBOS waits five seconds at most
+between two of them.[^dbos-steps] The dish is struck by then, and Bram has no
+money. Give the steps that call other companies far more patience:
 
 ```go
 dbos.WithStepMaxRetries(35), dbos.WithStepMaxInterval(time.Hour)
@@ -828,9 +828,9 @@ WHERE id = 'refund-999963-1' AND status = 'running';
 Yours has ended, so this answers `INSERT 0 0`.
 
 **A compensation that fails.** We have no plan C. The run keeps asking the
-kitchen to put the dish back, up to once an hour, until somebody has cleared up
-why it won't. So keep compensations dull: one call, with a key, that the other
-side has no reason to refuse.
+kitchen to put the dish back, in the end once or twice an hour, until somebody
+has cleared up why it won't or the attempts run out. So keep compensations dull:
+one call, with a key, that the other side has no reason to refuse.
 
 **Tables that only grow.** Finished runs and old keys stay until you delete
 them. The steps go with their run:

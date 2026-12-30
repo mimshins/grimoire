@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [availability, alerting, operations]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [service level objectives, service level objective]
 terms:
   SLI: "#sli-slo-and-sla"
@@ -28,7 +28,7 @@ requires:
 
 ## TL;DR
 
-- An **SLI** is a measured ratio: good events over valid events. An **SLO** is a
+- An **SLI** is a measured ratio: good events over all events. An **SLO** is a
   target for it over a window, such as "99.9% of requests succeed, over 30
   days". An **SLA** is a contract that attaches consequences to missing one.
 - 100% is the wrong target. The **error budget**, 1 − SLO, is the failure the
@@ -67,10 +67,10 @@ it, so opinion does not[^sre-risk].
 
 A _service level indicator_ (SLI) is a carefully defined quantitative measure of
 some aspect of the service[^sre-slo]. The Workbook recommends a ratio: good
-events divided by all valid events. Availability, for instance, is the share of
-well-formed requests that succeed[^sre-slo]. So the ratio runs from 0% (nothing
-works) to 100% (nothing is broken)[^wb-slo]. Each kind of SLI counts something
-different[^wb-slo]:
+events divided by all events[^wb-slo]. Availability, for instance, is the share
+of well-formed requests that succeed[^sre-slo]. So the ratio runs from 0%
+(nothing works) to 100% (nothing is broken)[^wb-slo]. Each kind of SLI counts
+something different[^wb-slo]:
 
 - availability counts responses that are not 5xx,
 - latency counts requests faster than a threshold,
@@ -81,14 +81,16 @@ window[^wb-slo]. An example is "99.9% of checkout requests succeed, measured at
 the load balancer, over a rolling 30 days".
 
 A _service level agreement_ (SLA) is a contract with users that includes
-consequences of meeting or missing the SLOs in it. The consequence is most often
-a rebate or a penalty. To test which you have, ask what happens when the target
-is missed. If nothing explicit happens, it is an SLO[^sre-slo]. Amazon EC2's
-region-level SLA, for example, promises 99.99% monthly uptime. It credits 10%,
-30%, or 100% of the month's bill when uptime falls below 99.99%, 99%, and
-95%[^aws-sla]. Keep the internal SLO tighter than any SLA, so that you have room
-to respond before users notice[^sre-slo]. Some Google services contract a lower
-figure externally while they aim for 99.99% inside[^calculus].
+consequences of meeting or missing the SLOs in it. A rebate or a penalty is the
+easiest consequence to recognize, but there are others. To test which you have,
+ask what happens when the target is missed. If nothing explicit happens, it is
+almost certainly an SLO[^sre-slo]. Amazon EC2's region-level SLA, for example,
+commits to 99.99% monthly uptime for instances spread over at least two zones.
+It credits 10%, 30%, or 100% of the month's EC2 bill in that region when uptime
+falls below 99.99%, 99%, and 95%[^aws-sla]. Keep the internal SLO tighter than
+any SLA, so that you have room to respond before users notice[^sre-slo]. Some
+Google services contract a lower figure externally while they aim for 99.99%
+inside[^calculus].
 
 ### Choosing SLIs
 
@@ -102,9 +104,9 @@ Each kind of system has its usual concerns[^wb-slo]:
 Pick a handful of SLIs. The Workbook suggests five or fewer SLI types[^wb-slo].
 
 **Latency is a threshold at a percentile, not an average.** "99% of Get calls
-complete in under 100 ms" says what the slowest users see. An average can stay
-flat while the tail gets much worse[^sre-slo]. Several thresholds pin the curve:
-90% under 100 ms and 99% under 400 ms[^wb-slo]
+complete in under 100 ms" puts a bound on all but the slowest 1% of calls. An
+average can stay flat while the tail gets much worse[^sre-slo]. Several
+thresholds pin the curve: 90% under 100 ms and 99% under 400 ms[^wb-slo]
 ([percentiles](../reliability/tail-latency.md#percentiles-not-averages)).
 
 **Where you measure decides what you see.** The Workbook lists four
@@ -146,9 +148,9 @@ The budget is permission to take risk. While it remains, releases go out, and
 when you have spent it, they stop. A large budget lets developers take risks. A
 nearly drained one makes them ask for more testing themselves[^sre-risk]. A team
 far above its target is also wasting chances to ship, because the target is a
-maximum as well as a minimum[^sre-risk]. The budget is blind to shape. It treats
-one four-hour outage, four one-hour outages, and a constant 0.5% error rate
-alike, though users feel them differently[^wb-slo].
+maximum as well as a minimum[^sre-risk]. The budget is blind to shape. Over 30
+days, it treats one four-hour outage, four one-hour outages, and a constant
+error rate of about 0.5% alike, though users feel them differently[^wb-slo].
 
 ### Error budget policy
 
@@ -299,8 +301,9 @@ in the aggregate.
   [on-call](../../software-engineering/working-in-a-team/incident-response.md#being-on-call)
   engineer learns to ignore it. Then they miss the slow leak that drains the
   budget below the threshold.
-- **Averaging latency.** The mean hides the slow tail that users feel, so a
-  latency SLI counts requests over a threshold[^sre-slo].
+- **Averaging latency.** The mean hides the slow tail that users feel[^sre-slo].
+  So a latency SLI counts the requests that are faster than a
+  threshold[^wb-slo].
 
 ## In practice
 
@@ -379,8 +382,9 @@ The costs are:
 That is 82.3% in all, with 17.7% left. The static 1% threshold pages eight
 times, six of them for blips, and never for the leak. The multiwindow rule pages
 after 1 minute of the outage and 18 minutes of the 5% errors. It raises no alarm
-for the blips, and it opens a ticket 1 day 12 hours into the leak. (Numbers:
-`scripts/experiments/slos-and-error-budgets.ts`.)
+for the blips, and it opens a ticket 1 day 12 hours into the leak. The model
+opens no ticket within three days of a page, so that one incident does not alert
+twice. (Numbers: `scripts/experiments/slos-and-error-budgets.ts`.)
 
 **Step 6 — Apply the policy.** The outage spent more than 20% of the budget, so
 it gets a postmortem with a top-priority fix. Launches continue with 17.7% left.
@@ -493,8 +497,7 @@ make it non-critical: cache it, fail open, or degrade around it.
 
 [^calculus]:
     Treynor, Dahlin, Rau, Beyer. "The Calculus of Service Availability." ACM
-    Queue 15(2), 2017.
-    <https://research.google/pubs/the-calculus-of-service-availability/>
+    Queue 15(2), 2017. <https://sre.google/static/pdf/calculus_of.pdf>
 
 [^aws-sla]:
     Amazon Web Services. "Amazon Compute Service Level Agreement." Last updated

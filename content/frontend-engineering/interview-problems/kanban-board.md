@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [frontend, concurrency, state-management, accessibility]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../components-and-state/optimistic-updates.md
   - ../accessibility-and-languages/keyboard-and-focus.md
@@ -68,7 +68,7 @@ time.
 19 × 2 ÷ 30 = about 1.3 moves in that time. _Decides:_ the board changing under
 your finger is normal in a busy meeting, so the design must handle it.
 
-**Board size.** At 500 bytes a card, 2,000 cards are 1 MB. If all 20 viewers
+**Board size.** At 500 bytes a card, 2,000 cards are 1 MB. If all 20 people
 fetched the whole board every 10 seconds, that is 2 MB a second for one board.
 Sending only the changes, at 200 bytes each to 20 people, is 0.67 × 20 × 200 =
 about 2.7 KB a second. _Decides:_ after the first load, send changes.
@@ -128,10 +128,10 @@ With the function above, the script gives:
 | 100   | 21 characters            | 17 characters     |
 | 1,000 | 201 characters           | 167 characters    |
 
-Adding at the end is the common case, and plain halving handles it badly.
+Adding at the end is a common case, and plain halving handles it badly.
 Libraries such as `fractional-indexing` add a counting part to the key for
 appends and prepends[^fracindex], so use one in real code. With `between()`,
-adding at the start grows about as fast as adding at the end.
+adding at the start grows as fast as the same-gap column of the table.
 
 **Rebalancing** gives a whole column new, short, evenly spread keys in one
 transaction (writes that all happen or none), under the same lock as moves. Jira
@@ -172,8 +172,9 @@ when you return to the tab.
 Each menu entry is a real button.
 [WCAG 2.2](../accessibility-and-languages/testing-accessibility.md#what-the-standard-asks),
 the web accessibility standard, asks at level AA that anything done by dragging
-can also be done with single clicks or taps. One of its examples is a task board
-with card menus[^wcag]. Atlassian, which publishes a drag-and-drop library,
+can also be done with single clicks or taps. The exception is dragging that is
+essential, which moving a card is not. One of its examples is a task board with
+card menus[^wcag]. Atlassian, which publishes a drag-and-drop library,
 recommends buttons and menus over arrow keys[^atlassian-a11y].
 
 - **Good at:** being accessible with little code. The screen never guesses, so
@@ -347,7 +348,7 @@ bug, Doing, position 3 of 12." After the drop, return
 [focus](../accessibility-and-languages/keyboard-and-focus.md#widgets-with-arrows)
 to the card's handle[^atlassian-a11y]. Restore it too when a redraw moves the
 focused card. Do not announce every move by other people, because a busy meeting
-makes 40 a minute. Announce the ones that touch the card you hold or have
+makes about 40 a minute. Announce the ones that touch the card you hold or have
 focused.
 
 #### Long columns
@@ -453,7 +454,7 @@ the board has to report such changes itself.
 
 - **Good at:** instant moves and hours of offline or server-less work.
 - **Costs:** change history that must be kept for devices still away, which
-  researchers at Ink & Switch saw become a performance problem in one 2019
+  researchers at Ink & Switch reported in 2019 as a performance problem in one
   prototype[^localfirst]. Also a sync engine, local storage the browser
   [may delete](../browser/browser-storage.md#quotas-and-eviction), and merge
   rules you must explain to users. Rebalancing is harder, because offline
@@ -471,7 +472,7 @@ the board has to report such changes itself.
 | Keyboard and screen reader  | Menu                | Menu, optional arrow keys | Same as 2                    |
 | Works offline               | No                  | No                        | Yes                          |
 | Permission checked          | Before any display  | Before others see it      | At sync, after local display |
-| Two moves of one card       | Last wins           | Second is refused         | Merge rule picks one         |
+| Two moves of one card       | Last wins           | Refused if column changed | Merge rule picks one         |
 | Code you own                | Little              | Pending layer and channel | A sync system                |
 
 ## Recommendation

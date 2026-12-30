@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [performance, latency, observability]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [performance profiling, profiler]
 terms:
   Amdahl's law (optimization): "#measure-before-you-guess"
@@ -118,7 +118,7 @@ With 100 samples the typical miss (the _standard error_) is 2.18 points. With
 
 At 100 samples, a reading of 3% or 7% is ordinary for that function. A function
 with a 1% share gets no sample at all in 37% of such runs, and in 82% of
-20-sample runs. So a change from 5% to 4% means nothing in a short profile. Try
+20-sample runs. So a change from 5% to 4% means nothing with so few samples. Try
 it below, where the profiler is simulated and the true shares are known.
 
 ```figure
@@ -160,10 +160,12 @@ averaged 0.99[^mytkowicz].
 
 The tools and virtual machines of that study are old, and the lesson lasts. Ask
 where your profiler can take a sample. The authors of async-profiler, a Java
-profiler, say it avoids safepoint bias because it collects stacks another
-way[^asyncprofiler]. Java's built-in recorder changed in JDK 25. It notes where
-a thread is when the sample is due, builds the stack at the next safepoint and
-corrects for the gap. Its designers say this reduces the bias without removing
+profiler, say it does not suffer from safepoint bias. It collects stacks another
+way[^asyncprofiler]. Java's built-in recorder, JFR, also sampled outside
+safepoints before JDK 25, but a wrong guess about the stack could crash the
+virtual machine. Since JDK 25 it notes where a thread running Java code is when
+the sample is due. It builds the stack at the next safepoint and corrects for
+the gap. Its designers say that this keeps the bias small but does not remove
 all of it[^jep518].
 
 A related trap is a sampling timer that keeps step with periodic work in the
@@ -172,8 +174,8 @@ interval[^mytkowicz].
 
 ### Reading a flame graph
 
-Brendan Gregg invented the flame graph to make thousands of sampled stacks
-readable. His description gives the rules[^flamegraphs]:
+Brendan Gregg invented the flame graph because his profilers had produced walls
+of text. His description gives the rules[^flamegraphs]:
 
 - **The y-axis is stack depth.** The root is at the bottom, and each box sits on
   its caller. Some tools draw it upside down, which is called an _icicle graph_.
@@ -207,8 +209,8 @@ These are the usual misreadings:
 - **"A missing function cost nothing."** It may have had no sample, or the
   compiler may have merged it into its caller.
 - **"It grew, so it got slower."** Width is a share, so when one part gets
-  faster, every other box grows. If a fix cuts a request from 480 to 220 ms, an
-  untouched 40 ms part grows from 8% to 18%.
+  faster, the untouched parts grow. If a fix cuts a request from 480 to 220 ms,
+  an untouched 40 ms part grows from 8% to 18%.
 
 ### Time spent waiting
 
@@ -242,19 +244,19 @@ database looks free. Two other views cover it:
 - An **off-CPU trace** records each time the operating system puts a thread to
   sleep and wakes it, with the stack[^offcpu].
 
-Two cautions apply. Idle threads that wait for work are off-CPU too, so filter
-to the threads that serve a request[^offcpu]. Scheduler events can also be very
-frequent. Gregg tested a MySQL server with all 8 CPUs busy on purpose. While a
-10-second trace ran, recording every event with `perf` cut throughput by 9%, and
-counting stacks inside the kernel cut it by 6%. Both then cost more while they
-processed the results[^offcpu].
+Two cautions apply. Idle threads that wait for work are off-CPU too, so keep
+only the time that falls inside a request[^offcpu]. Scheduler events can also be
+very frequent. Gregg tested a MySQL server with all 8 CPUs busy on purpose.
+While a 10-second trace ran, recording every event with `perf` cut throughput by
+9%, and counting stacks inside the kernel cut it by 6%. Both then cost more
+while they processed the results[^offcpu].
 
 **Lock contention** is a common cause of waiting: threads queue for a
 [mutex](../../system-design/concurrency-and-transactions/concurrency-primitives.md#mutex)
 that another thread holds. If every request holds the same lock for 2 ms, at
 most 500 requests can pass in a second, with 8 threads or with 80. The sign is a
 low CPU use together with a throughput that stops rising as you add threads. A
-lock profile shows how long threads waited to get each lock, and from which
+lock profile shows how long threads waited to get locks, and from which
 code[^asyncprofiler]. Go has separate block and mutex profiles, both off by
 default[^godiag]. The fix is to hold the lock for less time, split it, or stop
 sharing the data.
@@ -288,8 +290,8 @@ each thread[^asyncprofiler]. It counts only allocations that really happen, so
 an object the compiler optimized away does not appear[^asyncprofiler].
 
 In an allocation flame graph, width is bytes (or object count) instead of CPU
-samples. The widest box is where the pressure comes from, which may be far from
-where the memory is finally held.
+samples. The widest box on the top edge is where the pressure comes from, which
+may be far from where the memory is finally held.
 
 ### Profiling in production
 
@@ -349,8 +351,8 @@ function batch(): number {
   return performance.now() - start;
 }
 for (let i = 0; i < 20; i++) batch(); // warm-up, not recorded
-const times = Array.from({ length: 30 }, batch).sort((a, b) => a - b);
-console.log({ median: times[15], min: times[0], max: times[29], sink });
+const times = Array.from({ length: 31 }, batch).sort((a, b) => a - b);
+console.log({ median: times[15], min: times[0], max: times[30], sink });
 ```
 
 Prefer your language's benchmark harness to a loop like this one. Go's `b.Loop`,
@@ -362,8 +364,8 @@ compiles hot code as it runs, so people discard the first iterations. The
 assumption that it then settles does not always hold. A 2017 study ran small
 benchmarks on seven virtual machines under tight control. Only 30% to 43.5% of
 the pairs of virtual machine and benchmark reached a steady peak every time,
-depending on the computer used[^warmup]. So plot the iterations instead of
-trusting a fixed warm-up count.
+depending on the computer and its operating system[^warmup]. So plot the
+iterations instead of trusting a fixed warm-up count.
 
 **Noise and bias.** Other processes, CPU frequency changes and shared cloud
 hardware add noise. Repeat runs, report the spread, and alternate the old and

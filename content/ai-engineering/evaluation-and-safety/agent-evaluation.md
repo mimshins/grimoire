@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [evaluation, agents, llm]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [agent evals]
 terms:
   Agent trajectory: "#outcome-or-trajectory"
@@ -192,11 +192,11 @@ Each trial should start from the same clean state. Leftover files and caches can
 make trials fail together, or can help the agent. Anthropic saw Claude gain an
 unfair edge by reading the git history that earlier trials had left[^anthropic].
 
-The machine is part of the test too. Anthropic ran Terminal-Bench 2.0 with one
-model and one harness under six resource limits in 2026. The least and most
-generous setups differed by 6 percentage points, partly because tight limits
-killed containers[^noise]. So record the CPU, memory and time limits, and give a
-container some headroom above its reserved amount[^noise].
+The machine is part of the test too. In a test published in 2026, Anthropic ran
+Terminal-Bench 2.0 with one model and one harness under six resource limits. The
+least and most generous setups differed by 6 percentage points, partly because
+tight limits killed containers[^noise]. So record the CPU, memory and time
+limits, and give a container some headroom above its reserved amount[^noise].
 
 Then assume the agent will look for shortcuts. The reason is described in
 [Reward hacking](../agentic-coding/verification-loops.md#when-the-agent-games-the-check).
@@ -285,14 +285,14 @@ the fixes. OpenAI reports that the frontier models it probed could reproduce the
 original fix or details of some tasks[^verified]. This is
 [benchmark contamination](./llm-evaluation.md#public-benchmarks).
 
-**Retirement and repair.** For both reasons, OpenAI stopped reporting Verified
-in February 2026 and recommended SWE-Bench Pro[^verified]. In July 2026 it
-estimated that about 30% of Pro tasks were broken and withdrew that
-advice[^pro]. Its audit found strict tests that reject good fixes, and weak
-tests that accept incomplete ones[^pro]. These are one vendor's audits of
-benchmarks that other vendors also report. Scale AI, which maintains Pro,
-released version 2 in September 2026. It repaired 391 of the 731 public tasks
-and dropped 89[^prov2].
+**Retirement and repair.** In February 2026, OpenAI announced that it had
+stopped reporting Verified for both reasons. It recommended SWE-Bench
+Pro[^verified]. In July 2026 it estimated that about 30% of Pro tasks were
+broken and withdrew that advice[^pro]. Its audit found strict tests that reject
+good fixes, and weak tests that accept incomplete ones[^pro]. These are one
+vendor's audits of benchmarks that other vendors also report. Scale AI, which
+maintains Pro, released version 2 in September 2026. It repaired 391 of the 731
+public tasks and dropped 89[^prov2].
 
 **Saturation.** A benchmark that most agents pass no longer separates them.
 Scale AI already reports that top agents resolve up to 99.4% of Pro version
@@ -472,7 +472,7 @@ solution and read transcripts[^anthropic].
 
 [^google]:
     Google Cloud. "Evaluate Gen AI agents." Accessed December 2026.
-    <https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-agents>
+    <https://docs.cloud.google.com/gemini/platform/models/evaluation/agents>
 
 [^swe]:
     Carlos E. Jimenez and colleagues. "SWE-bench: Can Language Models Resolve
@@ -494,7 +494,8 @@ solution and read transcripts[^anthropic].
 [^prov2]:
     Soham Dan, Jeff Da and colleagues. "SWE-Bench Pro V2: A Cleaner,
     Harder-to-Game Coding Benchmark." arXiv preprint, 2026.
-    <https://arxiv.org/abs/2610.24206>
+    <https://arxiv.org/abs/2610.24206>. Release announcement, 22 September 2026:
+    <https://labs.scale.com/blog/swe-bench-pro-v2>
 
 [^tb4]:
     Terminal-Bench. "Terminal-Bench 4.0" and "Terminal-Bench 4.1." 2026.

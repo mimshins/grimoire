@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [distributed-systems, networking, kubernetes, service-mesh]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [sidecar, sidecar container, sidecar proxy]
 terms:
   Ambassador pattern: "#ambassador-and-adapter"
@@ -50,7 +50,7 @@ The sidecar moves the capability out of the application's process but keeps it
 on the application's machine. Burns and Oppenheimer named it the first and most
 common pattern for containers that are co-scheduled as one unit, such as a
 Kubernetes [Pod](../core-technologies/kubernetes.md#objects-and-desired-state).
-It is a helper that "extends and enhances" the main container[^burns].
+Sidecars "extend and enhance" the main container[^burns].
 
 ## How it works
 
@@ -70,7 +70,7 @@ A helper in its own container has five properties[^burns]:
 - You reuse one helper image beside many applications.
 - A dead helper need not take the application down.
 - You can upgrade or roll back each one alone. The price is a larger test
-  matrix, since the two are rarely upgraded together.
+  matrix, since you generally cannot upgrade the two in one atomic step.
 
 These are typical sidecars:
 
@@ -144,8 +144,8 @@ alt:
   happens.
 guide:
   - "**Each row** is one moment, and the outlined row is the step chosen with the
-    slider. Times are a model: the proxy needs 2 s to be ready, the app drains
-    for 5 s, and a Job's work takes 10 s."
+    slider. Times are a model: the proxy needs 2 s to be ready, and the app
+    starts in 1 s and drains for 5 s. A Job's work takes 10 s."
   - "**A filled square** is a container that is up, an outlined one is starting
     or stopping, a dashed one has exited. A red square and the word FAIL mark a
     failed call."
@@ -171,17 +171,17 @@ in the Pod's network namespace redirect its inbound and outbound traffic to the
 proxy[^istio-cni]. Either an injected init container, `istio-init`, writes these
 rules with the `NET_ADMIN` and `NET_RAW` capabilities, or the `istio-cni` node
 agent writes them, so workloads need no privileged container. The rules do not
-capture traffic from the proxy's own user ID, 1337. When the orders app calls
-payments, the rules hand that call to the proxy, which opens its own connection
-to payments. Without the exception, the rules would catch that connection too
-and send it back to the proxy, again and again.
+capture traffic from the proxy's own user ID, which is 1337 on most platforms.
+When the orders app calls payments, the rules hand that call to the proxy, which
+opens its own connection to payments. Without the exception, the rules would
+catch that connection too and send it back to the proxy, again and again.
 
 ### The service mesh
 
-A _service mesh_ is a proxy sidecar on every instance plus a control plane that
-configures them. In Istio, the Envoy sidecars are the data plane. istiod, the
-control plane, turns routing rules into proxy configuration, pushes it to the
-running sidecars, and provides
+In its classic form, a _service mesh_ is a proxy sidecar on every instance plus
+a control plane that configures them. In Istio's sidecar mode, the Envoy
+sidecars are the data plane. istiod, the control plane, turns routing rules into
+proxy configuration, pushes it to the running sidecars, and provides
 [service discovery](../distributed-coordination/service-discovery.md) and
 certificates[^istio-arch]. This is the
 [split an API gateway makes](../core-technologies/api-gateway.md#control-plane-and-data-plane),
@@ -233,7 +233,8 @@ Other entries explain what the proxies do:
 ## Trade-offs
 
 **What a proxy sidecar costs.** Istio measured its 1.24 proxies at 1,000 HTTP
-requests per second with 1 KB payloads and two worker threads[^istio-perf]:
+requests per second with 1 KB payloads. Each Envoy ran two worker
+threads[^istio-perf]:
 
 | Proxy                 | Runs             | CPU          | Memory |
 | --------------------- | ---------------- | ------------ | ------ |

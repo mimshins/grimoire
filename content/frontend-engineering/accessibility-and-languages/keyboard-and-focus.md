@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, accessibility, browser]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [focus management, keyboard accessibility]
 terms:
   Focus order: "#everything-by-keyboard"
@@ -200,12 +200,14 @@ on with the page while the box is open. If not, use a modal dialog. If so, a
 popover fits, because it does not make the page inert. With `popover="auto"`,
 `Escape` or a click outside closes it, and with `popover="manual"` neither does.
 Opening one moves focus only if it, or something in it, has
-`autofocus`[^dialog]. Popover became available in all major engines in
-January 2025. Two newer options, `popover="hint"` and the dialog's `closedby`
-attribute, followed only in December 2026 with Safari 27.3[^status], so older
-browsers in your traffic lack them. `closedby="any"` lets a click outside close
-a dialog, and `closedby="none"` turns `Escape` off[^dialog]. With `none`, your
-close button is the only exit.
+`autofocus`[^dialog]. A `<dialog>` with the `popover` attribute is the
+exception: it moves focus inside like any dialog[^dialog]. Popover became
+available in all major engines in January 2025. Two newer options,
+`popover="hint"` and the dialog's `closedby` attribute, followed only in
+December 2026 with Safari 27.3[^status], so older browsers in your traffic lack
+them. `closedby="any"` lets a click outside close a dialog, and
+`closedby="none"` turns `Escape` off[^dialog]. With `none`, your close button is
+the only exit.
 
 ### Widgets with arrows
 

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [databases, partitioning, performance]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [partitioned table]
 terms:
   Partition pruning: "#partition-pruning"
@@ -29,7 +29,7 @@ requires:
   follows it. This is often the best reason to partition.
 - The price is threefold. Every primary key and unique constraint must include
   the partition key. Someone has to create partitions ahead of time. And
-  thousands of partitions slow planning.
+  thousands of partitions can slow planning.
 - Partitioning stays on one server. It does not add write capacity or disk. For
   that, you need [sharding](../core-concepts/sharding.md).
 
@@ -173,11 +173,12 @@ more after partitioning than before.
 
 The same locality limits uniqueness. Each partition's index can reject
 duplicates only within its own partition. So a primary key or unique constraint
-on the partitioned table must include all the partition key columns. The
-partition key also may not use expressions[^pg-part]. MySQL has the same rule:
-every unique key, the primary key included, must use every column of the
-partitioning expression[^mysql-keys]. MySQL also cannot combine partitioning
-with InnoDB foreign keys, in either direction[^mysql-engines].
+on the partitioned table must include all the partition key columns. A table
+with such a constraint also may not use expressions in its partition
+key[^pg-part]. MySQL has the same rule about columns: every unique key, the
+primary key included, must use every column of the partitioning
+expression[^mysql-keys]. MySQL also cannot combine partitioning with InnoDB
+foreign keys, in either direction[^mysql-engines].
 
 This changes what the database guarantees. `PRIMARY KEY (id, created_at)` allows
 the same `id` twice with different timestamps. Insert id 5012 with a date in
@@ -348,8 +349,8 @@ partition but leave the delete as it is.
 | Interval | Partitions holding data | Extra data kept, at most | Partitions a 7-day query reads |
 | -------- | ----------------------- | ------------------------ | ------------------------------ |
 | Daily    | about 91                | 1 day, 5 GB              | about 8                        |
-| Weekly   | about 14                | 1 week, 35 GB            | 2                              |
-| Monthly  | about 4                 | 31 days, 155 GB          | 2                              |
+| Weekly   | about 14                | 1 week, 35 GB            | 1 or 2                         |
+| Monthly  | about 4                 | 31 days, 155 GB          | 1 or 2                         |
 
 Take **weekly**. It overshoots retention by under 8%, keeps the newest partition
 at 35 GB or less, and leaves few partitions for queries that cannot prune. Daily
@@ -377,7 +378,8 @@ to give. The next step is then [sharding](../core-concepts/sharding.md), most
 likely by tenant, with these weekly partitions inside each shard.
 
 **The result.** Weekly range partitions turn a nightly delete of 5 million rows
-into a weekly metadata change. The main query reads at most two partitions.
+into a weekly metadata change. The main query reads at most two partitions that
+hold data.
 
 ## In an interview
 

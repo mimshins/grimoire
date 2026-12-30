@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, performance]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [LLM serving, model serving]
 terms:
   Time to first token: "#prefill-and-decode"
@@ -113,11 +113,11 @@ requests of 32,000 tokens. These GPU figures are givens, and real servers need
 their own reserve.
 
 The cache also costs bandwidth, because every decode step reads it. Take a GPU
-that reads 864 GB per second, again a given. One request needs about 19 ms a
-step just to read the weights, which is about 52 tokens a second. With 50
-requests of 2,200 tokens, the step reads the same weights once plus 16 GB of
-cache. It takes about 38 ms but produces 50 tokens, about 1,300 a second. These
-are rough limits that ignore all other work. They show why batching pays.
+that reads 864 GB per second, again a given. One request of 2,200 tokens needs
+about 19 ms a step to read the weights and its cache, about 52 tokens a second.
+With 50 such requests, the step reads the same weights once plus 16 GB of cache.
+It takes about 38 ms but produces 50 tokens, about 1,300 a second. These are
+rough limits that ignore all other work. They show why batching pays.
 
 A naive server reserves one continuous block per request, sized for the longest
 possible answer. If it reserves 32,000 tokens and the request ends at 2,400,
@@ -128,8 +128,8 @@ from operating systems. It cuts the cache into small fixed-size blocks that can
 sit anywhere in memory, and it allocates a new block only when tokens need
 one[^paged]. Waste is then limited to the unfilled part of the last block, and
 requests with the same prefix can share blocks[^paged]. The authors report 2 to
-4 times the _throughput_, the work finished per second, at the same latency
-against the systems of 2023[^paged].
+4 times the _throughput_, the work finished per second, at the same latency as
+FasterTransformer and Orca, two earlier systems[^paged].
 
 Paging does not create memory. When blocks run out, a server has to _preempt_ a
 request, which means to stop it and free its blocks. By default vLLM later
@@ -197,9 +197,9 @@ step, next to the ongoing decodes[^sarathi]. With an 8,000-token prompt in 16
 pieces of 500, every other user gets a token with each piece. Each step stays
 short, and the compute-heavy piece uses arithmetic units that decode leaves
 idle. The cost is that the long prompt itself takes more steps. The authors
-report 2.6 times the serving capacity of vLLM for Mistral-7B on one A100, under
-latency limits[^sarathi]. vLLM has since made chunked prefill its default where
-the model allows it (as of December 2026)[^vllmopt].
+report up to 2.6 times the serving capacity of vLLM for Mistral-7B on one A100,
+under latency limits[^sarathi]. vLLM has since made chunked prefill its default
+where the model allows it (as of December 2026)[^vllmopt].
 
 **Disaggregation** goes further and runs prefill and decode on different GPUs.
 Each pool can then be sized for its own limit, and prompts cannot interrupt
@@ -257,7 +257,7 @@ spare arithmetic. The formula assumes that checking several tokens takes as long
 as producing one, which is true while memory is the limit. A GPU with a large,
 busy batch may be limited by compute already. vLLM introduces the feature for
 low to medium load and memory-bound work. Its method table also claims gains at
-high load for some draft methods (as of December 2026)[^vllmspec].
+high load for every method it compares (as of December 2026)[^vllmspec].
 
 ### Quantized weights
 
@@ -278,9 +278,10 @@ busy server.
 The quality cost is not fixed. A 2026 study of weight-only quantization found
 that 4-bit usually keeps performance, while 2-bit often damages it
 broadly[^zhou]. At 3-bit the result depended on the model, the method and the
-task. With 3-bit GPTQ, the average score of Llama 3.1 8B on five tests fell from
-73.7 to 59.2. The 70B model fell only from 79.0 to 77.0[^zhou]. So test the
-quantized model on your own tasks, and check each kind of task separately.
+task[^zhou]. In another 2026 paper, 3-bit GPTQ cut the average score of Llama
+3.1 8B Instruct on five tests from 73.7 to 59.2. The 70B model fell only from
+79.0 to 77.0[^gsq]. So test the quantized model on your own tasks, and check
+each kind of task separately.
 
 These methods shrink the weights only. The KV cache stays at 144 KiB a token
 unless the server also stores it in fewer bits.
@@ -335,8 +336,8 @@ These numbers are givens of the exercise:
 **Step 1 — Convert requests to tokens.** At peak the system reads 20,000 input
 tokens and writes 4,000 output tokens a second.
 
-**Step 2 — Find how many are in flight.** One answer takes 0.5 s plus 400 × 40
-ms, so 16.5 s.
+**Step 2 — Find how many are in flight.** One answer takes 0.5 s plus 399 × 40
+ms, so about 16.5 s.
 [Little's law](../../system-design/reliability/backpressure.md#queue-time-not-queue-length)
 says the number in flight is arrival rate times duration. That is 3 × 16.5,
 about 50 requests on each GPU.
@@ -398,8 +399,9 @@ latency or cost of an LLM feature. A short answer is:
 
 Follow-ups to expect:
 
-- **Does batching make one user faster?** No. It raises total throughput, and a
-  larger batch usually makes each user's gaps longer.
+- **Does batching make one user faster?** It does not speed up the decoding. A
+  larger batch usually makes each user's gaps longer. But it raises total
+  throughput, so on a busy server the wait in the queue is shorter.
 - **Does quantization shrink the KV cache?** Weight-only methods do not.
 
 ## Self-check
@@ -499,6 +501,11 @@ half that load it costs about $1.67.
     Chenxi Zhou et al. "Quantization Degradation in Large Language Models: A
     Signal-Noise Perspective." arXiv preprint, 2026.
     <https://arxiv.org/abs/2608.08188>
+
+[^gsq]:
+    Alireza Dadgarnia et al. "GSQ: Highly-Accurate Low-Precision Scalar
+    Quantization for LLMs via Gumbel-Softmax Sampling." NeurIPS, 2026, Table 1.
+    <https://arxiv.org/abs/2604.18556>
 
 [^qwen]:
     Qwen Team. "Qwen3-8B" model card and `config.json`. Hugging Face, 2025.

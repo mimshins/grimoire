@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [deployment, availability, fault-tolerance, kubernetes, aws]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases:
   [deployment strategy, deployment strategies, canary deployment, blue/green]
 terms:
@@ -259,7 +259,7 @@ CheckoutFunction:
   Type: AWS::Serverless::Function
   Properties:
     Handler: index.handler
-    Runtime: nodejs20.x
+    Runtime: nodejs24.x
     CodeUri: s3://bucket/code.zip
     AutoPublishAlias: live
     DeploymentPreference:
@@ -356,11 +356,12 @@ minutes.
 
 **Step 3 — Build it.** Ten replicas cannot make 5%, so split by weight. Use an
 `HTTPRoute` at 90/5/5 over stable, baseline, and canary. An Argo Rollouts canary
-drives it, and its analysis compares 5xx rate and p99 latency with the baseline.
-On Lambda, `Canary10Percent5Minutes` gives the canary 3,000 requests (10 per
-second for 300 seconds). That is enough for the 4% bug but not for the doubling,
-which needs 775 seconds at 10%, and `Canary10Percent15Minutes` covers it. The
-alarms on Lambda are thresholds you set, not a comparison with a baseline.
+drives it through the separately installed Gateway API plugin[^argo-gateway].
+Its analysis compares 5xx rate and p99 latency with the baseline. On Lambda,
+`Canary10Percent5Minutes` gives the canary 3,000 requests (10 per second for 300
+seconds). That is enough for the 4% bug but not for the doubling, which needs
+775 seconds at 10%, and `Canary10Percent15Minutes` covers it. The alarms on
+Lambda are thresholds you set, not a comparison with a baseline.
 
 **Step 4 — Ship the schema first.** Add `currency` as a nullable column in its
 own deploy. The old code ignores it, so the canary can roll back at any step.
@@ -485,6 +486,11 @@ session or a long-lived connection holds on green.
 [^argo-canary]:
     Argo Project. "Canary Deployment Strategy." Argo Rollouts docs, 2026.
     <https://argo-rollouts.readthedocs.io/en/stable/features/canary/>
+
+[^argo-gateway]:
+    Argo Project. "Progressive Delivery with the Kubernetes Gateway API." Argo
+    Rollouts Gateway API plugin docs, 2026.
+    <https://rollouts-plugin-trafficrouter-gatewayapi.readthedocs.io/en/latest/>
 
 [^codedeploy-configs]:
     Amazon Web Services. "Working with deployment configurations in CodeDeploy."

@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [distributed-systems, messaging, availability, latency]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/message-queues.md
 ---
@@ -192,7 +192,9 @@ afterwards
 
 1. Save the order with an `OrderPlaced` event and answer **202 Accepted**, HTTP
    for "received, not yet processed"[^http].
-2. Stock receives `OrderPlaced`, sets goods aside, publishes `StockReserved`.
+2. Stock receives `OrderPlaced`, sets goods aside, publishes `StockReserved`. If
+   none are left, it publishes `StockRejected`, and the order service marks the
+   order `declined`.
 3. Payment receives that, charges, publishes `PaymentSucceeded` or
    `PaymentDeclined`.
 4. On success the order service marks the order `confirmed`, and email and
@@ -262,8 +264,8 @@ fate.
    next step, `charging`.
 3. Call payment the same way.
 4. On success, mark the order `confirmed` and write `OrderConfirmed` to the
-   outbox in one transaction, then answer. On a decline, release the stock and
-   mark it `declined`.
+   outbox in one transaction, then answer. If stock refuses or payment declines,
+   release any reserved stock and mark the order `declined`.
 5. If the 2-second limit arrives first, answer 202 "confirming your payment". A
    background worker repeats unfinished steps with the same key until they have
    an answer.
@@ -312,16 +314,16 @@ Those orders stay `pending` for the worker.
 
 ## Comparison
 
-| Requirement                   | 1. Call everything | 2. Events only         | 3. Track deciders, publish rest     |
-| ----------------------------- | ------------------ | ---------------------- | ----------------------------------- |
-| Answer at checkout            | Final, about 1 s   | "Received" only        | Usually final, about 0.7 s          |
-| Orders accepted while healthy | 99.5% of the time  | 99.9%                  | 99.9%, some as pending              |
-| Email down an hour            | Fail or lose mail  | Mail late              | Mail late                           |
-| Payment slow                  | Requests pile up   | Longer pending         | Bounded at 2 s, then pending        |
-| Who knows whom                | Orders knows four  | Each knows some events | Orders knows stock and payment      |
-| Where is this order?          | Trace and logs     | Assemble from events   | One row for the deciding steps      |
-| Adding a reaction             | Change orders      | Subscribe              | Subscribe, unless it decides        |
-| Parts to run                  | Services only      | Broker and outboxes    | Broker, outbox, state machine, work |
+| Requirement                   | 1. Call everything | 2. Events only         | 3. Track deciders, publish rest       |
+| ----------------------------- | ------------------ | ---------------------- | ------------------------------------- |
+| Answer at checkout            | Final, about 1 s   | "Received" only        | Usually final, about 0.7 s            |
+| Orders accepted while healthy | 99.5% of the time  | 99.9%                  | 99.9%, some as pending                |
+| Email down an hour            | Fail or lose mail  | Mail late              | Mail late                             |
+| Payment slow                  | Requests pile up   | Longer pending         | Bounded at 2 s, then pending          |
+| Who knows whom                | Orders knows four  | Each knows some events | Orders knows stock and payment        |
+| Where is this order?          | Trace and logs     | Assemble from events   | One row for the deciding steps        |
+| Adding a reaction             | Change orders      | Subscribe              | Subscribe, unless it decides          |
+| Parts to run                  | Services only      | Broker and outboxes    | Broker, outbox, state machine, worker |
 
 ## Recommendation
 

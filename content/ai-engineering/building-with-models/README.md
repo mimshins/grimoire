@@ -15,8 +15,9 @@ about living with that.
 
 The entries are in reading order. The first three cover how to ask, how to get
 an answer that a program can parse, and how to let the model call your code. The
-rest cover cost and speed. You can reuse a prefix, tune a model, choose a
-cheaper one, or run one yourself.
+next five cover cost, speed, and quality. You can reuse a prefix, tune a model,
+make training examples for it, choose a cheaper one, or run one yourself. The
+last one covers the feature that people see.
 
 - [Prompt Engineering](./prompt-engineering.md)
 - [Structured Outputs](./structured-outputs.md)

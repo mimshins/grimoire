@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [accessibility, testing, frontend]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [accessibility testing, accessibility audit]
 terms:
   WCAG: "#what-the-standard-asks"
@@ -21,9 +21,8 @@ requires:
 
 ## TL;DR
 
-- **WCAG** is the standard most teams test against. WCAG 2.2 has testable
-  statements at levels A, AA, and AAA, and a claim covers whole pages and whole
-  processes.
+- **WCAG** is the standard to test against. WCAG 2.2 has testable statements at
+  levels A, AA, and AAA, and a claim covers whole pages and whole processes.
 - A scanner finds only part of the problems. One vendor counted 57% of issues in
   its own audits. A government test on a purpose-built page found 13% to 40% per
   tool in 2018.
@@ -62,7 +61,8 @@ Recommendation, its finished form, and the current edition is dated 12 December
   robust.
 - 13 **guidelines** under them, which are goals and are not testable.
 - **Success criteria** under each guideline. A criterion is a testable
-  statement, such as "all functionality works from a keyboard".
+  statement. One says that all functionality works from a keyboard, with a
+  narrow exception.
 
 Each criterion has a level: A is the lowest, then AA, then AAA. Level AA means a
 page meets every A and AA criterion, or offers an alternate version that
@@ -140,8 +140,8 @@ source:
   Deque, "The Automated Accessibility Coverage Report", Table 1.
 ```
 
-_Figure: A scanner is strong on contrast and markup, and nearly blind to
-keyboard and focus._
+_Figure: A scanner is strong on contrast, finds about half of the faults in
+names and structure, and is nearly blind to keyboard and focus._
 
 The tools found none of the issues with focus order or visible focus, and about
 one keyboard issue in 40. So a clean scan says almost nothing about the
@@ -222,15 +222,20 @@ for one page. The timing and order are this entry's suggestion.
 
 1. **Keyboard, 5 minutes.** Put the mouse away. Use Tab, Shift+Tab, Enter,
    Space, Escape, and the arrows to finish the page's main task. Everything must
-   work (2.1.1). _Focus_, the control that receives your key presses, must never
-   get stuck (2.1.2). You must always see where focus is (2.4.7), and nothing
-   should cover it completely (2.4.11)[^wcag22]. See
+   work, except input that depends on the path of a movement, such as freehand
+   drawing (2.1.1). _Focus_, the control that receives your key presses, must
+   never get stuck (2.1.2). You must always see where focus is (2.4.7), and
+   nothing should cover it completely (2.4.11)[^wcag22]. See
    [Keyboard and Focus](./keyboard-and-focus.md#everything-by-keyboard).
 2. **Zoom, 3 minutes.** Zoom the browser to 200% and check that no text or
    control is lost (1.4.4). Then set a window 1,280 pixels wide to 400%, which
    leaves 320 CSS pixels. Content must _reflow_, which means rearrange to fit,
-   with no sideways scrolling (1.4.10). Maps, tables, and other two-dimensional
-   content are exceptions[^wcag22].
+   with no loss of information or function and no scrolling in two directions
+   (1.4.10). For text that scrolls sideways, such as vertical writing, the test
+   is a window 1,024 pixels high at 400%, which leaves 256 CSS pixels. Parts
+   that need a two-dimensional layout for use or meaning, such as maps,
+   diagrams, data tables, and toolbars that must stay in view, are exempt, but
+   the cells inside a table are not[^wcag22].
    [Responsive design](../css-and-layout/responsive-design.md#text-and-zoom)
    explains how to build for it.
 3. **Screen reader, 5 minutes.** This is the **screen reader test**. Jump
@@ -259,16 +264,16 @@ August 2026. Among the most common desktop pairs were these[^webaim]:
 | NVDA with Firefox         | 9.1%                 |
 | VoiceOver with Safari     | 4.3%                 |
 
-On phones, 72.2% of respondents commonly use VoiceOver and 29.5% use
+On phones and tablets, 72.2% of respondents commonly use VoiceOver and 29.5% use
 TalkBack[^webaim], Google's screen reader on Android devices[^talkback]. The
 sample is self-selected, 54% of it is from North America, and WebAIM warns that
 it may not represent all users[^webaim].
 
 A reasonable small set is NVDA with Chrome or Firefox on Windows, plus VoiceOver
 with Safari on an iPhone. Add TalkBack with Chrome if many users are on Android.
-NVDA is free and JAWS is commercial[^webaim]. JAWS has a large share, so add it
-when your users' employers provide it. These picks are a judgment from the
-figures.
+NVDA is free[^nvda], and JAWS needs a paid license[^jaws]. JAWS has a large
+share, so add it when your users' employers provide it. These picks are a
+judgment from the figures.
 
 ### People with disabilities
 
@@ -338,7 +343,7 @@ becomes permanent.
 ```mermaid
 flowchart TD
     accTitle: Layers of accessibility testing
-    accDescr: A change passes an automated scan against a baseline, then a manual pass, then testing with disabled people, and new findings go back into the code or the scan.
+    accDescr: A change passes an automated scan against a baseline, then a manual pass, then testing with disabled people. Findings are fixed at the source, and each fix starts again as a code change.
     A[Code change] --> B[Scan in CI<br/>new faults only]
     B --> C[Manual pass<br/>each changed flow]
     C --> D[Sessions with<br/>disabled people]
@@ -357,12 +362,13 @@ scanned like any other change.
 time, often with a floating widget. They are no substitute for this work. A
 public fact sheet signed by accessibility practitioners and users argues that
 automated repair of labels, focus, and keyboard access is not
-reliable[^overlay]. According to the European Commission, an overlay that does
-not make the site itself meet the standard is not an appropriate solution. It
-advises fixing problems at the source[^ec]. In April 2025 the US Federal Trade
-Commission approved an order under which accessiBe, an overlay vendor, pays $1
-million. The order bars claims that its automated products can make any website
-WCAG-compliant unless it has evidence for them[^ftc].
+reliable[^overlay]. According to the European Commission, an overlay is not an
+appropriate solution if the site itself does not meet EN 301 549, the EU's
+harmonized standard. It advises fixing problems at the source[^ec]. In April
+2025 the US Federal Trade Commission approved an order under which accessiBe, an
+overlay vendor, pays $1 million. The order bars claims that its automated
+products can make any website WCAG-compliant unless it has evidence for
+them[^ftc].
 
 ### The law, briefly
 
@@ -429,9 +435,9 @@ focus is elsewhere.
 
 **Step 4 — Compute the contrast.** The scan flags the white 16 px "Pay" label on
 green `#2e8b57`. The channels are 46, 139, and 87, which become 0.0273, 0.2582,
-and 0.0953. Luminance is 0.1973, so the ratio is 1.05 / 0.2473 = 4.24. That
-fails 4.5. Darkening to `#267347` gives 5.79 and passes. Change the color where
-the design defines it, so every button gets the fix.
+and 0.0953. Luminance is 0.1973, so the ratio is 1.05 / 0.2473 = 4.24, again cut
+to two decimals. That fails 4.5. Darkening to `#267347` gives 5.79 and passes.
+Change the color where the design defines it, so every button gets the fix.
 
 **Step 5 — Check zoom and motion.** At 320 CSS pixels the order summary pushes
 the page sideways, so you let it stack below the form. The success animation
@@ -446,7 +452,8 @@ much they block a purchase. The payment provider's form is outside your code. No
 step here proves conformance, which needs every criterion checked on every page.
 
 **The result.** You ship a checkout that works by keyboard and announces its
-errors. A gate stops new faults, and the list of old ones can only shrink.
+errors. A gate stops new faults that the scan can detect, and the list of old
+ones can only shrink.
 
 ## In an interview
 
@@ -537,6 +544,14 @@ Normal text needs 4.5 : 1.
 [^webaim]:
     WebAIM, "Screen Reader User Survey #11 Results." 2026.
     <https://webaim.org/projects/screenreadersurvey11/>
+
+[^nvda]:
+    NV Access, "About NVDA." Accessed December 2026.
+    <https://www.nvaccess.org/about-nvda/>
+
+[^jaws]:
+    Vispero, "JAWS Screen Reader for Windows." Accessed December 2026.
+    <https://vispero.com/jaws-screen-reader-software/>
 
 [^talkback]:
     Google, "Get started on Android with TalkBack." Android Accessibility Help.

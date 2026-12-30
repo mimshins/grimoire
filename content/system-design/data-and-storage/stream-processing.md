@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [stream-processing, streams, distributed-systems, fault-tolerance]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [streaming, stream processor, unbounded data processing]
 terms:
   Event time: "#event-time-and-processing-time"
@@ -110,9 +110,11 @@ windows of five minutes that start every minute count it five times, from the
 11:56 window to the 12:00 one.
 
 Overlap costs storage. Flink stores a copy of an element for every window it
-belongs to, so a one-day window sliding every second is a bad idea. That would
-be 86,400 copies of each element. To build sessions, Flink starts with a window
-per event and merges it with its neighbors closer than the gap[^flink-windows].
+belongs to, so a one-day window sliding every second may be a bad idea. That
+would be 86,400 copies of each element. A count or a sum can be updated as
+events arrive, and then Flink stores one value per window instead. To build
+sessions, Flink starts with a window per event and merges it with its neighbors
+closer than the gap[^flink-windows].
 
 ### Watermarks
 
@@ -172,12 +174,12 @@ processor that it was missing.
 
 _Late data_ arrives after the watermark has passed its window's end, and by
 default Flink drops it. You can give a window an _allowed lateness_, and then it
-keeps its state that much longer. Each late event fires it again with an updated
-result. So downstream receives several results for one window and must treat the
-later ones as updates. Anything later still can go to a side
-output[^flink-windows]. Allowed lateness is thus a garbage-collection horizon.
-Once the watermark passes a window's end plus the lateness, the engine deletes
-its state[^s102].
+keeps its state that much longer. With the default event-time trigger, each late
+event in that time fires it again with an updated result. So downstream receives
+several results for one window and must treat the later ones as updates.
+Anything later still can go to a side output[^flink-windows]. Allowed lateness
+is thus a garbage-collection horizon. Once the watermark passes a window's end
+plus the lateness, the engine deletes its state[^s102].
 
 Underneath is a _trigger_, which decides when in processing time a window emits:
 early, speculative results before the watermark, and late ones after it. Each
@@ -202,9 +204,10 @@ the worker that owns the key and checkpoints it, and
 [Flink](../core-technologies/flink.md#keyed-state-and-state-backends) covers
 that mechanism. Either way, the engine partitions the stream so that one
 instance sees every record of a key. Kafka Streams requires this of both join
-inputs[^kafka-dsl]. Deduplication's state is the set of IDs already seen. It
-grows with every new ID unless entries expire, and a time-to-live on keyed state
-does that job[^flink-state].
+inputs, except in joins with a global table or on a foreign key[^kafka-dsl].
+Deduplication's state is the set of IDs already seen. It grows with every new ID
+unless entries expire, and a time-to-live on keyed state does that
+job[^flink-state].
 
 ### Joins over streams
 
@@ -299,8 +302,9 @@ original run should have computed.
   queries apart from queries delayed on the wire. It also made processing
   exactly-once because its revenue-processing users required it[^millwheel].
 - **The Dataflow model** owes parts of its design to two MillWheel billing
-  pipelines. They had used the watermark as a completion signal, with ad hoc
-  late-data logic. One team left to build its own system, and that motivated
+  pipelines. The practice then was to use the watermark as a completion signal,
+  with ad hoc late-data logic. One team left to build its own system, and
+  stragglers held back the other team's watermark. Both problems motivated
   triggers and retractions[^dataflow].
 - **LinkedIn** built its real-time processing on Kafka and Samza, the experience
   Kreps drew on[^kreps]. Event-sourced
@@ -328,14 +332,14 @@ backlog into the minute it uploads, and a replay would change the numbers.
 **Step 2 — Choose the watermark delay.** Let the watermark trail the newest
 event time by 25 seconds. A window then fires about 25 seconds after its minute
 ends, plus the few seconds the newest events take to arrive. That is inside the
-budget, with 99% of events counted. A 5-second delay would report sooner with
-95%, and the 99.9% point would take 10 minutes.
+budget, with at least 99% of events counted. A 5-second delay would report
+sooner but promise only 95%, and the 99.9% point would take 10 minutes.
 
 **Step 3 — Allow lateness, write updates.** Give each window 10 minutes of
 allowed lateness. The 0.9% of events that arrive between 25 seconds and 10
-minutes late come to 2,000 × 0.009 = 18 per second. Each one fires its window
-again with a corrected count. The sink upserts on `(region, minute)`, so a
-correction overwrites.
+minutes late come to 2,000 × 0.009 = 18 per second. Each one that finds its
+window already fired makes it fire again with a corrected count. The sink
+upserts on `(region, minute)`, so a correction overwrites.
 
 **Step 4 — Size the state.** A window lives until the watermark passes its end
 plus the lateness: 60 + 25 + 600 = 685 seconds. So up to ⌈685 ÷ 60⌉ = 12 windows
@@ -343,8 +347,11 @@ per region are open, 40 × 12 = 480 counters in all.
 
 **Step 5 — Check the failures.** At night one region's partition goes quiet, and
 it would hold back every region's windows. So mark a partition idle after a
-minute without events. Events more than 10 minutes late, 0.1% or 2 per second,
-go to a side output instead of vanishing.
+minute without events. No window fires in that minute, so one can report about
+60 + 25 = 85 seconds after its end and miss the budget. A shorter timeout
+narrows that gap, but it also gives up on partitions that are only slow. Events
+that arrive after their window's state is gone go to a side output instead of
+vanishing. They are at most 0.1% of events, or 2 per second.
 
 ```mermaid
 flowchart TD
@@ -361,20 +368,22 @@ _Figure: The stream meets the dashboard's budget. Exactness for money comes from
 a batch job that also sees what the stream gave up on._
 
 **The result.** The design uses event-time windows with a 25-second watermark
-delay and 10 minutes of allowed lateness. It puts 99% of matches on the
-dashboard within about 30 seconds and 99.9% within 10 minutes, for 480 counters
-of state. Streaming did not solve the phone that is offline for 3 days. So the
-payout comes from a [batch job](./batch-processing.md) over the retained log
-after 3 days.
+delay and 10 minutes of allowed lateness. It puts at least 99% of a minute's
+matches on the dashboard within about 30 seconds of its end, for 480 counters of
+state. At least 99.9% are there within about 10 minutes. The exception is the
+minute in which a partition falls quiet. Streaming did not solve the phone that
+is offline for 3 days. So the payout comes from a
+[batch job](./batch-processing.md) over the retained log after 3 days.
 
 ## In an interview
 
 **Bring it up when** results must be fresh, as with alerts, live counters, and
 fraud rules, or when the design says "real-time analytics".
 
-**Say it in one breath:** "I'd window by event time, let a watermark a few
-seconds behind decide when each window reports, write late corrections as
-upserts, and send anything later to a side output the daily batch reconciles."
+**Say it in one breath:** "I'd window by event time, let a watermark about 25
+seconds behind decide when each window reports, and write late corrections as
+upserts. Anything later goes to a side output, and a batch job over the log
+computes the exact totals."
 
 **Then name the cost:** state to checkpoint and size, and a latency-versus-
 completeness dial that someone must set. Also, output is exactly-once only with
@@ -401,9 +410,9 @@ minute.
 <details>
 <summary>What does a watermark delay of 5 seconds buy over 60 seconds, and what does it cost?</summary>
 
-Windows report about 55 seconds sooner, but every event more than 5 seconds
-behind the newest is late. The window drops it, or it becomes an update if the
-window allows lateness.
+Windows report about 55 seconds sooner. But an event more than 5 seconds behind
+the newest can now find that its window has already fired. The window drops it,
+or it becomes an update if the window allows lateness.
 
 </details>
 
@@ -419,10 +428,10 @@ after a timeout.
 <details>
 <summary>In a Kappa architecture, what does fixing a bug in last week's results take?</summary>
 
-It takes a log retained for at least a week. It also takes a second copy of the
-fixed job that reads the log from the start into a new table. Readers switch
-when it catches up. It reproduces the original only if the logic uses event
-time.
+It takes a log that still holds all of last week's events. It also takes a
+second copy of the job, with the fix, that reads the log from the start into a
+new table. Readers switch when it catches up. It reproduces the original only if
+the logic uses event time.
 
 </details>
 

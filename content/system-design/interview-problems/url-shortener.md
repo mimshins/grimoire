@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [caching, databases, partitioning, http, capacity-planning]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/caching.md
 ---
@@ -111,9 +111,9 @@ possible values.
 | 7      | 3.52 trillion  | 0.17%                         | About 1 time in 587         |
 
 _Decides:_ seven characters. Six would hold all the links, but one guess in nine
-would open a stranger's. That risk is real: researchers scanned the five- and
-six-character codes of real shorteners and found private shared documents behind
-them[^six].
+would open a stranger's. That risk is real: researchers tried random samples of
+the five- and six-character codes of real shorteners. Behind them they found
+shared files and private map directions[^six].
 
 ## Three solutions
 
@@ -142,7 +142,8 @@ number[^pg-seq], so two links can never get the same one.
 2. It asks the sequence for the next number, say 125,000,000.
 3. It writes that number in base62, as you would convert decimal to binary but
    with 62 digits. The result is the code.
-4. It inserts the row and returns the short link.
+4. It inserts the row and returns the short link. If a custom alias already uses
+   that code, the insert fails, and the server takes the next number.
 
 **Opening a link:** the server finds the code by primary key. The database keeps
 that column sorted, so it can find one row without reading the others. The
@@ -159,8 +160,9 @@ flowchart TD
     P -->|copies changes| R
 ```
 
-_Figure: There are two kinds of machine in total. The primary is the only place
-a number can come from, which is both the guarantee and the bottleneck._
+_Figure: Behind the load balancer there are only application servers and
+databases. The primary is the only place a number can come from, which is both
+the guarantee and the bottleneck._
 
 The _load balancer_ spreads requests over identical application servers, so one
 can fail unnoticed. The _read replica_ is a second copy of the database that
@@ -172,8 +174,8 @@ each redirect costs two disk reads, one for the index and one for the row. That
 is 2 × 19,300 = 38,600 reads a second. You can configure one cloud SSD volume
 for up to 80,000[^ebs]. So it fits, with roughly half to spare.
 
-- **Good at:** simplicity. No clashes are possible, codes are as short as they
-  can be, and a small team can run it.
+- **Good at:** simplicity. Two numbers never give the same code, codes are as
+  short as they can be, and a small team can run it.
 - **Costs:** the codes are a sequence. With the digits in the order `a–z`,
   `A–Z`, `0–9`, number 125,000,000 becomes `iCEnc`, and the next person's link
   is `iCEnd`. Anyone can step through them. Create one link today and one
@@ -202,7 +204,7 @@ because we never search or join. We only ever ask "what is behind this code?"
    same code, exactly one wins.
 3. If the store refuses the write, draw again. When the store is at its fullest,
    this happens once in about 587 creations, and twice in a row about 3 times in
-   a million. So chance never reaches a retry limit of five.
+   a million. So chance almost never reaches a retry limit of five.
 
 A custom alias is the same conditional write with the owner's word as the key.
 Here a refusal is an answer, not a retry: "that name is taken".
@@ -300,13 +302,14 @@ answered from Tokyo, not from our data center an ocean away.
    [_block_ of 10,000 numbers](../data-and-storage/unique-id-generation.md#ticket-servers-and-ranges)
    from the counter at once and then hands them out from its own memory. At 193
    creates a second, the whole fleet needs a new block about every 52 seconds,
-   so a short outage of the counter goes unnoticed.
+   so a short outage of the counter usually goes unnoticed.
 2. Before converting a number to base62, the server scrambles it. It multiplies
    the number by a fixed secret number and keeps the remainder after dividing by
-   62⁷. If the multiplier shares no factor with 62, different inputs always give
-   different outputs. So there are still no clashes and never a retry, and
-   neighbors no longer look alike. A toy version multiplies by 37 and keeps the
-   remainder after dividing by 100, so 1, 2, and 3 become 37, 74, and 11.
+   62⁷. If the multiplier shares no factor with 62, different numbers below 62⁷
+   always give different outputs. So two numbers still never clash, and
+   neighbors no longer look alike. Only a custom alias can already hold a code,
+   as in Solution 1. A toy version multiplies by 37 and keeps the remainder
+   after dividing by 100, so 1, 2, and 3 become 37, 74, and 11.
 
 **Opening a link:**
 
@@ -321,7 +324,8 @@ flowchart TD
     O -->|answer, may be stored| E
 ```
 
-_Figure: Only the first visitor in each city pays for the trip to our servers._
+_Figure: Until the stored copy expires, only the first visitor in each city pays
+for the trip to our servers._
 
 The answer is a 301 with an explicit lifetime of, say, one day. So the edge
 servers and the visitor's own browser may both reuse it.

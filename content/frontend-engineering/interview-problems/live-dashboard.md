@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [frontend, performance, accessibility, streams]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../browser/tasks-microtasks-frames.md
   - ../../system-design/networking-and-security/realtime-delivery.md
@@ -113,10 +113,10 @@ near 100 and one of 2,000 average (95 × 100 + 2,000) ÷ 96, or about 120. The
 operator sees a small bump where a request took two seconds.
 
 So we keep **minimum and maximum** per column. A paper showed that four points
-per column (first, last, smallest, and largest) draw a one-color line chart with
-no wrong pixel. The groups must match the pixel columns exactly[^m4]. Minimum
-and maximum alone come close, with some wrong pixels where columns join[^m4],
-and we accept those.
+per column (first, last, smallest, and largest) draw a line chart with no wrong
+pixel. That holds for two colors, line and background, without smoothed edges.
+The groups must match the pixel columns exactly[^m4]. Minimum and maximum alone
+come close, with some wrong pixels where columns join[^m4], and we accept those.
 
 **Memory.** Two 4-byte numbers × 900 columns × 120 series = 864 kB, however long
 the page runs. _Decides:_ a fixed-size store is possible, so memory has no
@@ -201,7 +201,8 @@ second later.
 
 A new range or width needs a new ring and snapshot. So does a corrected value,
 because a minimum or maximum cannot be undone. A sample stamped an hour ahead
-would empty the ring, so the query service must reject or correct such times.
+would empty the one-hour ring, so the query service must reject or correct such
+times.
 
 ### Solution 1 — Poll, and draw with SVG
 
@@ -254,8 +255,9 @@ receives.
 
 Use **one stream for all charts**. Over HTTP/1.1 a browser allows only 6 such
 connections per domain, across all tabs, so a few open dashboards could use them
-all up[^sse-limit]. HTTP/2 carries many streams on one connection, with a
-default of 100[^sse-limit], so serve the stream over HTTP/2.
+all up[^sse-limit]. HTTP/2 carries many streams on one connection, and its
+standard recommends allowing at least 100[^http2]. So serve the stream over
+HTTP/2.
 
 **Canvas** is a single element that is a grid of pixels. Code draws into it, and
 afterwards the page knows only the pixels, not the lines[^canvas].
@@ -505,9 +507,9 @@ on this page being open?
 **Say it in one breath:**
 
 "One event stream carries all series into fixed rings holding minimum and
-maximum per pixel column. Canvas redraws once a frame. The page shows the age of
-its data, rebuilds from snapshots after any gap, and offers text and a table
-beside each chart."
+maximum per pixel column. Canvas redraws at most once a frame. The page shows
+the age of its data, rebuilds from snapshots after any gap, and offers text and
+a table beside each chart."
 
 **Expect this follow-up:**
 
@@ -569,6 +571,10 @@ which samples you had seen.
     MDN. "Using server-sent events." Accessed December 2026.
     <https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events>
 
+[^http2]:
+    Thomson, Benfield (eds.). "HTTP/2." RFC 9113, section 6.5.2, IETF, 2022.
+    <https://www.rfc-editor.org/rfc/rfc9113>
+
 [^canvas]:
     WHATWG. "HTML Standard," The canvas element. Accessed December 2026.
     <https://html.spec.whatwg.org/multipage/canvas.html#the-canvas-element>
@@ -593,7 +599,7 @@ which samples you had seen.
     <https://developer.mozilla.org/en-US/docs/Web/API/Performance/now>
 
 [^ws]:
-    MDN. "The WebSocket API (WebSockets)." Accessed December 2026.
+    MDN. "WebSocket API (WebSockets)." Accessed December 2026.
     <https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API>
 
 [^visibility]:
@@ -601,7 +607,7 @@ which samples you had seen.
     <https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API>
 
 [^freeze]:
-    Chrome for Developers. "Freezing on Energy Saver." 2025.
+    François Doray. "Freezing on Energy Saver." Chrome for Developers, 2025.
     <https://developer.chrome.com/blog/freezing-on-energy-saver>
 
 [^intl]:

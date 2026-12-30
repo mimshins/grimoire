@@ -18,7 +18,9 @@ that fit it. These entries build on
 
 The entries are in reading order. They cover:
 
+- how a storage engine keeps data on disk
 - the two kinds of workload, and why one system rarely serves both
+- how files in object storage become tables, and when to run several stores
 - how you name records, and how you split a table inside one server
 - how you scale reads, and how you waste them
 - how changes leave a database

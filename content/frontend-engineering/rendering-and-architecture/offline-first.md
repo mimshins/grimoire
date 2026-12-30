@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, caching, availability]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [service worker, progressive web app, PWA]
 terms:
   Service worker: "#a-proxy-inside-the-browser"
@@ -369,11 +369,12 @@ A _progressive web app_ (PWA) is a web app that can be installed, with its own
 icon and window. It is served over HTTPS and has a _web app manifest_, a JSON
 file with the name, icons, start URL, and display mode. A service worker is not
 required[^install]. As of December 2026, Chrome, Edge, and Safari on desktop can
-install a site even without a manifest[^install]. Firefox does not install from
-a manifest[^install]. Since version 143, though, it can run a site on Windows as
-a web app pinned to the taskbar[^firefox]. On iPhone and iPad the user adds the
-site from the Share menu[^webkit]. The `beforeinstallprompt` event, which lets a
-page show its own install button, exists only in Chromium[^status].
+install a site even without a manifest[^install]. Firefox on desktop does not
+install from a manifest[^install]. Since version 143, though, it can run a site
+on Windows as a web app pinned to the taskbar[^firefox]. On iPhone and iPad the
+user adds the site from the Share menu[^webkit]. The `beforeinstallprompt`
+event, which lets a page show its own install button, exists only in
+Chromium[^status].
 
 **Push messages** let your server wake the worker to show a notification when no
 tab is open. All three engines support push[^status], but on iPhone and iPad it
@@ -409,11 +410,10 @@ self.addEventListener("activate", event => {
 It leaves IndexedDB alone, so the outbox survives. The forced reload loses
 whatever was typed but not saved, which is acceptable only in an emergency.
 
-Do not rely on deleting `sw.js`. A failed update leaves the current worker in
-place[^lifecycle], although Safari 27 removes the registration when the main
-script is missing[^safari]. A `Clear-Site-Data: "storage"` header can unregister
-workers, but not in every browser, and it erases local data as
-well[^killswitch].
+Do not rely on deleting `sw.js`. A failed update, such as a `404` for the
+script, leaves the current worker in place[^lifecycle]. A
+`Clear-Site-Data: "storage"` header can unregister workers, but not in every
+browser, and it erases local data as well[^killswitch].
 
 ## Trade-offs
 
@@ -589,10 +589,6 @@ It must have no `fetch` handler. It should also leave unsent user data alone.
 [^firefox]:
     Mozilla. "Firefox 143.0 Release Notes." 2025.
     <https://www.firefox.com/en-US/firefox/143.0/releasenotes/>
-
-[^safari]:
-    WebKit. "WebKit Features for Safari 27.0." 2026.
-    <https://webkit.org/blog/18325/webkit-features-for-safari-27-0/>
 
 [^webkit]:
     WebKit. "Web Push for Web Apps on iOS and iPadOS." 2023.

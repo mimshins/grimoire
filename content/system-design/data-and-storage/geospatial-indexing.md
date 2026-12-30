@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [databases, indexing, distributed-systems]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [spatial index, proximity search]
 terms:
   Geohash: "#geohash"
@@ -75,7 +75,7 @@ The useful property is the **prefix**. If you drop characters from the end, you
 get the larger cell that contains the point. So all points in a cell sit in one
 contiguous range of a sorted index, and an ordinary B-tree or sorted set can
 serve it. This way of interleaving two coordinates into one number is also known
-as _Z-order_ or a _Morton code_[^samet].
+as _Z-order_ or a _Morton code_[^pg-zorder].
 
 | Geohash length | Cell width × height at the equator[^es-grid] |
 | -------------- | -------------------------------------------- |
@@ -102,7 +102,7 @@ stores it as the score of a sorted set[^geoadd].
 
 ### Quadtrees
 
-A geohash cell has the same size in Manhattan and in the desert. A **quadtree**
+A geohash grid cuts Manhattan as coarsely as an empty desert. A **quadtree**
 lets the data decide. Start with one square for the whole area. When a square
 holds more points than a chosen capacity, split it into four equal quadrants,
 and repeat inside each. Dense places end up with many small leaves, and empty
@@ -200,8 +200,8 @@ neighbors. Redis does this. It checks the center cell and the eight around it,
 then discards what falls outside the shape[^geoadd]. A 3×3 block covers the
 circle only while the radius is no longer than a cell side. That is why you
 choose the cell size from the radius. A library can do better than a fixed
-block. S2 and H3 can list the cells that cover a region or lie within _k_
-steps[^s2][^h3].
+block. S2 can approximate a region with a collection of cells of mixed
+sizes[^s2]. H3 can list the cells within _k_ steps of a cell[^h3].
 
 ```figure
 name: geohash-search
@@ -385,8 +385,8 @@ are meters apart on either side of a major cell edge can share nothing.
 <details>
 <summary>You search the query's cell and its eight neighbors. When is that not enough?</summary>
 
-When the radius is larger than a cell side. The circle then reaches past the 3×3
-block, so use larger cells or cover more of them.
+When the radius is larger than a cell side. The circle can then reach past the
+3×3 block, so use larger cells or cover more of them.
 
 </details>
 
@@ -442,6 +442,12 @@ exact geometry afterwards.
 [^mysql-geohash]:
     Oracle. "Spatial Geohash Functions." MySQL 8.4 Reference Manual.
     <https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/spatial-geohash-functions.html>
+
+[^pg-zorder]:
+    PostgreSQL Global Development Group. "Z-order routines for fast index
+    build," comment in `src/backend/access/gist/gistproc.c`. PostgreSQL 18
+    source.
+    <https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/access/gist/gistproc.c>
 
 [^samet]:
     Hanan Samet. "The Quadtree and Related Hierarchical Data Structures." ACM

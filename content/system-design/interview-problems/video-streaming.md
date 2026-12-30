@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [caching, distributed-systems, http, batch-processing, capacity-planning]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../networking-and-security/cdn.md
   - ../core-technologies/amazon-s3.md
@@ -169,11 +169,11 @@ files, called objects, under names, such as
    marks the video `uploaded`. From here the store's
    [durability](../core-technologies/amazon-s3.md#durability) protects the file.
 
-We use 16 MiB parts (about 17 MB). The store requires at least 5
-MiB[^s3-limits], and one repeat takes about 13 seconds on a 10 Mbit/s uplink. An
-average upload of 600 MB takes 8 minutes on that uplink. Sent in one piece, it
-would start again from zero after a break in the last minute. A rule deletes
-unfinished uploads, whose parts are otherwise billed[^s3-mpu].
+We use 16 MiB parts (about 17 MB). The store requires at least 5 MiB for every
+part but the last[^s3-limits]. One repeat takes about 13 seconds on a 10 Mbit/s
+uplink. An average upload of 600 MB takes 8 minutes on that uplink. Sent in one
+piece, it would start again from zero after a break in the last minute. A rule
+deletes unfinished uploads, whose parts are otherwise billed[^s3-mpu].
 
 **The publish state machine.** A _state machine_ is a fixed list of states and
 the allowed moves between them. A video row holds exactly one state:
@@ -393,8 +393,8 @@ guess to replace with a measurement). Then you spend about 6.5 core-seconds per
 second of video instead of 17.5. You also store 94 TB of new data a day instead
 of 153[^script].
 
-- **Good at:** publish time, which no longer grows with video length, and not
-  paying full price for videos nobody watches.
+- **Good at:** publish time, which hardly grows with video length while enough
+  workers are free, and not paying full price for videos nobody watches.
 - **Costs:** a scheduler with its own state, many more tasks to watch, and
   manifests that change after publishing.
 - **Breaks when:** nearly every video is popular, so the second tier only adds
@@ -421,10 +421,10 @@ of 153[^script].
 worker per video, and the uneven popularity makes a full ladder for everything
 poor value. The 0.5 Mbit/s requirement already ruled out Solution 1.
 
-Workers write outputs under names that include the video's ID, and they never
-overwrite them, except the top playlist. So the CDN can keep segments for a very
-long time and the top playlist for only one minute, and new rungs appear soon.
-Keep the originals for re-encoding later, in a cheaper
+Workers write outputs under names that include the video's ID. A name never
+changes its content, except for the top playlist. So the CDN can keep segments
+for a very long time and the top playlist for only one minute, and new rungs
+appear soon. Keep the originals for re-encoding later, in a cheaper
 [storage class](../core-technologies/amazon-s3.md#storage-classes-and-lifecycle).
 
 **The origin and the hit rate.** The _hit rate_ is the share of traffic the CDN
@@ -498,8 +498,9 @@ watch the slowest viewers rather than the average.
 
 ## Failure modes
 
-- **A worker dies mid-chunk.** Its claim lapses and the chunk is encoded again,
-  overwriting any partial file under the same name.
+- **A worker dies mid-chunk.** Its claim lapses and the chunk is encoded again.
+  The rerun writes the same names, so segments that were already stored do no
+  harm.
 - **A source file is broken or hostile.** Facebook reports repairing 3% of
   uploads[^sve]. A hostile one is more serious, because our decoder reads it on
   machines that also handle other people's videos. Check before splitting,

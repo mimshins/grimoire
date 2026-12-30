@@ -995,8 +995,8 @@ only 16 hours old._
 `Add` moves along the lower line, and it moved exactly 168 hours, as it was
 told. From one Sunday at five to the next there are only 167 this time, so it
 went an hour too far. People live on the upper line. `AddDate` follows them. It
-moves the date, keeps the time on the wall, and leaves it to the time zone to
-say how long that is:[^adddate]
+moves the date, keeps the time on the wall if that day has it, and leaves it to
+the time zone to say how long that is:[^adddate]
 
 ```go
 fmt.Println(shift.AddDate(0, 0, 7)) // 2027-03-28 17:00:00 +0200 CEST
@@ -1033,8 +1033,8 @@ from the system, and a very bare container may not have any, which
 [chapter 29](./building-shipping-running.md) takes care of.
 
 Months have a trap of their own. One month after 31 January is 31 February, and
-`AddDate` turns that into 3 March. If you bill at the end of the month, count
-from the first.
+`AddDate` turns that into 3 March, or 2 March in a leap year. If you bill at the
+end of the month, count from the first.
 
 ### A period has a type
 

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, security, evaluation]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [LLM guardrails, input and output filters]
 terms:
   Input guardrail: "#before-the-call"
@@ -549,7 +549,7 @@ model.
 
 [^shieldgemma-docs]:
     Google. "ShieldGemma." Gemma documentation. Accessed December 2026.
-    <https://ai.google.dev/gemma/docs/shieldgemma>
+    <https://gemma.ai/models/shieldgemma/>
 
 [^shieldgemma]:
     ShieldGemma Team. "ShieldGemma: Generative AI Content Moderation Based on
@@ -567,7 +567,7 @@ model.
 [^presidio]:
     Presidio. "Presidio: Data Protection and De-identification SDK."
     Documentation. Accessed December 2026.
-    <https://data-privacy-stack.github.io/presidio/>
+    <https://presidio.dataprivacystack.org/>
 
 [^xstest]:
     Paul Röttger et al. "XSTest: A Test Suite for Identifying Exaggerated Safety
@@ -590,7 +590,7 @@ model.
 [^nemo]:
     NVIDIA. "Output Rail Streaming Configuration." NeMo Guardrails Library
     Developer Guide. Accessed December 2026.
-    <https://docs.nvidia.com/nemo/guardrails/latest/configure-guardrails/yaml-schema/streaming/output-rail-streaming.html>
+    <https://docs.nvidia.com/nemo/guardrails/latest/configure-guardrails/yaml-schema/streaming/output-rail-streaming>
 
 [^azure]:
     Microsoft. "Content Streaming in Azure OpenAI." Microsoft Foundry

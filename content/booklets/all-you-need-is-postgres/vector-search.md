@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, search, indexing]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 14
 terms:
   embedding: "#a-text-becomes-a-list-of-numbers"
@@ -123,9 +123,9 @@ An _embedding_ is a list of numbers that a model computes for a text. The model
 has been trained so that texts which belong together get lists that are close to
 each other. Ours is `all-MiniLM-L6-v2`, a small open model under the Apache
 license. It returns 384 numbers for any text, and it was trained on more than a
-billion pairs of sentences. It reads only the first 256 word pieces, though, and
-ignores the rest without an error.[^minilm] That's plenty for a dish. Cut
-anything longer into passages, and embed each one.
+billion pairs of sentences. By default it reads only the first 256 word pieces,
+though, and ignores the rest without an error.[^minilm] That's plenty for a
+dish. Cut anything longer into passages, and embed each one.
 
 You don't have to install it. We ran it over the 100 dishes of the seed, name
 and description together, and over 58 searches that we made up in the style of
@@ -469,7 +469,7 @@ and 6.4 with 256 MB. On a real table, that notice is the difference between a
 coffee and a night.
 
 The page count for our curry falls from 10,000 to about 530. And the recall?
-[`recall.sql`](./code/vectors/recall.sql) finds out. It asks 58 of the searches
+[`recall.sql`](./code/vectors/recall.sql) finds out. It asks the 58 searches
 twice, once exactly and once through the index, and counts how many of the ten
 results agree:
 
@@ -512,8 +512,8 @@ Measure first, then set the knob in the transaction of the search, with
 **The index is as large as the table**, 78 MB for 40,000 dishes, and it wants to
 be in memory. A `halfvec` stores each number in two bytes where `vector` takes
 four.[^pgvector] An HNSW index also takes a `halfvec` of up to 4,000 dimensions,
-and a `vector` only up to 2,000, which many models exceed.[^pgvector] The table
-can keep the full numbers while the index has the short ones:
+and a `vector` only up to 2,000.[^pgvector] The table can keep the full numbers
+while the index has the short ones:
 
 ```sql
 DROP INDEX menu_embeddings_hnsw_idx;
@@ -664,10 +664,11 @@ LIMIT 10;
 ```
 
 The `FULL JOIN` keeps a dish that only one list knows. The best dish by words
-alone and the best by meaning alone get the same sum, and then the words win.
-Both lists look at the same restaurants, in the same snapshot. If you've ever
-merged the answers of two search services in application code, you'll know what
-that's worth.
+alone and the best by meaning alone get the same sum, and then the words win. A
+dish that's high in both lists can still pass the best one by words. Both lists
+look at the same restaurants, in the same snapshot. If you've ever merged the
+answers of two search services in application code, you'll know what that's
+worth.
 
 ```text
 $ go run ./cmd/ask-menu manti
@@ -762,14 +763,14 @@ instance before you delete it. That also removes the slot.
 
 ## Comparison
 
-|                        | Arrays           | pgvector beside the data         | An instance of its own              |
-| ---------------------- | ---------------- | -------------------------------- | ----------------------------------- |
-| Recall                 | 100%             | 100%, or what you measure        | 100%, or what you measure           |
-| Comfortable size       | hundreds of rows | until the index fills memory     | the same limit, with its own memory |
-| Building an index      | none             | competes with your orders        | competes with nothing               |
-| Filters                | any column       | any column                       | the columns you replicate           |
-| A changed or gone dish | same transaction | hidden at once, changed by a job | after the replication delay         |
-| Where it runs          | anywhere         | wherever pgvector is offered     | the same, twice                     |
+|                        | Arrays             | pgvector beside the data         | An instance of its own              |
+| ---------------------- | ------------------ | -------------------------------- | ----------------------------------- |
+| Recall                 | 100%               | 100%, or what you measure        | 100%, or what you measure           |
+| Comfortable size       | hundreds of rows   | until the index fills memory     | the same limit, with its own memory |
+| Building an index      | none               | competes with your orders        | competes only with searches         |
+| Filters                | any column         | any column                       | the columns you replicate           |
+| A changed or gone dish | as beside the data | hidden at once, changed by a job | after the replication delay         |
+| Where it runs          | anywhere           | wherever pgvector is offered     | the same, twice                     |
 
 ## Recommendation
 
@@ -988,7 +989,7 @@ suggestions for Bram, who has ordered 26 different dishes, with those for user
 [^l12]:
     sentence-transformers,
     [_all-MiniLM-L12-v2_](https://huggingface.co/sentence-transformers/all-MiniLM-L12-v2),
-    model card, revision `a50ef001`.
+    model card, revision `a50ef001`, 2026.
 
 [^hnsw]:
     Yu. A. Malkov and D. A. Yashunin,

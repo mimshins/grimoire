@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, evaluation]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [context window, context length]
 terms:
   Lost in the middle: "#lost-in-the-middle"
@@ -189,9 +189,10 @@ Real APIs do one of these things, as of December 2026:
 
 On Claude models before 4.5, a request whose input plus requested output exceeds
 the window is refused by default with a validation error[^anthropic]. OpenAI
-also has a `truncation: "auto"` setting. It drops items from the start of the
-conversation instead of failing[^openai-create]. Chat applications can do
-something similar, removing the oldest messages first[^anthropic].
+also has a `truncation: "auto"` setting, now marked deprecated. It drops items
+from the start of the conversation instead of failing[^openai-create]. Chat
+applications can do something similar, removing the oldest messages
+first[^anthropic].
 
 Dropping is the risky choice, because nothing fails. The model answers without
 the instruction you gave on turn one, and it may not say so. If Omar wrote on
@@ -235,11 +236,11 @@ a question about the gateway's reset code. "Rosa flies home on Friday" is harder
 to find when the question is who will miss Saturday's meeting. Harder tests use
 such a gap, or add another difficulty:
 
-| Test                  | What makes it harder                                    | What it found                                                                          |
-| --------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| RULER, 2024[^ruler]   | Many needles, chains of facts, counting across the text | Of 17 models claiming at least 32K, only half stayed satisfactory at 32K               |
-| NoLiMa, 2025[^nolima] | The question shares almost no words with the needle     | Of 13 models claiming at least 128K, 11 fell below half their short-input score at 32K |
-| Chroma, 2025[^chroma] | Vaguer questions, look-alike wrong answers              | All 18 models grew less reliable as input grew, even when asked to repeat words back   |
+| Test                  | What makes it harder                                    | What it found                                                                                                     |
+| --------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| RULER, 2024[^ruler]   | Many needles, chains of facts, counting across the text | Of 17 models claiming at least 32K, only half stayed satisfactory at 32K                                          |
+| NoLiMa, 2025[^nolima] | The question shares almost no words with the needle     | Of 13 models claiming at least 128K, 11 fell below half their short-input score at 32K                            |
+| Chroma, 2025[^chroma] | Vaguer questions, look-alike wrong answers              | All 18 models grew less reliable as input grew. The 16 also asked to repeat words back did worse on longer inputs |
 
 ```chart
 type: line
@@ -459,7 +460,7 @@ Inspect what was sent first.
 
 [^gemini]:
     Google, "Long context." Gemini API documentation.
-    <https://ai.google.dev/gemini-api/docs/long-context> Accessed December 2026.
+    <https://aistudio.google.com/docs/long-context> Accessed December 2026.
 
 [^extend]:
     Chen, S., Wong, S., Chen, L., and Tian, Y. "Extending Context Window of

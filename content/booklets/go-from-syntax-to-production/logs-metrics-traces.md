@@ -98,7 +98,7 @@ template string. A message with the order number baked in is a different message
 each time, and you can't count those.
 
 What the line looks like is decided somewhere else, by a _handler_. The package
-has two, and this is the same call through both:
+has two that write lines, and this is the same call through both:
 
 ```text
 level=INFO msg="offer accepted" order_id=1039412 waited=3s
@@ -271,9 +271,10 @@ status.
 
 ### Let the handler do it
 
-`logRequests` fetches the ID from the context by hand. So does every other place
-in the service that logs, and one of them will forget. A handler can do it for
-all of them, because the methods that end in `Context` pass the context along:
+`logRequests` fetches the ID from the context by hand. So do the lines for a
+failed request and for a panic. The line for a response that can't be written
+already forgot. A handler can do it for all of them, because the methods that
+end in `Context` pass the context along:
 
 ```go
 // WithRequestID returns a handler that adds the request ID from the context to
@@ -385,14 +386,14 @@ numbers, positions, and online identifiers, and among the last are IP
 addresses.[^gdpr] A courier's ID is only a number, but we can look up whose it
 is.
 
-| What                        | Where it slips in                           | In Dispatch                    |
-| --------------------------- | ------------------------------------------- | ------------------------------ |
-| Name, email, phone, address | A struct, a request body, an error message  | Never recorded on purpose      |
-| Position                    | The body of `POST /couriers/{id}/positions` | Not recorded                   |
-| Tracking token              | The path                                    | Route instead of path          |
-| IP address and browser      | Spans, from the HTTP library                | Emptied                        |
-| Order ID                    | Log lines                                   | Recorded, for 30 days          |
-| Courier ID                  | The path, metric labels                     | Neither, the route says `{id}` |
+| What                        | Where it slips in                           | In Dispatch               |
+| --------------------------- | ------------------------------------------- | ------------------------- |
+| Name, email, phone, address | A struct, a request body, an error message  | Never recorded on purpose |
+| Position                    | The body of `POST /couriers/{id}/positions` | Not recorded              |
+| Tracking token              | The path                                    | Route instead of path     |
+| IP address and browser      | Spans, from the HTTP library                | Emptied                   |
+| Order ID                    | Log lines                                   | Recorded, for 30 days     |
+| Courier ID                  | The path, metric labels, an error message   | Only when a payout fails  |
 
 We keep the order ID because a complaint can't be followed without one. It leads
 to a customer and a courier, but only for somebody who may read the database.
@@ -740,7 +741,8 @@ the next middleware that copies a request will do it again. Since version 0.73,
 from December 2026, `otelhttp` also has a `RouteMiddleware` for this trap. It
 only works together with the option `WithRouteTracking`, and says nothing if you
 forget that one.[^contrib] The route is on the metric as `http.route`. In this
-version the span doesn't get that attribute, so search spans by their name.
+version the span gets that attribute only from `RouteMiddleware`, so search our
+spans by their name.[^otelhttp]
 
 ### Reading a histogram
 
@@ -1199,7 +1201,8 @@ to do. Choosing which traces to keep is called _sampling_:
 sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.TraceIDRatioBased(0.1)))
 ```
 
-This keeps one in ten. (`OTEL_TRACES_SAMPLER=parentbased_traceidratio` with
+This keeps one in ten. (If the code sets no sampler,
+`OTEL_TRACES_SAMPLER=parentbased_traceidratio` with
 `OTEL_TRACES_SAMPLER_ARG=0.1` does the same without a new build.[^sdkenv])
 `ParentBased` follows the caller's decision if there is a caller, so that a
 trace is kept whole or not at all. The decision is made when the trace starts,
@@ -1230,16 +1233,17 @@ promise. As of 30 December 2026:
 | `otelhttp`                             | 0.73.0  | no      |
 
 The table comes from the files in which the project lists its
-modules.[^versions] Logs reached 1.x only this autumn, so most of what you'll
-read online says that they are experimental. The way out of the program still
-is. We keep writing JSON with `slog`, and will look again in a year.
+modules.[^versions] Logs reached 1.x only this autumn,[^otelchanges] so much of
+what you'll read online says that they are experimental. The way out of the
+program over OTLP still is. We keep writing JSON with `slog`, and will look
+again in a year.
 
 Names are the other half of it. `http.route` and `db.query.text` come from the
 _semantic conventions_, a list of what to call things. A dashboard made for one
 program then works for the next. The parts for HTTP and for databases that we
 use are marked stable.[^semconvhttp] The Go package with the constants has the
-version in its path, `semconv/v1.45.0`, and gets a new one with nearly every
-release.
+version in its path, `semconv/v1.45.0`, and a new one arrives several times a
+year.[^otelchanges]
 
 `otelhttp` is a different matter. The release we use removed three metrics from
 the default and renamed the spans of clients, with a warning in the
@@ -1515,7 +1519,7 @@ graph.
    somebody added the request ID as an attribute to the duration metric?
 5. All copies of a service share one database, and `/healthz` pings it. Describe
    the minute after the database restarts.
-6. Zerolog is more than twice as fast as `slog` in one benchmark, and 18 percent
+6. Zerolog is more than twice as fast as `slog` in one benchmark, and 22 percent
    faster in the next. What changed, and which one is your program?
 
 ## Exercises
@@ -1585,7 +1589,9 @@ Solutions are in [appendix A](./solutions.md).
 
 [^zap]:
     Uber, [_zap README_](https://github.com/uber-go/zap/blob/v1.28.0/README.md),
-    section "Performance", v1.28.0, 2026.
+    section "Performance", and
+    [_benchmarks/slog_test.go_](https://github.com/uber-go/zap/blob/v1.28.0/benchmarks/slog_test.go),
+    v1.28.0, 2026.
 
 [^go126]:
     The Go Authors, [_Go 1.26 Release Notes_](https://go.dev/doc/go1.26),
@@ -1688,6 +1694,11 @@ Solutions are in [appendix A](./solutions.md).
     and
     [_versions.yaml_ of opentelemetry-go-contrib](https://github.com/open-telemetry/opentelemetry-go-contrib/blob/v1.48.0/versions.yaml),
     December 2026.
+
+[^otelchanges]:
+    The OpenTelemetry Authors,
+    [_opentelemetry-go changelog_](https://github.com/open-telemetry/opentelemetry-go/blob/v1.48.0/CHANGELOG.md),
+    releases 1.40.0 to 1.48.0, 2026.
 
 [^semconvhttp]:
     The OpenTelemetry Authors,

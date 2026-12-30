@@ -139,7 +139,8 @@ console.log(
   `both copies in a slow episode\t${((both / many.length) * 100).toFixed(2)}%`,
 );
 
-const slowed = many.map(([a]) => a.base * 3 + a.slow + a.queue * wait(0.9));
+// The queueing wait is a multiple of the service time, so it triples too.
+const slowed = many.map(([a]) => a.base * 3 + a.slow + a.queue * wait(0.9) * 3);
 const over = slowed.filter(value => value > p95.delay).length / many.length;
 console.log(
   `brownout (service x3 -> 90% busy), fixed delay ${fmt(p95.delay)} ms: ${(over * 100).toFixed(1)}% of calls pass it`,

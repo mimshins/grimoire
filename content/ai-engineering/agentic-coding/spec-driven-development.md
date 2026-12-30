@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [agentic-coding, agents]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [SDD]
 terms:
   Plan mode: "#plan-before-code"
@@ -43,7 +43,7 @@ The request does not say, so the agent picks an answer and builds on it.
 You might hope the pick shows up as hesitation. A 2026 study gave Claude Sonnet
 4.5, GPT-4.1-mini and Qwen3 programming tasks that were made vague, incomplete,
 or contradictory. The models often settled on one wrong reading across attempts,
-with no sign of doubt. On one benchmark, such cases were about 10% of the
+with no sign of doubt. On one benchmark, such cases were 10% to 16% of the
 original tasks. On the altered tasks they were 23% to 55%, depending on the
 model and the change[^richter].
 
@@ -177,9 +177,9 @@ used ones[^agarwal] work like this:
 | Kiro (AWS)      | Requirements, design, tasks, or design first[^kiro] | `requirements.md`, `design.md`, `tasks.md`[^kiro]    |
 | OpenSpec        | Propose a change, build it, archive it[^openspec]   | A current spec plus a folder per change[^openspec]   |
 
-Spec Kit works with many coding agents. You set project principles once, in a
-file it calls a _constitution_. Its last step, converge, compares the code with
-the spec, plan, and task list, and adds any gap as new tasks[^speckit].
+Spec Kit works with many coding agents. You set project principles up front, in
+a file it calls a _constitution_. Its last step, converge, compares the code
+with the spec, plan, and task list, and adds any gap as new tasks[^speckit].
 
 Kiro writes requirements in a fixed sentence pattern: "WHEN [condition/event]
 THE SYSTEM SHALL [expected behavior]"[^kiro-feature]. It asks for approval
@@ -207,9 +207,9 @@ models and picks none as the default[^persist]:
 
 | Model             | After delivery                                     | Main risk                         |
 | ----------------- | -------------------------------------------------- | --------------------------------- |
-| Flow-back         | Spec, plan, tasks and code may update each other   | Silent drift                      |
+| Flow-back         | Spec, plan, tasks and code may inform each other   | Silent drift                      |
 | Flow-forward      | Old specs stay frozen, and a change gets a new one | Facts scattered over many folders |
-| Living spec       | The spec is edited first, the rest regenerated     | Lost reasons behind past choices  |
+| Living spec       | The spec is edited first, then the plan and tasks  | Lost reasons behind past choices  |
 | Constitution-only | Feature specs are retired                          | Lost requirements                 |
 
 A _living spec_ is the one you keep current, as the description of intended
@@ -303,17 +303,22 @@ Measurements of outcomes are few, and they point in different directions:
 
 - **Pull requests.** A 2026 study compared each developer's pull requests with
   and without a spec, across 88,052 pull requests in 119 open-source projects.
-  Specs did not come with fewer defects or less rework. The author's explanation
-  is that developers write specs for their hardest work[^hill]. It was not an
-  experiment, and it counted things like linked issues as specs[^agarwal].
+  Specs did not come with fewer defects or less rework. In the raw data they
+  came with more defects. The author's explanation is that developers write
+  specs for their hardest work. It was not an experiment, and 97.5% of the
+  "specs" were references to issues or tickets[^hill].
 - **A narrow experiment.** Google researchers had an agent write down what a
   piece of code must guarantee before it wrote tests. With Gemini 3 Flash and
   five attempts, it caught 63% of 90 past bugs, against 53% without that step.
   It used 38% more tokens, and no person reviewed the spec[^tufano].
 
-A search for this entry, in December 2026, found no controlled comparison of the
-whole process, with a person reviewing the spec, against plain prompting. Treat
-"specs improve quality" as plausible and unproven, and
+A search in December 2026 found no peer-reviewed, controlled comparison of the
+whole process, with a person reviewing the spec, against plain prompting. One
+software services firm published its own benchmark of 50 Python tickets. With
+four spec tools, 40 to 42 tickets were accepted, against 36 with the ticket as
+the prompt. The firm's stated noise band is 5 tickets, so only one tool was
+ahead by more than that[^uvik]. Treat "specs improve quality" as plausible and
+unproven, and
 [measure it on your own work](../evaluation-and-safety/agent-evaluation.md).
 
 ## Worked example
@@ -354,12 +359,13 @@ The tests for both examples pass, and an erase test with a fixed clock passes.
 The first constraint is the decision that the request left open.
 
 **Step 3 — Explore and plan.** In plan mode the agent finds that four places
-read user rows: sign-in, billing, email, and admin search. Each must now skip
-closed accounts. That is visible in a plan and easy to miss in a prompt.
+read user rows: sign-in, billing, email, and admin search. Sign-in must now
+offer the restore, and the other three must skip closed accounts. That is
+visible in a plan and easy to miss in a prompt.
 
 **Step 4 — Split and prove.** The plan becomes six tasks, each with one test.
 They are the column, the close action, the restore, the erase job, the sign-in
-filter, and the email filter. The billing and admin reads join the filter tasks.
+change, and the email filter. The billing and admin reads join the email filter.
 
 **Step 5 — Price the guess.** Suppose the spec had not settled "delete", and the
 agent chose to erase at once. Say a spec edit costs 5 minutes, a plan revision
@@ -394,7 +400,8 @@ at hand.
 
 **Step 6 — Keep it true.** The team keeps the behavior section as a living spec
 and drops the task list. A month later the grace period becomes 14 days. One
-pull request changes the spec line, the constant, and the test.
+pull request changes the constraint and the day-29 example in the spec, the
+constant, and the tests.
 
 **What this did not solve.** A spec cannot settle a question nobody thought of,
 and passing tests do not show that 30 days is the right policy. The result is
@@ -478,7 +485,7 @@ which side is wrong.
 
 [^codex]:
     OpenAI. "Best practices." Codex documentation. Accessed December 2026.
-    <https://developers.openai.com/codex/learn/best-practices>
+    <https://learn.chatgpt.com/guides/best-practices>
 
 [^claude]:
     Anthropic. "Best practices for Claude Code." Claude Code documentation.
@@ -523,10 +530,16 @@ which side is wrong.
     <https://x.com/karpathy/status/1886192184808149383>
 
 [^hill]:
-    Brenn Hill. "Does Spec-Driven Development Reduce Defects? An Empirical Test
-    of Industry Claims Across 119 Open-Source Repositories." ESEM, Software
-    Engineering in Practice track, 2026.
-    <https://conf.researchr.org/details/eseiw-2026/eseiw-2026-esem---seip-track/5/Does-Spec-Driven-Development-Reduce-Defects-An-Empirical-Test-of-Industry-Claims-Acr>
+    Brenn Hill. "Specification Artifacts in Open-Source Pull Request Workflows
+    Do Not Reduce Defects: An Empirical Test of Spec-Driven Development Claims."
+    ESEM, LIPIcs, 2026.
+    <https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESEM.2026.84>
+
+[^uvik]:
+    Uvik Software. "Spec-Driven Development Benchmark 2026: Spec Kit vs Kiro vs
+    BMAD vs OpenSpec vs No Spec on 50 Production Python Tickets." Company blog,
+    run October 2026, last updated December 2026. Accessed December 2026.
+    <https://uvik.net/blog/spec-driven-development-benchmark/>
 
 [^tufano]:
     Michele Tufano et al. "Grounding AI Agents in Contracts: An Empirical

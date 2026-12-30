@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, css, performance, code-design]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [CSS architecture, styling approaches]
 terms:
   BEM: "#naming-conventions"
@@ -225,9 +225,9 @@ of distinct declarations, not with the number of components.
 Meta reported that its rebuilt Facebook home page downloads less than 20 percent
 of the CSS that the old one did[^meta]. The post does not say whether it counted
 compressed bytes. It was also a complete rewrite, and only 10 percent of the old
-CSS was used for the first render. So not all of the saving comes from atomic
-classes. The post says too that atomic CSS grows along a logarithmic curve, but
-it shows no data for the curve.
+CSS was used for the first render. So part of the saving may have other causes
+than atomic classes. The post says too that atomic CSS grows along a logarithmic
+curve, but it shows no data for the curve.
 
 The curve depends on reuse. If every component brings its own widths and
 offsets, each one adds new rules and the stylesheet keeps growing in a straight
@@ -327,14 +327,14 @@ graph or the markup proves the answer.
 
 ## Trade-offs
 
-| Approach             | Who prevents clashes   | Browser receives                | Run-time cost            | Main price                             |
-| -------------------- | ---------------------- | ------------------------------- | ------------------------ | -------------------------------------- |
-| Naming conventions   | People, plus a linter  | Your CSS file                   | None added               | Discipline, and hard deletion          |
-| CSS Modules          | A build tool           | CSS files with renamed classes  | None added               | A build step                           |
-| Build-time CSS-in-JS | A compiler             | CSS files, often atomic         | Little or none           | A compiler and its limits on syntax    |
-| Runtime CSS-in-JS    | A library in the page  | JavaScript that inserts rules   | Work during rendering    | Speed, and server rendering setup      |
-| Utilities            | A fixed set of classes | One small shared CSS file       | None added               | Long class lists in markup             |
-| Shadow DOM           | The browser            | Styles attached to each subtree | Depends on how you share | Outside themes and rules stop at walls |
+| Approach             | Who prevents clashes   | Browser receives                | Run-time cost            | Main price                          |
+| -------------------- | ---------------------- | ------------------------------- | ------------------------ | ----------------------------------- |
+| Naming conventions   | People, plus a linter  | Your CSS file                   | None added               | Discipline, and hard deletion       |
+| CSS Modules          | A build tool           | CSS files with renamed classes  | None added               | A build step                        |
+| Build-time CSS-in-JS | A compiler             | CSS files, often atomic         | Little or none           | A compiler and its limits on syntax |
+| Runtime CSS-in-JS    | A library in the page  | JavaScript that inserts rules   | Work during rendering    | Speed, and server rendering setup   |
+| Utilities            | A fixed set of classes | One small shared CSS file       | None added               | Long class lists in markup          |
+| Shadow DOM           | The browser            | Styles attached to each subtree | Depends on how you share | Outside rules stop at the boundary  |
 
 **The case for utilities** comes from their authors at Tailwind Labs. You invent
 no class names, a change to one element cannot break another, and the CSS no
@@ -343,11 +343,11 @@ longer grows in step with each new feature[^twutil].
 **The case against** is about the markup. Scott Boyle of the consultancy
 Measured argued in 2025 that long class lists get harder to read and maintain.
 He added that raw style classes can lose the design intent that a good name
-carries. He still found utilities a good fit for many small and medium
-projects[^measured]. Tailwind's own documentation admits that patterns repeat,
-and advises putting them in a component or template[^twutil]. Both positions are
-experience and opinion. Neither side cites a controlled study of which one costs
-less to maintain.
+carries. He still wrote that utilities can work well for small and medium
+projects where speed and cost matter most[^measured]. Tailwind's own
+documentation admits that patterns repeat, and advises putting them in a
+component or template[^twutil]. Both positions are experience and opinion.
+Neither side cites a controlled study of which one costs less to maintain.
 
 **[Shadow DOM](../components-and-state/component-design.md#web-components)** is
 the browser's own boundary. It is a private subtree attached to an element,

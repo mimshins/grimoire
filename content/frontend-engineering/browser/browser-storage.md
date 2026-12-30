@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [storage, caching, performance, concurrency]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [client-side storage, web storage]
 terms:
   localStorage: "#five-places-to-keep-data"
@@ -72,14 +72,14 @@ of a page[^quota]. Cookies are the exception, and follow their own rules.
 - **File-like stores** are the Cache API, for HTTP responses, and the origin
   private file system, for files[^webdev].
 
-| Store          | Size                  | Lifetime                        | Scope                    | Blocks the calling thread? | Sent to server?    |
-| -------------- | --------------------- | ------------------------------- | ------------------------ | -------------------------- | ------------------ |
-| Cookie         | 4096 bytes each[^rfc] | Session, or up to a set date    | Host or domain, and path | Yes, by script[^webdev]    | Yes, if it matches |
-| sessionStorage | 5 MiB[^quota]         | The tab                         | One origin in one tab    | Yes[^webdev]               | No                 |
-| localStorage   | 5 MiB[^quota]         | Until cleared or evicted        | Origin                   | Yes[^webdev]               | No                 |
-| IndexedDB      | Origin quota[^quota]  | Until cleared or evicted        | Origin                   | No[^webdev]                | No                 |
-| Cache API      | Origin quota[^quota]  | Until you delete it, or evicted | Origin                   | No[^webdev]                | No                 |
-| Private files  | Origin quota[^quota]  | Until cleared or evicted        | Origin                   | No[^webdev]                | No                 |
+| Store          | Size                  | Lifetime                        | Scope                    | Blocks the calling thread?         | Sent to server?    |
+| -------------- | --------------------- | ------------------------------- | ------------------------ | ---------------------------------- | ------------------ |
+| Cookie         | 4096 bytes each[^rfc] | Session, or up to a set date    | Host or domain, and path | Yes, in `document.cookie`[^webdev] | Yes, if it matches |
+| sessionStorage | 5 MiB[^quota]         | The tab                         | One origin in one tab    | Yes[^webdev]                       | No                 |
+| localStorage   | 5 MiB[^quota]         | Until cleared or evicted        | Origin                   | Yes[^webdev]                       | No                 |
+| IndexedDB      | Origin quota[^quota]  | Until cleared or evicted        | Origin                   | No[^webdev]                        | No                 |
+| Cache API      | Origin quota[^quota]  | Until you delete it, or evicted | Origin                   | No[^webdev]                        | No                 |
+| Private files  | Origin quota[^quota]  | Until cleared or evicted        | Origin                   | No[^webdev]                        | No                 |
 
 "Blocks" means that your code waits for the disk work before the next line runs.
 That matters on the
@@ -156,9 +156,9 @@ limits it. Where to keep a login token is covered in
 
 ### IndexedDB
 
-IndexedDB keeps objects in _object stores_, which are like tables keyed by one
-field. Every read and write belongs to a _transaction_, a group of operations
-that is written completely or not at all[^idb].
+IndexedDB keeps objects in _object stores_, which are like tables where every
+record has a key. Every read and write belongs to a _transaction_, a group of
+operations that is written completely or not at all[^idb].
 
 #### Transactions end on their own
 
@@ -330,14 +330,16 @@ so a full disk can stop you far below your quota[^quota].
 
 **Eviction** is deletion that neither you nor the user asked for. By default
 data is _best-effort_. Under storage pressure the browser deletes whole origins,
-least recently used first[^quota]. All stores of an origin go together, so you
-never find half a database[^quota].
+least recently used first[^quota]. An origin's data is deleted all at once, so
+you never find half a database[^quota]. WebKit leaves cookies out of this
+policy[^webkit].
 
 `navigator.storage.persist()` asks for _persistent_ mode, which storage pressure
 skips. Firefox asks the user. Safari and most Chromium browsers decide without a
 prompt, from how the user has used the site[^quota]. WebKit counts, for example,
-whether the site runs from the Home Screen[^webkit]. The call returns `false`
-when refused, and the user can still clear persistent data[^quota].
+whether the site runs from the Home Screen[^webkit]. The promise from
+`persist()` resolves to `false` when refused, and the user can still clear
+persistent data[^quota].
 
 #### Safari's seven-day rule
 

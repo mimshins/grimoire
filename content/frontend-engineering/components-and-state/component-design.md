@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, components, code-design, accessibility]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [component composition, UI components]
 terms:
   Props: "#what-a-component-promises"
@@ -569,10 +569,12 @@ The inner input is not part of the outer form. The element must declare
     <https://arxiv.org/html/2610.01376v2>
 
 [^html]:
-    WHATWG. "HTML Standard": the dirty value flag, resetting a form, the form
-    owner, and form-associated custom elements. Accessed December 2026.
+    WHATWG. "HTML Standard": the dirty value flag, resetting a form, the reset
+    algorithm of `input`, the form owner, and form-associated custom elements.
+    Accessed December 2026.
     <https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-dirty>
     <https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#resetting-a-form>
+    <https://html.spec.whatwg.org/multipage/input.html#the-input-element:concept-form-reset-control>
     <https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#reset-the-form-owner>
     <https://html.spec.whatwg.org/multipage/custom-elements.html#custom-elements-face-example>
 

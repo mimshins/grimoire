@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [security, operations, deployment]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [secret management, secrets]
 terms:
   Secret scanning: "#how-secrets-leak"
@@ -120,14 +120,14 @@ reads them without a library. A file has a second advantage: the platform can
 replace it while the program runs.
 [Kubernetes](../core-technologies/kubernetes.md), for example, updates a mounted
 Secret after a change, with some delay, although not through a `subPath`
-mount[^k8ssecret]. The program must still reload the file, along with any
-connection that holds the old value[^owasp].
+mount[^k8ssecret]. The program must still reload the file, or restart, before it
+uses the new value[^owasp].
 
 A _secret store_ (also called a secrets manager) is a service built to hold
-secrets. It encrypts them, checks who asks, and records each request. HashiCorp
-Vault and the managed services of the large clouds are examples. It gives you
-one place to change a value and one log to read. The price is that your programs
-now depend on it to start[^owasp].
+secrets. It encrypts them, checks who asks, and can record each request.
+HashiCorp Vault and the managed services of the large clouds are examples. It
+gives you one place to change a value and one log to read. The price is that
+your programs now depend on it to start[^owasp].
 
 A platform's built-in object may not be a secret store. A Kubernetes _Secret_ is
 stored unencrypted in the cluster database by default[^k8ssecret]. Anyone who
@@ -181,8 +181,10 @@ database and the service[^k8sencrypt].
 An _audit log_ records who read or changed which secret, and when[^owasp]. After
 a leak it answers the question that matters most: was the secret used by someone
 else? So give each workload its own credential, because a shared password tells
-you nothing about which service made a request. The log must not leak either, so
-Vault, for example, writes a keyed hash in place of most string values[^vault].
+you nothing about which service made a request. Check that the log is on. A new
+Vault cluster records nothing until you enable an audit device[^vault]. The log
+must not leak either, so Vault, for example, writes a keyed hash in place of
+most string values by default[^vault].
 
 ### Short-lived credentials
 
@@ -462,9 +464,10 @@ cached views. Revoke the key at the provider first, then check its use.
 <details>
 <summary>A Kubernetes cluster encrypts Secrets at rest with a local key. Who can still read them?</summary>
 
-The API still serves them to anyone it allows, including anyone who may create a
-Pod in the namespace. Anyone who controls the host with the key can read them
-too. Encryption at rest covers a stolen copy of the stored data.
+The API still serves them to anyone it allows, and anyone who may create a Pod
+in the namespace can read them through it. Anyone who controls the host with the
+key can read them too. Encryption at rest covers a stolen copy of the stored
+data.
 
 </details>
 

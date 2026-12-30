@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [databases, indexing, storage-engines]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [indexes, database index]
 terms:
   B-tree: "#the-b-tree"
@@ -33,10 +33,11 @@ requires:
 - **LSM trees** make writes cheap, and you pay for that on reads and in
   compaction. **Hash indexes** answer only "equals".
 - A composite index on `(a, b, c)` works from the left. Equality columns come
-  first, then one range or sort column. The database can only filter on anything
-  after that, because it cannot seek there.
-- An index pays only when the query keeps a small share of the rows. Past that,
-  a full scan is cheaper and the planner will choose it.
+  first, then one range or sort column. The database can usually only filter on
+  anything after that, because it cannot seek there.
+- An index pays only when the query keeps a small share of the rows, or when the
+  index covers the query. Otherwise a full scan is cheaper and the planner will
+  choose it.
 - The database writes every index on every insert, and each one takes space. So
   index the queries you have, not the columns you have.
 
@@ -195,8 +196,8 @@ It is one sorted list, so a search can only narrow it from the left.
 PostgreSQL states the rule this way. Equality conditions on the leading columns
 limit the part of the index that the database scans. So does a range condition
 on the first column that has no equality. The database checks conditions on
-columns further right against each entry it reads, but they do not shrink the
-scan[^pg-multicolumn].
+columns further right against each entry it reads, but they do not necessarily
+shrink the scan[^pg-multicolumn].
 
 MySQL calls the usable part a _leftmost prefix_. For example, an index on
 `(col1, col2, col3)` can search on `(col1)`, `(col1, col2)`, or all three, and
@@ -245,8 +246,8 @@ Three consequences:
 
 There is a modern exception. Some planners can _skip scan_, which means they
 search the index once per distinct value of a leading column the query left out.
-PostgreSQL 18 documents it, and says plainly that it helps only when that column
-has few distinct values[^pg-multicolumn].
+PostgreSQL 18 documents it, and says that its planner generally chooses it only
+when that column has few distinct values[^pg-multicolumn].
 
 ### Covering indexes
 
@@ -264,8 +265,9 @@ recently modified rows anyway[^pg-ios].
 
 ### Selectivity
 
-_Selectivity_ is the share of rows a condition keeps. An index is worth using
-only when that share is small, because of the random fetches.
+_Selectivity_ is the share of rows a condition keeps. An index that does not
+cover the query is worth using only when that share is small, because of the
+random fetches.
 
 The query planner uses an index only when it estimates that to be cheaper than a
 sequential scan[^pg-intro]. PostgreSQL's default estimate prices a randomly
@@ -286,12 +288,13 @@ In this model the index stops paying between 0.5% and 1% of the table. At 5% it
 touches 92% of the table's pages, one at a time. The last column shows why
 covering matters: with no row fetches, the same index stays cheap at any share.
 
-The model is crude, because it counts page fetches and assumes no cache. Real
-engines soften the worst of it. For example, PostgreSQL's bitmap scans visit
-matching pages in physical order, which helps only so far[^pg-ios]. The shape
-holds. A column with few distinct values, such as a status flag, is rarely worth
-an index of its own. MySQL's planner also prefers a table scan when a key
-matches too large a part of the table[^mysql-tablescan].
+The model is crude. It counts only page fetches, and the price of 4.0 already
+assumes that most random reads hit the cache[^pg-cost]. Real engines soften the
+worst of it. For example, PostgreSQL's bitmap scans visit matching pages in
+physical order, which helps only so far[^pg-ios]. The shape holds. A column with
+few distinct values, such as a status flag, is rarely worth an index of its own.
+MySQL's planner also prefers a table scan when a key matches too large a part of
+the table[^mysql-tablescan].
 
 ### LSM trees
 
@@ -390,13 +393,13 @@ own. These are pointers only.
 
 ## Trade-offs
 
-| Structure | Point lookup                                  | Range scan and ordering                    | Write path                                                | Reach for it when                        |
-| --------- | --------------------------------------------- | ------------------------------------------ | --------------------------------------------------------- | ---------------------------------------- |
-| B-tree    | One page per level[^comer]                    | Yes: seek, then walk the leaves[^comer]    | Updates pages in place, random writes[^lsm-survey]        | Reads dominate or are mixed: the default |
-| LSM tree  | Memtable, then files, newest first[^bigtable] | Yes, by merging every component[^bigtable] | Appends and flushes, compaction rewrites later[^bigtable] | Inserts outnumber reads                  |
-| Hash      | One probe[^bitcask]                           | No[^mysql-btree-hash]                      | Append, then update the table[^bitcask]                   | Exact-key lookups only                   |
+| Structure | Point lookup                                    | Range scan and ordering                    | Write path                                                | Reach for it when                        |
+| --------- | ----------------------------------------------- | ------------------------------------------ | --------------------------------------------------------- | ---------------------------------------- |
+| B-tree    | One page per level[^comer]                      | Yes: seek, then walk the leaves[^comer]    | Updates pages in place, random writes[^lsm-survey]        | Reads dominate or are mixed: the default |
+| LSM tree  | Memtable, then files, newest first[^lsm-survey] | Yes, by merging every component[^bigtable] | Appends and flushes, compaction rewrites later[^bigtable] | Inserts outnumber reads                  |
+| Hash      | One probe[^bitcask]                             | No[^mysql-btree-hash]                      | Append, then update the table[^bitcask]                   | Exact-key lookups only                   |
 
-The LSM tree's authors were direct about the bargain. Lookups lose some I/O
+The LSM tree's authors were direct about the bargain. Some lookups lose I/O
 efficiency, so the structure fits best where inserts are more common than the
 finds that retrieve them[^lsm].
 
@@ -450,7 +453,7 @@ has[^dynamodb-gsi]. For what that staleness means for callers, see
   InnoDB's pages end up about 15/16 full when keys arrive in order, and between
   half and 15/16 full when they arrive at random[^mysql-physical].
 - **An index build that stops writes.** By default PostgreSQL blocks inserts,
-  updates, and deletes on a table while it builds an index on it. The other
+  updates, and deletes on a table while it builds an index on it. Most other
   failures here make a service slower, but this one stops its writes. A
   concurrent build avoids that, with caveats of its own[^pg-intro].
 - **Compaction falls behind.** In an LSM tree, flushed files accumulate faster
@@ -465,8 +468,8 @@ has[^dynamodb-gsi]. For what that staleness means for callers, see
 - **MySQL's InnoDB** stores each table as a B-tree clustered on the primary key,
   with secondary indexes that point to it by primary key
   value[^mysql-clustered][^mysql-physical].
-- **Bigtable** stores each tablet as a commit log, a memtable, and a set of
-  SSTables merged by compactions[^bigtable].
+- **Bigtable** stores each tablet as a memtable and a set of SSTables merged by
+  compactions. The tablets on one server share a commit log[^bigtable].
 - **DynamoDB** lets a global secondary index copy chosen attributes from the
   table, which is called a _projection_. A query on the index can read only
   those projected attributes, so it is the covering idea made
@@ -584,9 +587,10 @@ function on the column, so the condition cannot seek[^pg-expr]. Write it as a
 range on `created_at`.
 
 Second, page 300 of Query B, written with `OFFSET 5980`, reads 6,000 entries to
-return 20. Pass the last `created_at` seen and ask for entries before it, and
-every page becomes one seek and 20 entries. [API Design](./api-design.md) covers
-that as cursor pagination.
+return 20. Instead, order by `created_at` and then `id`, because two orders can
+share a timestamp. Pass the last pair seen and ask for entries before it, and
+every page becomes one seek and about 20 entries. [API Design](./api-design.md)
+covers that as cursor pagination.
 
 **What indexing did not solve.** A finance report, such as revenue per day
 across all sellers, reads most of the table whatever indexes exist. That is a
@@ -597,8 +601,8 @@ distributed structure of its own. That is the subject of
 [Sharding](./sharding.md).
 
 **The result.** Two composite indexes turn both dashboard queries from a
-million-row scan into one seek and 20 entries for every seller. The price is two
-extra index writes per order and about 39% more storage.
+million-row scan into one seek and at most 20 entries for every seller. The
+price is two extra index writes per order and about 39% more storage.
 
 ## In an interview
 
@@ -633,22 +637,25 @@ can lag.
 <summary>A table has a billion rows and its B-tree pages hold about 500 entries. Roughly how many page reads does a primary-key lookup need, and why is it not thirty?</summary>
 
 About four. Each level multiplies the reach by the fan-out: 500, 250,000, 125
-million, 62 billion. So four levels cover a billion keys. Thirty is what halving
-costs. A binary search rules out half the keys per step, while a B-tree page
-rules out all but one five-hundredth of them per read.
+million, 62.5 billion. So four levels cover a billion keys. Thirty is what
+halving costs. A binary search rules out half the keys per step, while a B-tree
+page rules out all but one five-hundredth of them per read.
 
 </details>
 
 <details>
 <summary>An index is on <code>(a, b, c)</code>. How much of it must be read for <code>b = 2</code>, <code>a = 1 AND c > 5</code>, and <code>a = 1 AND b > 2 AND c = 5</code>?</summary>
 
-- `b = 2`: all of it, because every value of `a` has its own `b = 2` entries.
-  The exception is a planner that can skip-scan a low-cardinality `a`.
+- `b = 2`: all of it, because every value of `a` can have its own `b = 2`
+  entries.
 - `a = 1 AND c > 5`: every entry with `a = 1`. The entries are not sorted by `c`
   until `b` is fixed, so the database checks `c > 5` on each entry.
 - `a = 1 AND b > 2 AND c = 5`: the entries with `a = 1` and `b > 2`. Inside a
   range of `b` the entries are not sorted by `c`, so `c = 5` filters but does
   not narrow.
+
+The exception is a planner that can skip-scan. It may read less in all three
+cases, when the column it skips over has few distinct values.
 
 </details>
 

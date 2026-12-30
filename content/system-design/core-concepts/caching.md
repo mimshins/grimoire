@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [caching, performance, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [cache]
 terms:
   Hit rate: "#hit-miss-and-hit-rate"
@@ -42,8 +42,8 @@ terms:
 ## Why it matters
 
 A read-heavy service does the same work again and again. At Facebook, users
-consume an order of magnitude more content than they create[^memcache]. Every
-one of those reads is a query, a join, or a render that some earlier request
+consume an order of magnitude more content than they create[^memcache]. Many of
+those reads repeat a query, a join, or a render that some earlier request
 already paid for.
 
 Keeping the earlier answer is worth it only if someone will ask for it again.
@@ -88,10 +88,10 @@ hits[^fb-workload].
 
 Two things follow from a hit rate _h_ at _R_ requests per second:
 
-- **Mean read time** is `h × t_cache + (1 − h) × t_source`. For realistic values
-  for each kind of hop, see
-  [numbers to know](./numbers-to-know.md#the-latency-ladder). With a 1 ms cache
-  and a 50 ms source, 90% gives 5.9 ms and 99% gives 1.49 ms.
+- **Mean read time** is `h × t_hit + (1 − h) × t_miss`. The time of a miss
+  includes the failed lookup in the cache. For realistic values for each kind of
+  hop, see [numbers to know](./numbers-to-know.md#the-latency-ladder). With a 1
+  ms hit and a 50 ms miss, 90% gives 5.9 ms and 99% gives 1.49 ms.
 - **Load on the source** is `(1 − h) × R`. Only the misses arrive.
 
 So read a hit rate from the other end, as a _miss rate_. At 5,000 reads per
@@ -126,8 +126,8 @@ Three neighbors of this topic have their own entries:
 
 ### Reading: cache-aside and read-through
 
-The most common arrangement is _cache-aside_, also called look-aside or lazy
-loading[^memcache][^cache-aside]:
+A common arrangement is _cache-aside_, also called look-aside or lazy
+loading[^memcache][^cache-aside][^aws-strategies]:
 
 1. The application asks the cache for the key.
 2. On a hit, it returns the value and never touches the source.
@@ -187,7 +187,7 @@ and more than a quarter of the workloads use a mean TTL under twenty
 minutes[^twitter].
 
 A TTL also caps the hit rate. An entry that clients request less often than once
-per TTL has usually expired by its next request, so it rarely produces a hit.
+per TTL has usually expired by its next request, so most of its requests miss.
 With a 60-second TTL, a page that is opened every ten minutes misses each time.
 The TTL therefore limits the set of keys worth holding, however much memory
 there is[^twitter].
@@ -277,8 +277,9 @@ series:
 source: Simulation, `scripts/experiments/caching.ts`.
 ```
 
-_Figure: Every policy climbs the same slope. Each doubling of the cache buys
-five or six points of hit rate, and the policies converge as the cache grows._
+_Figure: Every policy climbs a similar slope. Each doubling of the cache buys
+about five to seven points of hit rate, and the policies converge as the cache
+grows._
 
 Then the popular keys change. The same simulation
 (`scripts/experiments/caching.ts`) runs this with a cache of 10% of the keys.
@@ -338,7 +339,8 @@ sequenceDiagram
 ```
 
 _Figure: The delete arrives before the slow reader's set, so the old value goes
-back in after the writer invalidated it. Without a TTL it would stay there._
+back in after the writer invalidated it. Without a TTL it would stay there until
+the next write or an eviction._
 
 This is Omar's lamp again, and a buyer's request read 10 just before he
 saved 12. Until the entry goes, every buyer gets a hit, and the page says 10. If
@@ -374,11 +376,11 @@ A cache buys latency and source capacity, and you pay for it in three ways.
 
 How the copy stays fresh is the main choice:
 
-| Approach                  | Staleness                             | Hit rate                               | Complexity                          |
-| ------------------------- | ------------------------------------- | -------------------------------------- | ----------------------------------- |
-| TTL only                  | Up to the TTL, always                 | Falls as the TTL shortens              | None beyond choosing the TTL        |
-| Delete on write, plus TTL | Brief, the TTL only if a delete fails | Set by cache size and the backstop TTL | Every write path names its keys     |
-| Write-through             | None for readers of the cache         | High, but memory holds unread data     | Writes pass through the cache layer |
+| Approach                  | Staleness                                                  | Hit rate                               | Complexity                          |
+| ------------------------- | ---------------------------------------------------------- | -------------------------------------- | ----------------------------------- |
+| TTL only                  | Up to the TTL, always                                      | Falls as the TTL shortens              | None beyond choosing the TTL        |
+| Delete on write, plus TTL | Brief. Up to the TTL if a delete fails or a stale set wins | Set by cache size and the backstop TTL | Every write path names its keys     |
+| Write-through             | None, if every write goes through the cache                | High, but memory holds unread data     | Writes pass through the cache layer |
 
 A TTL alone is enough when readers accept its full length. Add the delete when
 the TTL that readers would accept costs too many hits. Choose write-through when
@@ -413,9 +415,9 @@ can spread the load.
   Clients fetch many of them at once, they fit on one or two servers, and the
   requests exceed what one server can answer[^memcache].
 - **Cold cache.** A restart, a flush, or a lost node sends that share of traffic
-  to the source at once. After a full flush the share is all of it, and the
-  source was sized for the misses. Facebook does not rehash a dead node's keys
-  onto its neighbors, because that risks overloading them in turn. Instead,
+  to the source at once. After a full flush the share is at first all of it, and
+  the source was sized for the misses. Facebook does not rehash a dead node's
+  keys onto its neighbors, because that risks overloading them in turn. Instead,
   clients retry against a small spare pool, about 1% of the servers, that fills
   on demand[^memcache].
 - **Missing keys.** A request for something that does not exist misses every
@@ -436,8 +438,9 @@ can spread the load.
   read-heavy data. Over 35% of clusters were write-heavy, with more than 30% of
   requests being writes[^twitter].
 - **Redis** offers LRU, LFU, and random eviction, each over all keys or only
-  over keys that have an expiry set. It also offers a policy that evicts the
-  keys closest to expiring[^redis-eviction].
+  over keys that have an expiry set. Since version 8.6 it also offers least
+  recently modified (LRM) in both forms. One more policy evicts the keys closest
+  to expiring[^redis-eviction][^redis-86].
 
 ## Worked example
 
@@ -514,9 +517,11 @@ extra miss, so 50 edits per second add at most 50 misses per second. That gives
 traffic, 347 reads per second. A rebuild takes 200 ms, so each time its entry
 expires, 347 × 0.2 ≈ 69 requests arrive while the first rebuild is running.
 Without protection all 69 run the same query. Coalesce reloads per key so that
-one request rebuilds and the others wait. Also shorten each TTL by a small
-random amount, so that listings loaded in the same minute do not expire in the
-same second.
+one request rebuilds and the others wait. Also shorten each TTL by a random 0 to
+10%, so that listings loaded in the same second do not expire in the same
+second. Shorter TTLs cost hits, but few. The same simulation with this jitter
+still gives 86.9%, and 656 misses per second instead of 653. With the edits, the
+worst case is now 706.
 
 **Step 5 — Check a failure.** One of the four cache nodes dies and comes back
 empty. A quarter of the keys are cold.
@@ -535,14 +540,14 @@ labels:
   - "2 to 5 min"
 series:
   - name: Database load
-    values: [653, 1280, 1048, 890, 800, 701]
+    values: [656, 1236, 996, 840, 762, 689]
 source:
   Simulation, `scripts/experiments/caching.ts` (four LRU nodes, 30% of the keys
-  in total, TTL 900 s).
+  in total, TTL 900 s with up to 10% jitter, no edits).
 ```
 
 _Figure: Losing a quarter of the cache nearly doubles the database's load at
-once. The load stays at or above the limit of 800 for two minutes._
+once. The load stays above the limit of 800 for about a minute._
 
 The popular keys come back within seconds, which is why the load falls fast, but
 the long tail takes minutes. A careless flush or a restart of the whole tier can
@@ -562,9 +567,9 @@ node, and takes its 347 reads per second with it when that node dies. And an
 edit whose delete is lost stays invisible for up to about 15 minutes.
 
 **The result.** An LRU cache holds 30% of the listings, with invalidation on
-edit and a 900-second TTL behind it. It answers 86.9% of reads and leaves the
-database at 653 of its 800 reads per second. It still needs a plan for the two
-minutes after a node is lost.
+edit and a jittered 900-second TTL behind it. Before the extra misses from
+edits, it answers 86.9% of reads and leaves the database at 656 of its 800 reads
+per second. It still needs a plan for the minute after a node is lost.
 
 ## In an interview
 
@@ -632,11 +637,11 @@ read cannot displace a popular entry.
 <summary>You shorten a TTL from fifteen minutes to one minute to make data fresher, and the database falls over. Why, when the cache has plenty of memory?</summary>
 
 An entry that clients request less often than once per TTL has usually expired
-by its next request, so it rarely yields a hit. Shortening the TTL removes the
-whole tail of moderately popular keys from the set that can hit, whatever the
-capacity. In the worked example that took the hit rate from 86.9% to 73.0% and
-doubled the misses. So get freshness from invalidation on write, and keep the
-TTL long as a backstop.
+by its next request, so most of its requests miss. Shortening the TTL moves the
+whole tail of moderately popular keys into that group, whatever the capacity. In
+the worked example that took the hit rate from 86.9% to 73.0% and doubled the
+misses. So get freshness from invalidation on write, and keep the TTL long as a
+backstop.
 
 </details>
 
@@ -721,6 +726,10 @@ TTL long as a backstop.
 [^redis-eviction]:
     Redis. "Key eviction."
     <https://redis.io/docs/latest/develop/reference/eviction/>
+
+[^redis-86]:
+    Redis. "Redis 8.6." Redis documentation.
+    <https://redis.io/docs/latest/develop/whats-new/8-6/>
 
 [^stampede]:
     Vattani, Chierichetti, Lowenstein. "Optimal Probabilistic Cache Stampede

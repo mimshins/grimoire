@@ -8,7 +8,7 @@ type: problem
 status: reviewed
 tags:
   [streams, stream-processing, distributed-systems, capacity-planning, caching]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../data-and-storage/stream-processing.md
 ---
@@ -251,7 +251,7 @@ counts, and the node lists merge exactly.
 add up one second of views and send one `ZINCRBY` with the sum.
 
 - **Good at:** simplicity and freshness. You run a store you may already have,
-  and the all-time list costs almost nothing.
+  and reading the all-time list costs almost nothing.
 - **Costs:** memory for every bucket, about 80 GB at an allowance of 100 bytes a
   member, plus the union results and copies on standby nodes. A replayed view is
   added twice, so only the nightly recount makes counts exact.
@@ -418,9 +418,10 @@ minute, only 2,500 videos can truly pass, since 2,500 × 0.04% is everything.
 
 **What did it save?** Less than you may expect. 200 sketches of 9.1 MB, sent
 whole every 30 seconds, are 60 MB a second. At the peak, the raw views are 35 MB
-a second and exact partial counts are at most 7 MB a second. The sketch saves
-the merger's **memory**, not bandwidth, at this traffic. A sketch with ten times
-the error would be ten times smaller, and then send 6 MB a second.
+a second. Exact partial counts, at 20 bytes each, are at most 7 MB a second. The
+sketch saves the merger's **memory**, not bandwidth, at this traffic. A sketch
+with ten times the error would be ten times smaller, and then send 6 MB a
+second.
 
 Another family of summaries keeps a fixed number of counters for the heaviest
 items only. _Space-Saving_ is one. With _m_ counters and _N_ events, it keeps
@@ -446,17 +447,17 @@ taste. Merged lists of 100 found 94 of the true top 100. Lists of 1,000 found
 exact. Added sketches of 5 × 2,000 counters, with 1,000 candidates a shard,
 found 96.
 
-| Requirement                  | 1. Sorted set             | 2. Stream job, exact     | 3. Edge sketches              |
-| ---------------------------- | ------------------------- | ------------------------ | ----------------------------- |
-| 347,000 views a second       | 11 nodes                  | 18 workers               | Counted on the ingest servers |
-| Sliding hour and day         | Large unions, they block  | Running totals and scans | Add and subtract sketches     |
-| Live counts                  | Exact, unless replayed    | Exact for views seen     | Estimates, never too low      |
-| Late views                   | Added to the right bucket | Same                     | Added to the right sketch     |
-| One hot video                | Batch the increments      | Pre-counters             | No extra work                 |
-| Memory for counting          | About 80 GB               | About 48 GB              | About 800 MB at the merger    |
-| Final daily chart            | Nightly recount           | Nightly recount          | Nightly recount               |
-| New, unlimited kinds of keys | Memory grows              | State grows              | Memory stays fixed            |
-| Parts to run                 | Log, consumer, Redis      | Log, stream job          | Ingest summaries, merger      |
+| Requirement                  | 1. Sorted set             | 2. Stream job, exact     | 3. Edge sketches                      |
+| ---------------------------- | ------------------------- | ------------------------ | ------------------------------------- |
+| 347,000 views a second       | 11 nodes                  | 18 workers               | Counted on the ingest servers         |
+| Sliding hour and day         | Large unions, they block  | Running totals and scans | Add and subtract sketches             |
+| Live counts                  | Exact, unless replayed    | Exact for views seen     | Estimates, too low only after a crash |
+| Late views                   | Added to the right bucket | Same                     | Added to the right sketch             |
+| One hot video                | Batch the increments      | Pre-counters             | No extra work                         |
+| Memory for counting          | About 80 GB               | About 48 GB              | About 800 MB at the merger            |
+| Final daily chart            | Nightly recount           | Nightly recount          | Nightly recount                       |
+| New, unlimited kinds of keys | Memory grows              | State grows              | Memory stays fixed                    |
+| Parts to run                 | Log, consumer, Redis      | Log, stream job          | Ingest summaries, merger              |
 
 ## Recommendation
 
@@ -513,9 +514,9 @@ I'll serve that list from a cache and recount nightly."
 
 - _Count unique viewers instead of views._ Use a
   [HyperLogLog](../data-and-storage/probabilistic-data-structures.md#hyperloglog)
-  per video and bucket, which costs far more memory than one number. Sketches
-  can be merged but not subtracted, so build a window by merging the buckets
-  inside it.
+  per video and bucket, which costs far more memory than one number.
+  HyperLogLogs can be merged but not subtracted, so build a window by merging
+  the buckets inside it.
 
 ## Self-check
 

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [testing, api, messaging]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [consumer-driven contracts, consumer-driven contract testing]
 terms:
   Pact (contract): "#consumer-driven-contracts"
@@ -26,8 +26,9 @@ requires:
 - In **consumer-driven contracts**, the caller's tests write the contract and
   the called service replays it. The provider learns which fields somebody
   really uses.
-- A contract checks the shape and meaning of messages that the other side relies
-  on. Business rules and side effects belong in each service's own tests.
+- A contract checks the parts of messages that the other side relies on: fields,
+  types, and sometimes exact values. Business rules and side effects belong in
+  each service's own tests.
 - "Safe to deploy" is a question about versions: was this build verified against
   everything that runs in production now?
 - When you cannot name your consumers, compare the new OpenAPI or Protobuf
@@ -172,8 +173,9 @@ ordering failures that the contract was meant to remove.
 A consumer can publish an expectation that the provider has not built yet, and
 that should not block the provider's release. Pact's _pending pacts_ setting
 reports such a failure without failing the provider's build. Once a code branch
-of the provider passes that version of the contract, it fails again there. As of
-December 2026, Pact's documentation still asks you to switch it on[^pending].
+of the provider passes that version of the contract, a later failure does fail
+the build there. As of December 2026, Pact's documentation still asks you to
+switch it on[^pending].
 
 ### What a contract must not check
 

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [observability, web-performance, frontend, errors]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [real user monitoring, RUM, frontend observability]
 terms:
   Global error handler: "#errors-in-the-browser"
@@ -129,7 +129,7 @@ in December 2026:
   asynchronous code[^react].
 - **Vue 3.** `app.config.errorHandler` receives errors from rendering, event
   handlers, watchers, and lifecycle code. Without a handler, a production build
-  only logs the error to the console[^vue].
+  by default only logs the error to the console[^vue].
 
 #### "Script error." and nothing else
 
@@ -207,7 +207,7 @@ _attribution_ build that reports why a value was slow[^vitals]:
 | ------ | ----------------------------------------------------------------- |
 | LCP    | The element, and four parts: server wait, delay, download, render |
 | INP    | The element, and input delay, processing, and presentation delay  |
-| CLS    | The element that moved the most                                   |
+| CLS    | The first element that moved in the largest single shift          |
 
 _LCP_ measures when the main content appears, _INP_ how long the page takes to
 respond to input, and _CLS_ how much the layout jumps. A bare "INP is 480 ms"
@@ -537,9 +537,11 @@ especially on phones. `unload` is unreliable and deprecated in Chrome. Send with
 
 [^html]:
     WHATWG. "HTML Standard: runtime script errors, unhandled promise rejections,
-    and script elements." Living standard. Accessed December 2026.
-    <https://html.spec.whatwg.org/multipage/webappapis.html#runtime-script-errors>
-    and <https://html.spec.whatwg.org/multipage/scripting.html>
+    script elements, and stylesheet links." Living standard. Accessed
+    December 2026.
+    <https://html.spec.whatwg.org/multipage/webappapis.html#runtime-script-errors>,
+    <https://html.spec.whatwg.org/multipage/scripting.html>, and
+    <https://html.spec.whatwg.org/multipage/links.html#link-type-stylesheet>
 
 [^react]:
     React team. "Component: componentDidCatch and Error Boundaries." React

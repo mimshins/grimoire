@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [security, cryptography, hashing]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [encoding vs encryption, hashing vs encryption]
 terms:
   Encoding: "#encoding"
@@ -222,8 +222,9 @@ algorithms are faster and produce smaller ciphertexts. Public-key algorithms
 separate roles and make key management easier[^kms]. So real systems use _hybrid
 encryption_, where the public-key step protects a fresh symmetric key and that
 key carries the data[^kms]. The
-[TLS handshake](../core-concepts/networking-essentials.md#tls) agrees on keys
-this way before switching to symmetric encryption.
+[TLS handshake](../core-concepts/networking-essentials.md#tls) splits the work
+the same way. Both sides agree on keys with public-key cryptography, then switch
+to symmetric encryption.
 [mTLS](./mtls.md#the-handshake-with-a-client-certificate) adds certificates on
 both sides.
 
@@ -247,9 +248,10 @@ hardware security modules, and every use is an API call. To move data under a
 new key, you then re-encrypt the small data keys and leave the data alone[^kms].
 
 **[Rotation](../security/secrets-management.md#rotation)** replaces key material
-on a schedule, yearly by default in AWS KMS. Old ciphertexts still decrypt
-because KMS keeps the earlier material. Rotation does not re-encrypt data,
-rotate issued data keys, or repair a compromised one[^kms-rotate].
+on a schedule. In AWS KMS, you turn automatic rotation on for the keys that you
+manage, and its default period is a year. Old ciphertexts still decrypt because
+KMS keeps the earlier material. Rotation does not re-encrypt data, rotate issued
+data keys, or repair a compromised one[^kms-rotate].
 
 ## Trade-offs
 

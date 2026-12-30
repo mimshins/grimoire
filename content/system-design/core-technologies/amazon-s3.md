@@ -6,8 +6,8 @@ summary:
 type: technology
 status: reviewed
 tags: [object-storage, storage, distributed-systems]
-last-verified: 2026-11-19
-covers: Amazon S3 general purpose buckets, as documented in November 2026
+last-verified: 2026-12-30
+covers: Amazon S3 general purpose buckets, as documented in December 2026
 aliases: [S3, object storage, blob storage]
 terms:
   Erasure coding: "#durability"
@@ -27,7 +27,7 @@ terms:
 - You write an object whole, and you read it whole or by byte range. There is no
   partial update, no rename, and no query, only a paged LIST of keys.
 - Durability comes from redundancy across at least three availability zones,
-  with continuous checksum checks. The design target is 99.999999999%.
+  with periodic integrity checks. The design target is 99.999999999%.
 - A large object goes up as a **multipart upload**. Clients send it straight to
   S3 with **presigned URLs**, so the bytes never cross your servers.
 - Reach for it for large immutable blobs: media, backups, logs, data-lake files.
@@ -99,9 +99,11 @@ Three features soften the rule that the last write wins:
 - **Versioning** keeps every version of an object under its key, so you can undo
   an overwrite or a delete[^s3-overview].
 - **Conditional writes** make a PUT, or the completion of a multipart upload,
-  fail if the key already exists[^s3-mpu] — a
+  fail if the key already exists. They can also make it fail if the object's
+  ETag, which changes with its content, is not the one you
+  read[^s3-conditional]. That second form is a
   [compare-and-set](../concurrency-and-transactions/atomic-operations.md#compare-and-set)
-  on the key.
+  on the key, and it would have refused Omar's upload.
 - **Event notifications** tell a
   [queue, a topic](../core-concepts/message-queues.md), or a function that an
   object was created, copied, or deleted[^s3-faq].
@@ -127,8 +129,9 @@ parts[^warfield]:
 - a storage fleet of hard disks,
 - and a fleet that does background work.
 
-The service stores data redundantly on multiple devices across at least three
-availability zones[^s3-faq]. Some of that redundancy is plain
+In every storage class below except One Zone-IA, the service stores data
+redundantly on multiple devices across at least three availability
+zones[^s3-faq]. Some of that redundancy is plain
 [replication](../core-concepts/replication.md), and some is _erasure coding_. In
 erasure coding, the service splits an object into _k_ data shards and computes
 _m_ parity shards from them. Any _k_ of the _k + m_ shards rebuild the object.
@@ -152,14 +155,14 @@ Every object has a _storage class_. The colder classes suit data that you read
 less often. In exchange, they add retrieval fees, a minimum storage duration, or
 a delay before the first byte[^s3-classes].
 
-| Storage class             | Meant for data read…   | Minimum storage duration | Reading it back                 |
-| ------------------------- | ---------------------- | ------------------------ | ------------------------------- |
-| Standard                  | More than once a month | None                     | Milliseconds                    |
-| Standard-IA               | About once a month     | 30 days                  | Milliseconds, per-GB fee        |
-| Intelligent-Tiering       | In an unknown pattern  | None                     | S3 moves it between tiers       |
-| Glacier Instant Retrieval | About once a quarter   | 90 days                  | Milliseconds, per-GB fee        |
-| Glacier Flexible          | About once a year      | 90 days                  | Restore first: minutes to hours |
-| Glacier Deep Archive      | Less than once a year  | 180 days                 | Restore first: hours            |
+| Storage class             | Meant for data read…   | Minimum storage duration | Reading it back                             |
+| ------------------------- | ---------------------- | ------------------------ | ------------------------------------------- |
+| Standard                  | More than once a month | None                     | Milliseconds                                |
+| Standard-IA               | About once a month     | 30 days                  | Milliseconds, per-GB fee                    |
+| Intelligent-Tiering       | In an unknown pattern  | None                     | S3 moves it between tiers                   |
+| Glacier Instant Retrieval | About once a quarter   | 90 days                  | Milliseconds, per-GB fee                    |
+| Glacier Flexible          | About once a year      | 90 days                  | Restore first: minutes to hours, per-GB fee |
+| Glacier Deep Archive      | Less than once a year  | 180 days                 | Restore first: hours, per-GB fee            |
 
 One Zone-IA is Standard-IA in one availability zone, so it does not survive the
 loss of that zone[^s3-classes]. An _object lifecycle_ rule moves objects to
@@ -230,7 +233,7 @@ part[^aws-presigned-parts], as the [worked example](#worked-example) does.
   own advice is a cache such as a CDN in front of the bucket[^s3-patterns].
 - **Logs and data-lake files read in bulk.** Throughput comes from parallelism:
   many objects or byte ranges fetched at once[^s3-patterns].
-- **Data you cannot size in advance.** There is no capacity to provision, and
+- **Data you cannot size in advance.** Capacity is unlimited[^s3-faq], and
   lifecycle rules move what goes cold to a cheaper class[^s3-overview].
 
 ## Limits and failure modes
@@ -289,11 +292,11 @@ in ranges. Losing it should also matter more than reading it in a millisecond.
 **Look elsewhere when** part of the data changes in place, when you query by
 content, or when the read sits on a latency-critical path:
 
-| Instead of it          | When                                                                                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A database BLOB column | The bytes are small and must change in the same [transaction](../core-concepts/transactions.md) as their row. S3 is atomic per key only[^s3-overview]. |
-| A block volume         | Software needs a disk it can write at any offset, such as a database's own files.                                                                      |
-| A shared file system   | Existing programs expect paths, directories, appends, and renames, which a file system has and S3 does not[^s3-faq].                                   |
+| Instead of it          | When                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A database BLOB column | The bytes are small and must change in the same [transaction](../core-concepts/transactions.md) as their row. S3 is atomic per key only[^s3-overview].                                           |
+| A block volume         | Software needs a disk it can write at any offset, such as a database's own files.                                                                                                                |
+| A shared file system   | Existing programs expect paths, directories, appends, and renames, which a file system has and the S3 object API does not. AWS also sells S3 Files, a file system in front of a bucket[^s3-faq]. |
 
 ## Worked example
 
@@ -364,11 +367,12 @@ _Figure: The application signs and records, and the bytes go from client to S3._
   largest upload takes, or sign in batches as parts finish.
 - _The user closes the tab._ The parts stay, and you pay for them. 3,000 uploads
   × 5% × half of 2 GiB is 150 GiB of orphaned parts a day, or 4,500 GiB after a
-  month. A lifecycle rule that aborts them after 7 days caps it at 1,050 GiB.
+  month. A lifecycle rule that aborts them after 7 days caps it at about 1,050
+  GiB.
 
 **The result.** Recordings travel from the browser to S3 in 64 MiB parts. A
 dropped connection costs 10.7 seconds instead of up to 57.3 minutes, and
-abandoned parts stop at 1,050 GiB. S3 did not solve three things:
+abandoned parts stop at about 1,050 GiB. S3 did not solve three things:
 
 - Finding a recording, which is the job of the database row.
 - Fast playback, which needs a CDN.
@@ -464,6 +468,11 @@ availability, a far smaller number.
     AWS. "Uploading and copying objects using multipart upload in Amazon S3."
     Amazon S3 User Guide, 2026.
     <https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html>
+
+[^s3-conditional]:
+    AWS. "How to prevent object overwrites with conditional writes." Amazon S3
+    User Guide, 2026.
+    <https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html>
 
 [^s3-mpu-limits]:
     AWS. "Amazon S3 multipart upload limits." Amazon S3 User Guide, 2026.

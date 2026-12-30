@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [distributed-systems, membership, failure-detection]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [gossip, epidemic protocols]
 terms:
   Anti-entropy: "#anti-entropy-and-rumor-mongering"
@@ -49,9 +49,10 @@ The two obvious designs both stop scaling:
 A _gossip protocol_ is the third design: each node periodically tells a few
 peers that it picks at random, and they tell a few more. The classic study comes
 from Xerox's Clearinghouse name service. There, the system mailed each update to
-several hundred replicas and lost some of the mail, and the nightly repair
-overloaded the network[^demers]. The analysis is the same as for a spreading
-disease, hence the name _epidemic protocol_[^demers].
+every replica, and some data had several hundred of them. Mail was sometimes
+lost, and the nightly repair overloaded the network[^demers]. The analysis is
+the same as for a spreading disease, hence the name _epidemic
+protocol_[^demers].
 
 ## How it works
 
@@ -127,11 +128,11 @@ source: Simulation, `scripts/experiments/gossip-protocols.ts` (seeded).
 _Figure: A cluster four times larger needs a fixed number of extra rounds, not
 four times as many. That is about 3.4 at fanout 1 and about 1.5 at fanout 3._
 
-A larger fanout buys fewer rounds at a proportional price in messages. At 1,024
-nodes, a fanout of 3 instead of 1 cuts 18.1 rounds to 8.2 and triples the
-traffic. Most messages are redundant either way. In the figure's run at fanout
-1, for example, 316 messages teach 63 nodes. That redundancy is the fault
-tolerance.
+A larger fanout buys fewer rounds at a proportional price in messages per round.
+At 1,024 nodes, a fanout of 3 instead of 1 cuts 18.1 rounds to 8.2. Each node
+that knows sends three times as many messages per round. Most messages are
+redundant either way. In the figure's run at fanout 1, for example, 316 messages
+teach 63 nodes. That redundancy is the fault tolerance.
 
 ### Push, pull, and push-pull
 

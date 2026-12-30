@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [retrieval, llm, evaluation]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [RAG]
 terms:
   Query rewriting: "#rewriting-the-query"
@@ -270,9 +270,12 @@ Deletion needs the same care, because removing a file from its source does not
 always remove its passages. Azure's documentation for blob storage says "an
 indexer doesn't track object deletion in data sources". It suggests a soft
 delete, where the file is first only marked as deleted, so the indexer can see
-the mark and remove the passages[^azure-del]. OpenAI says that removing a file
-from a vector store is eventually consistent, so search may still return it for
-a short period[^openai-ret].
+the mark and remove the passages. The setting must be in place before the first
+indexer run[^azure-del]. It does not cover a file that a parsing mode turns into
+many entries, such as one per CSV row. You delete those entries
+yourself[^azure-del][^azure-many]. OpenAI says that removing a file from a
+vector store is eventually consistent, so search may still return it for a short
+period[^openai-ret].
 
 Key every passage by document ID, so one delete removes all of them. Compare the
 index with the source on a schedule to catch missed events. Caches of past
@@ -332,17 +335,20 @@ A [context window](../model-foundations/context-windows.md) of a million tokens
 can hold several long books. Sending everything removes the search step and its
 misses. The evidence points both ways.
 
-| Study                                      | For sending everything                                                               | For retrieving                                                                                         |
-| ------------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| GPT-4o, 13,628 questions, 12 datasets[^li] | Long context was right on 56.3%, retrieval on 49.0%                                  | Only retrieval was right on 1,294 questions, almost 10%. It won on dialogues under exact match         |
-| LaRA, 128K tokens, 11 models[^lara]        | GPT-4o and Claude 3.5 Sonnet beat retrieval on reasoning questions by about 9 points | A 12B open model scored 38 points higher overall. All 11 did better at spotting unanswerable questions |
+| Study                               | For sending everything                                                               | For retrieving                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| 13,628 questions, 12 datasets[^li]  | Long context was right on 56.3%, retrieval on 49.0%                                  | Only retrieval was right on 1,294 questions, almost 10%. It won on dialogues under exact match         |
+| LaRA, 128K tokens, 11 models[^lara] | GPT-4o and Claude 3.5 Sonnet beat retrieval on reasoning questions by about 9 points | A 12B open model scored 38 points higher overall. All 11 did better at spotting unanswerable questions |
 
 Both studies tested models from 2024, and each compared against one retrieval
-setup. The first one's retriever also searched summaries of passages, and weaker
-retrievers did worse. Newer models may read long inputs better, and better
-retrieval also moves the result. The fair reading is that a capable model given
-a whole document often beats passages from it. That says little about a large
-collection of documents, which may not fit at all.
+setup. The first one kept only questions that GPT-4o could not answer without
+the documents. It says the two methods used the same model to answer, and names
+that model only for the retriever comparison, where it was GPT-4o. Its retriever
+also searched summaries of passages, and weaker retrievers did worse. Newer
+models may read long inputs better, and better retrieval also moves the result.
+The fair reading is that a capable model given a whole document often beats
+passages from it. That says little about a large collection of documents, which
+may not fit at all.
 
 Long inputs also delay the
 [first token](../building-with-models/llm-inference.md#prefill-and-decode) and
@@ -514,7 +520,8 @@ removal has not reached search yet.
 
 [^lara]:
     Li, K. and colleagues. "LaRA: Benchmarking Retrieval-Augmented Generation
-    and Long-Context LLMs." ICML, 2025. <https://arxiv.org/abs/2502.09977>
+    and Long-Context LLMs – No Silver Bullet for LC or RAG Routing." ICML, 2025.
+    <https://arxiv.org/abs/2502.09977>
 
 [^owasp]:
     OWASP, "LLM01:2026 Prompt Injection." OWASP Top 10 for LLM
@@ -540,6 +547,12 @@ removal has not reached search yet.
     Microsoft, "Document-level access control in Foundry IQ (Azure AI Search)."
     Microsoft Learn, 2026.
     <https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview>
+
+[^azure-many]:
+    Microsoft, "Indexing blobs and files to produce multiple search documents."
+    Microsoft Learn.
+    <https://learn.microsoft.com/en-us/azure/search/search-how-to-index-azure-blob-one-to-many>
+    Accessed December 2026.
 
 [^azure-del]:
     Microsoft, "Change and delete detection using indexers for Azure Storage in

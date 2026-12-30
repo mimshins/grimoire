@@ -66,7 +66,9 @@ console.log(
 // Contextual retrieval over 400-token chunks, without prompt caching.
 const chunks = cut(DOC_TOKENS, 400, 0).length;
 console.log("context calls", chunks * DOCS);
-console.log("context input tokens", chunks * (DOC_TOKENS + 400) * DOCS);
+// Each call reads the document and one chunk. One document's chunks add up to
+// the document again, because the last chunk is shorter than 400.
+console.log("context input tokens", (chunks + 1) * DOC_TOKENS * DOCS);
 console.log("context output tokens", chunks * CONTEXT_TOKENS * DOCS);
 console.log("embedded tokens/doc", DOC_TOKENS + chunks * CONTEXT_TOKENS);
 

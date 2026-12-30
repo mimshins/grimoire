@@ -6,7 +6,7 @@ summary:
 type: technology
 status: reviewed
 tags: [database, analytics, columnar, storage-engine]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 covers: ClickHouse 26.8 LTS
 terms:
   MergeTree: "#tables-parts-and-granules"
@@ -116,9 +116,9 @@ When clients cannot batch, **asynchronous inserts** let the server do it. The
 server collects rows from many inserts in a memory buffer and writes them
 together[^insert]. This mode is on by default in 26.8[^settings]. By default the
 client's insert returns only after the flush, so an error reaches the
-client[^insert][^settings]. A flush happens when the buffer reaches 10 MiB, or
-after a timeout that adapts between 50 and 200 ms on a self-managed
-server[^insert].
+client[^insert][^settings]. A flush happens when the buffer reaches 10 MiB or
+450 inserts, or after a timeout. That timeout adapts between 50 and 200 ms on a
+self-managed server[^insert].
 
 If you set `wait_for_async_insert = 0`, the server answers as soon as the data
 is buffered. A crash can then lose data that the client believes is
@@ -241,8 +241,8 @@ the patches until merges absorb them[^update]. It was beta in 26.8[^settings]
 and became generally available in 26.10[^changelog]. It needs two table
 settings, `enable_block_number_column` and `enable_block_offset_column`, which
 you can set only when you create the table[^update][^mtsettings]. The
-documentation designed it for up to about 10% of a table[^update]. A lightweight
-`UPDATE` cannot change a sorting or partition key column[^update].
+documentation says it is meant for up to about 10% of a table[^update]. A
+lightweight `UPDATE` cannot change a sorting or partition key column[^update].
 
 ### Replicas and shards
 

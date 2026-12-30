@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [consistency, availability, replication, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [CAP theorem]
 terms:
   PACELC: "#pacelc-the-trade-you-make-every-day"
@@ -171,9 +171,9 @@ The slogan suggests a menu of three equal items. Brewer himself later called the
    partitions will not happen. When one does, the system still has to choose C
    or A[^brewer-2012]. So the choice is between two letters, not three.
 2. **The choice exists only during a partition.** While every message arrives, a
-   system can be both consistent and available, as long as its nodes have clocks
-   to time out lost messages[^gilbert-lynch]. So there is little reason to give
-   up either[^brewer-2012].
+   system can be both consistent and available. If it must also answer during a
+   partition, its nodes need clocks to time out lost messages[^gilbert-lynch].
+   So there is little reason to give up either[^brewer-2012].
 3. **It is not one choice per system.** The decision can differ by subsystem, by
    operation, and even by the data or the user involved[^brewer-2012].
 4. **Nobody is owed two, and none of the three is all-or-nothing.** Many systems
@@ -249,9 +249,9 @@ be allowed, because the two operations overlap.
 Two neighbors are often confused with it:
 
 - _Sequential consistency_ asks only that some single order explains every
-  result. It need not match real time, so a read may miss a write that finished
-  before the read began[^herlihy-wing]. Marta could still see seat 14 as free
-  after the call.
+  result and keeps each client's own operations in sequence. It need not match
+  real time, so a read may miss a write that finished before the read
+  began[^herlihy-wing]. Marta could still see seat 14 as free after the call.
 - [Serializability](../concurrency-and-transactions/serializability.md) is about
   transactions that touch several objects. They must behave as if they ran one
   after another, in some order. Linearizability is the special case of _strict_
@@ -262,10 +262,10 @@ Two neighbors are often confused with it:
 **Causal consistency.** Suppose one operation
 [could have influenced](../distributed-coordination/time-and-clocks.md#happens-before)
 another, because the same client did both in sequence or because the second read
-what the first wrote. Then every replica shows them in that order. Operations
-with no such link may appear in different orders on different replicas[^cops].
-For example, a reply is never visible before the message it answers, but two
-unrelated messages may arrive in either order.
+what the first wrote. A chain of such links counts too. Then every replica shows
+them in that order. Operations with no such link may appear in different orders
+on different replicas[^cops]. For example, a reply is never visible before the
+message it answers, but two unrelated messages may arrive in either order.
 
 **Session guarantees.** These are promises to one client about its own sequence
 of requests, a _session_[^terry]. Under
@@ -279,19 +279,20 @@ the new profile.
 
 **Eventual consistency.** If no new updates arrive, all reads eventually return
 the last written value[^vogels]. It says nothing about what a read returns
-before then. That period is the _inconsistency window_, and its length depends
-on network delay, load, and the number of replicas[^vogels].
+before then. That period is the _inconsistency window_. If nothing fails, its
+maximum length depends on network delay, load, and the number of
+replicas[^vogels].
 
 What matters for a design is which of these survive a partition without refusing
 anyone:
 
-| Model            | The client can rely on                | A replica cut off from the rest can still provide it?  |
-| ---------------- | ------------------------------------- | ------------------------------------------------------ |
-| Linearizable     | Every read sees every completed write | No[^hat], and this is CAP                              |
-| Causal           | Dependent operations appear in order  | Only for clients that stay with the same replica[^hat] |
-| Read-your-writes | Its own writes                        | Only for clients that stay with the same replica[^hat] |
-| Monotonic reads  | Never going back in time              | Yes[^hat]                                              |
-| Eventual         | Replicas converge once writes stop    | Yes[^hat]                                              |
+| Model            | The client can rely on                | A replica cut off from the rest can still provide it?         |
+| ---------------- | ------------------------------------- | ------------------------------------------------------------- |
+| Linearizable     | Every read sees every completed write | No[^hat], and this is CAP                                     |
+| Causal           | Dependent operations appear in order  | Only for clients that stay with the same replica[^hat]        |
+| Read-your-writes | Its own writes                        | Only for clients that stay with the same replica[^hat]        |
+| Monotonic reads  | Never going back in time              | Yes, if replicas show only writes that all of them have[^hat] |
+| Eventual         | Replicas converge once writes stop    | Yes[^hat]                                                     |
 
 Causal consistency is close to the ceiling. Mahajan, Alvisi, and Dahlin prove a
 limit for systems that stay always available and converge. No such system can
@@ -315,8 +316,8 @@ flowchart TD
     Q3 -- no --> E[Eventual]
 ```
 
-_Figure: Take the first branch that applies. Most operations in most products
-fall through to the bottom two._
+_Figure: Take the first branch that applies. Many operations fall through to the
+bottom two._
 
 Many stores let each request make this choice, and [In practice](#in-practice)
 lists how.
@@ -325,12 +326,12 @@ lists how.
 
 Neither side is free. What changes is who pays, and when.
 
-| Cost               | Favoring consistency (linearizable)                       | Favoring availability (weaker models)                  |
-| ------------------ | --------------------------------------------------------- | ------------------------------------------------------ |
-| Latency, every day | Each operation waits for replicas elsewhere               | The nearest replica answers                            |
-| During a partition | The side without a majority refuses                       | Every side answers, and some answers are stale         |
-| After a partition  | The cut-off side catches up, with nothing to repair       | You must merge conflicting writes, or drop one         |
-| Burden on the team | Invariants hold without anyone listing them[^brewer-2012] | The team must know its invariants and write the repair |
+| Cost               | Favoring consistency (linearizable)                               | Favoring availability (weaker models)                  |
+| ------------------ | ----------------------------------------------------------------- | ------------------------------------------------------ |
+| Latency, every day | Each operation waits for replicas elsewhere                       | The nearest replica answers                            |
+| During a partition | The side without a majority refuses                               | Every side answers, and some answers are stale         |
+| After a partition  | The cut-off side catches up, with nothing to repair               | You must merge conflicting writes, or drop one         |
+| Burden on the team | Invariants tend to hold without anyone listing them[^brewer-2012] | The team must know its invariants and write the repair |
 
 Pay for the first column when the damage cannot be undone, as when two people
 hold tickets for one seat. Choose the second when a wrong answer corrects
@@ -346,7 +347,7 @@ apart[^cosmos]. etcd notes that linearizable requests must pass through
 stale read to avoid that[^etcd]. [DynamoDB](../core-technologies/dynamodb.md)
 charges twice as much for a strongly consistent read as for an eventually
 consistent one[^dynamodb]. Abadi cites studies in which as little as 100 ms of
-added latency sharply lowers the chance that a customer keeps
+added latency can sharply lower the chance that a customer keeps
 interacting[^abadi].
 
 There is ground between the two:
@@ -595,10 +596,11 @@ only safe move.
 <details>
 <summary>A user changes their display name. One reload shows the old name, the next shows the new one, and the next shows the old one again. Which guarantees are missing, and does the fix require linearizability?</summary>
 
-The first reload violates read-your-writes, and the last violates monotonic
-reads. Neither needs linearizability. Both are session guarantees. You can keep
-the user on one replica. Alternatively, have the session carry the version it
-last wrote or saw, and read only from replicas that have reached it.
+The first reload violates read-your-writes. The last violates it again, and
+violates monotonic reads too. Neither needs linearizability. Both are session
+guarantees. You can keep the user on one replica, for writes as well as reads.
+Alternatively, have the session carry the version it last wrote or saw, and read
+only from replicas that have reached it.
 
 </details>
 

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [consensus, replication, availability, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [Raft, distributed consensus]
 terms:
   Replicated state machine: "#one-log-many-state-machines"
@@ -27,8 +27,9 @@ requires:
 - _Consensus_ is several machines agreeing on one value so that the decision
   survives crashes and lost messages. When they repeat it slot after slot, every
   machine gets the same ordered log.
-- Raft elects one leader per numbered _term_. The leader appends commands to its
-  log, and an entry is _committed_ once a majority of nodes stores it.
+- Raft elects at most one leader per numbered _term_. The leader appends
+  commands to its log, and an entry of its own term is _committed_ once a
+  majority of nodes stores it.
 - Any two majorities share a node. Because of that overlap, two leaders cannot
   win the same term, and a new leader always holds every committed entry.
 - The price is 2*f* + 1 nodes to survive _f_ failures. You also pay a round trip
@@ -251,8 +252,8 @@ distinguished proposer acts as leader[^paxos]. Raft produces a result equivalent
 to Multi-Paxos, but it differs in structure: it has a stronger leader, and
 entries flow only from leader to followers[^raft]. Two other leader-based
 protocols solve the same problem. One is Viewstamped Replication, which the Raft
-authors name as the closest relative of Raft[^raft]. The other is Zab, the
-atomic broadcast inside
+authors call the most notable of the algorithms similar to Raft[^raft]. The
+other is Zab, the atomic broadcast inside
 [ZooKeeper](../core-technologies/zookeeper.md#the-ensemble-and-zab)[^zookeeper].
 
 ## Trade-offs
@@ -279,7 +280,7 @@ atomic broadcast inside
   lease that trusts clocks to drift within a bound[^raft] (see
   [Leases and Fencing](./leases-and-fencing.md)).
 
-Two alternatives give up the agreed order to avoid these costs.
+Two alternatives do without consensus on each write to avoid these costs.
 [Leaderless quorums](../core-concepts/replication.md#leaderless-replication-and-quorums)
 let any replica accept a write, and
 [asynchronous followers](../core-concepts/replication.md#synchronous-and-asynchronous-followers)
@@ -295,12 +296,12 @@ stale reads or a few lost writes are acceptable.
   change is also a log entry that needs a majority.
 - **Leader churn.** Raft needs the time to reach all servers to be about ten
   times shorter than the election timeout[^raft]. A slow disk or a long
-  cross-data-center round trip breaks that, and the cluster keeps losing its
-  leader[^etcd].
+  cross-data-center round trip can break that, and then the cluster may keep
+  losing its leader[^etcd].
 - **A disruptive rejoin.** A node that is cut off keeps raising its term. When
   it reconnects, the larger term forces the leader to step down, although the
-  node cannot win. A _Pre-Vote_ phase stops this, because a node then raises its
-  term only after a majority says that it would vote for the node[^thesis].
+  leader was healthy. A _Pre-Vote_ phase stops this, because a node then raises
+  its term only after a majority says that it would vote for the node[^thesis].
 
 ## In practice
 

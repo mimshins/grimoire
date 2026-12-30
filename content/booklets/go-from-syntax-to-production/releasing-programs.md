@@ -261,8 +261,8 @@ not very well. Here are two requests in the log of the server, one from his
 "route":"GET /orders/{id}","agent":"dispatchctl/v1.0.1","status":200
 ```
 
-`Go-http-client/1.1` is what every Go program sends if you don't set a
-`User-Agent`. One line in the client changes that:
+`Go-http-client/1.1` is what Go's HTTP client sends over HTTP/1.1 if you don't
+set a `User-Agent`.[^agent] One line in the client changes that:
 
 ```go
 req.Header.Set("User-Agent", stamp.UserAgent("dispatchctl"))
@@ -681,8 +681,8 @@ in the variables there, which is what most people open a debugger for.
 
 And govulncheck gets blunter, as [chapter 12](./living-with-dependencies.md)
 showed, because it reads that table to see which functions are in there.[^vuln]
-On Ruben's file it found six holes that the code can reach. We stripped the same
-program, and it found eight.
+On Ruben's file it found six holes in functions that the program contains. We
+stripped the same program, and it found eight.
 
 Our rule follows from who will look at the file later. Strip what goes to
 laptops. Nobody will attach a debugger to Ruben's copy, and he does have to
@@ -1009,13 +1009,13 @@ Vulnerability #4: GO-2026-7038
 Your code is affected by 6 vulnerabilities from the Go standard library.
 ```
 
-Nobody touched that file for seven weeks, and it collected six findings. The
-program has the old library inside, and only a new build replaces it
-([chapter 12](./living-with-dependencies.md)). On our new build govulncheck says
-"No vulnerabilities found." The files that we ship are stripped, so don't scan
-those. Once a week, check out the tag of the last release, build it without
-`-s`, and scan the result. It tells you when it's time for a v1.0.2 with no
-changes in it at all.
+Nobody touched that file for seven weeks, and today govulncheck finds six
+problems in it. The program has the old library inside, and only a new build
+replaces it ([chapter 12](./living-with-dependencies.md)). On our new build
+govulncheck says "No vulnerabilities found." The files that we ship are
+stripped, so don't scan those. Once a week, check out the tag of the last
+release, build it without `-s`, and scan the result. It tells you when it's time
+for a v1.0.2 with no changes in it at all.
 
 ## Getting it to people
 
@@ -1181,24 +1181,24 @@ digit by digit, including the hash. Nobody had the heart to stop him.
 
 ## Cheat sheet
 
-| You want to                            | Do this                                      |
-| -------------------------------------- | -------------------------------------------- |
-| Know what a file was built from        | `go version -m file`                         |
-| Check a whole directory of programs    | `go version dir`                             |
-| Read it inside the program             | `debug.ReadBuildInfo()`                      |
-| Give a program its version             | `git tag v1.0.1`, then build                 |
-| Get the tag in CI                      | Fetch the whole history, `fetch-depth: 0`    |
-| Set something that Go can't know       | `-ldflags "-X main.server=https://…"`        |
-| Install a program at a version         | `go install path@v1.0.1`                     |
-| Build for another system               | `GOOS=windows GOARCH=amd64 go build`         |
-| List the systems                       | `go tool dist list`                          |
-| Run on any Linux                       | `CGO_ENABLED=0`                              |
-| Time zones on Windows                  | `-tags timetzdata`                           |
-| Let others rebuild it                  | `-trimpath`, and the same Go version         |
-| Make it a third smaller                | `-ldflags "-s -w"`, for laptops only         |
-| Try a release                          | `goreleaser release --snapshot --clean`      |
-| Check a download                       | `shasum -a 256 -c --ignore-missing sums.txt` |
-| Look for known holes in a shipped file | `govulncheck -mode=binary file`              |
+| You want to                             | Do this                                      |
+| --------------------------------------- | -------------------------------------------- |
+| Know what a file was built from         | `go version -m file`                         |
+| Check a whole directory of programs     | `go version dir`                             |
+| Read it inside the program              | `debug.ReadBuildInfo()`                      |
+| Give a program its version              | `git tag v1.0.1`, then build                 |
+| Get the tag in CI                       | Fetch the whole history, `fetch-depth: 0`    |
+| Set something that Go can't know        | `-ldflags "-X main.server=https://…"`        |
+| Install a program at a version          | `go install path@v1.0.1`                     |
+| Build for another system                | `GOOS=windows GOARCH=amd64 go build`         |
+| List the systems                        | `go tool dist list`                          |
+| Run on any Linux                        | `CGO_ENABLED=0`                              |
+| Time zones on Windows                   | `-tags timetzdata`                           |
+| Let others rebuild it                   | `-trimpath`, and the same Go version         |
+| Make it a third smaller                 | `-ldflags "-s -w"`, for laptops only         |
+| Try a release                           | `goreleaser release --snapshot --clean`      |
+| Check a download                        | `shasum -a 256 -c --ignore-missing sums.txt` |
+| Look for known holes in a built program | `govulncheck -mode=binary file`, unstripped  |
 
 ## Self-check
 
@@ -1299,13 +1299,18 @@ Solutions are in [appendix A](./solutions.md).
     [_Go 1.28 Release Notes (draft)_](https://tip.golang.org/doc/go1.28), read
     on 30 December 2026.
 
+[^agent]:
+    The Go Authors,
+    [_Package net/http_](https://pkg.go.dev/net/http@go1.27.5#Request.Write),
+    method `Request.Write`, Go 1.27 documentation, 2026.
+
 [^link]:
     The Go Authors, [_link command_](https://pkg.go.dev/cmd/link), Go 1.27
     documentation, 2026.
 
 [^modref]:
     The Go Authors, [_Go Modules Reference_](https://go.dev/ref/mod#go-install),
-    section "go install".
+    sections "go install" and "Major version suffixes".
 
 [^porting]:
     The Go Authors, [_Porting policy_](https://go.dev/wiki/PortingPolicy), Go
@@ -1432,7 +1437,8 @@ Solutions are in [appendix A](./solutions.md).
   of the places where a build picks up something you never meant to give it.
 - The documentation of
   [`debug.BuildSetting`](https://pkg.go.dev/runtime/debug#BuildSetting). It
-  lists every key that `go version -m` can show.
+  explains many of the keys that `go version -m` can show, though not `-ldflags`
+  or `-tags`.
 - GoReleaser's page on
   [the Go builder](https://goreleaser.com/customization/builds/builders/go/).
   Read the comments in the long example, and you'll know what the tool can do.

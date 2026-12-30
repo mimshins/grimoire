@@ -6,7 +6,7 @@ summary:
 type: chapter
 status: reviewed
 tags: [postgresql, sql, joins, data-types]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 1
 terms:
   logical order: "#the-order-a-query-means"
@@ -346,8 +346,8 @@ rows, and then both sides are wrong.
 
 ### NULL, and the courier who is not courier 7
 
-Courier 7 delivered 1,614 orders this year. So how many were not hers? The two
-answers ought to add up to a million:
+Courier 7 has 1,614 orders this year, delivered or on their way. So how many
+were not hers? The two answers ought to add up to a million:
 
 ```sql
 SELECT count(*) FILTER (WHERE courier_id = 7)  AS hers,
@@ -444,9 +444,9 @@ value with a new one, where "it was empty before" is a change worth noticing.
 
 `NULL` has two more habits, and they seem to contradict the rest. `DISTINCT`
 treats all nulls as equal,[^distinct] and so does `GROUP BY`, which puts them
-into one group. Aggregates skip them. So `count(courier_id)` counts the orders
-that have a courier, while `count(*)` counts rows. And `sum` over no rows is
-`NULL`, where you'd expect a zero.[^aggregate] Bram has no refund, and watch
+into one group. Most aggregates skip them. So `count(courier_id)` counts the
+orders that have a courier, while `count(*)` counts rows. And `sum` over no rows
+is `NULL`, where you'd expect a zero.[^aggregate] Bram has no refund, and watch
 what that does to a subtraction:
 
 ```sql
@@ -1455,15 +1455,15 @@ refund counts. Ask before you write it, since it's awkward to ask afterwards.
 | Anti: `NOT EXISTS`   | Is there none?             | 0 or 1                                    | `NOT IN` and one `NULL`           |
 | `LATERAL`            | For each, the latest few   | Up to its `LIMIT`                         | `CROSS` drops rows with no result |
 
-| With a `NULL`                                  | You get                       | Use                           |
-| ---------------------------------------------- | ----------------------------- | ----------------------------- |
-| `x = NULL`, `x <> NULL`                        | unknown                       | `IS NULL`, `IS DISTINCT FROM` |
-| `NOT` unknown                                  | unknown                       | `(…) IS NOT TRUE`             |
-| unknown `AND false`, unknown `OR true`         | false, true                   |                               |
-| `x NOT IN (…)`, with a null in `x` or the list | false or unknown, never true  | `NOT EXISTS`                  |
-| `count(x)`, `sum(x)`, `avg(x)`                 | nulls are skipped             | `count(*)` to count rows      |
-| `sum(x)` over no rows                          | `NULL`                        | `coalesce(sum(x), 0)`         |
-| `GROUP BY`, `DISTINCT`, `UNION`                | nulls are equal to each other |                               |
+| With a `NULL`                                  | You get                              | Use                           |
+| ---------------------------------------------- | ------------------------------------ | ----------------------------- |
+| `x = NULL`, `x <> NULL`                        | unknown                              | `IS NULL`, `IS DISTINCT FROM` |
+| `NOT` unknown                                  | unknown                              | `(…) IS NOT TRUE`             |
+| unknown `AND false`, unknown `OR true`         | false, true                          |                               |
+| `x NOT IN (…)`, with a null in `x` or the list | never true, unless the list is empty | `NOT EXISTS`                  |
+| `count(x)`, `sum(x)`, `avg(x)`                 | nulls are skipped                    | `count(*)` to count rows      |
+| `sum(x)` over no rows                          | `NULL`                               | `coalesce(sum(x), 0)`         |
+| `GROUP BY`, `DISTINCT`, `UNION`                | nulls are equal to each other        |                               |
 
 | For                    | Use                              | Avoid                                  |
 | ---------------------- | -------------------------------- | -------------------------------------- |

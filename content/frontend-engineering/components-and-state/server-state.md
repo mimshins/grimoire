@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, caching, concurrency, http]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [data fetching, client-side data cache]
 terms:
   Server state: "#a-copy-that-goes-stale"
@@ -94,7 +94,7 @@ fetch function reads belongs in the key[^tq-keys].
 
 The second job of the map is _request deduplication_. While a request for a key
 is in flight, later callers get the same promise and start nothing. SWR, a
-data-fetching library, sets the limit by time instead. By default it shares one
+data-fetching library, also removes repeats by time. By default it shares one
 request between calls with the same key inside a window of 2 seconds[^swr]. The
 server side has the same idea under the name
 [request coalescing](../../system-design/reliability/cache-stampede.md#coalescing-inside-one-process).
@@ -192,9 +192,9 @@ example when a pointer rests on a link or the link gets keyboard focus.
 [Route prefetching](./client-side-routing.md#loading-before-you-leave) covers
 when that pays off. It spends requests on pages the user may never open.
 
-Some waterfalls are real: you need the user's account before you know which team
-to load. Then change the API so one request returns both, or make the join on
-the server, where each round trip is shorter.
+Some waits are real: you need the user's account before you know which team to
+load. Then change the API so one request returns both, or make the join on the
+server, where each round trip is shorter.
 [GraphQL](../../system-design/core-concepts/api-design.md#three-styles-of-contract)
 lets one request name nested data, but the server can then meet
 [the N+1 problem](../../system-design/data-and-storage/n-plus-one.md#between-services)

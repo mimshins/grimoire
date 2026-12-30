@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, state-management, concurrency, latency]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [optimistic UI]
 terms:
   Rollback (UI): "#rolling-back"
@@ -24,7 +24,7 @@ requires:
 - An _optimistic update_ shows the expected result of a change before the server
   confirms it. The server still decides, so the screen holds a guess for a
   while.
-- Restoring a saved copy (a _snapshot_) is safe with one change in flight. With
+- Restoring a saved copy (a _snapshot_) works with one change in flight. With
   two, it can erase the other change or leave the screen wrong.
 - Keep the server's data apart from a list of pending changes. Draw the screen
   by replaying the list on the data, so a failed change is simply removed.
@@ -95,8 +95,9 @@ The TanStack Query (v5) guide documents this shape. It saves the cached value in
 settles[^tanstack-optimistic]. That final refetch matters, because it repairs a
 wrong restore one round trip later, if the refetch succeeds.
 
-With one change in flight this is correct, because the snapshot is exactly what
-the server has.
+With one change in flight this is correct, as long as no newer server data
+arrives before the failure. The snapshot is then still the last value the server
+sent.
 
 ### Several changes in flight
 
@@ -349,10 +350,10 @@ a
 [compensating action](../../system-design/concurrency-and-transactions/saga.md#compensation-is-not-rollback).
 
 The accessibility standard WCAG 2.2 has a level AA rule for some pages. It
-covers legal commitments, payments, and changing or deleting the user's data. A
-submission there must be reversible, checked for errors with a chance to correct
-them, or confirmed after review[^wcag]. The same document says that it does not
-ask for a confirmation on every save or edit.
+covers legal commitments, payments, test answers, and changing or deleting the
+user's data. A submission there must be reversible, checked for errors with a
+chance to correct them, or confirmed after review[^wcag]. The same document says
+that it does not ask for a confirmation on every save or edit.
 
 ## Trade-offs
 

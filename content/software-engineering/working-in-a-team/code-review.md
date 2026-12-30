@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [code-review, teamwork, code-quality]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [peer review, pull request review]
 terms:
   Review nit: "#reviewing-well"
@@ -385,7 +385,7 @@ taking more than a day.
 1. **Find the load.** There are 1,500 ÷ 800 = 1.875 changes a day. Each needs
    100 minutes, so review needs 3.1 of the 4 hours. The load is 78%.
 2. **Find the wait.** The 4 review hours are spread over an 8-hour day, so one
-   change occupies 3.3 working hours. The mean wait is 0.78 ÷ 0.22 × 3.3, or
+   change occupies 3.33 working hours. The mean wait is 0.781 ÷ 0.219 × 3.33, or
    11.9 hours, which is about one and a half days.
 3. **Test the obvious fix.** At 200 lines there are 7.5 changes a day, each 40
    minutes. That is 5 hours of work in 4 hours, so the queue never clears.

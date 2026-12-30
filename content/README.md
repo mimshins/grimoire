@@ -14,25 +14,28 @@ quickly before an interview, a design review, or a decision that depends on it.
 
 ## How to read an entry
 
-Every entry has the same shape, so you always know where to look:
+Most entries have the same shape, so you know where to look:
 
 - **TL;DR** — the whole idea in a minute. Read this when you are reviewing.
 - **How it works** — the mechanics, with diagrams, charts, and figures you can
   poke at.
-- **Trade-offs** and **Failure modes** — what it costs and how it breaks.
+- **Trade-offs** and often **Failure modes** — what it costs and how it breaks.
 - **Worked example** — one realistic problem, solved step by step with what the
   entry taught.
 - **In an interview** — when to bring it up and how to say it.
 - **Self-check** — questions to answer before you open the answer.
-- **Sources** — where every claim comes from.
+- **Sources** — where the facts come from.
 
 An entry about a product, in Core Technologies, has a different middle: **What
 it is good at**, **Limits and failure modes**, and **Choosing it**. It also
-names the version it describes.
+names the version it describes, or the month of the documentation when the
+product has no version.
 
 An entry in [Interview Problems](./system-design/interview-problems/README.md)
+or
+[Frontend Interview Problems](./frontend-engineering/interview-problems/README.md)
 states a question and answers it with **three solutions**. It then puts them
-side by side in a **Comparison**, and ends with one **Recommendation** and what
+side by side in a **Comparison**, and gives one **Recommendation** and what
 would change it.
 
 A _reviewed_ mark means that the entry passed a check against its sources. An

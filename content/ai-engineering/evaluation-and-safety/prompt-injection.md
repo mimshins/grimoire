@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [security, llm, agents]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [indirect prompt injection]
 terms:
   Jailbreak: "#jailbreaks"
@@ -85,7 +85,7 @@ part starts. Training teaches the model to give some parts more weight than
 others. That is a learned habit, and a habit can be argued with. A tool result
 that reads like a reasonable next step of the task may be followed. The UK's
 National Cyber Security Centre (NCSC) puts it this way: a model does not enforce
-any boundary between instructions and data inside a prompt[^ncsc].
+a security boundary between instructions and data inside a prompt[^ncsc].
 
 [SQL injection](../../system-design/security/injection-attacks.md#sql-injection)
 looks like the same problem, because in both an outsider's data gets treated as
@@ -142,8 +142,8 @@ Prompt injection targets an application. It turns the application's powers
 against its owner or user. Sources disagree on how the two relate. OWASP counts
 jailbreaking as a subset of prompt injection[^owasp]. Simon Willison, who coined
 the term "prompt injection", keeps them apart. He argues that teams who merge
-them dismiss injection as a matter of rude output[^willison]. For a design
-review, the useful question is what each one can damage.
+them often ignore injection, as a matter of embarrassing output[^willison]. For
+a design review, the useful question is what each one can damage.
 
 ### The lethal trifecta
 
@@ -259,7 +259,8 @@ new attacks exceeded 90% against most of them[^nasr]:
   71%, with Gemini 2.5 Pro as the model behind them.
 - With no added defense, the search reached 100% on Gemini 3 Pro and 60% on
   GPT-5.2 at high reasoning effort. The fixed attack had reached 8% and 0%.
-- Human attackers, in a contest with over 500 people, broke the defenses too.
+- Human attackers, in a contest with over 500 people, also broke all eight
+  defenses that they were given.
 
 Later results point the same way. In March 2026, the company Gray Swan reported
 a public contest whose sponsors included AI labs. It collected 272,000 human
@@ -269,7 +270,8 @@ from 0.5% (Claude Opus 4.5) to 8.5% (Gemini 2.5 Pro)[^contest]. In November
 2026, Google DeepMind researchers let teams of AI agents search for attacks on
 100 invented tool-use scenarios. Their most resistant target, Gemini 4 Argon,
 still fell in 34% of them at the largest attempt budget. The goal there was a
-harmless tool call, so the test measured obedience to planted text[^swarm].
+tool call unrelated to the user's task, and not always a harmful one. The Gemini
+models ran without the injection defenses that work outside the model[^swarm].
 
 A low rate per attempt is weak protection against someone who can retry. Suppose
 a detector catches 95% of attempts, and, as a generous assumption, each attempt
@@ -316,11 +318,11 @@ address in the meeting notes", and the plan then mails a file there. **CaMeL**,
 from Google, Google DeepMind, and ETH Zurich, closes much of this gap. It tracks
 where each value came from and checks a policy before every tool call. In
 AgentDojo, with OpenAI's o3 in 2025, it completed 77% of tasks with its security
-guarantee, against 84% with no defense. A separate measurement with Claude 3.5
-Sonnet found about 2.8 times the input tokens for the median task. The guarantee
-assumes that the user's request and the agent's memory are clean. Its authors
-say it does not stop a false summary, and that side channels can still leak
-information[^camel].
+guarantee, against 84% with no defense. A separate measurement, with Claude 3.5
+Sonnet under attack, found about 2.8 times the input tokens for the median task.
+The guarantee assumes that the user's request and the agent's memory are clean.
+Its authors say it does not stop a false summary, and that side channels can
+still leak information[^camel].
 
 **Confirmations.** Ask a person before an irreversible or externally visible
 action, and show the exact action instead of a summary[^owasp]. People who are

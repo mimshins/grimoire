@@ -23,6 +23,11 @@
  * ties go to the least recently used key. In the shifted trace, the popularity
  * ranks move to keys that were unpopular before.
  *
+ * `jitter` shortens each TTL by a random share, up to that fraction. A cache
+ * that starts empty loads its popular keys together, so they also expire
+ * together, once per TTL. `settled` removes that wave: entries loaded during
+ * the first TTL get a random part of it, as in a cache that has run for long.
+ *
  * Deterministic: a seeded generator (mulberry32), no other randomness.
  */
 const KEYS = 1_000_000;
@@ -69,8 +74,14 @@ const shifted = Int32Array.from(
 
 function queue(
   capacity: number,
-  { promote, ttl = Infinity }: { promote: boolean; ttl?: number },
+  {
+    promote,
+    ttl = Infinity,
+    jitter = 0,
+    settled = false,
+  }: { promote: boolean; ttl?: number; jitter?: number; settled?: boolean },
 ) {
+  const draw = mulberry32(20261230);
   const END = KEYS;
   const next = new Int32Array(KEYS + 1);
   const prev = new Int32Array(KEYS + 1);
@@ -97,7 +108,10 @@ function queue(
     next[key] = END;
     next[prev[END]] = key;
     prev[END] = key;
-    if (!hit) expiry[key] = now + ttl;
+    if (!hit) {
+      const share = settled && now < ttl ? draw() : 1 - jitter * draw();
+      expiry[key] = now + ttl * share;
+    }
     return hit;
   };
   cache.clear = () => {
@@ -109,8 +123,12 @@ function queue(
   return cache;
 }
 
-const lru = (capacity: number, ttl?: number) =>
-  queue(capacity, { promote: true, ttl });
+const lru = (
+  capacity: number,
+  ttl?: number,
+  jitter?: number,
+  settled?: boolean,
+) => queue(capacity, { promote: true, ttl, jitter, settled });
 const fifo = (capacity: number) => queue(capacity, { promote: false });
 
 function lfu(capacity: number) {
@@ -213,17 +231,25 @@ for (const [name, policy] of Object.entries(POLICIES)) {
 const load = (rate: number) => Math.round((1 - rate) * RATE);
 
 console.log("\n4. LRU cache of 30% of the keys: hit rate by TTL");
-console.log("TTL\thit rate (%)\tmisses/s");
-for (const ttl of [60, 300, 900, Infinity]) {
-  const cache = lru(entries(30), ttl);
+console.log("TTL\tjitter\thit rate (%)\tmisses/s");
+for (const [ttl, jitter] of [
+  [60, 0],
+  [300, 0],
+  [900, 0],
+  [900, 0.1],
+  [Infinity, 0],
+]) {
+  const cache = lru(entries(30), ttl, jitter);
   hitRate(cache, trace, 0, WARM);
   const rate = hitRate(cache, trace, WARM, WARM + MEASURED);
   console.log(
-    `${ttl === Infinity ? "none" : `${ttl} s`}\t${percent(rate)}\t${load(rate)}`,
+    `${ttl === Infinity ? "none" : `${ttl} s`}\t${jitter * 100}%\t${percent(rate)}\t${load(rate)}`,
   );
 }
 
-console.log("\n5. Worked example: four LRU nodes, 30% of the keys, TTL 900 s");
+console.log(
+  "\n5. Worked example: four LRU nodes, 30% of the keys, TTL 900 s, jitter 10%",
+);
 const NODES = 4;
 const WINDOWS = [0, 1, 10, 60, 120, 300];
 const nodeOf = (key: number) => Math.imul(key + 1, 2654435761) >>> 30;
@@ -232,7 +258,7 @@ for (const [label, lost] of [
   ["all nodes empty", [0, 1, 2, 3]],
 ] as const) {
   const nodes = Array.from({ length: NODES }, () =>
-    lru(entries(30) / NODES, 900),
+    lru(entries(30) / NODES, 900, 0.1, true),
   );
   const tier = (key: number, now: number) => nodes[nodeOf(key)](key, now);
   hitRate(tier, trace, 0, WARM);

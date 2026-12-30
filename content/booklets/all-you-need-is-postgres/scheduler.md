@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, scheduling, concurrency]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 11
 terms:
   run: "#a-run-is-a-row"
@@ -61,10 +61,10 @@ looked exactly like a quiet night.
 The usual next step is a cron that doesn't live on one machine: a Kubernetes
 CronJob, or the scheduler of your cloud provider. That takes care of the dead
 server. It wouldn't have brought back the nine nights, though. When Kubernetes
-comes back from an outage, it starts a job for the most recent run it missed and
-never for the earlier ones.[^k8s] And the schedule is still in one system and
-the invoices in another. Between "it is time" and "the work is queued" there is
-once more a place for a crash to land.
+comes back from an outage, by default it starts a job for the most recent run it
+missed, and never for earlier ones.[^k8s] And the schedule is still in one
+system and the invoices in another. Between "it is time" and "the work is
+queued" there is once more a place for a crash to land.
 
 ```mermaid
 flowchart LR
@@ -796,7 +796,9 @@ may wonder about its periodic jobs. They're convenient, but the schedule lives
 in the memory of the elected leader and starts afresh after a restart or an
 election. The version that keeps run times in the database belongs to River
 Pro.[^river] Under the free one you can put these two tables, and let
-`start_due_runs` insert River's jobs in place of ours.
+`start_due_runs` insert River's jobs in place of ours. The overlap check then
+has to look at a job's state, because River keeps completed jobs for 24 hours by
+default.[^river-clean]
 
 ## Failure modes
 
@@ -1050,7 +1052,7 @@ database tell you about it.
 [^sre]:
     Štěpán Davidovič,
     [_Distributed Periodic Scheduling with Cron_](https://sre.google/sre-book/distributed-periodic-scheduling/),
-    in _Site Reliability Engineering_, O'Reilly, 2017.
+    in _Site Reliability Engineering_, O'Reilly, 2016.
 
 [^systemd]:
     systemd,
@@ -1090,6 +1092,11 @@ database tell you about it.
     River,
     [_Periodic and cron jobs_](https://riverqueue.com/docs/periodic-jobs), River
     documentation, 2026.
+
+[^river-clean]:
+    River,
+    [_Maintenance services_](https://riverqueue.com/docs/maintenance-services),
+    River documentation, 2026.
 
 [^standby]:
     PostgreSQL Global Development Group,

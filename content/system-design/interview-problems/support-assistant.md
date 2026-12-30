@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [llm, agents, retrieval, evaluation, ai]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 ---
 
 # Design a Customer Support Assistant
@@ -140,8 +140,9 @@ event and cuts the new version into
 [passages](../../ai-engineering/retrieval/document-chunking.md). It skips a
 version older than the one it holds, because events can repeat or arrive out of
 order. It swaps the passages for the old ones in one transaction, so a search
-never sees half of each. A withdrawal deletes the passages. A nightly full
-rebuild repairs anything a bug missed. At a given $0.10 per million tokens for
+never sees half of each. A withdrawal deletes the passages but keeps the version
+number, so a late event cannot bring the old text back. A nightly full rebuild
+repairs anything a bug missed. At a given $0.10 per million tokens for
 embedding, it costs under 7 cents.
 
 ### Solution 1 — Search and quote the articles

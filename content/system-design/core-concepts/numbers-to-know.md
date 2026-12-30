@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [estimation, latency, capacity-planning]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [back-of-the-envelope estimation, capacity estimation]
 terms:
   Latency numbers: "#the-latency-ladder"
@@ -79,9 +79,9 @@ second. It is the same ladder at a size people have a feel for.
 | **Packet from California to the Netherlands and back**   | 150 ms       | 1,500,000            | 17.4 days                      |
 
 Every row but one comes from Dean's 2009 slide[^dean]. The SSD row is the
-average latency AWS designs its io2 Block Express volumes for[^ebs]. The script
-`scripts/experiments/numbers-to-know.ts` reproduces the two right-hand columns,
-like every derived number in this entry.
+average latency AWS designs its io2 volumes for[^ebs]. The script
+`scripts/experiments/numbers-to-know.ts` reproduces the two right-hand columns
+for Dean's rows, the conversions, and the main sums of the worked example.
 
 > [!WARNING]
 > These are figures for the hardware of 2009, and hardware changes. The storage
@@ -104,9 +104,9 @@ dividing rows of the table above.
   random reads a second, while it reads 50 MB sequentially in the same second.
   How storage engines arrange data around that gap belongs to
   [Storage Engines](../data-and-storage/storage-engines.md).
-- **A datacenter round trip to a cross-continent one: 300×.** One hop across an
-  ocean outweighs every call made inside the building. Why the network costs
-  this much is the subject of
+- **A datacenter round trip to a cross-continent one: 300×.** One round trip
+  across an ocean takes as long as 300 calls made one after another inside the
+  building. Why the network costs this much is the subject of
   [Networking Essentials](./networking-essentials.md).
 - **One second holds** 2,000 serial datacenter round trips, 100 disk seeks, or
   between 6 and 7 cross-continent round trips.
@@ -198,8 +198,8 @@ remove the long division.
 
 ### From a few inputs to four answers
 
-Every capacity estimate walks the same chain. Each arrow is one multiplication
-or one division.
+Every capacity estimate walks the same chain. Each arrow is only multiplication
+and division.
 
 ```mermaid
 flowchart TD
@@ -238,26 +238,26 @@ take. Divide the load by it and you have a node count. These numbers belong to
 products and versions. So each one below comes from its vendor, with the
 conditions under which the vendor measured or defined it.
 
-| Thing                                   | Published figure                                                                                 | Conditions                                                                                                 |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| Redis, one instance[^redis]             | About 180,000 `SET` per second, or about 1.5 million with pipelines of 16                        | `redis-benchmark` example runs in the documentation, the second on a laptop                                |
-| Kafka, three brokers[^kafka]            | 821,557 records per second (78.3 MB/s) unreplicated, and 421,823 with 3× synchronous replication | 2014, 100-byte records, one producer thread, 7,200 RPM disks, 1 Gb Ethernet                                |
-| SSD volume, AWS gp3[^ebs]               | Up to 80,000 IOPS, 2,000 MiB/s, 64 TiB                                                           | Documented maximums, 2026                                                                                  |
-| SSD volume, AWS io2 Block Express[^ebs] | Up to 256,000 IOPS and 4,000 MiB/s, with average latency under 500 µs                            | Documented maximums, 2026. Latency is for 16 KiB operations                                                |
-| Magnetic volume, AWS[^ebs]              | 40–200 IOPS, 40–90 MiB/s                                                                         | Previous-generation volume type                                                                            |
-| Memory in one machine[^ec2]             | 3,072 GiB on a general memory-optimized instance, 49,152 GiB on the largest high-memory one      | `r8i.96xlarge` and `u8inh-48tb.516xlarge`, AWS EC2, 2026                                                   |
-| PostgreSQL table[^pg]                   | 32 TB per table, 1 GB per field                                                                  | Hard limits, PostgreSQL 18, default 8 kB block size                                                        |
-| DynamoDB partition[^dynamo-partitions]  | 3,000 read units and 1,000 write units per second                                                | A read unit is one strongly consistent read of an item up to 4 KB. A write unit is one write of up to 1 KB |
-| S3 prefix[^s3]                          | At least 3,500 writes or 11,000 reads per second. Small objects take roughly 100–200 ms          | Per partitioned prefix, and it scales gradually. Medians are often tens of ms under 512 KB[^s3-patterns]   |
+| Thing                                  | Published figure                                                                                 | Conditions                                                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Redis, one instance[^redis]            | About 180,000 `SET` per second, or about 1.5 million with pipelines of 16                        | `redis-benchmark` example runs in the documentation, the second on a laptop                                |
+| Kafka, three brokers[^kafka]           | 821,557 records per second (78.3 MB/s) unreplicated, and 421,823 with 3× synchronous replication | 2014, 100-byte records, one producer thread, 7,200 RPM disks, 1 Gb Ethernet. The source's MB is 2²⁰ bytes  |
+| SSD volume, AWS gp3[^ebs]              | Up to 80,000 IOPS, 2,000 MiB/s, 64 TiB                                                           | Documented maximums, 2026, on Nitro-based instances                                                        |
+| SSD volume, AWS io2[^ebs]              | Up to 256,000 IOPS and 4,000 MiB/s, with average latency under 500 µs                            | Documented maximums, 2026, on Nitro-based instances. Latency is for 16 KiB operations                      |
+| Magnetic volume, AWS[^ebs]             | 40–200 IOPS, 40–90 MiB/s                                                                         | Previous-generation volume type                                                                            |
+| Memory in one machine[^ec2]            | 3,072 GiB on a general memory-optimized instance, 49,152 GiB on the largest high-memory one      | `r8i.96xlarge` and `u8inh-48tb.516xlarge`, AWS EC2, 2026                                                   |
+| PostgreSQL table[^pg]                  | 32 TB per table, 1 GB per field                                                                  | Hard limits, PostgreSQL 18, default 8 kB block size                                                        |
+| DynamoDB partition[^dynamo-partitions] | 3,000 read units and 1,000 write units per second                                                | A read unit is one strongly consistent read of an item up to 4 KB. A write unit is one write of up to 1 KB |
+| S3 prefix[^s3]                         | At least 3,500 writes or 11,000 reads per second. Small objects take roughly 100–200 ms          | Per partitioned prefix, and it scales gradually. Medians are often tens of ms under 512 KB[^s3-patterns]   |
 
 Read the table with the ladder beside it. A 10 ms seek predicts 100 random reads
 a second, which is inside the magnetic volume's 40–200 IOPS. The gp3 maximum is
 400 times the top of that range.
 
-A benchmark is the best case under its own conditions, and a limit is a ceiling,
-not a promise. [PostgreSQL](../core-technologies/postgresql.md)'s documentation
-says so directly: practical limits such as performance or disk space may apply
-before the hard ones[^pg].
+A benchmark holds only under its own conditions, and a limit is a ceiling, not a
+promise. [PostgreSQL](../core-technologies/postgresql.md)'s documentation says
+so directly: practical limits such as performance or disk space may apply before
+the hard ones[^pg].
 
 ### Checking an estimate, and how wrong it may be
 
@@ -275,7 +275,7 @@ Before trusting a result, run four checks.
 The fourth check answers how wrong an estimate may be. **It may be wrong by any
 factor that does not carry it across a threshold.** Give one node a capacity of
 180,000 requests a second. An estimate of 9,000 is 20× under that, so a 3× error
-makes it 27,000 and changes nothing. If the estimate is within 2× of the line,
+makes it 27,000 and changes nothing. If the estimate is within 2–3× of the line,
 stop estimating and measure. At 120,000, the same 3× error makes it 360,000,
 which is more than one node can take. Dean's advice is to write
 [microbenchmarks](../../software-engineering/runtime-and-performance/profiling.md#a-benchmark-you-can-trust),
@@ -338,8 +338,8 @@ versions, so treat a remembered limit as a lead to look up.
 ## Failure modes
 
 - **Stale numbers.** Someone quotes a latency or a limit learned years ago as
-  current. The two storage rows of the ladder are 20× apart. Carry the year with
-  the number.
+  current. The disk seek and the SSD read on the ladder are at least 20× apart.
+  Carry the year with the number.
 - **Unit slips.** Bits for bytes (8×), MB for MiB (4.9%, growing to 10% at TB),
   milliseconds for microseconds (1,000×), per day for per second (86,400×). The
   result looks reasonable and is not.
@@ -440,10 +440,12 @@ the 3,072 GiB a single memory-optimized machine offers[^ec2]. So a cache of
 recent rows is a one-machine problem.
 
 **Step 5 — Latency.** Suppose starting playback takes two round trips inside the
-datacenter (1 ms) and one read from an SSD-backed volume (under 0.5 ms). For a
-listener an ocean away from the datacenter, add one 150 ms round trip: 99% of
-the wait. Where the audio is served from matters more than anything done inside
-the building.
+datacenter (1 ms) and one read from the object store. S3 documents roughly
+100–200 ms for a small object[^s3]. For a listener an ocean away from the
+datacenter, add one 150 ms round trip. The wait is about 250 to 350 ms, and the
+two internal round trips are under 1% of it. The store and the distance decide
+the wait. A copy of the audio
+[near the listener](../networking-and-security/cdn.md) shortens both.
 
 **Step 6 — Check, and test the weakest given.** Per user, 5 × 200 kB × 365 is
 365 MB a year — plausible for audio. The least certain given is the message

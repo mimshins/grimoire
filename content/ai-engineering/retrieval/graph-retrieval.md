@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, retrieval]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [GraphRAG]
 terms:
   Knowledge graph: "#entities-and-relations"
@@ -79,7 +79,7 @@ GPT-4 found almost twice as many entity mentions with 600-token chunks as with
 much of the gap[^edge].
 
 In a later study, a common library used GPT-4o-mini to extract graphs from two
-question answering datasets. They held only about 65% of the answer
+question answering datasets. They held only about 66% of the answer
 entities[^han]. A walk cannot reach an entity that was never extracted.
 
 Then the system merges mentions from all chunks into nodes. This step is _entity
@@ -251,7 +251,9 @@ A second benchmark, from ICLR 2026, agrees on the pattern. Plain RAG matched or
 beat graph methods on simple fact lookup, and the best graph methods led on
 complex reasoning and summarization[^bench]. It also measured prompt size per
 question. Plain RAG averaged under 1,000 tokens, GraphRAG local about 39,000,
-and GraphRAG global about 330,000 on its corpora[^bench].
+and GraphRAG global about 330,000 on its corpora[^bench]. Those are the figures
+in its results table. Its text gives at most 40,000 for global, so treat the
+330,000 with care.
 
 ### How the original evaluation was criticized
 
@@ -290,7 +292,7 @@ generated Cypher query may not even be valid[^neo4j]. A valid query can still
 answer a different question, which is worse because no error appears. Ask how
 many services Falcon owns, and a query that also counts retired ones returns a
 number that is too high and looks fine. Spider 2.0 tested text-to-SQL on large,
-realistic company databases. In its 2024 paper, the authors' best agent solved
+realistic company databases. In the ICLR 2025 paper, the authors' agent solved
 21.3% of tasks[^spider]. Scores have risen fast. As of December 2026, the public
 leaderboard of one variant, with 547 tasks, listed a top agent at 96.7%[^board].
 A benchmark score does not transfer to your tables, so measure on your own
@@ -401,9 +403,8 @@ question. Broad community summaries needed about 2% to 3% of that in the
 paper[^edge], or about 50,000 tokens. Each question then saves about 1.95
 million tokens, so the index pays off after about 12 global questions, since
 23.4 ÷ 1.95 is 12. Deeper levels cost more per question. At the 330,000 tokens
-that the benchmark measured on its own collections[^bench], it would take
-about 14. Both figures ignore updates, output prices, and the difference between
-your documents and theirs.
+in the benchmark's table[^bench], it would take about 14. Both figures ignore
+updates, output prices, and the difference between your documents and theirs.
 
 **5. Choose.** The team asks a global question about once a month, at its
 review. A monthly map-reduce reads 24 million tokens a year. That is about what

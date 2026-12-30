@@ -7,7 +7,7 @@ summary:
 type: technology
 status: reviewed
 tags: [search, indexing, databases, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 covers: Elasticsearch 9.5
 aliases: [full-text search engine]
 terms:
@@ -40,8 +40,8 @@ requires:
   acknowledges it. A refresh runs every second by default, which is the "near"
   in near real time.
 - It is a search copy, not a system of record. It has no transactions, you
-  cannot change a field's mapping in place, and the primary shard count is fixed
-  at creation.
+  cannot change a field's type in place, and the primary shard count is fixed at
+  creation.
 - Reach for it for ranked text search, filtering and faceting over many fields,
   and log analytics. Feed it from a primary store, and plan to rebuild it.
 
@@ -74,8 +74,8 @@ field[^es-index].
 
 Two types for strings decide most of a mapping. A `text` field is for full-text
 search. A `keyword` field keeps the whole string as one exact value, for
-filtering, sorting, and aggregating[^es-query-filter]. You often map one string
-as both[^es-mapping].
+filtering, sorting, and aggregating[^es-query-filter][^es-mapping]. You often
+map one string as both[^es-mapping].
 
 With _dynamic mapping_, Elasticsearch infers a type for every new field it
 meets. Production indexes declare their fields in an _explicit mapping_
@@ -162,8 +162,8 @@ The node that receives a search becomes the _coordinating node_ for that
 request. It selects one copy, primary or replica, of every relevant shard, sends
 the query to each, and combines the answers[^es-read-write]. This is a
 [scatter-gather](../reliability/fan-out-and-fan-in.md#scatter-gather), and each
-shard runs its part on a single thread[^es-size-shards]. Only a get by id needs
-just one shard[^es-read-write].
+shard runs its part on a single thread[^es-size-shards]. A get by id needs just
+one shard[^es-read-write].
 
 ### The write path
 
@@ -195,7 +195,8 @@ searchable a moment later._
    cache without a commit. A refresh runs every second by default, on indexes
    searched in the last 30 seconds[^es-nrt]. Until then a search does not see
    the document, and that gap is why the search is called _near-real-time
-   search_.
+   search_. An idle shard refreshes when the next search reaches
+   it[^es-index-settings].
 3. **Flush.** A _flush_ is a Lucene commit, which persists segments to disk, and
    the start of a new translog. After a crash, Elasticsearch replays from the
    translog the acknowledged operations that it did not commit
@@ -228,10 +229,10 @@ average, a histogram by hour. It needs the opposite access pattern to search,
 from a document to its values rather than from a term to its documents. _Doc
 values_ serve that pattern. They are an on-disk,
 [column-oriented](../data-and-storage/oltp-vs-olap.md#row-and-column-layouts)
-copy of each field, built at index time for sorting and aggregating. `text`
-fields have none by default[^es-doc-values], which is why you map a string as
-both `text` and `keyword` when you search it and count it. Elasticsearch also
-runs similarity search over
+copy of a field's values, built at index time for sorting and aggregating.
+`text` fields have none by default[^es-doc-values], which is why you map a
+string as both `text` and `keyword` when you search it and count it.
+Elasticsearch also runs similarity search over
 [dense vectors](../data-and-storage/vector-search.md)[^es-index]. That is
 retrieval by distance, not by matching terms.
 
@@ -259,9 +260,9 @@ retrieval by distance, not by matching terms.
   feeds the index by
   [change data capture](../data-and-storage/change-data-capture.md) or a
   [transactional outbox](../concurrency-and-transactions/transactional-outbox.md).
-- **A mapping cannot be changed in place.** A new type or analyzer for a mapped
-  field means a new index and a reindex of every document[^es-mapping]. Query
-  through an _alias_, so the switch needs no client change[^es-index].
+- **A field's type cannot be changed in place.** A new type or analyzer for a
+  mapped field means a new index and a reindex of every document[^es-mapping].
+  Query through an _alias_, so the switch needs no client change[^es-index].
 - **Fixed primaries, and oversharding.** The shard count is the divisor in the
   routing formula, so it cannot change after creation[^es-index-settings]. A
   different count means splitting or reindexing into a new
@@ -276,9 +277,10 @@ retrieval by distance, not by matching terms.
   instead of counting from the top. This is
   [cursor pagination](../core-concepts/api-design.md#pagination).
 - **Mapping explosion.** With dynamic mapping, documents that keep introducing
-  new keys keep adding fields, until the mapping causes out-of-memory
+  new keys keep adding fields, and too many fields can cause out-of-memory
   errors[^es-mapping]. Every mapped field costs heap on every
-  node[^es-size-shards].
+  node[^es-size-shards]. By default an index stops at 1,000 fields, and a
+  document that would add more gets an error[^es-mapping-limit].
 - **Heavy aggregations.** A search with complex aggregations is real CPU
   work[^es-read-write] on one thread per shard. Searching many shards at once
   can exhaust a node's search
@@ -332,7 +334,7 @@ per brand with the same request.
 **Step 3 — Size the shards.** The data is 40 million × 3 KB, or 120 GB of
 primary data. At the 50 GB ceiling that needs at least three shards. Four shards
 give 30 GB and 10 million documents each, inside both guidelines. They leave
-room to grow to 4 × 50 = 200 GB, about 66 million listings. One replica doubles
+room to grow to 4 × 50 = 200 GB, about 67 million listings. One replica doubles
 it: 8 shard copies and 240 GB.
 
 **Step 4 — Keep it in sync.** Changes reach the index from the database, through
@@ -362,7 +364,8 @@ the result list trusts the index.
 ends at page 500, where the search pays for 10,000 hits to show 20. Beyond that
 page, the interface uses `search_after`. Also, changing the `title` analyzer
 means a new index. At 5,000 documents per second, backfilling 40 million into
-`listings-v2` takes 8,000 seconds, about 2.2 hours, before the alias moves.
+`listings-v2` takes 8,000 seconds, about 2.2 hours. The indexer then replays the
+changes of those hours from the Kafka topic, and only then does the alias move.
 
 **The result.** The design has four 30 GB primaries with one replica. It runs
 about three seconds behind the database, and you can rebuild it in about two
@@ -451,6 +454,10 @@ cache the filter, so the ranking reflects only the words the user typed.
 [^es-mapping]:
     Elastic. "Mapping in Elasticsearch." Elastic Docs, 2026.
     <https://www.elastic.co/docs/manage-data/data-store/mapping>
+
+[^es-mapping-limit]:
+    Elastic. "Mapping limit settings." Elasticsearch Reference, 2026.
+    <https://www.elastic.co/docs/reference/elasticsearch/index-settings/mapping-limit>
 
 [^es-fulltext]:
     Elastic. "How full-text search works." Elastic Docs, 2026.

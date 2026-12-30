@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [frontend, performance, accessibility, rendering, state-management]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../web-performance/list-virtualization.md
   - ../components-and-state/server-state.md
@@ -260,18 +260,19 @@ is enough, since a minute's delay harms nobody. Show a "12 new posts" button and
 announce it through a
 [live region](../accessibility-and-languages/semantic-html-and-aria.md#changes-that-must-be-announced).
 Keep the button at the top of the screen. On press, ask for the newest page,
-with no `before`, and put the unseen posts on top. If the count is above 20,
-replace the list, cursor, and `seen`, because adding 20 would leave a hole. With
-35 new posts, 15 would be missing above the old top. Then scroll to the first
-new post and focus it, since the button is gone.
+with no `before`, and put the unseen posts on top. If all 20 are unseen, replace
+the list, both cursors, and `seen`, because adding them could leave a hole. With
+35 new posts, 15 would be missing above the old top. The count cannot decide
+this, because it can be a minute old. Then scroll to the first new post and
+focus it, since the button is gone.
 
 **Why a button.** With
 [scroll anchoring](../web-performance/list-virtualization.md#rows-of-unknown-height),
 a browser adjusts the scroll position when content changes above the screen.
 Chrome has it since 2017, Firefox since 2019, and Safari only since version 27
 of September 2026[^anchor]. Many phones may still lack it. It also does nothing
-at the very top of the page, and it cannot know whether the reader wanted new
-posts.
+at the very top of the page[^anchorspec], and it cannot know whether the reader
+wanted new posts.
 
 **Likes at once.** The like control is a `<button aria-pressed>`. On press, flip
 it, change the count, and send the request. Keep the confirmed value apart from
@@ -591,12 +592,17 @@ on top, so a failure removes only its own change.
     web-platform-dx. "overflow-anchor." Web Platform Status. Accessed
     December 2026. <https://webstatus.dev/features/overflow-anchor>
 
+[^anchorspec]:
+    W3C CSS Working Group. "CSS Scroll Anchoring Module Level 1." Editor's
+    Draft. Accessed December 2026.
+    <https://drafts.csswg.org/css-scroll-anchoring-1/#suppression-triggers>
+
 [^autoplay]:
     MDN. "Autoplay guide for media and Web Audio APIs." Accessed December 2026.
     <https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay>
 
 [^video]:
-    MDN. "The Video Embed element." Accessed December 2026.
+    MDN. "`<video>` HTML video embed element." Accessed December 2026.
     <https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/video>
 
 [^wcag]:

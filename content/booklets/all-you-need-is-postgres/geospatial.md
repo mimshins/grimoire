@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, geospatial, indexing]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 15
 terms:
   PostGIS: "#geometry-and-geography"
@@ -129,11 +129,11 @@ docker compose exec db psql -U delivery -f /code/geo/core.sql
 ```
 
 [`geo/schema.sql`](./code/geo/schema.sql) creates its extensions itself and runs
-only on this image. No other chapter depends on its two tables, so every chapter
-that gets by with core Postgres still runs on the plain one.
-[`geo/core.sql`](./code/geo/core.sql) runs on either. When you go back to the
-plain image, start over or drop the two tables first. Without PostGIS, a
-database-wide `ANALYZE` stops when it reaches them.
+only on this image. Only the [capstone](./capstone.md) also needs its two
+tables, so every other chapter that gets by with core Postgres still runs on the
+plain one. [`geo/core.sql`](./code/geo/core.sql) runs on either. When you go
+back to the plain image, start over or drop the two tables first. Without
+PostGIS, a database-wide `ANALYZE` stops when it reaches them.
 
 ### Degrees aren't meters
 
@@ -335,7 +335,8 @@ Six pages, to find the three nearest of 4.4 million. The operator has to stand
 in the `ORDER BY`,[^knn] and its other side has to be known before the scan
 starts. A constant will do, and so will a value from the outer side of a
 `LATERAL` join. A join with a CTE won't, and then Postgres sorts the whole
-table.
+table. For `geography`, `<->` measures on a sphere, so two couriers at almost
+the same distance can swap places.[^knn]
 
 ## Three solutions
 
@@ -525,8 +526,8 @@ you a GeoJSON `Feature`. Pass its `geometry` member to `ST_GeomFromGeoJSON`, and
 you get a shape.[^from-geojson]
 
 `ST_Covers` tells you whether a point is in a zone, border included.[^covers]
-Before we let a program choose, here is the whole field around Quiet Table,
-nearest first:
+Before we let a program choose, here are the five couriers nearest to Quiet
+Table:
 
 ```sql
 SELECT l.courier_id, z.name AS zone, l.recorded_at::time(0) AS seen,
@@ -763,7 +764,7 @@ Two warnings about H3. The function is named `latlng`, and the PostGIS version
 of it takes a shape, whose longitude comes first.[^h3-pg] Give it shapes, never
 bare numbers, and you can't trip over that. Also, don't use cells to find the
 nearest courier. A courier across the street can be in the next hexagon, and one
-at the far end of yours can be three kilometers off.
+at the far end of yours can be almost three kilometers off.
 
 ## Comparison
 
@@ -1203,8 +1204,8 @@ customer.
     H3 4.x documentation, 2026.
 
 [^h3-pg]:
-    h3-pg contributors, [_h3-pg_](https://github.com/postgis/h3-pg), README and
-    API reference, version 4.2.3, 2026.
+    h3-pg contributors, [_h3-pg_](https://github.com/postgis/h3-pg/tree/v4.2.3),
+    README and API reference, version 4.2.3, 2025.
 
 [^osrm]:
     Project OSRM,

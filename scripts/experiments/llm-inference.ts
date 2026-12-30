@@ -51,7 +51,7 @@ console.log(
 const peak = 10; // requests a second
 const perGpu = 3; // requests a second, from a load test
 const output = 400;
-const seconds = 0.5 + output * 0.04;
+const seconds = 0.5 + (output - 1) * 0.04; // the first token ends the 0.5 s
 console.log("requests in flight per GPU", perGpu * seconds);
 const gpus = Math.ceil(peak / perGpu) + 1;
 const hourly = 2; // dollars per GPU hour

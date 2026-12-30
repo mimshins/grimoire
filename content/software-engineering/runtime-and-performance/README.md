@@ -7,8 +7,8 @@ summary:
 
 # Runtime and Performance
 
-What a running program spends its time and memory on. Most guesses about slow
-code are wrong, so these entries explain the mechanisms and then how to measure
+What a running program spends its time and memory on. Guesses about slow code
+are often wrong, so these entries explain the mechanisms and then how to measure
 them.
 
 ## Entries

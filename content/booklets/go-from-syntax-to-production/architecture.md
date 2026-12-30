@@ -127,14 +127,14 @@ it's the one everybody has open. The whole service sits in one package,
 `internal/dispatch`, and this is the part of it that talks to Postgres. Before
 anybody proposed anything, Kofi counted:
 
-| What                                                      | Flat version            |
-| --------------------------------------------------------- | ----------------------- |
-| Lines in `store.go`, of all non-test lines in the package | 692 of 1,549            |
-| Methods on `Store`                                        | 21, 16 of them exported |
-| Queries that read an order through the one `scanOrder`    | 7                       |
-| Errors that one `statusOf` in the API translates          | 13                      |
-| Statements in it that tests reach without Postgres        | 15.5 percent            |
-| The same with Postgres                                    | 75.3 percent            |
+| What                                                       | Flat version            |
+| ---------------------------------------------------------- | ----------------------- |
+| Lines in `store.go`, of all non-test lines in the package  | 692 of 1,549            |
+| Methods on `Store`                                         | 21, 16 of them exported |
+| Queries that read an order through the one `scanOrder`     | 7                       |
+| Errors of our own that one `statusOf` translates           | 13                      |
+| Statements in `store.go` that tests reach without Postgres | 15.5 percent            |
+| The same with Postgres                                     | 75.3 percent            |
 
 The length alone is no problem. The standard library has longer files, and
 scrolling isn't what broke Monday. Look at the third row. Offers, tracking,
@@ -257,11 +257,11 @@ and it knows nothing about couriers.
 
 ## Payouts leaves first
 
-In the flat version, `RunPayouts` reads legs from the orders table, computes who
-gets what, opens a transaction, and writes. The arithmetic has a test.
-Everything around it can only be tested with a database, even the check that
-refuses a week that hasn't ended. In the new module the same use case looks like
-this ([`service.go`](./code/dispatch/internal/payouts/service.go)):
+In the flat version, `RunPayouts` reads legs and orders in one query, computes
+who gets what, opens a transaction, and writes. The arithmetic has a test.
+Everything around it is only tested with a database, even the check that refuses
+a week that hasn't ended. In the new module the same use case looks like this
+([`service.go`](./code/dispatch/internal/payouts/service.go)):
 
 ```go
 func (s *Service) Pay(
@@ -282,8 +282,9 @@ func (s *Service) Pay(
 	if dryRun {
 		return run, nil
 	}
-	run.Created, err = s.deps.Repository.Save(ctx, week, computed, s.deps.Now())
-	if err != nil {
+	if run.Created, err = s.deps.Repository.Save(
+		ctx, week, computed, s.deps.Now(),
+	); err != nil {
 		return Run{}, fmt.Errorf("save week %s: %w", week, err)
 	}
 	...
@@ -461,7 +462,11 @@ func (f fleet) Located(
 	if err != nil {
 		return nil, err
 	}
-	latest, err := f.app.tracking.Latest(ctx, since)
+	ids := make([]int64, len(open))
+	for i, shift := range open {
+		ids[i] = shift.Courier.ID
+	}
+	latest, err := f.app.tracking.Latest(ctx, ids, since)
 	if err != nil {
 		return nil, err
 	}
@@ -475,9 +480,9 @@ func (f fleet) Located(
 }
 ```
 
-It's dull code, a loop and a map, and there's more of it than you'd like. What
-it gives back is that `offers.Courier` has two fields. The module can't start
-depending on a courier's zone or name by accident.
+It's dull code, two loops and a map, and there's more of it than you'd like.
+What it gives back is that `offers.Courier` has two fields. The module can't
+start depending on a courier's zone or name by accident.
 
 Tracking has the same arrangement in the other direction. It asks for a
 `Delivery`, and the adapter fills one in from an order:
@@ -638,7 +643,7 @@ func wireOffers(limits service.Limits) (*service.Offers, error) {
 
 The generated function has the same three calls as ours. Nothing of Wire is left
 in the program. With Fx there's no generated code. You hand it constructors, and
-it matches their parameter types by reflection:[^fx-container]
+it matches their parameter types by reflection:[^fx-container][^dig]
 
 ```go
 	fx.Provide(
@@ -678,12 +683,13 @@ same code for us.[^goforj] So don't start with Google's Wire today. If you have
 it, the generated code keeps compiling. Move to the fork, or to your own
 constructors, when the generator stops working with a new Go.
 
-Fx had its last release, v1.24.0, in May 2025, and it's still maintained.[^fx]
-It does more than wiring. It starts and stops the parts of a program in order,
-with timeouts.[^fx-lifecycle] Uber says nearly all its Go services are built on
-it. That's the situation it's for. Hundreds of services need the same logger,
-metrics, and server, and one team ships those as an Fx module. For one service,
-you'd give up a compiler error and get little for it.
+Fx had its last release, v1.24.0, in May 2025, and its last commit in December
+of that year. It isn't archived.[^fx] It does more than wiring. It starts and
+stops the parts of a program in order, with timeouts.[^fx-lifecycle] Uber says
+nearly all its Go services are built on it. That's the situation it's for.
+Hundreds of services need the same logger, metrics, and server, and one team
+ships those as an Fx module. For one service, you'd give up a compiler error and
+get little for it.
 
 Wire by hand. Ours is about a hundred lines for the whole service, and any Go
 developer can read them. When you maintain ten files like it, look at Fx again.
@@ -1064,11 +1070,11 @@ so Postgres read the whole table and threw nearly all of it away. Adding one
 takes a single statement and no change to any interface, and it brings the time
 down to 0.9 milliseconds. In the middle of the night, do that.
 
-We changed the port, because the question was still a poor one. A phone reports
-every ten seconds and the question covers ten minutes. So even with the new
-index, Postgres reads sixty positions per courier to use one. It also has to
-update that index for every position that comes in. Now `Latest` gets the IDs of
-the couriers it should look for. Five files changed, and it takes 0.34
+We changed the port, because the question was still a poor one. This data has
+one report every ten seconds, and the question covers ten minutes. So even with
+the new index, Postgres reads sixty positions per courier to use one. It also
+has to update that index for every position that comes in. Now `Latest` gets the
+IDs of the couriers it should look for. Five files changed, and it takes 0.34
 milliseconds with the index we had. `dispatch/` has since got another one after
 all, for a courier on duty whose phone has gone quiet. Without it, Postgres can
 walk back through everything that phone ever sent. That index was added after
@@ -1221,6 +1227,10 @@ Solutions are in [appendix A](./solutions.md).
 [^fx-container]:
     Uber, [_Container_](https://uber-go.github.io/fx/container.html), Fx
     documentation, v1.24.0.
+
+[^dig]:
+    Uber, [_uber-go/dig_](https://github.com/uber-go/dig), README, read on 30
+    December 2026.
 
 [^fx-validate]:
     Uber,

@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, security, multi-tenancy, authentication]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 19
 terms:
   tenant: "#the-problem"
@@ -393,8 +393,10 @@ each hash, makes sure that a guess counts against one account only.
 
 OWASP's cheat sheet names minimum settings, and we take its 19 MiB of memory
 with two passes.[^owasp-password] That's the floor. If your servers have room,
-the Go package passes on a recommendation of 64 MiB and three passes.[^argon2]
-It does the hashing, and [`password.go`](./code/tenancy/password.go) wraps it:
+the Go package passes on two larger settings from RFC 9106, both with four
+lanes. The first is 2 GiB of memory and one pass. The second, for when there's
+much less memory, is 64 MiB and three passes.[^argon2] The package does the
+hashing, and [`password.go`](./code/tenancy/password.go) wraps it:
 
 ```go
 func HashPassword(password string) string {

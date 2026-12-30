@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, json, indexing, data-modeling]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 6
 terms:
   jsonb: "#one-dish-one-document"
@@ -79,7 +79,7 @@ and the pide in another, with a
 ```mermaid
 flowchart LR
   accTitle: Menus before and after this chapter
-  accDescr: Before, the menu service writes prices to Postgres and options to MongoDB, and the app reads both. After, it writes one row in Postgres, and the app reads that.
+  accDescr: Before, the menu service writes prices to Postgres and options to MongoDB. After, it writes both to one row in Postgres.
   subgraph Before
     M1[Menu service] -- "price" --> P1[(Postgres)]
     M1 -- "options" --> D1[(MongoDB)]
@@ -582,10 +582,10 @@ spilled.
 
 `STORED` is needed. The default kind of generated column in 18 is `VIRTUAL`,
 which is computed when you read it.[^generated] Such a column never has
-statistics,[^altertable] and Postgres 18 refuses to index it. The price of
-`STORED` is that adding the column rewrites the table under a lock.[^altertable]
-That's a moment for 40,000 dishes and an outage for a hundred million, where
-you'd add an ordinary column and fill it in batches, as in
+statistics,[^altertable] and Postgres 18 refuses to index it.[^indexcmds] The
+price of `STORED` is that adding the column rewrites the table under a
+lock.[^altertable] That's a moment for 40,000 dishes and an outage for a hundred
+million, where you'd add an ordinary column and fill it in batches, as in
 [chapter 3](./writing-data-and-schemas.md).
 
 If the estimate is all you're missing, `CREATE STATISTICS` on the expression
@@ -689,7 +689,7 @@ sesame isn't added twice.
 
 Do look at the number of rows, though. `UPDATE 0` means that the sesame was
 already there, or that the dish has `NULL` for its options, because then the
-last line is `NULL` as well. Without that line you would get `UPDATE 1` and
+last line is `NULL` as well. With the `id` alone you would get `UPDATE 1` and
 still no sesame, since `jsonb_set` can't change a document that doesn't exist.
 Somebody has to fill in that dish first, and the program should say so.
 
@@ -706,8 +706,8 @@ Our rules stop at a certain depth. This one gets through all of them:
 }
 ```
 
-`prise` isn't a price, so the egg is free. You could write a fifth `CHECK` for
-this, and a sixth for `pick`. At some point you're describing the shape of a
+`prise` isn't a price, so the egg is free. You could write a sixth `CHECK` for
+this, and a seventh for `pick`. At some point you're describing the shape of a
 document in a language that wasn't made for it. JSON Schema was.
 [`options.schema.json`](./code/documents/options.schema.json) describes our
 document in it, down to the list of known allergens. The part about an offer
@@ -1002,7 +1002,7 @@ orders are.
 | Store it                            | `jsonb`, next to real columns, `NULL` for "nobody told us"            |
 | Find documents that contain a piece | `options @> '{"diet": ["vegan"]}'`                                    |
 | Compare a number inside             | `options @? '$.choices[*].of[*] ? (@.price < 2)'`                     |
-| Index both                          | `USING gin (options jsonb_path_ops)`                                  |
+| Index `@>`, and `==` inside `@?`    | `USING gin (options jsonb_path_ops)`                                  |
 | Index "does the key exist"          | `USING gin (options)`                                                 |
 | Get one value                       | `options ->> 'key'`, or `JSON_VALUE(options, '$.key' RETURNING int)`  |
 | Turn an array into rows             | `JSON_TABLE(options, '$.choices[*]' COLUMNS (…))`                     |
@@ -1103,10 +1103,15 @@ by.
     [_selfuncs.c_](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/utils/adt/selfuncs.c),
     function `generic_restriction_selectivity`, PostgreSQL 18 source code, 2025.
 
+[^indexcmds]:
+    PostgreSQL Global Development Group,
+    [_indexcmds.c_](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/commands/indexcmds.c),
+    function `DefineIndex`, PostgreSQL 18 source code, 2025.
+
 [^altertable]:
     PostgreSQL Global Development Group,
     [_ALTER TABLE_](https://www.postgresql.org/docs/18/sql-altertable.html),
-    section "Notes", PostgreSQL 18 Documentation, 2025.
+    sections "Description" and "Notes", PostgreSQL 18 Documentation, 2025.
 
 [^release17]:
     PostgreSQL Global Development Group,

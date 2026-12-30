@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [latency, performance, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [latency tail, long-tail latency]
 terms:
   Percentile: "#percentiles-not-averages"
@@ -22,7 +22,7 @@ terms:
 - **Tail latency** is the slow end of the latency distribution: the p99, the
   p99.9, the maximum. An average hides it.
 - Every server has a tail, from queueing, garbage collection, background work,
-  shared hardware, and lost packets. Most of it comes from interference rather
+  shared hardware, and lost packets. It often comes from interference rather
   than from the request itself.
 - **Fan-out amplifies it.** A request that waits for _N_ calls is slow if any
   one of them is: 1 − (1 − _p_)^_N_. With one slow call in 100 and 100 calls,
@@ -86,7 +86,7 @@ let 95 take 50 ms and 5 take 1,000 ms. The mean is (95 × 50 + 5 × 1,000) ÷ 10
 
 ### Where the tail comes from
 
-The cause is rarely the request itself. Dean and Barroso list the usual
+The cause is often not the request itself. Dean and Barroso list common
 ones[^tail]:
 
 - **Shared resources.** Programs on one machine contend for cores, caches,
@@ -107,8 +107,8 @@ one second in the standard's recommendation, and the timer doubles on each
 further loss[^rfc6298].
 
 These are episodes in time rather than properties of a request. So a request
-that was slow on one replica would usually have been fast on another, and the
-remedies below rely on that[^tail].
+that was slow on one replica would often have been fast on another, and hedging,
+below, relies on that[^tail].
 
 ### Fan-out amplifies the tail
 
@@ -227,8 +227,8 @@ so the second family works around it[^tail]:
   first is late, and use whichever answers first. If you wait until the p95
   before you hedge, the extra load stays at about 5%. One Google benchmark read
   1,000 keys spread over 100 servers. There, a hedge after 10 ms cut the p99.9
-  from 1,800 ms to 74 ms for 2% more requests. The mechanics are in
-  [Request Hedging](./request-hedging.md).
+  from 1,800 ms to 74 ms for reading all 1,000 values, for 2% more requests. The
+  mechanics are in [Request Hedging](./request-hedging.md).
 - **Micro-partitions and selective replication.** Give each machine many small
   [partitions](../core-concepts/sharding.md), say 20, so that load moves in 5%
   steps when a machine slows. Add extra copies of the hot ones, so that their
@@ -256,8 +256,8 @@ you set several targets to pin down the curve's shape[^sre-slo]. Budgets and
 alerting belong to
 [SLOs and Error Budgets](../operations/slos-and-error-budgets.md).
 
-A timeout below a dependency's p99 fails one call in 100 that would have
-succeeded. The retry after it then adds load just when the dependency is
+A timeout below a dependency's p99 fails more than one call in 100 that would
+have succeeded. The retry after it then adds load just when the dependency is
 slowest. So take each call's timeout from the dependency's measured distribution
 and the caller's deadline:
 [Timeouts, Retries, and Jitter](./timeouts-and-retries.md#choosing-a-timeout).
@@ -270,8 +270,8 @@ one needs a limit, such as a hedge threshold or a minimum share of leaves.
 Without it, the technique adds load at the worst moment.
 
 **Reducing variance at the source** costs nothing per request. However, it means
-that you own the scheduler, the queues, and the background jobs. Most systems do
-that first and hedge what still leaks through.
+that you own the scheduler, the queues, and the background jobs. Where you do,
+start there, and hedge what still leaks through.
 
 **Higher percentiles cost more to watch.** A p99.9 rests on the slowest 0.1% of
 a window, so a quiet service needs long windows before it means anything. Amazon
@@ -299,10 +299,10 @@ percentile[^dynamo].
 
 ## In practice
 
-- **Google search and BigTable** fan requests out to many leaves and use the
-  techniques above. Tied requests to a second file-system replica cut a BigTable
-  read's p99.9 from 98 ms to 61 ms on an idle cluster. The cost was under 1%
-  more disk use[^tail].
+- **Google's search systems** fan requests out to many leaves and use several of
+  the techniques above. In a BigTable benchmark, tied requests to a second
+  file-system replica cut a read's p99.9 from 98 ms to 61 ms on a mostly idle
+  cluster. The cost was under 1% more disk use[^tail].
 - **Amazon's services** state latency agreements at the 99.9th percentile. One
   example is 300 ms for 99.9% of requests at a peak of 500 requests per second.
   Amazon does this because a target on the mean or median misses the customers
@@ -331,7 +331,8 @@ each shard a p99 target of 200 ms, 39.5% of pages would miss.
 
 **Step 2 — Try a good-enough answer.** Render once 49 of 50 shards answer. Now a
 page is slow only if two or more shards are, which happens to 2.6% of pages.
-That is better but still over budget, and some pages lose results.
+That is better but still over budget, and every page loses its slowest shard's
+results.
 
 **Step 3 — Hedge at the shard's p95.** If a shard call does not answer within 50
 ms, send the same query to another replica of that shard and take the first
@@ -427,7 +428,7 @@ time, or correct the histogram with the expected interval.
 <summary>Why does hedging after the p95 cost only about 5% more load, and when does it fail to help?</summary>
 
 Only the 5% of calls still running at the p95 get a second copy. It works
-because most slowness is interference on one machine at one moment, so the
+because slowness is often interference on one machine at one moment, so the
 second replica is usually fast. It fails when both copies share the cause. For
 example, both replicas sit behind the same overloaded switch, or the request
 itself is expensive everywhere.

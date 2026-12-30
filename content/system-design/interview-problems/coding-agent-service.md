@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [ai, llm, agents, agentic-coding, security]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 ---
 
 # Design a Cloud Coding Agent
@@ -102,11 +102,11 @@ lets the provider reuse its work on text it saw moments ago. Only 137,000 tokens
 are new. The other 3 million are read from the cache at a fraction of the price.
 
 **Money per task.** Claude Sonnet 5.6 and GPT-6.2 Sol list the same prices per
-million tokens as of December 2026[^anprice][^oaprice]. Input costs 2 dollars
-and output 10. Writing the cache costs 2.50 and reading it 0.10. Price one
-machine with 4 virtual CPUs and 8 GB like an AWS container service. It costs
-0.000055 dollars a second[^fargate]. A virtual CPU is one share of a physical
-processor.
+million tokens as of December 2026, for requests of up to 272,000 input
+tokens[^anprice][^oaprice]. Input costs 2 dollars and output 10. Writing the
+cache costs 2.50 and reading it 0.10. Price one machine with 4 virtual CPUs and
+8 GB like an AWS container service. It costs 0.000055 dollars a
+second[^fargate]. A virtual CPU is one share of a physical processor.
 
 | Item                 | Amount                   | Dollars  |
 | -------------------- | ------------------------ | -------- |
@@ -148,10 +148,11 @@ share one _kernel_, the core of the operating system, so one kernel bug can open
 the way to a neighbor[^firecracker]. A _virtual machine_ runs its own kernel on
 virtual hardware. A _microVM_ is a stripped-down one. The authors of
 Firecracker, which runs microVMs, report under 5 MB of overhead each and a boot
-to application code in under 125 ms[^firecracker]. So the usual reason to prefer
-containers, speed and density, mostly goes away. When the task ends, destroy the
-machine and never reuse it. Also block traffic between machines, and turn off
-running two threads per processor core, which can leak data[^firecracker]. See
+to application code in under 125 ms. Both figures assume their minimal Linux
+kernel[^firecracker]. So the usual reason to prefer containers, speed and
+density, mostly goes away. When the task ends, destroy the machine and never
+reuse it. Also block traffic between machines, and turn off running two threads
+per processor core, which can leak data[^firecracker]. See
 [what a sandbox must limit](../../ai-engineering/evaluation-and-safety/agent-permissions-and-sandboxing.md#what-a-sandbox-must-limit).
 
 **No real key enters the machine.** Assume that any text the model reads can
@@ -340,8 +341,8 @@ A new instruction is one more event. The worker adds it to the next model
 request, after the results of any running tools. A stop must not wait for that
 turn boundary. The API server marks the task stopped and tells the gateway and
 the worker at once. The gateway refuses further model calls, and the worker
-kills the running commands. If the worker has not confirmed within 5 seconds,
-the scheduler destroys the sandbox itself.
+kills the running commands. If the worker has not confirmed within 3 seconds,
+the scheduler destroys the sandbox itself, which leaves 2 seconds of the 5.
 
 **A worker dies.** Its lease expires, and another worker claims the task and
 reads the log. It continues from the last result without calling the model again
@@ -417,8 +418,8 @@ hidden dependencies show up._
 Take a plan of 8 planner turns, four workers of 12 turns, and 6 closing turns.
 The longest path is 26 turns, about 650 seconds against 1,000 for one agent. But
 there are 62 turns in total, and each agent loads its own start. The task costs
-1.34 dollars instead of 0.92 in tokens, about 45% more. Its five sandboxes bring
-the total to 1.44 dollars.
+1.34 dollars instead of 0.92 in tokens, about 45% more. Its machines bring the
+total to 1.44 dollars.
 
 - **Good at:** large tasks with independent parts, and long waits, such as two
   days for an approval, without holding a server.
@@ -452,9 +453,11 @@ poor value as the default.
 adds the worst case, the whole request plus the longest reply allowed, and
 refuses if the total could pass the limit. That limit is 4.80 dollars, because
 an hour of machine costs about 0.20. If nothing shortens the history, a cached
-task like this one reaches 5 dollars of tokens near turn 137. So the limit
-catches a runaway loop and leaves normal work alone. On a stop, keep the branch
-and report what is done. Show the user the running cost.
+task like this one reaches 5 dollars of tokens near turn 137 on Claude Sonnet
+5.6. On GPT-6.2 Sol it does so near turn 114, because requests above 272,000
+input tokens cost more there[^oaprice]. So the limit catches a runaway loop and
+leaves normal work alone. On a stop, keep the branch and report what is done.
+Show the user the running cost.
 
 **Runs that never end.** Give each command its own time limit. Let the scheduler
 enforce the hour, since a stuck worker cannot be trusted to stop itself. Fail a

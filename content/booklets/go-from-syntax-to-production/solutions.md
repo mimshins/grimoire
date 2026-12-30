@@ -292,8 +292,8 @@ The questions are in [chapter 2](./slices-maps-strings.md#self-check).
 4. Add it if the 20 bytes are kept, in a cache or a struct, because they hold
    the whole file in memory. Leave it out if the caller looks at them and
    forgets them.
-5. It returns 2, the number of bytes. That is the right answer to "will this fit
-   in the column?" and the wrong one to "how many letters is it?".
+5. It returns 2, the number of bytes. That is the right answer to "how much room
+   does it take?" and the wrong one to "how many letters is it?".
 
 ### Exercises
 
@@ -328,7 +328,8 @@ The questions are in [chapter 2](./slices-maps-strings.md#self-check).
    }
    ```
 
-   This splits "don't" in two. If that matters, let the apostrophe through.
+   `strings.FieldsFuncSeq` came with Go 1.24. This splits "don't" in two. If
+   that matters, let the apostrophe through.
 
 3. It prints `[0 0 0 1] 4`. `make([]int, 3)` holds three zeros, and `append`
    adds a fourth element behind them. The author probably wanted
@@ -565,7 +566,8 @@ The questions are in [chapter 3](./structs-methods-interfaces.md#self-check).
    method was promoted, and a report printed as `52.0907,5.1214`. Now there are
    two at the same depth. Go promotes neither, `Report` has no `String` method,
    and `fmt` prints the fields: `{52.0907,5.1214 phone 0612 212}`. The compiler
-   would only have complained about code that calls `r.String()`.
+   would only have complained about code that calls `r.String()` or needs a
+   `fmt.Stringer`.
 
    Give both fields a name, so that nothing is promoted:
 
@@ -720,8 +722,8 @@ The questions are in [chapter 4](./errors.md#self-check).
    }
    ```
 
-   Every comparison with NaN is false, so `<=` refuses it. A test for `> limit`
-   would have let it in. The errors stay in the second row,
+   Except for `!=`, every comparison with NaN is false, so `<=` refuses it. A
+   test for `> limit` would have let it in. The errors stay in the second row,
    `bad latitude "NaN"`, because no caller does anything special with them.
 
 4. `errors.Is` can't see inside a type unless the type lets it. Without
@@ -2131,9 +2133,9 @@ The questions are in [chapter 9](./sync-and-memory-model.md#self-check).
 
    The snapshot is now put together from sixteen moments, and so is the count.
    It can show Aya as she was after Wim's last report and Wim as he was before
-   it. For dots on a map nobody will mind. The two also no longer agree with
-   each other while reports come in. To get one moment again, take all sixteen
-   locks, in order, before you copy anything.
+   it. For dots on a map nobody will mind. As before, the two calls may disagree
+   with each other while reports come in. To get one moment again, take all
+   sixteen locks, in order, before you copy anything.
 
 ## Chapter 10: Context, cancellation and concurrency patterns
 
@@ -2518,8 +2520,8 @@ The questions are in [chapter 11](./modules-and-versions.md#self-check).
 
    The second program has no such line, so it gets the defaults of 1.27, which
    are strict. `go list -f '{{.ImportPath}} {{.DefaultGODEBUG}}' ./...` shows
-   both. The comment has to stand above `package`, and in a `main` package.
-   Anywhere else it does nothing, and `go vet` complains.
+   both. The comment has to stand above `package`, in a `main` package or a test
+   file. Anywhere else it does nothing, and `go vet` complains.
 
 8. Walk once from the main module and remember the highest version of each
    module. The versions you pass on the way still count, even those that lose:
@@ -3065,8 +3067,9 @@ The questions are in [chapter 14](./releasing-programs.md#self-check).
    way. You don't know who wrote the list. For that you need a signature, and a
    public key that you didn't get from the same page.
 6. Because the program contains a standard library, and that may have a hole by
-   now. `govulncheck -mode=binary` on the released file tells you. The new
-   release needs a new version, so that you can see who has it.
+   now. Build the released tag again without `-s`, and
+   `govulncheck -mode=binary` on that file tells you. The new release needs a
+   new version, so that you can see who has it.
 
 ### Exercises
 
@@ -3489,14 +3492,15 @@ The questions are in [chapter 16](./json-and-encodings.md#self-check).
    their answer, that isn't a mistake, and refusing it only stops us.
 3. A nil slice that was `null` and is now `[]`, a 0 or `false` with `omitempty`
    that used to be left out and now appears, and `<`, `>`, and `&` that are no
-   longer escaped. Tests that decode the answer with the same Go types see none
-   of them.
+   longer escaped. Tests that decode the answer with the same Go types can miss
+   all three.
 4. A missing tip would arrive as 0, and copying it would delete the tip. The
    empty struct can't tell what was sent from what wasn't.
 5. The options, such as `RejectUnknownMembers`, because `UnmarshalJSON` only
    gets bytes. Write `UnmarshalJSONFrom` and call `json.UnmarshalDecode` with
    the decoder you were given. The decoder carries the options.
-6. Any default would have changed the output of programs that move from v1, in
+6. Nanoseconds were a mistake that the authors didn't want to keep. Any other
+   default would have changed the output of programs that move from v1, in
    silence. An error is noticed the first time the code runs.
 
 ### Exercises
@@ -4314,7 +4318,7 @@ The questions are in [chapter 19](./command-line-and-config.md#self-check).
    }
    ```
 
-   Register it with `flags.Var(&courier, "courier", "courier `ID`")`. The
+   Register it with ``flags.Var(&courier, "courier", "courier `ID`")``. The
    refusal of zero moves the message from the server to the place where it was
    typed.
 
@@ -4363,8 +4367,9 @@ The questions are in [chapter 19](./command-line-and-config.md#self-check).
    and everybody who reads the log meets that one. It also ends the process from
    inside a function, so no test can call `load` with a bad value, and a second
    mistake shows only after the first is repaired. The `_` on `Atoi` turns
-   `many` into 0 couriers. Nobody gets an offer, and the dispatcher meets that
-   in the evening rush. `Load` in the chapter is the repair.
+   `many` into 0 couriers, and so does a variable that nobody set. Nobody gets
+   an offer, and the dispatcher meets that in the evening rush. `Load` in the
+   chapter is the repair.
 
 7. The function needs the whole environment, so pass it `os.Environ()`:
 
@@ -4451,7 +4456,7 @@ The questions are in [chapter 20](./logs-metrics-traces.md#self-check).
    start at once and open their connections together. With the ping in
    `/readyz`, the copies would have stayed up and waited.
 6. The place the line goes to. Formatting takes 481 ns in one and 195 in the
-   other, and writing to a file adds about 1.3 µs to both. A server that writes
+   other, and writing to a file adds 1.3 to 1.4 µs to both. A server that writes
    its lines somewhere is the second benchmark.
 
 ### Exercises
@@ -4784,8 +4789,9 @@ The questions are in [chapter 21](./testing.md#self-check).
    return errors.Join(errs...)
    ```
 
-   With this loop, Friday would have cost one order its page and not all of
-   them. The soup would still have been cold.
+   This loop alone wouldn't have saved that Friday. No new order had an entry in
+   the log, so each one would have failed on its own. It helps when a single
+   entry can't be read.
 
 5. The log in memory fails, because `Record` overwrites whatever is there:
 
@@ -5540,8 +5546,8 @@ The questions are in [chapter 24](./architecture.md#self-check).
    harmless call first:
 
    ```go
-   	// Open the connections first, or the first courier wins before the others
-   	// have dialed.
+   	// Open the connections first. On a new pool the first courier is done
+   	// before the others have dialed, and no two of them meet.
    	for range saved {
    		wg.Go(func() {
    			if _, err := repo.Order(context.Background(), 1); err != nil {
@@ -6195,10 +6201,10 @@ The questions are in [chapter 27](./profiling-and-performance.md#self-check).
    the branch in `math.Hypot` goes. In the server each track is new. The guess
    is often wrong, and each wrong one throws away work. That's the arm64 version
    of `math.Hypot`. The one for amd64 has no such branch.
-3. The list costs 1.8 seconds and the questions cost 2.4. Without the list, the
-   statement takes about 2.5 seconds, so the import would have worked, by half a
-   second. Next year's file, or a slow day of the register, would have broken it
-   again. That's why the target was one second and not three.
+3. The list costs 1.7 seconds and the questions cost 2.4. Without the list, the
+   statement takes about 2.6 seconds, so the import would have worked, by 0.4
+   seconds. Next year's file, or a slow day of the register, would have broken
+   it again. That's why the target was one second and not three.
 4. When the garbage hurts somebody else. 46 megabytes per map make the collector
    run more often for the whole process, and other requests pay for that with
    assists and pauses. In a server you see it in the CPU profile of everything
@@ -6276,9 +6282,10 @@ The questions are in [chapter 27](./profiling-and-performance.md#self-check).
    | 3       | 0.013 s  | 0.118 s  |
 
    A trace of the week leads you to the 320 questions, and after that repair
-   there's nothing left to complain about. The list costs four milliseconds. The
-   week hides it completely, so measure with as much data as the real thing will
-   have.
+   there's nothing left to complain about. Versions 2 and 3 are four
+   milliseconds apart, and the list explains less than one of them: 2.6 million
+   comparisons at four per nanosecond. The week hides it completely, so measure
+   with as much data as the real thing will have.
 
 6. The mutex profile shrinks from 8.4 seconds to 1.1, and 88 percent of that is
    now charged to `Report` itself. Four goroutines report to one board as fast
@@ -6421,7 +6428,7 @@ The questions are in
    an order that isn't regular. We started with the same four names 3,000 times
    over, and passed. The pattern happened to put the same name in the same place
    after each refill.
-6. The crossing takes a few dozen nanoseconds of 2 milliseconds, so no. The
+6. The crossing takes about 20 nanoseconds of 2 milliseconds, so no. The
    arguments are the build, the C libraries on the server, and a crash that
    takes everything along. Whether they matter depends on where you build and
    how much you trust the C.

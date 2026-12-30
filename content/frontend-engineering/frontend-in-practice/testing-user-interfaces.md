@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [testing, frontend, accessibility]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [frontend testing, component testing]
 terms:
   Component test: "#component-tests"
@@ -98,7 +98,7 @@ The browser also builds an
 [accessibility tree](../accessibility-and-languages/semantic-html-and-aria.md#what-assistive-technology-receives),
 which is what a screen reader receives. Each entry has a
 [role](../accessibility-and-languages/semantic-html-and-aria.md#name-role-and-state),
-such as button or textbox, and usually a name, such as "Email". An **accessible
+such as button or textbox, and often a name, such as "Email". An **accessible
 query** finds an element by these two, the way a person says "the Subscribe
 button".
 
@@ -126,8 +126,8 @@ explains what it can and cannot find.
 How you act matters as much as how you find. Code can fire a single `click`
 event on any element. A real person causes a chain of events, with focus,
 pointer and keyboard events, and cannot type into a disabled field. The
-`user-event` library reproduces the chain and checks visibility and
-interactivity first[^userevent].
+`user-event` library simulates the chain, with checks of visibility and
+interactivity along the way[^userevent].
 
 A test that acts this way says nothing about state variables, function names or
 child components. Those are _implementation details_: facts that can change
@@ -302,9 +302,9 @@ same code[^romano]. Waiting wrongly for something asynchronous caused 45% of
 them, and 52% of the 152 web cases. Of those 79 web cases, 47 did not wait for
 something to render. The other causes were network loads, with 15, and
 animations, with 17. Across all 152 web cases, 35 fixes repaired a waiting
-mechanism, 14 added or lengthened a pause, and 51 removed the test[^romano]. The
-samples were picked from project history in or before 2021, so current tools may
-give a different mix.
+mechanism, 14 added or lengthened a pause, and 51 removed the test, skipped it
+or marked it as flaky[^romano]. The samples were picked from project history in
+or before 2021, so current tools may give a different mix.
 [Flaky Tests](../../software-engineering/testing/flaky-tests.md) covers
 detection, retries and quarantine.
 

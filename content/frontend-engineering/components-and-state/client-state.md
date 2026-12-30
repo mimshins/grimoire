@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, state-management, code-design]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [UI state management, state management]
 terms:
   Derived state: "#one-fact-one-place"
@@ -157,9 +157,9 @@ when it did.
 A subscriber rarely wants the whole state. A _selector_ is a function that picks
 the part it needs, such as the number of items in the cart. In React-Redux, a
 store change renders a component again only when its selector returns a
-different value, compared with `===`[^reactredux]. A selector that builds a new
-array on every call therefore looks different after every change to the store,
-even when its items stayed the same.
+different value, compared with `===` by default[^reactredux]. A selector that
+builds a new array on every call then looks different after every change to the
+store, even when its items stayed the same.
 
 Libraries differ mainly in how you make a change and how they find the readers.
 The versions are the current ones as of December 2026[^versions].
@@ -235,7 +235,7 @@ guide:
     it."
 ```
 
-_Figure: Booleans let any order of events pile panels up. The machine ignores
+_Figure: Booleans let some orders of events pile panels up. The machine ignores
 the events that make no sense in its current state._
 
 No strange order is needed to break the booleans. Press **Reset**, **Load**, and

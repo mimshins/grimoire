@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, queues, concurrency]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 7
 terms:
   SKIP LOCKED: "#how-it-works"
@@ -219,7 +219,8 @@ long transactions doesn't arise.
 
 Suppose that restaurants show their average rating, that it's kept in a table
 called `restaurant_ratings`, and that each new review queues a job to refresh
-it. This is the whole worker:
+it. The table `jobs` needs one more column for this, a `kind` that says what
+sort of job a row is. This is the whole worker:
 
 ```sql
 WITH job AS (
@@ -539,10 +540,10 @@ worker only after `RescueStuckJobsAfter`, and that is an hour.[^river-config]
 Lower it for jobs that are quick, but keep it above the longest time that a job
 may take.
 
-The core is open source under the Mozilla Public License. Some features, among
-them a separate dead letter queue and workflows, belong to the paid version,
-River Pro.[^river-docs] River has clients for other languages now, too, so it is
-less of a Go-only choice than it was.
+The core is open source under the Mozilla Public License.[^river-config] Some
+features, among them a separate dead letter queue and workflows, belong to the
+paid version, River Pro.[^river-docs] River has clients for other languages now,
+too, so it is less of a Go-only choice than it was.
 
 ## Comparison
 
@@ -568,7 +569,8 @@ read how such a thing works inside.
 Use the version from this chapter when you need something the library doesn't
 do, when you want no dependency at this point in your stack, or when your job
 table has to be part of something larger. That's our situation, since chapters
-11 and 12 build on it. Choose pgmq when several languages share the queue.
+11 and 12 build on it. Choose pgmq when several languages share the queue, and
+River has no worker for one of them, such as Python.[^river-docs]
 
 The first solution is worth keeping for small jobs that never leave the database
 and that one worker can handle.
@@ -617,9 +619,9 @@ might still want to see them. It doesn't matter that it never touched `jobs`.
 The culprit is rarely part of the queue. It's a long report, a backup, or a
 colleague who fixed one row by hand and went to lunch. (A forgotten `BEGIN` with
 nothing but a finished `SELECT` in it is harmless here. By default, a
-transaction keeps nothing between two statements until it has written
-something.) Set `idle_in_transaction_session_timeout`, and run long reports on a
-replica.
+transaction that has written nothing doesn't hold back vacuum between two
+statements.) Set `idle_in_transaction_session_timeout`, and run long reports on
+a replica.
 
 **A job that is poison.** One malformed payload can't stop our queue, because
 the claim counts the attempt and moves the job into the future. Check that this

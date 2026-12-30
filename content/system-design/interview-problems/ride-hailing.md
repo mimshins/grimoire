@@ -105,7 +105,10 @@ a ride gets a position every 4 seconds, so the server pushes 420,000 ÷ 4 ≈
 
 **How much memory for positions?** In Redis, a server that keeps data in memory,
 one entry per driver measured 31 bytes with short identifiers
-(`scripts/experiments/ride-hailing.ts`). Allow 100 bytes, and two entries per
+(`scripts/experiments/ride-hailing.ts`). That small size needs version 8.12,
+which stores large sorted sets in a new, compact structure[^redis-812]. Redis
+8.0 took about 96 bytes an entry in a similar test
+(`scripts/experiments/news-feed.ts`). So allow 100 bytes, and two entries per
 driver: 1,000,000 × 200 bytes = 200 MB. _Decides:_ positions fit in one
 machine's memory. The write rate is what needs more machines.
 
@@ -313,7 +316,7 @@ GEOSEARCH drivers:london FROMLONLAT -0.1246 51.5010
 The index may be wrong, because it can still list a driver for a moment after
 they accept. That costs one refused write and nothing else. So the claim lives
 in the database and not in Redis. A claim kept in Redis could vanish. Redis
-Cluster copies a write to replicas after it acknowledges the writer. So a
+Cluster acknowledges a write without waiting for its replicas to have it. So a
 failover (a replica taking over from a failed node) can lose acknowledged
 writes[^redis-cluster].
 
@@ -330,8 +333,10 @@ as Redis does inside one key[^geoadd].
 **Is it fast enough?** A test on a laptop put 50,000 drivers in one key
 (`scripts/experiments/ride-hailing.ts`). One 2 km search for 20 drivers took
 about 0.05 ms, and 50 clients wrote about 265,000 positions a second to one
-Redis server. The largest city needs 12,500 reports a second, two commands each.
-A laptop benchmark is a best case, but the margin is tenfold.
+Redis server. The largest city needs 12,500 reports a second, two commands each,
+which is a tenth of that. Treat the margin as a best case. The test ran on a
+laptop, and it wrote the same point each time, which costs less than moving a
+driver.
 
 - **Good at:** absorbing the write flood as small in-memory updates, and keeping
   the database at trip speed. That is about six state changes a ride, at peak
@@ -383,8 +388,8 @@ _Figure: The same claim protects every pair. Only the choosing changed._
 
 1. The trip is inserted and joins its area's waiting list.
 2. Every 2 seconds the area's matcher takes the list and fetches the 10 nearest
-   free drivers of each trip. Far pairs are never candidates, which keeps the
-   problem small[^lyft].
+   free drivers of each trip. Far pairs are never candidates. Lyft also filters
+   pairs to limit the size of the problem[^lyft].
 3. It computes the cost of each candidate pair, solves the pairing, and offers
    each pair with the conditional `UPDATE`.
 4. A refused or declined trip goes back into the next round.
@@ -408,8 +413,9 @@ in a 5 km square. It compares both matchers on the same positions
 | 20             | 200          | 188 m         | 186 m      | 1%                    |
 
 The simulation ignores roads, drivers who decline, and movement during the
-window. The shape of the result is what matters. Batching pays when riders
-compete for drivers, and does nothing for a rider who is alone.
+window. Its batch also weighs every pair, not only the 10 nearest. The shape of
+the result is what matters. Batching pays when riders compete for drivers, and
+does nothing for a rider who is alone.
 
 - **Good at:** shorter pickups in crowded, under-supplied places. It is also a
   single point where you can add other goals, such as fairness between drivers.
@@ -510,9 +516,9 @@ needs more index nodes, and Solution 1 becomes hopeless sooner.
 <details>
 <summary>Why not claim a driver with a lock in Redis?</summary>
 
-Redis Cluster copies a write to replicas after it acknowledges it, so a failover
-can lose the lock and hand the driver out twice. A conditional write and a
-unique index in the trip database cannot.
+Redis Cluster acknowledges a write without waiting for its replicas to have it.
+So a failover can lose the lock and hand the driver out twice. A conditional
+write and a unique index in the trip database cannot.
 
 </details>
 
@@ -538,7 +544,7 @@ In the simulation, one rider and 20 free drivers gave the same 597 m either way.
 ## Sources
 
 [^pharos]:
-    Stroe, Wang, Xu, Su, Le, Wu. "Pharos - Searching Nearby Drivers on Road
+    Wu, Su, Le, Xu, Wang, Stroe. "Pharos - Searching Nearby Drivers on Road
     Network at Scale." Grab Tech Blog, 2020.
     <https://engineering.grab.com/pharos-searching-nearby-drivers-on-road-network-at-scale>
 
@@ -555,6 +561,10 @@ In the simulation, one rider and 20 free drivers gave the same 597 m either way.
     PostgreSQL Global Development Group. "Heap-Only Tuples (HOT)." PostgreSQL 18
     Documentation, section 66.7.
     <https://www.postgresql.org/docs/18/storage-hot.html>
+
+[^redis-812]:
+    Redis. "Redis 8.12.0 release notes." 2026.
+    <https://github.com/redis/redis/releases/tag/8.12.0>
 
 [^geoadd]:
     Redis. "GEOADD." Redis documentation.

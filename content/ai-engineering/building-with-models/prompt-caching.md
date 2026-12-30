@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents, caching]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [prefix caching, context caching]
 terms:
   Cache breakpoint: "#where-the-prefix-ends"
@@ -123,6 +123,9 @@ Some details change a design:
 - Google announced that Gemini 4 writes will cost 1.25× from January 12, 2027,
   with a minimum lifetime of 5 minutes and an opt-out. On Gemini 4, the last
   2,050 tokens or more are always recomputed[^gemini].
+- From GPT-6.2, OpenAI puts the top-level `instructions` field after the input
+  and never caches it. Put reusable instructions in the first developer
+  message[^openai].
 - Gemini 3 and 2.5 models also offer an _explicit_ cache, an object you create
   and name in later requests[^gemini].
 
@@ -280,9 +283,10 @@ Research shows why this needed saying:
   caching in 8, and sharing across all users in 7 of those. They report that at
   least five providers made changes after disclosure[^gu].
 - A study of one API gateway, a service that forwards requests to several
-  providers, found hits across its customers in tests from late 2025. The
-  gateway used its own provider credentials for everyone. Direct access to the
-  three providers showed no cross-account sharing[^cacheprobe].
+  providers, found hits across its customers in tests from late 2025. By
+  default, the gateway used its own provider credentials for every customer.
+  Direct access to the three providers showed no cross-account
+  sharing[^cacheprobe].
 - A December 2026 preprint tested five open-source routers, which pick the
   server for each request. Salts stopped most hit detection. Three routers still
   sent equal text to the same server even when salts differed. An attacker could
@@ -355,9 +359,9 @@ the user, on permissions or on actions. Do not share one between tenants.
 30,000 tokens of tools, instructions and product manual, followed by a 500-token
 question. They use marked caching with a breakpoint after the manual. The write
 price is 1.25× for 5 minutes or 2× for 1 hour, and a read is 0.1×, as in
-Anthropic's multipliers[^anthropic]. The traffic is a given of the exercise. A
-quiet 8-hour shift has one request every 10 minutes. A busy 8-hour shift has one
-per minute.
+Anthropic's standard multipliers[^anthropic]. The traffic is a given of the
+exercise. A quiet 8-hour shift has one request every 10 minutes. A busy 8-hour
+shift has one per minute.
 
 **Step 1 — Check the layout.** The tools and manual change at each release, so
 they go first. The question changes every time, so it goes after the breakpoint
@@ -467,7 +471,7 @@ instructions and the history, which are then written again.
 
 [^gemini]:
     Google. "Context caching." Gemini API documentation. Accessed December 2026.
-    <https://ai.google.dev/gemini-api/docs/caching>
+    <https://aistudio.google.com/docs/caching>
 
 [^vllm]:
     vLLM project. "Automatic Prefix Caching." vLLM design documents. Accessed

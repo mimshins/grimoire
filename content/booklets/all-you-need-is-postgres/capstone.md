@@ -6,7 +6,7 @@ summary:
 type: open
 status: reviewed
 tags: [postgresql, architecture, reliability]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 22
 terms:
   game day: "#break-it-on-purpose"
@@ -24,8 +24,8 @@ question on the way out.
 "That isn't what I asked."
 
 It isn't. The queue has been tried with a table full of jobs, and the search
-with a table full of menus. A thousand people have pressed the refund button in
-a script. But each of those chapters began by starting over, with fresh data and
+with a table full of menus. A script has killed the worker at ten moments of a
+refund. But each of those chapters began by starting over, with fresh data and
 an empty server. Nobody has ever searched for a dish while a courier was being
 picked. Nobody knows what the push messages do while a report is running,
 because the two have never been in the same room.
@@ -433,17 +433,17 @@ FROM orders WHERE id > 1000000;
 Each reader of the event log was fewer than a hundred events behind at the end.
 Ten seconds later both were at zero. The 567 orders without a courier were still
 567, though, and they'd be the same in an hour. The log of the platform says
-why, a few thousand times:
+why, more than a thousand times:
 
 ```text
 WARN failed job=... kind=assign_courier attempt=4
   error="geo: no free courier in reach"
 ```
 
-We have run out of couriers. In ten seconds we found 278 people on bikes within
-reach of a restaurant and gave each of them a dinner. The database would have
-gone on, and there was nobody left to carry the food. If Marit hired a hundred
-more, it would help more than any index in this book.
+We have run out of couriers. In ten seconds we found 278 free ones within reach
+of a restaurant and gave each of them a dinner. The database would have gone on,
+and there was nobody left to carry the food. If Marit hired a hundred more, it
+would help more than any index in this book.
 
 Here's what the database was doing with its time:
 
@@ -728,7 +728,7 @@ in that moment. [Chapter 21](./from-one-instance-to-many.md) held up the stream
 for a second and lost an order. On a real network you'll get a small number, and
 now you have a way to count it.
 
-Two things did disappear. The cache came up empty, and so did the rate limits,
+Two things did disappear. The cache came up empty, and so did the token buckets,
 because unlogged tables aren't copied to a standby.[^unlogged] The new primary
 also has no slots, and no standby of its own.
 
@@ -981,7 +981,7 @@ INSERT INTO events (topic, key, payload) VALUES ('order.delivered', '7',
 [^pgx-hosts]:
     Jack Christensen,
     [_pgconn_](https://pkg.go.dev/github.com/jackc/pgx/v5/pgconn), package
-    documentation of pgx v5, 2025.
+    documentation of pgx, version 5.14.1, 2026.
 
 [^unlogged]:
     PostgreSQL Global Development Group,

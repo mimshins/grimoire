@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [JSON mode]
 terms:
   Constrained decoding: "#constrained-decoding"
@@ -130,9 +130,9 @@ choice at all.
 - **Compiling.** A new schema must be turned into a grammar first. OpenAI
   reports extra latency on the first request with any schema[^openai]. Anthropic
   caches compiled grammars for 24 hours on Claude 5.5 and earlier
-  models[^antold]. For later models, it warns that many different schemas can
-  end in a 429 rate limit error[^antrules]. So generate schemas from a few fixed
-  types, and avoid building a new one per request.
+  models[^antold]. On any model, many different schemas can end in a 429 rate
+  limit error[^antold][^antrules]. So generate schemas from a few fixed types,
+  and avoid building a new one per request.
 - **Masking.** This runs on every token. The llguidance authors report an
   average under 50 microseconds of processor time per token, over 10,000 schemas
   and a 128,000-token vocabulary[^llguidance]. A shortcut in the engine usually
@@ -220,13 +220,13 @@ For a schema that moves between these three, use this shared core:
 - Basic types, string `enum`, and `["string", "null"]` for a missing value.
 - No recursion, and no rule you rely on for lengths or number ranges.
 
-Size limits differ too. As of December 2026, OpenAI allows 5,000 object
-properties, 10 levels of nesting, and 1,000 enum values per schema[^openai].
-Claude 5.5 and earlier models allow 20 strict tools, 24 optional parameters and
-16 parameters with union types per request[^antold]. For later Claude models,
-the one published count is 256 strict tools per request[^antrules]. Anthropic
-and Google also reject schemas whose compiled form is too
-large[^antrules][^gemini].
+Size limits differ too. As of December 2026, OpenAI allows 10 levels of nesting
+and 1,000 enum values per schema. The root schema and each definition may have
+5,000 object properties each[^openai]. Claude 5.5 and earlier models allow 20
+strict tools, 24 optional parameters and 16 parameters with union types per
+request[^antold]. For later Claude models, the one published count is 256 strict
+tools per request[^antrules]. Anthropic and Google also reject schemas whose
+compiled form is too large[^antrules][^gemini].
 
 The same schema can describe [tool arguments](./tool-calling.md).
 
@@ -395,7 +395,8 @@ def triage(ticket):
             # "" is inside every string, so test for it too
             if not data["evidence"] or data["evidence"] not in ticket:
                 feedback.append("evidence is not a sentence from the ticket")
-            if data["order_id"] and data["order_id"] not in ticket:
+            order = data["order_id"]
+            if order is not None and (not order or order not in ticket):
                 feedback.append("order_id is not in the ticket")
         if not feedback:
             return data

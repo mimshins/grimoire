@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [capacity-planning, availability, latency, performance]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [autoscaling, auto scaling, capacity planning]
 terms:
   Headroom: "#how-much-is-enough"
@@ -138,9 +138,9 @@ as databases cannot simply be copied, so they need
 Vertical scaling needs no change to the design, but it stops at the largest
 machine you can get. Changing size may also restart the process. In
 [Kubernetes](../core-technologies/kubernetes.md), a separately installed
-Vertical Pod Autoscaler can evict a Pod (one running group of containers) and
-create it again with new sizes. Where the cluster supports it, it can instead
-resize the Pod in place[^vpa].
+Vertical Pod Autoscaler can evict a Pod (one running group of containers), so
+that a new one starts with new sizes. Where the cluster supports it, it can
+instead resize the Pod in place[^vpa].
 
 ### What to scale on
 
@@ -192,9 +192,8 @@ HPA checks every 15 seconds by default. Several details keep it from
 overreacting[^hpa]:
 
 - **Tolerance.** By default, nothing happens while the ratio is within 0.1 of
-  1.0. The same 10 Pods at 65% CPU give 65 ÷ 60 = 1.08, so they stay 10. In
-  version 1.37 (current in December 2026), the setting that changes it for
-  scaling out or in became stable.
+  1.0. The same 10 Pods at 65% CPU give 65 ÷ 60 = 1.08, so they stay 10. The
+  setting that changes it for scaling out or in is stable since version 1.37.
 - **Caution with new Pods.** It can set aside the CPU reading of a Pod that is
   still starting. When a scale-out is in question, it counts that Pod as using
   nothing.
@@ -559,8 +558,8 @@ all of it. With two zones you would need double.
     <https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html>
 
 [^static]:
-    Furr, M. "Static stability using Availability Zones." Amazon Builders'
-    Library, 2019.
+    Weiss, B., Furr, M. "Static stability using Availability Zones." Amazon
+    Builders' Library, 2019.
     <https://aws.amazon.com/builders-library/static-stability-using-availability-zones/>
 
 [^sre-cascade]:

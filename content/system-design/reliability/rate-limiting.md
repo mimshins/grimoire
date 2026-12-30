@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [availability, fault-tolerance, api, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [throttling, rate limiter]
 terms:
   Rate limit: "#rate-limits-and-quotas"
@@ -216,8 +216,8 @@ to make the limit part of the contract.
 
 _Load shedding_ drops part of the work as a server nears overload. The server
 then keeps doing useful work instead of running out of memory, failing
-[health checks](../operations/health-checks.md), or answering too late. The
-simplest form returns `503` whenever more than a set number of requests are in
+[health checks](../operations/health-checks.md), or answering too late. A simple
+form returns `503` whenever more than a set number of requests are in
 flight[^sre-cascade]. Four rules make it work.
 
 1. **Reject early and cheaply.** Google's advice is to fail early and
@@ -231,8 +231,8 @@ flight[^sre-cascade]. Four rules make it work.
    slowly, so that it does not flap between shedding and recovering[^stripe].
 3. **Bound
    [queue time, not queue length](./backpressure.md#queue-time-not-queue-length).**
-   Amazon records how long each request waited and throws it out when it is too
-   old[^aws-shed].
+   Amazon limits the length too, but calls a limit on the wait extremely
+   important. It throws out a request that has waited too long[^aws-shed].
 4. **Serve the newest first.** Under overload, last in, first out serves the
    clients that still wait. With a 3 s queue and clients that give up after 2 s,
    first in, first out answers only people who have left. The server is fully
@@ -256,8 +256,8 @@ that is a [bulkhead](./bulkhead.md#one-pool-per-dependency).
 | Sliding window counter | Two counters             | About the limit, assumes an even spread | Close[^cloudflare]    |
 
 - **Bucket or window?** A bucket's two knobs separate rate from burst, which is
-  also its weakness. Cloudflare chose a sliding window partly because customers
-  find average and burst hard to tune[^cloudflare].
+  also its weakness. Cloudflare chose a sliding window partly because average
+  and burst are not always easy to tune[^cloudflare].
 - **Limit or shed?** Both. Rate limits often ignore the service's health, so
   they cannot stop an overload already under way, and simple ones leave capacity
   unused[^sre-cascade]. Shedding needs no per-caller state but is not fair
@@ -290,8 +290,8 @@ that is a [bulkhead](./bulkhead.md#one-pool-per-dependency).
 
 ## In practice
 
-- **Stripe** runs four limiters and launches each one dark first, behind a
-  switch that turns it off[^stripe]:
+- **Stripe** runs four limiters. It advises you to launch each one dark first,
+  behind a switch that turns it off[^stripe]:
   - A token-bucket rate limit per user.
   - A cap on concurrent requests.
   - A fleet-usage shedder that keeps capacity for critical methods.
@@ -346,9 +346,9 @@ bring 6 × 150 = 900. Both are six times its plan, but bounded.
 request is within quota and the service still drowns. So it sheds: payments are
 critical, listings and reports are sheddable. Each instance keeps 20 of its 100
 workers for critical work, after the shape of Stripe's reservation[^stripe]. It
-also drops requests with over 1.5 s of queue time. With a 2 s timeout and 300 ms
-of work, a request that waited 1.7 s cannot get an answer in time. So 1.5 s
-leaves a margin.
+also drops requests with over 1.5 s of queue time. With a 2 s timeout and up to
+300 ms of work, a request that waited over 1.7 s may get its answer too late. So
+1.5 s leaves a margin.
 
 **Step 5 — Tell the client.** A key over its bucket gets `429`. Its next token
 is 1/50 s = 20 ms away, but `Retry-After` counts whole seconds[^rfc9110], so it
@@ -418,7 +418,7 @@ own load.
 
 Clients time out by the clock. A short queue of slow requests can already hold
 work that its clients abandoned, while a long queue of fast ones may be fine.
-Dropping by age removes exactly the work that no one is waiting for.
+Dropping by age removes the work that clients have most likely abandoned.
 
 </details>
 

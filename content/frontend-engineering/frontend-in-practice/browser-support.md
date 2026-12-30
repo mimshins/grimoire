@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, compatibility, performance]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [browser compatibility, cross-browser support]
 terms:
   Baseline (web platform): "#baseline"
@@ -133,7 +133,7 @@ chose.
 
 Build tools need versions, not labels. _browserslist_ is a small query language
 that several tools read to learn which browsers you target. Its `defaults` query
-is `> 0.5%, last 2 versions, Firefox ESR, not dead`[^browserslist]:
+is `> 0.5%, last 2 versions, Firefox ESR, not dead`[^browserslist].
 
 It takes every version above half a percent of global usage, plus the two newest
 versions of each browser, plus Firefox ESR. Then `not dead` removes browsers
@@ -199,7 +199,7 @@ needs none of it. Chrome's performance tooling flags this, and advises against
 transpiling Baseline features unless you must support older browsers[^legacyjs].
 
 A polyfill from somebody else's server adds a second risk. In February 2024, a
-new owner bought the `polyfill.io` domain and its code repository. In June,
+new owner bought the `polyfill.io` domain and its GitHub account. In June,
 researchers at Sansec reported that the script was injecting malware on mobile
 devices through sites that loaded it, and they counted more than 100,000 such
 sites[^sansec]. The service built its response for each request from the

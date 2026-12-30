@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, evaluation]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [evals, LLM evals]
 terms:
   Golden dataset: "#the-dataset"
@@ -228,8 +228,9 @@ statistics handbook describes the Wilson form, which avoids that[^nist]. The
 numbers come from `scripts/experiments/llm-evaluation.ts`.
 
 Halving the uncertainty takes four times the cases. Cases that come in groups,
-such as ten questions about one document, carry less information than ten
-separate ones. Treating them as separate makes the interval too narrow[^miller].
+such as ten questions about one document, usually carry less information than
+ten separate ones. Treating them as separate then makes the interval too
+narrow[^miller].
 
 ### Comparing two versions
 
@@ -275,8 +276,8 @@ _trial_[^anthropic]. Then decide what success means:
 | At least one | pass@3                  | 98%                        | A person picks from several tries |
 | All of them  | pass^3                  | 42%                        | Each user must get a good answer  |
 
-The last two names, pass@k and pass^k, come from agent evals[^anthropic], and
-[several trials](./agent-evaluation.md#several-trials) shows how to compute
+Anthropic uses the last two names, pass@k and pass^k, for agents[^anthropic],
+and [several trials](./agent-evaluation.md#several-trials) shows how to compute
 them. The numbers assume that trials are independent.
 
 For an interval, first average the trials of each case, then treat each case as
@@ -293,11 +294,11 @@ that it can even make the pass rate less certain[^miller].
 
 ### When evaluations run
 
-| Stage          | What runs                           | Why                                       |
-| -------------- | ----------------------------------- | ----------------------------------------- |
-| Development    | A small set, mostly code graders    | It is run on every change, so it is cheap |
-| Before release | The full set and the held-out part  | An honest check before users see it       |
-| After release  | Graders on a sample of live traffic | Real inputs differ from your cases        |
+| Stage          | What runs                           | Why                                          |
+| -------------- | ----------------------------------- | -------------------------------------------- |
+| Development    | A small set, mostly code graders    | It runs on every change, so it must be cheap |
+| Before release | The full set and the held-out part  | An honest check before users see it          |
+| After release  | Graders on a sample of live traffic | Real inputs differ from your cases           |
 
 It helps to keep two kinds of set apart. _Capability_ cases start at a low pass
 rate and show progress. _Regression_ cases cover what already works, so they
@@ -331,27 +332,28 @@ models. It is useful for a first shortlist. It misleads in several ways.
 **Contamination.** Models are trained on huge amounts of public text. When
 benchmark questions or answers are in that text, a model can score by memory.
 This is _benchmark contamination_. In 2024, Scale AI wrote new grade-school math
-problems to match a well-known set, GSM8k. Some model families scored up to 8%
-lower on the new ones. The leading models of that time showed minimal signs of
-it[^gsm].
+problems to match a well-known set, GSM8k. Some models scored up to 8% lower on
+the new ones. The leading models of that time scored about the same on
+both[^gsm].
 
 **Saturation.** When models pass almost everything, the score cannot separate
 them. A large improvement then looks like a small one[^anthropic].
 
-**Faulty tasks.** In February 2026, OpenAI stopped reporting SWE-bench Verified,
-a coding benchmark. It audited tasks that models often failed. It reports that
-59.4% of them had serious problems in the tests or the task description. Many of
-those tests rejected correct solutions. It also reports that all the leading
-models it tested could reproduce some reference fixes or task
-details[^swebench]. See
+**Faulty tasks.** In February 2026, OpenAI announced that it had stopped
+reporting SWE-bench Verified, a coding benchmark. It audited tasks that models
+often failed. It reports that 59.4% of them had serious problems in the tests or
+the task description. Many of those tests rejected correct solutions. It also
+reports that all the leading models it tested could reproduce some reference
+fixes or task details[^swebench]. See
 [coding benchmarks](./agent-evaluation.md#coding-benchmarks).
 
 **Format sensitivity.** Sclar and colleagues changed only separators, spacing
 and similar details of a prompt. Accuracy moved by up to 76 points for one open
 model of 2023, LLaMA-2-13B, and the best format differed between models[^sclar].
-A 2025 study of newer models argues that much of this comes from rigid scoring,
-which fails correct answers in an unexpected shape. Judging with a model reduced
-the spread a lot[^flaw]. So the setup is part of the score.
+A 2025 study of newer models varied the wording and the answer format. It argues
+that much of the spread comes from rigid scoring, which fails correct answers in
+an unexpected shape. Judging with a model reduced the spread a lot[^flaw]. So
+the setup is part of the score.
 
 **Coverage.** One number covers one slice of behavior. Stanford's HELM project
 measured accuracy along with calibration, robustness, fairness, bias, toxicity

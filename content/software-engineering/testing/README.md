@@ -15,8 +15,8 @@ for that cost.
 
 The entries are in reading order. They start with which tests to write and at
 which level. Then come the stand-ins a test needs, tests between services, and
-tests that generate their own inputs. The last one is about tests that fail for
-no reason.
+tests that generate their own inputs. The last one is about tests that pass and
+fail on the same code.
 
 - [What to Test, and Where](./testing-strategy.md)
 - [Test Doubles](./test-doubles.md)

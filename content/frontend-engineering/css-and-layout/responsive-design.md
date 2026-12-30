@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, css, layout, accessibility]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [responsive web design, adaptive layout]
 terms:
   Fluid sizing: "#fluid-before-breakpoints"
@@ -26,8 +26,8 @@ requires:
   where the layout has to change shape.
 - A **media query** asks about the window and the user's settings. A **container
   query** asks about the box that a component sits in.
-- A container's size cannot depend on its own content, because the answer to the
-  query changes that content.
+- The size that you query on a container cannot depend on its content, because
+  the answer to the query changes that content.
 - Text sized only from the window width does not grow when the user zooms. Mix
   in `rem`, and test with zoom.
 - Width is one input. Pointer type, motion, contrast, color scheme and screen
@@ -61,9 +61,10 @@ and this tag sets its width to the device's width[^viewport]:
 <meta name="viewport" content="width=device-width" />
 ```
 
-Do not add `user-scalable=no`, because it stops people with low vision from
-zooming[^viewport]. CSS measures in _CSS pixels_. A dense screen uses more than
-one of its own dots for each one[^viewport].
+Do not add `user-scalable=no`, because it can stop people with low vision from
+zooming. Since version 10, iOS ignores it by default[^viewport]. CSS measures in
+_CSS pixels_. A dense screen uses more than one of its own dots for each
+one[^viewport].
 
 ### Fluid before breakpoints
 
@@ -277,13 +278,13 @@ none[^webkit]:
 A _user preference media query_ reads a setting that the user chose in the
 system or browser. Other queries describe the input device.
 
-| Query                    | It reports                                    | A good response                   |
-| ------------------------ | --------------------------------------------- | --------------------------------- |
-| `pointer: coarse`        | The main pointing device is inaccurate[^mq]   | Make targets larger               |
-| `hover: hover`           | The main pointing device can hover[^mq]       | Add hover effects as an extra     |
-| `prefers-reduced-motion` | The user wants less non-essential motion[^mq] | Remove slides, zooms and parallax |
-| `prefers-contrast: more` | The user wants more contrast[^mq]             | Strengthen text and borders       |
-| `prefers-color-scheme`   | The user wants a light or dark page[^mq]      | Swap the colors                   |
+| Query                    | It reports                                     | A good response                   |
+| ------------------------ | ---------------------------------------------- | --------------------------------- |
+| `pointer: coarse`        | The main pointing device is inaccurate[^mq]    | Make targets larger               |
+| `hover: hover`           | The main pointing device can easily hover[^mq] | Add hover effects as an extra     |
+| `prefers-reduced-motion` | The user wants less non-essential motion[^mq]  | Remove slides, zooms and parallax |
+| `prefers-contrast: more` | The user wants more contrast[^mq]              | Strengthen text and borders       |
+| `prefers-color-scheme`   | The user wants a light or dark page[^mq]       | Swap the colors                   |
 
 `pointer` and `hover` describe only the _primary_ device. A laptop can have a
 touchscreen too, and `any-pointer` checks every pointing device[^mq]. Neither
@@ -378,9 +379,10 @@ in more than one slot.
 ## Failure modes
 
 - **One element that will not shrink.** A long URL, a wide table or a fixed
-  width pushes the whole page sideways. Ordinary text then scrolls in two
-  directions, which the Reflow criterion forbids at 320px. Wrap long words, and
-  give wide content its own scrolling box.
+  width pushes the whole page sideways. If ordinary text no longer fits the
+  screen, people must scroll in two directions to read it. The Reflow criterion
+  forbids that at 320px[^reflow]. Wrap long words, and give wide content its own
+  scrolling box.
 - **`100vw` next to a scrollbar.** Viewport units usually ignore the scrollbar's
   width[^values], so a `100vw` box can overflow where scrollbars take space. Use
   `width: 100%`.
@@ -397,8 +399,9 @@ Testers report a squeezed sidebar card and a bar under the phone's home
 indicator. The heading also does not grow with zoom. These are givens of the
 exercise, not a real shop.
 
-**Step 1 — Check the base.** The viewport tag is `width=device-width`, nothing
-disables zoom, and images get `max-width: 100%`.
+**Step 1 — Check the base.** The viewport tag is
+`width=device-width, viewport-fit=cover`. Nothing disables zoom, and images get
+`max-width: 100%`.
 
 **Step 2 — Remove queries from the grid.** The `auto-fill` rule from
 [above](#fluid-before-breakpoints) replaces three column breakpoints, and it
@@ -414,9 +417,10 @@ from the grid, and containment cannot collapse it.
 grows on zoom. The new one is `clamp(1.5rem, 1.136rem + 1.818vw, 2.5rem)`. In a
 1200px window it grows 1.45 times at 200% zoom and 2.4 times at 400%.
 
-**Step 5 — Fix the bar.** Add `viewport-fit=cover` only if the design needs the
-full screen. Then pad the bar with `max(0.75rem, env(safe-area-inset-bottom))`,
-and pad the sides with the left and right insets for landscape.
+**Step 5 — Fix the bar.** `viewport-fit=cover` lets the bar reach the unsafe
+edge. Keep it only if the design needs the full screen. Then pad the bar with
+`max(0.75rem, env(safe-area-inset-bottom))`, and pad the sides with the left and
+right insets for landscape.
 
 **Step 6 — Test settings too.** Check 320px wide, 200% and 400% zoom, a larger
 default font, keyboard only, dark mode and reduced motion.

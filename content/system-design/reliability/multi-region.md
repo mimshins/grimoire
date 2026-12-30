@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [distributed-systems, availability, latency, replication]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [multi-region, geo-distribution]
 terms:
   Home region: "#home-regions"
@@ -285,24 +285,27 @@ by keeping pre-started instances out of the traffic path[^nimble].
 
 ## Trade-offs
 
-The recovery times are AWS's rough classes[^dr]. Data loss and write latency
-follow from where the system acknowledges a write.
+The recovery times from backup and restore to active-active are AWS's rough
+classes[^dr]. Data loss and write latency follow from where the system
+acknowledges a write.
 
-| Design                        | RTO                   | RPO          | Write latency                    | Cost                         |
-| ----------------------------- | --------------------- | ------------ | -------------------------------- | ---------------------------- |
-| Several zones, one region     | Cannot survive region | Backups only | Single-digit ms                  | Baseline                     |
-| Backup and restore            | Hours                 | Hours        | Local                            | Lowest: storage for backups  |
-| Pilot light                   | Tens of minutes       | Low (lag)    | Local, plus distance to primary  | Data tier twice              |
-| Warm standby                  | Minutes               | Low (lag)    | Local, plus distance to primary  | Data tier and a small copy   |
-| Active-active or home regions | Near zero             | The lag      | Local at home, else a round trip | Full capacity, most work     |
-| Synchronous quorum            | A leader election     | Zero         | Plus round trips to a majority   | Three locations, slow writes |
+| Design                    | RTO                   | RPO          | Write latency                    | Cost                         |
+| ------------------------- | --------------------- | ------------ | -------------------------------- | ---------------------------- |
+| Several zones, one region | Cannot survive region | Backups only | Single-digit ms                  | Baseline                     |
+| Backup and restore        | Hours                 | Hours        | Local                            | Lowest: storage for backups  |
+| Pilot light               | Tens of minutes       | Low (lag)    | Local, plus distance to primary  | Data tier twice              |
+| Warm standby              | Minutes               | Low (lag)    | Local, plus distance to primary  | Data tier and a small copy   |
+| Active-active             | Near zero             | The lag      | Local                            | Full capacity, most work     |
+| Home regions              | Minutes, for one home | The lag      | Local at home, else a round trip | Full capacity, most work     |
+| Synchronous quorum        | A leader election     | Zero         | Plus round trips to a majority   | Three locations, slow writes |
 
 The RPO of an asynchronous design is the lag at the moment of failure, not a
 setting. DynamoDB's is typically a second or less, and can increase[^ddb].
 
 If one region is not enough, choose by what a lost second of writes costs. Where
-the business can accept it, use home regions, or a warm standby if minutes of
-downtime are also acceptable. Pay for the quorum only for records that must
+the business can accept it, use home regions. Then only the tenants of the lost
+region wait for a failover. Use a warm standby if minutes of downtime for
+everyone are also acceptable. Pay for the quorum only for records that must
 never disappear, such as billing.
 
 > [!IMPORTANT]
@@ -349,9 +352,9 @@ each EU tenant in one of three EU regions. A tenant's data never leaves its
 area. No two regions write one document, so you need no conflict rule.
 
 **Step 3 — Replicate documents asynchronously** to the other regions in the same
-area. Local writes stay fast, and a lag that is usually about a second[^ddb]
-sits inside the 5 s objective. Page when lag exceeds 3 s, because you meet the
-objective only while the lag is below it.
+area. Local writes stay fast. A lag of a second or less, which is typical of
+DynamoDB[^ddb], sits inside the 5 s objective. Page when lag exceeds 3 s,
+because you meet the objective only while the lag is below it.
 
 **Step 4 — Commit billing synchronously.** Three voting regions per area mean a
 majority survives the loss of one. A billing write waits for the nearest voter:
@@ -367,7 +370,13 @@ already, so an evacuation creates nothing.
 **Step 6 — Plan the evacuation.** Detection is automatic and a person starts the
 move[^dr]. The plan is 1 minute to detect and page, 2 to decide, and 2 to move
 traffic. That uses the whole RTO, with no margin and no time to provision
-anything. A planned move drains the old home first, as under
+anything. It also rules out a move through DNS alone, which took most Netflix
+devices about five minutes[^nimble]. So users enter through edge proxies on an
+[anycast](../networking-and-security/cdn.md#reaching-an-edge) address. The move
+changes the region that the proxies choose, and no cached DNS answer has to
+expire.
+
+A planned move drains the old home first, as under
 [Home regions](#home-regions). A dead home cannot drain. The tenant loses what
 was in flight, about the lag, and the higher version number keeps the old home
 from writing when it returns.

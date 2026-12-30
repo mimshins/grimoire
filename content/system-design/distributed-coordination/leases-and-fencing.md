@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [distributed-systems, coordination, locking, concurrency]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [distributed lock, distributed locking]
 terms:
   Lease: "#from-lock-to-lease"
@@ -50,7 +50,9 @@ one, slow but not dead, is still working.
 
 It happens in tests, not only on paper. Jepsen guarded updates to a shared set
 with etcd 3.4.3 locks. With two-second leases, five processes, and a pause every
-five seconds, about 18% of acknowledged updates were lost[^jepsen-etcd].
+five seconds, about 18% of acknowledged updates were lost. A bug in how etcd
+granted a lock after a wait made this worse. But Jepsen says that no fix or
+longer lease can remove the problem entirely[^jepsen-etcd].
 
 ## How it works
 
@@ -256,10 +258,11 @@ fencing tokens and notes that key expiry uses a non-monotonic clock[^redlock].
 
 **Lease length.** A short lease hands over quickly after a crash, at the price
 of more keep-alive traffic and more false expiries. For example, Jepsen found
-that leases of 1–3 seconds on etcd failed to give mutual exclusion within
-minutes, even in a healthy cluster[^jepsen-etcd]. A long lease is calmer, but a
-crashed holder blocks the resource for up to the whole term. No length makes a
-lease safe. A longer one lowers the odds of an overlap, but never to zero.
+that leases of 1–3 seconds on etcd 3.4.3 generally failed to give mutual
+exclusion within minutes, even in a healthy cluster[^jepsen-etcd]. A long lease
+is calmer, but a crashed holder blocks the resource for up to the whole term. No
+length makes a lease safe. A longer one lowers the odds of an overlap, but never
+to zero.
 
 **How the old holder is stopped.**
 
@@ -447,7 +450,7 @@ hardly needs the lock, and that bounded clock rates are a fair assumption.
 [^leases]:
     Gray, Cheriton. "Leases: An Efficient Fault-Tolerant Mechanism for
     Distributed File Cache Consistency." SOSP 1989.
-    <https://doi.org/10.1145/74851.74870>
+    <https://doi.org/10.1145/74850.74870>
 
 [^chubby]:
     Burrows. "The Chubby Lock Service for Loosely-Coupled Distributed Systems."

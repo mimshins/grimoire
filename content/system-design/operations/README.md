@@ -15,8 +15,8 @@ doing, know when it is healthy enough, and change it without an outage.
 Read them in order. The first two cover what a system reports about itself and
 how you follow one request across services. Next come how a platform asks a
 process whether it is alive and ready, and how much failure is acceptable. The
-last two cover how a new version replaces an old one, and how you attach shared
-concerns to a service without changing it.
+last three cover how a new version replaces an old one, how many instances you
+run, and how you attach shared concerns to a service without changing it.
 
 - [Observability](./observability.md)
 - [Distributed Tracing](./distributed-tracing.md)

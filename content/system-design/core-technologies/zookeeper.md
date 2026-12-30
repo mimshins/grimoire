@@ -6,7 +6,7 @@ summary:
 type: technology
 status: reviewed
 tags: [coordination, consensus, membership, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 covers: Apache ZooKeeper 3.9
 aliases: [Apache ZooKeeper]
 terms:
@@ -35,8 +35,9 @@ requires:
 - A write goes through one leader and a majority of servers. The server that the
   client connects to answers a read, so the read can be stale.
 - It is not a database, because the tree lives in memory, a znode holds under 1
-  MB, and adding servers slows writes. Use it for kilobytes of state that every
-  process must agree on. Still give its leader a fencing token.
+  MiB by default, and adding voting servers slows writes. Use it for kilobytes
+  of state that every process must agree on. Still give its leader a fencing
+  token.
 
 ## What it is
 
@@ -75,21 +76,24 @@ tool[^zk-programmers]:
 
 ### Sessions
 
-A client connects to one server and opens a _session_ with a timeout. The server
-bounds that timeout between 2 and 20 times `tickTime`, which is 4 to 40 seconds
-with the sample configuration's 2,000 ms[^zk-programmers][^zk-admin]. After a
-third of the timeout without traffic, the client library sends a
+A client connects to one server and opens a _session_ with a timeout. By
+default, the server bounds that timeout between 2 and 20 times `tickTime`. That
+is 4 to 40 seconds with the sample configuration's 2,000
+ms[^zk-programmers][^zk-admin]. Within a third of the timeout without traffic,
+the client library sends a
 [heartbeat](../distributed-coordination/failover.md#detect). After two thirds
 without an answer, it moves to another server, session included[^hunt].
 
-With a timeout of 9 seconds, that is a heartbeat after 3 quiet seconds and a
+With a timeout of 9 seconds, that is a heartbeat within 3 quiet seconds and a
 move after 6. The last 3 seconds are there to reach another server. So the
 failure of one server need not cost a client its session.
 
 The ensemble decides when a session expired, never the client. When the ensemble
 hears nothing for the whole timeout, it deletes the session's ephemeral znodes
-and notifies their watchers. The client learns of the expiry only once it
-reconnects[^zk-programmers]. A session works as a
+and notifies their watchers. The client learns of the expiry only later, when it
+reconnects[^zk-programmers]. The Java client of 3.9.7 also gives up without a
+connection, once it has heard nothing for 4/3 of the timeout[^zk-client]. A
+session works as a
 [lease](../distributed-coordination/leases-and-fencing.md#from-lock-to-lease).
 
 ### Watches
@@ -135,13 +139,13 @@ sequenceDiagram
     W->>L: setData, expect v4
     L->>F: proposal, zxid 7
     F-->>L: ack, logged to disk
-    Note over L: two of three servers have it
+    Note over L: two of three servers have it, so commit zxid 7 goes out
     L-->>W: ok, now v5
     R->>F: getData
     F-->>R: v4
     R->>F: sync, then getData
     F->>L: sync
-    L->>F: commit zxid 7, then sync
+    L->>F: commit zxid 7 arrives, then sync
     F-->>R: v5
 ```
 
@@ -217,12 +221,13 @@ watch only the znode just below its own[^zk-recipes]. The
 ## Limits and failure modes
 
 - **It is not a database.** Every server holds the whole tree in memory[^hunt],
-  and a znode holds just under 1 MB at most (`jute.maxbuffer`, 1,048,575
+  and by default a znode holds just under 1 MiB (`jute.maxbuffer`, 1,048,575
   bytes)[^zk-admin]. The documentation expects kilobytes. You store large data
   elsewhere and keep a pointer in the znode[^zk-programmers].
 - **Writes do not scale out.** Every write passes through the leader and waits
   for a majority, so more voters mean slower writes. The authors scale writes by
-  splitting data across separate ensembles[^hunt].
+  splitting data across separate ensembles[^hunt]. To add only read capacity,
+  add _observers_, which are servers that do not vote[^zk-observers].
 
 ```chart
 type: bar
@@ -241,16 +246,17 @@ _Figure: Growing the ensemble from 3 to 13 servers cuts write throughput from
 
 - **A stalled leader still believes it leads.** A client that pauses for longer
   than its session timeout loses its ephemeral znodes, and another client takes
-  over. The first hears nothing until it reconnects[^zk-programmers]. For a
-  while there are two leaders, which is
+  over. The first learns of the expiry only later[^zk-programmers]. For a while
+  there are two leaders, which is
   [why a lease alone is unsafe](../distributed-coordination/leases-and-fencing.md#why-a-lease-alone-is-unsafe).
 - **Watches wake herds and skip changes.** Many clients watching one znode all
   wake at once[^zk-recipes], and no client can rely on seeing every
   change[^zk-programmers]. Kafka's controller, built on one-shot watches, could
   hold state that no longer matched ZooKeeper's[^kip-500].
-- **A lost majority stops the service.** The ensemble accepts no
-  write[^zk-admin]. So no leadership changes hands and no session opens, since
-  opening one needs a quorum[^zk-programmers].
+- **A lost majority stops the service.** The ensemble accepts no write, and
+  unless you enable read-only mode it answers no read either[^zk-admin]. So no
+  leadership changes hands and no session opens, since opening one needs a
+  quorum[^zk-programmers].
 - **It is one more cluster to run.** Kafka's developers proposed removing it so
   that operators would not run and secure two distributed systems[^kip-500].
   Kafka 4.0, in March 2025, was the first major release without it[^kafka-4].
@@ -259,14 +265,14 @@ _Figure: Growing the ensemble from 3 to 13 servers cuts write throughput from
 
 The settings that decide how an ensemble behaves[^zk-admin]:
 
-| Setting                   | In 3.9                                                                  | What it decides                                                      |
-| ------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Ensemble size             | Odd: 3 survives 1 failure, 5 survives 2                                 | Failures tolerated. A sixth server adds load and no tolerance        |
-| Session timeout           | 2 to 20 times `tickTime`, which is 2,000 ms in the sample configuration | How soon a dead client's ephemeral znodes vanish                     |
-| `jute.maxbuffer`          | 1,048,575 bytes                                                         | The largest znode. It must match on every server and client          |
-| `autopurge.purgeInterval` | 0, which is off                                                         | Old snapshots and logs stay on disk until someone purges them        |
-| Transaction log           | A dedicated device                                                      | Every write waits for its sync, and sharing adds multi-second delays |
-| JVM heap                  | Small enough that it never swaps                                        | Requests run in order, so one that waits on disk holds up the rest   |
+| Setting                   | In 3.9                                                                             | What it decides                                                         |
+| ------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Ensemble size             | Odd: 3 survives 1 failure, 5 survives 2                                            | Failures tolerated. A sixth server adds load and no tolerance           |
+| Session timeout           | By default 2 to 20 times `tickTime`, which is 2,000 ms in the sample configuration | How soon a dead client's ephemeral znodes vanish                        |
+| `jute.maxbuffer`          | 1,048,575 bytes                                                                    | The largest znode. It must match on every server and client             |
+| `autopurge.purgeInterval` | 0, which is off                                                                    | Old snapshots and logs stay on disk until someone purges them           |
+| Transaction log           | A dedicated device                                                                 | Every write waits for its sync, and sharing can add multi-second delays |
+| JVM heap                  | Small enough that it never swaps                                                   | Requests run in order, so one that waits on disk holds up the rest      |
 
 ## Choosing it
 
@@ -302,9 +308,10 @@ lists those children with a watch. `/sched/config` is one persistent znode.
 **Step 2 — Size it.** Say each ephemeral znode holds 100 bytes. 300 workers
 create 2 each, which gives 600 znodes and 60 KB. With the configuration, that is
 about 100 KB in all, and the largest znode is at about 4% of the 1,048,575-byte
-cap[^zk-admin]. A full restart costs 3 quorum writes per worker, one session and
-two creates, so 900 writes. The 2010 benchmark above completed 18,000 a second
-on five servers[^hunt]. Write load is not the constraint.
+cap[^zk-admin]. A full restart costs 4 quorum writes per worker. The old session
+closes, a new one opens[^zk-programmers], and the worker creates two znodes.
+That is 1,200 writes. The 2010 benchmark above completed 18,000 a second on five
+servers[^hunt]. Write load is not the constraint.
 
 **Step 3 — Pick the session timeout.** A 2,000 ms tick allows 4 to 40 seconds.
 Choose 10. The ensemble then deletes a dead coordinator's znode about 10 seconds
@@ -355,7 +362,7 @@ not tell it that it leads.
 
 - _The coordinator stalls for 20 seconds._ Its session expires at 10 and the
   next worker leads. When the first resumes, it still believes it leads until
-  its client reconnects. So every assignment carries a
+  its client reports the expiry. So every assignment carries a
   [fencing token](../distributed-coordination/leases-and-fencing.md#fencing-tokens),
   which is the sequence number of the coordinator's election znode. A worker
   rejects a number lower than the highest it saw. The number only grows from one
@@ -386,8 +393,8 @@ lowest sequence number leads, and the others watch their predecessor. A paused
 leader can outlive its session, so everything it does carries a fencing token."
 
 **Then name the cost you are accepting.** You run one more quorum cluster,
-failover is no faster than the session timeout, and there is room for kilobytes,
-not data.
+failover after a crash takes about a session timeout, and there is room for
+kilobytes, not data.
 
 **Expect these follow-ups:**
 
@@ -403,13 +410,14 @@ not data.
 
 Its session expired. The ensemble heard nothing from it for the whole timeout,
 because of a long pause or a network cut, and deleted its ephemeral znodes. The
-client hears of it only once it reconnects. Until then it believed it still held
-whatever the znode stood for, which is why its actions need a fencing token.
+client hears of it only once it reconnects or gives up. Until then it can still
+believe that it holds whatever the znode stood for, so its actions need a
+fencing token.
 
 </details>
 
 <details>
-<summary>Why does adding servers raise read throughput and lower write throughput?</summary>
+<summary>Why does adding voting servers raise read throughput and lower write throughput?</summary>
 
 Whichever server receives a read answers it from memory, so each server adds
 read capacity. A write goes through the one leader, and a majority must log it,
@@ -472,6 +480,14 @@ first.
 [^zk-internals]:
     Apache ZooKeeper. "ZooKeeper Internals." ZooKeeper 3.9 documentation.
     <https://zookeeper.apache.org/doc/r3.9.7/zookeeperInternals.html>
+
+[^zk-observers]:
+    Apache ZooKeeper. "ZooKeeper Observers." ZooKeeper 3.9 documentation.
+    <https://zookeeper.apache.org/doc/r3.9.7/zookeeperObservers.html>
+
+[^zk-client]:
+    Apache ZooKeeper. "ClientCnxn.java." ZooKeeper 3.9.7 source code.
+    <https://github.com/apache/zookeeper/blob/release-3.9.7/zookeeper-server/src/main/java/org/apache/zookeeper/ClientCnxn.java>
 
 [^etcd-why]:
     etcd Authors. "etcd versus other key-value stores." etcd 3.7 documentation.

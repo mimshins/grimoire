@@ -6,7 +6,7 @@ summary:
 type: chapter
 status: reviewed
 tags: [postgresql, storage, mvcc, wal, vacuum]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 5
 terms:
   backend: "#one-process-per-connection"
@@ -162,8 +162,8 @@ FROM pg_stat_activity ORDER BY backend_start, pid;
 
 The last line is you. When a client connects, the server starts a new operating
 system process, called a _backend_, that serves this one client until it hangs
-up.[^connect] Everything your query needs happens in there. The backend parses
-the text, replaces views with their definitions, picks a plan, and runs
+up.[^connect] Nearly everything your query needs happens in there. The backend
+parses the text, replaces views with their definitions, picks a plan, and runs
 it.[^query-path]
 
 The other eight processes have no client. Three of them write to the disk, so
@@ -318,7 +318,7 @@ A Postgres table is called a _heap_, because rows are put wherever there's room.
 InnoDB, the storage engine of MySQL, does something else. There the table _is_
 the primary key index, and the rows sit in its leaves, in key order. Its other
 indexes store the primary key value and look the row up through it.[^my-index]
-In Postgres every index stores the ctid. So a lookup saves a step here, and
+In Postgres a B-tree index stores the ctid. So a lookup saves a step here, and
 moving a row costs more. Next, Bram's row moves.
 
 ### An update leaves the old row behind
@@ -811,7 +811,7 @@ The other memory setting is `work_mem`, and the usual mistake is to read it as a
 limit per query. It's the limit for one sort, and a hash table may take twice as
 much. A query can have several of each, in several parallel processes, on every
 connection.[^config-resource] With 200 connections and 64 MB, one sort on each
-is 12.8 GB, and one hash table on each can be twice that. So a bad evening can
+is 12.5 GB, and one hash table on each can be twice that. So a bad evening can
 ask for more memory than the machine has. Leave it low, and look for `Disk:` or
 for more than one `Batches:` in the plans that matter. Raise it for those, with
 `SET LOCAL`.
@@ -1062,11 +1062,11 @@ COMMIT;
 B's update goes through.
 
 Locks on whole tables do live in shared memory, in a table of their own that
-`pg_locks` shows. Every statement takes one, and most of them get along. A plain
-`SELECT` takes the weakest, `ACCESS SHARE`, and only the strongest conflicts
-with it, `ACCESS EXCLUSIVE`.[^locking] `DROP TABLE` takes that one, and so do
-most forms of `ALTER TABLE`. Locks are given out in the order of asking, which
-is how one migration stopped checkout in
+`pg_locks` shows. Every statement that uses a table takes one, and most of them
+get along. A plain `SELECT` takes the weakest, `ACCESS SHARE`, and only the
+strongest conflicts with it, `ACCESS EXCLUSIVE`.[^locking] `DROP TABLE` takes
+that one, and so do most forms of `ALTER TABLE`. Locks are given out in the
+order of asking, which is how one migration stopped checkout in
 [chapter 3](./writing-data-and-schemas.md#changing-a-table-that-is-in-use).
 
 There is a second family of locks that you never ask for. When a backend changes
@@ -1197,16 +1197,17 @@ has the theory for any database.
 > [!NOTE]
 > PG 19: a session on the standby can `WAIT FOR LSN` until a certain write has
 > arrived, which solves the saved address without slowing down every commit.
-> Logical replication can be turned on without a restart, and it copies sequence
-> values.[^pg19]
+> With `wal_level = replica`, logical replication can be turned on without a
+> restart. It can also copy sequence values, when you ask for it with
+> `ALTER SUBSCRIPTION … REFRESH SEQUENCES`, if the publisher runs 19 too.[^pg19]
 
 Before you point the reports at a standby, there's one conflict to know. The
 primary vacuums a row away, because nobody there can see it. The standby gets
 the record that removes it, while a report on the standby is still reading that
-version. The standby waits for up to 30 seconds, and then it cancels the
-report.[^hot-standby] There is a setting against this, `hot_standby_feedback`.
-Most teams turn it on the first time it happens to them, and the reports are
-fine from then on.
+version. By default the standby waits for up to 30 seconds, and then it cancels
+the report.[^hot-standby] There is a setting against this,
+`hot_standby_feedback`. Most teams turn it on the first time it happens to them,
+and the reports are fine from then on.
 
 ### Cleaning up after Bram
 
@@ -1243,7 +1244,8 @@ Pruning would get most of this once the page is nearly full. But it can't touch
 the index, so it has to leave pointer 38, where the index entry leads. The rest
 is the job of _vacuum_. It goes over the table and collects the dead rows,
 removes their entries from every index, and only then marks the pointers as
-free.[^vacuum]
+free. When very few pages have dead rows, it may leave the last two steps for a
+later run.[^vacuum]
 
 ```sql
 VACUUM (VERBOSE) dispatch_board;
@@ -1295,9 +1297,9 @@ don't see is a smaller table. Vacuum makes room inside the file. It can cut off
 empty pages, but only at the end of the file, so one live row on the last page
 keeps the whole length.
 
-Autovacuum runs this for you. It wakes up once a minute, and vacuums a table
-when 50 rows plus a fifth of the table have died.[^config-vacuum] See what that
-means for tables of different sizes:
+Autovacuum runs this for you. By default it wakes up once a minute, and vacuums
+a table when 50 rows plus a fifth of the table have died.[^config-vacuum] See
+what that means for tables of different sizes:
 
 ```sql
 SELECT s.relname, c.reltuples::bigint AS live,
@@ -1347,11 +1349,11 @@ ORDER BY relname;
  payments       |     1230
 ```
 
-At 200 million, a vacuum starts for that table even if you've turned autovacuum
-off. If something stops it, the log fills with warnings when 40 million are
-left. At 3 million the server refuses to hand out new numbers, and every write
-fails.[^vacuum] With a thousand writing transactions per second, that's less
-than 25 days from a freshly frozen table to the end. An alarm on
+By default, at 200 million a vacuum starts for that table even if you've turned
+autovacuum off. If something stops it, the log fills with warnings when 40
+million are left. At 3 million the server refuses to hand out new numbers, and
+every write fails.[^vacuum] With a thousand writing transactions per second,
+that's less than 25 days from a freshly frozen table to the end. An alarm on
 `max(age(datfrozenxid))` in `pg_database` at 500 million gives you weeks.
 
 The advice for that day has changed. Old books send you to single-user mode. The
@@ -1840,7 +1842,8 @@ unset COMPOSE_FILE
     [_Notes About Shared Buffer Access Rules_](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/storage/buffer/README),
     PostgreSQL 18 source, 2025. The quarter is in
     [`heapam.c`](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/access/heap/heapam.c),
-    function `initscan`.
+    function `initscan`, and the limit of five in
+    [`buf_internals.h`](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/include/storage/buf_internals.h).
 
 [^config-resource]:
     PostgreSQL Global Development Group,
@@ -1880,7 +1883,10 @@ unset COMPOSE_FILE
 [^optimizer]:
     PostgreSQL Global Development Group,
     [_Planner/Optimizer_](https://www.postgresql.org/docs/18/planner-optimizer.html),
-    PostgreSQL 18 documentation, section 51.5, 2025.
+    PostgreSQL 18 documentation, section 51.5, 2025. The order, from pairs to
+    threes and up, is in the
+    [_README_](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/optimizer/README)
+    of the optimizer.
 
 [^tuplock]:
     PostgreSQL Global Development Group,
@@ -1915,7 +1921,9 @@ unset COMPOSE_FILE
 [^vacuum]:
     PostgreSQL Global Development Group,
     [_Routine Vacuuming_](https://www.postgresql.org/docs/18/routine-vacuuming.html),
-    PostgreSQL 18 documentation, section 24.1, 2025.
+    PostgreSQL 18 documentation, section 24.1, 2025. The steps and their order
+    are at the top of
+    [`vacuumlazy.c`](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/access/heap/vacuumlazy.c).
 
 [^horizon]:
     PostgreSQL Global Development Group,

@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, rendering, performance, caching]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [rendering strategies, server-side rendering, client-side rendering]
 terms:
   CSR: "#four-places-for-the-same-work"
@@ -303,7 +303,8 @@ Then ask these questions about the route, in order:
    too. Without that limit, a rarely visited page can be much older. Seconds
    call for a purge on change. If it may never be stale, render per request.
 3. **Who reads it besides people?** Link previews need their title and image
-   tags in the HTML. Search engines can run script, but HTML serves them sooner.
+   tags in the HTML. Some search engines run script, but HTML serves them
+   sooner.
 4. **How many URLs are there?** Many pages that are rarely visited should be
    rendered on demand.
 5. **Is it behind a login and used for long sessions?** Then rendering in the
@@ -311,10 +312,10 @@ Then ask these questions about the route, in order:
 
 ### Machines that read your HTML
 
-Google Search runs JavaScript. It queues each page for a second pass in a
-headless Chromium, and that wait can be a few seconds or longer. Google still
-advises server or build-time rendering, because it is faster and not all bots
-run JavaScript[^google].
+Google Search runs JavaScript. It queues pages with status 200 for a second pass
+in a headless Chromium, and that wait can be a few seconds or longer. Google
+still advises server or build-time rendering, because it is faster and not all
+bots run JavaScript[^google].
 
 Link previews are stricter. Apple says JavaScript does not run when Messages
 creates a rich link, so the title and image tags must be in the HTML source. The
@@ -333,11 +334,12 @@ cookie, which the key ignores by default. His request matches the stored copy,
 so he reads Sara's address. The login check on the server cannot help, because
 his request never reaches the server.
 
-HTTP has a rule that protects requests with an `Authorization` header from
-this[^rfc9111]. A session cookie gets no such rule. `Set-Cookie` on the response
-does not stop caching in the specification either[^rfc9111], although some CDNs
-refuse to cache such a response[^cf-cache]. So the server has to say what it
-means:
+HTTP has a rule that protects requests with an `Authorization` header from this.
+A shared cache may reuse such a response only if the response allows it, for
+example with `public`[^rfc9111]. A session cookie gets no such rule.
+`Set-Cookie` on the response does not stop caching in the specification
+either[^rfc9111], although some CDNs refuse to cache such a response[^cf-cache].
+So the server has to say what it means:
 
 ```ts
 function cacheControl(page: { personal: boolean }): string {
@@ -353,10 +355,10 @@ shared cache to serve a stale response that carries `s-maxage`[^rfc9111], which
 cancels the stale window.
 
 > [!WARNING]
-> Caching rules are security rules. On 25 December 2015, Valve's caching partner
-> deployed a configuration that cached pages of logged-in Steam users during an
-> attack. Store pages with details such as billing addresses and email addresses
-> may have been shown to other users, for about 34,000 users[^valve].
+> Caching rules are security rules. On 25 December 2015, a caching configuration
+> that went out during an attack cached pages of logged-in Steam users. Store
+> pages with details such as billing addresses and email addresses may have been
+> shown to other users, for about 34,000 users[^valve].
 
 ## Trade-offs
 
@@ -408,14 +410,15 @@ a served copy may be.
 | Policy              | Renders a day | CPU time a day | Price can be old by      |
 | ------------------- | ------------- | -------------- | ------------------------ |
 | On every view       | 1,000,000     | 11.1 hours     | Nothing                  |
-| Refresh after 60 s  | about 714,000 | 7.9 hours      | A minute to about a day  |
+| Refresh after 60 s  | about 714,000 | 7.9 hours      | About 3 minutes to a day |
 | Cache until a purge | about 500     | 20 seconds     | The time the purge takes |
 
 The timer disappoints at both ends. Popular pages are rendered again and again
-although nothing changed. A page outside the top 1,000 gets about one view a
-day, so its visitor receives the copy from the last visit. A purge on each price
-change renders only what changed, plus one first render for each page somebody
-visits.
+although nothing changed. Each gets a view every 108 seconds on average, so the
+copy is about 168 seconds old when a refresh starts. A page outside the top
+1,000 gets about one view a day, so its visitor receives the copy from the last
+visit. A purge on each price change renders only what changed, plus one first
+render for each page somebody visits.
 
 **Step 5 — Build only the popular pages.** Prerendering the top 1,000 takes 5
 seconds. Every other product is rendered on its first view and then cached.
@@ -432,8 +435,8 @@ flowchart TD
     H --> B[Fetch basket count,<br/>never cached]
 ```
 
-_Figure: Only a purge or a first view causes a render, and the personal part
-never enters the shared cache._
+_Figure: A purge or a first view leads to a render, and the personal part never
+enters the shared cache._
 
 **Step 6 — Check the failures.**
 
@@ -444,7 +447,7 @@ never enters the shared cache._
   for browsers, and give the CDN its long lifetime with `s-maxage`.
 - A release empties the cache, so use
   [request coalescing](../../system-design/reliability/cache-stampede.md#coalescing-inside-one-process)
-  to render each URL once.
+  so that each server renders a URL once.
 - A cache rule catches the basket response. Test with two accounts.
 
 **The result.** Product pages are cached until their price changes, the top
@@ -563,9 +566,9 @@ distance. Beside the database, each costs about a millisecond in the example.
     Accessed December 2026.
 
 [^apple]:
-    Tim Horton, "Ensuring Beautiful Rich Links." Apple Tech Talks, transcript,
-    <https://developer.apple.com/videos/play/tech-talks/205/>. Accessed
-    December 2026.
+    Tim Horton, "Ensuring Beautiful Rich Links." Apple Tech Talks, 2017,
+    transcript, <https://developer.apple.com/videos/play/tech-talks/205/>.
+    Accessed December 2026.
 
 [^slack]:
     Slack, "Slack Robots." Slack API documentation,

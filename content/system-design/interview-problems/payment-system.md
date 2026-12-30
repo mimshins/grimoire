@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [transactions, idempotency, distributed-systems, databases, security]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/transactions.md
   - ../core-concepts/api-design.md
@@ -18,7 +18,7 @@ requires:
 
 - Write down what you are about to do **before** calling the payment provider.
   Give the call an **idempotency key**, a unique name for that one operation, so
-  that asking again cannot charge twice.
+  that asking again cannot charge twice while the provider remembers the key.
 - A timeout means **unknown**, not failed. Keep the payment open until a retry,
   a signed notification, or the provider's report says what happened.
 - Record every movement of money in a **double-entry ledger**, a set of books
@@ -121,7 +121,9 @@ is released, and most payments allow only one capture[^stripe-hold].
 currency code `EUR`. The integer counts **minor units**, the smallest unit of
 the currency. Not every currency has two decimals: 500 yen is `500`, not
 `50000`[^stripe-currency]. So the number of decimals comes from a table per
-currency (the ISO 4217 standard lists them). The obvious alternative is a
+currency (the ISO 4217 standard lists them). Where the provider's API differs,
+follow the provider: Stripe takes 5 Icelandic krónur, a currency without
+decimals, as `500`[^stripe-currency]. The obvious alternative is a
 floating-point number, which cannot hold most decimal fractions exactly. In
 binary floating point, `0.1 + 0.1 + 0.1 == 0.3` is false[^float].
 
@@ -140,10 +142,11 @@ A key is needed on every hop, not only the last:
 | Shop's own books (S. 3) | The same event, `capture:p81`           | One sale is counted twice         |
 
 The key to the provider is built from stored data, so any server, after any
-crash, computes the same one. The shop also allows at most one open payment per
-order, and the database enforces that rule. It stops a second browser tab that
-made its own key. A buyer who tries another card after a decline starts a new
-payment with a new key, because a repeated key returns the saved decline.
+crash, computes the same one. A refund uses its own id, because one payment can
+have several refunds. The shop also allows at most one open payment per order,
+and the database enforces that rule. It stops a second browser tab that made its
+own key. A buyer who tries another card after a decline starts a new payment
+with a new key, because a repeated key returns the saved decline.
 
 ### Solution 1 — One table and a direct call
 
@@ -178,9 +181,9 @@ sequenceDiagram
     participant P as Provider
     B->>S: pay order 81
     S->>S: save row, pending
-    S->>P: authorize, key p81
+    S->>P: authorize, key p81:authorize
     P--xS: answer lost
-    S->>P: authorize, key p81
+    S->>P: authorize, key p81:authorize
     P-->>S: saved result
     S-->>B: paid
 ```
@@ -188,7 +191,7 @@ sequenceDiagram
 _Figure: The second call is safe only because it carries the first call's key._
 
 The shop does not need to know what happened to the first call. If it was
-completed, the provider finds key `p81` and returns the saved result. If it was
+completed, the provider finds that key and returns the saved result. If it was
 lost, the provider has never seen the key, so the second call does the work.
 With a new key, the provider could not tell a repeat from a second purchase.
 
@@ -225,17 +228,21 @@ is a fixed list of states and the allowed moves between them:
 ```mermaid
 stateDiagram-v2
     accTitle: States of a payment
-    accDescr: A payment moves from authorizing to authorized or declined, then from authorized through capturing to captured, or to canceled.
+    accDescr: A payment moves from authorizing to authorized or declined, then from authorized through capturing to captured. An authorized or capturing payment can also end as canceled.
     [*] --> Authorizing
     Authorizing --> Authorized
     Authorizing --> Declined
     Authorized --> Capturing
     Authorized --> Canceled
     Capturing --> Captured
+    Capturing --> Canceled
 ```
 
 _Figure: A state ending in "-ing" means a call may be out and its result is
 unknown. Nothing moves backwards._
+
+A capture that comes after the hold has expired finds the payment
+canceled[^stripe-hold], so `capturing` can also end in `canceled`.
 
 Each move is a conditional update, "set `captured` only where the state is still
 `capturing`", so a late or repeated message finds nothing to change. A history
@@ -355,8 +362,8 @@ Keep Solution 2 to talk to the provider, and add a **ledger** as the record of
 the money. An **account** here is a named pile of value, not a customer's login.
 **Double entry** means every transaction moves value between accounts. It has at
 least two _entries_, and they sum to zero, so money cannot appear from
-nowhere[^square]. By a common convention a positive entry is called a _debit_
-and a negative one a _credit_[^square].
+nowhere[^square]. This page writes a _debit_ as a positive entry and a _credit_
+as a negative one, as Square's ledger does[^square].
 
 Six accounts cover the shop. Follow one order through them. First the shop
 captures an order of 49.99 euros, and the provider takes a fee (1.00 here, a

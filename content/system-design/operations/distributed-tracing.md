@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [observability, latency, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [tracing, request tracing]
 terms:
   Trace: "#traces-and-spans"
@@ -164,13 +164,13 @@ itself, see [Message Queues](../core-concepts/message-queues.md).
 
 ### Instrumentation
 
-_Zero-code_ instrumentation is an agent that patches libraries at run time,
-through bytecode manipulation, monkey patching, or eBPF. HTTP calls, database
-queries, and queue operations then produce spans, but your own code produces
-none[^otel-zero-code]. With _code-based_ instrumentation, you call the tracing
-API to wrap the steps that matter to you. A library can depend on the API alone,
-which does nothing until an application installs the SDK[^otel-instr]. The two
-are meant to run together[^otel-instr].
+_Zero-code_ instrumentation is typically an agent that adds tracing calls to
+libraries, through bytecode manipulation, monkey patching, or eBPF. HTTP calls,
+database queries, and queue operations then produce spans, but your own code
+typically produces none[^otel-zero-code]. With _code-based_ instrumentation, you
+call the tracing API to wrap the steps that matter to you. A library can depend
+on the API alone, which does nothing until an application installs the
+SDK[^otel-instr]. You can use both kinds at the same time[^otel-instr].
 
 ### Head and tail sampling
 
@@ -194,8 +194,8 @@ that touch a [new deployment](./deployment-strategies.md)[^otel-sampling]. The
 price is state. The OpenTelemetry Collector's tail sampler holds spans in
 memory, by default for 30 seconds and up to 50,000 traces. Every span of a trace
 must reach the same instance, so a first tier routes spans by trace
-ID[^otel-tail]. That tier can need dozens or hundreds of nodes. A common
-compromise is head sampling first, then tail sampling on what is
+ID[^otel-tail]. The samplers themselves can need dozens or hundreds of nodes.
+Some systems use head sampling first, then tail sampling on what is
 left[^otel-sampling].
 
 ### Reading a trace
@@ -301,9 +301,9 @@ but every team has to keep that code.
   Span the loop and put the count in an attribute.
 - **A child starts before its parent.** Clock skew shifts spans, so analysis
   must tolerate it rather than trust raw timestamps[^crisp].
-- **Traces that lead nowhere.** A trace says which span was slow, not why.
-  Without trace and span IDs in the logs, which OpenTelemetry SDKs can inject,
-  the explanation cannot be found[^otel-propagation].
+- **Traces that lead nowhere.** A trace says which span was slow, not why. The
+  explanation is hard to find without trace and span IDs in the logs, which
+  OpenTelemetry SDKs can inject[^otel-propagation].
 - **Secrets in attributes.** Payloads may hold data that engineers who read
   traces must not see, so Dapper records method names but no payloads[^dapper].
   Outgoing context can also reveal internal structure, so strip it at the

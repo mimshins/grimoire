@@ -76,7 +76,7 @@ cat seed.sql seed-access.sql | docker compose exec -T postgres \
   psql -q -U dispatch -v ON_ERROR_STOP=1 -1 -f - >/dev/null
 ```
 
-If the seed complains, look into `$bin/server.log`. A server from an earlier
+If something complains, look into `$bin/server.log`. A server from an earlier
 chapter may still have port 8080. `dispatchd` made its tables when it started,
 and the last command filled them with 320 couriers and one waiting order. Ask
 who would get it:

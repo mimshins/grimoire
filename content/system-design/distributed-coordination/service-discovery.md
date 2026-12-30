@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [distributed-systems, networking, availability]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 terms:
   Service registry: "#the-registry"
   Client-side discovery: "#client-side-and-server-side"
@@ -177,8 +177,8 @@ Kubernetes shows two uses of DNS[^k8s-service]:
   discovery, with DNS as the transport.
 
 The way kube-proxy programs the kernel is changing. In Kubernetes 1.38 the
-default on Linux is _iptables_ mode, and the older IPVS mode is deprecated. A
-later version will default to _nftables_[^k8s-vips].
+default on Linux is _iptables_ mode, and the IPVS mode is deprecated. A later
+version will default to _nftables_[^k8s-vips].
 
 DNS is a weak registry when the answer changes often, for three reasons:
 
@@ -282,9 +282,11 @@ traffic. Envoy removes it only when it is both absent and failing[^envoy-sd].
 **Distrust a sudden shrink.** "No instances" can be true, and it can also be a
 bug, a partition, or a half-loaded registry. The answers look the same, and
 obeying a wrong one causes a total outage. In Envoy's strict DNS mode, a
-successful lookup that returns no hosts means the cluster has none[^envoy-sd].
-In the classic form of xDS, an empty response for clusters tells the proxy to
-delete them all[^xds]. A caller or a proxy can guard itself:
+successful lookup that returns no hosts means the cluster has none. The
+development documentation for Envoy 1.41 adds an optional setting that holds the
+old hosts for a while[^envoy-sd]. In the classic form of xDS, an empty response
+for clusters tells the proxy to delete them all[^xds]. A caller or a proxy can
+guard itself:
 
 ```ts
 function nextList(current: string[], update: string[]): string[] {
@@ -585,8 +587,8 @@ retries handle. Removing them risks sending no traffic anywhere.
     December 2026.
 
 [^static]:
-    Furr, Mike. "Static stability using Availability Zones." Amazon Builders'
-    Library, AWS Builder Center, 2019.
+    Weiss, Becky and Mike Furr. "Static stability using Availability Zones."
+    Amazon Builders' Library, AWS Builder Center, 2019.
     <https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones>
     Accessed December 2026.
 

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [monorepo, version-control, dependency-management, build-systems]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [monorepo, polyrepo, repository structure]
 terms:
   Atomic change across projects: "#one-repository"
@@ -294,8 +294,9 @@ The number is a claim that a person makes, so researchers have checked it:
 - **Java.** Ochoa and colleagues analyzed 119,879 library upgrades from Maven
   Central, with data up to 2018. They found that 20.1% of minor and patch
   releases still broke the API. The share fell from 67.7% in 2005 to 16.0%
-  in 2018. Only 7.9% of client projects used something that broke[^ochoa]. The
-  tool compared compiled code, so it did not catch changes in behavior.
+  in 2018. Counting releases of every kind, an upgrade would break 7.9% of
+  client projects[^ochoa]. The tool compared compiled code, so it did not catch
+  changes in behavior.
 - **JavaScript.** Venturini and colleagues ran the tests of 384 sampled npm
   packages from GitHub, with releases up to 2020. In 11.7% of them, a minor or
   patch update of a dependency broke the build or the tests at least once. Patch
@@ -348,10 +349,11 @@ You can also move later:
 - **Splitting.** Keep only one directory's history, and publish what the other
   projects still need as packages. The same tool does this[^filter-repo].
 
-A history rewrite gives commits new IDs, so old links and commit references stop
-matching[^filter-repo]. The harder work is outside Git: CI settings,
-permissions, open pull requests, and release scripts. Move one project first,
-and keep the old repository read-only, so that nobody commits to both.
+A history rewrite gives commits new IDs. `git filter-repo` updates the IDs that
+commit messages mention[^filter-repo], but links from issues and documents stop
+matching. The harder work is outside Git: CI settings, permissions, open pull
+requests, and release scripts. Move one project first, and keep the old
+repository read-only, so that nobody commits to both.
 
 ## Trade-offs
 
@@ -440,9 +442,10 @@ touches, so keep the edits to callers small and mechanical.
 
 **Step 6 — Check what one commit did not solve.** `api` and `web` call each
 other over the network in production and deploy at different times. If the
-change to `core` alters a message they exchange, ship it in two steps: first
-accept both forms, then remove the old one. A [feature flag](./feature-flags.md)
-can control when the new path turns on.
+change to `core` alters a message they exchange, ship it in three steps. First
+accept both forms on both sides, then send the new one, and remove the old one
+last. A [feature flag](./feature-flags.md) can control when the new path turns
+on.
 
 **The result.** With a build graph, a cache, and owners, one pull request
 replaces six and finishes in 86 minutes instead of 206 in this model. The team

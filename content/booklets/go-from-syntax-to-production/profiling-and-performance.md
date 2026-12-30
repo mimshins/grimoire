@@ -102,10 +102,10 @@ programmers who got one kept learning that their guesses had been wrong.[^knuth]
 That was in 1974. Ines guessed in 2027, on a much better laptop.
 
 On Friday she started again, with the editor closed. She wrote down a number
-first. The import breaks at three seconds, the server is slower than her laptop,
-and there will be more deliveries next year. So the statement has to come in
-under one second on her machine. Without that line you can't tell when you're
-done, and you will find something to tune for as long as they let you.
+first. The import breaks at three seconds, the server has other work to do, and
+there will be more deliveries next year. So the statement has to come in under
+one second on her machine. Without that line you can't tell when you're done,
+and you will find something to tune for as long as they let you.
 
 Then she measured the complaint itself, from the outside, the way Nadia's
 program meets it. You can do the same from `code/lessons`, with
@@ -262,12 +262,12 @@ questions concurrently, with a limit, as in
 register would have had to answer them all.
 
 This is why you look at the database and the network before anything else. A
-round trip costs milliseconds. In the time of one of them, this program computes
-the distances of 18,000 deliveries. The profile of a service that answers from
-Postgres nearly always shows a program with little to do, and the repair is
-usually one query instead of many, an index, or fewer rows.
-[Chapter 18](./databases.md) has those. Turn to the CPU when the round trips are
-counted and the time is still not explained.
+round trip to the register costs nearly eight milliseconds. In the time of one
+of them, this program computes the distances of 18,000 deliveries. The profile
+of a service that answers from Postgres nearly always shows a program with
+little to do, and the repair is usually one query instead of many, an index, or
+fewer rows. [Chapter 18](./databases.md) has those. Turn to the CPU when the
+round trips are counted and the time is still not explained.
 
 At 1.8 seconds Nadia's import works on this laptop. It's over the target, and
 now all of it is ours.
@@ -498,8 +498,8 @@ go tool pprof -sample_index=alloc_objects -top allocs.pprof
 
 Choose the question with `-sample_index`. `alloc_objects` counts allocations and
 `alloc_space` counts bytes, and they can name different culprits. In bytes, a
-fifth belongs to `make(map[int]bool, len(year))`, which is a handful of
-allocations per request and doesn't show up here at all.
+fifth belongs to `make(map[int]bool, len(year))`, which is about 500 allocations
+per request and doesn't show up here at all.
 
 The counts are estimates, scaled up from one sample for about every 512
 kilobytes.[^memrate] And they're too low here. Twenty requests write 2.4 million
@@ -666,12 +666,12 @@ the collector 46 megabytes.
 
 ### Four instructions fewer
 
-[`ridemap`](./code/lessons/profiling/ridemap/main.go) draws the whole map. It
-makes no system calls while it counts, so a Mac can profile it. We took ten
-profiles, and they put between 53 and 70 percent of the time into the walk
-around the border. The map took the same time in all ten, to within two percent.
-One profile is one draw, so take a second before you quote a percentage. The
-walk is the place to look:
+[`ridemap`](./code/lessons/profiling/ridemap/main.go) draws the whole map, with
+the last of the versions in this section. It makes no system calls while it
+counts, so a Mac can profile it. We took ten profiles, and they put between 53
+and 70 percent of the time into the walk around the border. The map took the
+same time in all ten, to within two percent. One profile is one draw, so take a
+second before you quote a percentage. The walk is the place to look:
 
 ```go
 last := len(corners) - 1
@@ -787,12 +787,13 @@ doesn't use.
 
 The whole map takes 0.46 seconds now, and Leyla has her slider. If she wants
 more, the next step is to test several corners with one instruction. The CPU
-offers that, and Go code can't say it yet.
+offers that. Go 1.27 has it only as an experiment, which you switch on with
+`GOEXPERIMENT=simd` when you build.[^simd]
 
 > [!NOTE]
-> Go 1.28: the draft release notes announce a package `simd` for this. It is
-> expected to work on vectors of whatever width the machine has, with
-> `simd/archsimd` below it for one architecture.[^go128]
+> Go 1.28: in the draft release notes this is no longer an experiment. The
+> package `simd` is expected to work on vectors of whatever width the machine
+> has, with `simd/archsimd` beside it for one architecture.[^go128]
 
 ## The compiler can read a profile too
 
@@ -838,7 +839,7 @@ For a service, you don't pass a flag. Save a CPU profile from production as
 `default.pgo` next to `main.go`, and commit it. `go build` finds it there. The
 Go documentation reports 2 to 14 percent for a set of representative programs,
 as of Go 1.22.[^pgo] `go version -m` on the binary tells you afterward whether
-it was used, in a line that begins with `-pgo`.
+it was used, in a line with `-pgo=`.
 
 Take that profile from real traffic. A microbenchmark covers a small part of the
 program, so it gives the compiler little to go on. An older profile still helps
@@ -977,8 +978,8 @@ If the database is busy, a higher one makes everybody slower.
 
 In the CPU profile, `runtime.gcBgMarkWorker` is the collector, and
 `runtime.gcAssistAlloc` is your goroutines helping it. More than 5 percent for
-the second means that they allocate faster than it can keep up.[^gcguide] If you
-see that, find out what there is to win, by switching the collector off:
+the second suggests that they allocate faster than it can keep up.[^gcguide] If
+you see that, find out what there is to win, by switching the collector off:
 
 ```sh
 go test -c -o p.test ./profiling
@@ -1013,7 +1014,7 @@ job at night, in a process that lives on beside others.
 | `debug.SetMaxStack`   | 1 GB, on 64 bits | Hardly ever. It stops endless recursion   | `goroutine stack exceeds` and a crash |
 | `debug.SetMaxThreads` | 10,000           | Hardly ever. Find what blocks the threads | `thread exhaustion` and a crash       |
 | `GODEBUG=gctrace=1`   | off              | You want to watch the collector           | One line for each collection          |
-| `GODEBUG=netdns=go+1` | Go chooses       | Names resolve strangely in a container    | The resolver it uses                  |
+| `GODEBUG=netdns=1`    | Go chooses       | Names resolve strangely in a container    | The resolver it uses                  |
 
 The first is worth setting for every server.[^extern][^maxima] `GODEBUG` has
 another job too: it keeps old behavior after an upgrade. Those defaults follow
@@ -1030,8 +1031,8 @@ stop.[^automax] With a `go` line of 1.25, take it out.
 automemlimit (v1.0.2, November 2026) fills a gap that is still open. Go doesn't
 read the memory limit of the container, and the two proposals about it are
 undecided.[^proposals] The library reads it, for both versions of cgroups, and
-sets 90 percent. `GOMEMLIMIT` wins if it's there. Version 1.0 has one function,
-`memlimit.Set`, where older articles show several.[^automem]
+sets 90 percent. `GOMEMLIMIT` wins if it's there. Version 1.0 has one function
+for this, `memlimit.Set`, where older articles show several.[^automem]
 
 If you write the deployment yourself, put `GOMEMLIMIT` on the line below the
 memory limit, and you need no library. Take it when others run your program with
@@ -1108,7 +1109,7 @@ func (b *Board) snapshot() map[int]Point {
 A report took 1,286 nanoseconds beside a busy screen, and it takes 90 now. Look
 at what you do under a lock before you split it.
 
-In a server both profiles are off until you ask, because they cost
+In a server both profiles are off until you ask, and they cost
 something.[^diagnostics] Turn them on in `main`, and let the runtime sample:
 
 ```go
@@ -1185,8 +1186,9 @@ labels of the one that starts it, and the HTTP client keeps its connection
 goroutines. They still carry the name of the request that opened the connection.
 
 `-tagfocus` narrows every other report to one route. Use a label with few
-values, like the route pattern. And never put a token or a name in one, because
-since Go 1.27 a crash prints the labels of each goroutine.[^labels]
+values, like the route pattern. And never put a token or a name in one. With a
+`go` line of 1.27 or higher, a crash prints the labels of every goroutine it
+shows.[^labels]
 
 The profile you want is usually from last Tuesday at seven. So keep them. A job
 that saves a CPU and a heap profile from one replica every hour gets you most of
@@ -1400,6 +1402,10 @@ Solutions are in [appendix A](./solutions.md).
 
 [^asm]:
     The Go Authors, [A Quick Guide to Go's Assembler](https://go.dev/doc/asm).
+
+[^simd]:
+    The Go Authors, [Go 1.27 release notes](https://go.dev/doc/go1.27),
+    experimental packages `simd` and `simd/archsimd`.
 
 [^go128]:
     The Go Authors,

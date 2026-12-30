@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [testing, concurrency]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [flaky test, test flakiness]
 terms:
   Test order dependency: "#where-flakiness-comes-from"
@@ -138,12 +138,12 @@ different way and counted a different thing: fix commits, tests, or issue
 reports. The categories differ too. For example, the SAP study counts timeouts
 as their own cause, and the Apache study has no such category.
 
-| Study                            | What it examined                                        | Leading causes                                                       |
-| -------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------- |
-| Luo and others, 2014[^luo]       | 161 classified fix commits, Apache projects             | Async wait 45%, concurrency 20%, order 12%                           |
-| Lam and others, 2019[^lam]       | 422 flaky tests found by reruns in 82 Java projects     | Order dependency 50.5%, everything else 49.5%                        |
-| Gruber and others, 2021[^gruber] | 7,571 flaky tests found by 400 runs in Python projects  | Order dependency 59%, test infrastructure 28%, everything else 13%   |
-| Berndt and others, 2026[^hana]   | 559 fixed flaky-test reports from the SAP HANA database | Concurrency 23%, timeouts 16%, brittle assertions and setup 10% each |
+| Study                            | What it examined                                        | Leading causes                                                               |
+| -------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Luo and others, 2014[^luo]       | 161 classified fix commits, Apache projects             | Async wait 45%, concurrency 20%, order 12%                                   |
+| Lam and others, 2019[^lam]       | 422 flaky tests found by reruns in 82 Java projects     | Order dependency 50.5%, everything else 49.5%                                |
+| Gruber and others, 2021[^gruber] | 7,571 flaky tests found by 400 runs in Python projects  | Order dependency 59%, test infrastructure 28%, everything else 13%           |
+| Berndt and others, 2026[^hana]   | 559 fixed flaky-test reports from the SAP HANA database | Concurrency 23%, timeouts 16%, brittle assertions and configuration 10% each |
 
 The two rerun studies shuffled the test order on purpose, so they are good at
 finding order dependencies and weaker at finding rare timing faults. The authors

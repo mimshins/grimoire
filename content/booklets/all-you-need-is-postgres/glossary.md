@@ -5,7 +5,7 @@ summary:
 type: appendix
 status: reviewed
 tags: [postgresql, reference]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: E
 ---
 
@@ -495,8 +495,8 @@ second puts it to work.
 - **`RETURNING`**: Gives back the rows that a statement wrote, since 18 with
   their `old` and `new` values.
   [Chapter 3](./writing-data-and-schemas.md#the-same-review-sent-twice).
-- **River**: A job queue for Go that keeps its jobs in Postgres.
-  [Chapter 7](./message-queue.md#3-pgmq-or-river).
+- **River**: A job queue for Go and other languages that keeps its jobs in
+  Postgres. [Chapter 7](./message-queue.md#3-pgmq-or-river).
 - **rollup**: A stored row that sums up many finer ones.
   [Chapter 16](./time-series.md#old-questions-need-less-detail),
   [chapter 17](./analytics.md#2-a-rollup-fed-by-the-log).
@@ -537,7 +537,7 @@ second puts it to work.
   [Chapter 4](./indexes-explain-optimization.md#what-the-planner-believes).
 - **semi-join**: Keeps a row if it has at least one match, and never repeats it.
   [Chapter 1](./reading-queries.md#every-join-answers-a-question).
-- **`SendBatch`**: The way to send many statements in one trip with pgx.
+- **`SendBatch`**: The way to send many statements together with pgx.
   [Chapter 3](./writing-data-and-schemas.md#ten-thousand-rows-from-go).
 - **sequential scan**: Reads a table from its first page to its last.
   [Chapter 4](./indexes-explain-optimization.md#why-it-ignores-your-index).

@@ -214,10 +214,10 @@ This is a _pseudo-version_, and it can be read:
 _Figure: The version sorts after the last release and before the next one, so an
 upgrade to the real v5.14.2 replaces it without help._
 
-One that begins with `v0.0.0` comes from a repository without any tag before the
-commit. You never have to type any of this. `go get module@branch` writes it
-down for you. What it writes is the commit, so the branch can move on without
-taking you along.
+One that begins with `v0.0.0` comes from a repository without a version tag
+before the commit. You never have to type any of this. `go get module@branch`
+writes it down for you. What it writes is the commit, so the branch can move on
+without taking you along.
 
 ## Pick the versions by hand
 
@@ -276,7 +276,7 @@ version you come across. Then keep the highest for each module:
 | units  | v1.1.0, v1.2.0      | v1.2.0   | v1.3.0          |
 
 That's all there is to _minimal version selection_. The third column is the
-_build list_. Russ Cox, who designed this, calls it minimal because it takes the
+_build list_. Russ Cox designed this. Its key, he writes, is to prefer the
 oldest version that satisfies everybody.[^mvs] The last column plays no part. If
 the author of `geo` releases v1.6.0 during dinner, tonight's build and
 tomorrow's are the same.
@@ -570,9 +570,9 @@ module that the program never uses, and that was refused too.
 wrong branch. You can't unpublish it, because copies exist and somebody may be
 building with it. So you release v0.3.1 with a `retract` line that names it.
 
-From then on, `go get` passes over v0.3.0, and those who have it are told. For a
-bad week, `retract [v0.1.0, v0.2.9]` covers a range.[^mod-retract] `exclude`
-takes one version at a time.
+From then on, `go get` passes over v0.3.0, and those who have it are told when
+they look for updates. For a bad week, `retract [v0.1.0, v0.2.9]` covers a
+range.[^mod-retract] `exclude` takes one version at a time.
 
 This is what that looks like from the other side. The author of `geo` retracted
 v1.5.0 a day after releasing it, and in `nearby` we ask for it all the same:
@@ -723,7 +723,8 @@ FAIL
 
 **The rules for the module itself.** The `go` command changes its habits by this
 line too. From 1.14 it uses a `vendor` directory without being asked. From 1.17
-it lists every indirect module in `go.mod`.[^mod-go]
+it lists every module in `go.mod` that provides a package, however
+indirect.[^mod-go]
 
 ### Which Go is running?
 
@@ -860,9 +861,9 @@ x509sslcertoverrideplatform=0
 
 Six settings differ for a module at 1.25. After the edit the list is empty. Look
 each one up in the GODEBUG history, and you have a checklist for the
-upgrade.[^godebug] One of them isn't old behavior. `httpservecontentmaxranges=1`
-makes a file server ignore requests for more than one range, where the default
-allows 200.
+upgrade.[^godebug] One of them isn't old behavior. With
+`httpservecontentmaxranges=1`, a file server ignores a `Range` header that asks
+for more than one range. The default allows 200.
 
 Sometimes you want the new Go and need one old behavior a little longer. That is
 what the `godebug` directive (Go 1.23) is for:
@@ -918,10 +919,10 @@ able to tamper with that file either.
 So don't read `go.sum` to find out which versions you use. It holds more than
 that. `go list -m all` is the command for this question.
 
-What the file proves is modest and useful. The code you're about to compile is,
-byte for byte, what it was when somebody first added it. A tag in a repository
-can be moved. To see what happens then, we changed four characters of a hash in
-Kofi's repaired project, which looks the same to the `go` command:
+What the file proves is modest and useful. The code that the `go` command
+downloaded is, byte for byte, what it was when somebody first added it. A tag in
+a repository can be moved. To see what happens then, we changed four characters
+of a hash in Kofi's repaired project, which looks the same to the `go` command:
 
 ```text
 verifying example.com/units@v1.1.0: checksum mismatch
@@ -936,8 +937,8 @@ have intercepted the download attempt.
 
 The advice you'll find on the internet is to delete `go.sum` and run
 `go mod tidy`. That makes the message go away, and the evidence with it. Find
-out first why the bytes changed. Usually an author moved a tag, and now and then
-it's the thing the message says.
+out first why the bytes changed. Perhaps an author moved a tag, and perhaps it's
+the thing the message says.
 
 What the file doesn't prove is that the code is any good. If the first download
 was malicious, `go.sum` will faithfully guard it.
@@ -976,9 +977,9 @@ sequenceDiagram
   participant C as Module cache
   participant P as Module proxy
   participant S as Checksum database
-  G->>C: units v1.3.0?
+  G->>C: x/text v0.41.0?
   C-->>G: not here
-  G->>P: list, go.mod, zip
+  G->>P: info, go.mod, zip
   P-->>G: files
   G->>S: what is its hash?
   S-->>G: hash and proof
@@ -992,12 +993,13 @@ The next build finds the hash in `go.sum` and the files in the cache, and needs
 neither server.
 
 A proxy is a plain thing. It's a set of files at known addresses: a list of
-versions, and for each version its `go.mod` and a zip. That's why our shelf can
-be a directory, and `ls -R /tmp/shelf/example.com` shows all there is to it. The
-shelf has set `GONOSUMDB=example.com` for you, since the database has never
-heard of four modules in somebody's `/tmp`. Your company's private modules need
-such an exception too. [Chapter 12](./living-with-dependencies.md) sets that up,
-and [chapter 13](./publishing-a-library.md) builds a proxy that speaks HTTP.
+versions, and for each version its date, its `go.mod`, and a zip. That's why our
+shelf can be a directory, and `ls -R /tmp/shelf/example.com` shows all there is
+to it. The shelf has set `GONOSUMDB=example.com` for you, since the database has
+never heard of four modules in somebody's `/tmp`. Your company's private modules
+need such an exception too. [Chapter 12](./living-with-dependencies.md) sets
+that up, and [chapter 13](./publishing-a-library.md) builds a proxy that speaks
+HTTP.
 
 > [!NOTE]
 > Go 1.28: the `go` command is expected to require a second signature from
@@ -1007,8 +1009,8 @@ and [chapter 13](./publishing-a-library.md) builds a proxy that speaks HTTP.
 
 The cache is read-only, so that no editor or test can change a dependency by
 accident. Perhaps you once forced your way in, to add a debug line to a library,
-and forgot about it. `go mod verify` finds it. We appended a comment to one
-file:
+and forgot about it. `go mod verify` finds it. We appended a comment to a file
+of `units`, and ran this in a module that uses it:
 
 ```sh
 $ go build .
@@ -1130,9 +1132,10 @@ github.com/jackc/pgx/v5 v5.6.0
 ```
 
 What stands after the `@` is a _version query_. It can be a full version, the
-beginning of one, a comparison, a branch, a commit, `latest`, or `none`. Every
-command that takes a module accepts them.[^mod-queries] Put a comparison in
-quotes, or your shell will take `<` for a file.
+beginning of one, a comparison, a branch, a commit, or `latest`. `go get`,
+`go list -m`, and `go mod download` accept them.[^mod-queries] `go get` also
+takes `none`.[^mod-get] Put a comparison in quotes, or your shell will take `<`
+for a file.
 
 Before you change version, read the documentation of the one you're going to.
 `go doc` can do that without installing it (Go 1.27):
@@ -1609,5 +1612,5 @@ Solutions are in [appendix A](./solutions.md).
   message.
 - Russ Cox,
   [_Backward Compatibility, Go 1.21, and Go 2_](https://go.dev/blog/compat), The
-  Go Blog, 2023. Why the `go` line became a rule, and why there won't be a Go 2
-  that breaks your programs.
+  Go Blog, 2023. Why a new compiler keeps the behavior of your `go` line, and
+  why there won't be a Go 2 that breaks your programs.

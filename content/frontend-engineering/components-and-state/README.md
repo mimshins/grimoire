@@ -8,7 +8,7 @@ summary:
 # Components and State
 
 How to divide an interface into parts and keep them in step with changing data.
-Most bugs in an interface are two copies of one fact that disagree.
+Many bugs in an interface are two copies of one fact that disagree.
 
 ## Entries
 

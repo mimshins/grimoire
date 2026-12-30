@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [code-design, refactoring, testing]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [code refactoring]
 terms:
   Code smell: "#same-behavior-new-shape"
@@ -297,10 +297,10 @@ Each company also has an interest in the story:
   port[^gh].
 - Bun belongs to Anthropic, whose model did much of its port[^bun].
 
-| Project                   | Approach                                         | What judged the new code  | Known regressions, and when counted              |
-| ------------------------- | ------------------------------------------------ | ------------------------- | ------------------------------------------------ |
-| GitHub Copilot's runtime  | One component at a time, on the main branch[^gh] | Existing end-to-end tests | Dozens, all fixed, 14 September 2026[^gh]        |
-| Bun, a JavaScript runtime | All at once, keeping the same architecture[^bun] | The existing test suite   | 19, all fixed, 8 July 2026, before release[^bun] |
+| Project                   | Approach                                         | What judged the new code  | Known regressions, and when counted                             |
+| ------------------------- | ------------------------------------------------ | ------------------------- | --------------------------------------------------------------- |
+| GitHub Copilot's runtime  | One component at a time, on the main branch[^gh] | Existing end-to-end tests | Dozens, all fixed, 14 September 2026[^gh]                       |
+| Bun, a JavaScript runtime | All at once, keeping the same architecture[^bun] | The existing test suite   | 19, all fixed, 8 July 2026, before version 1.4.0 came out[^bun] |
 
 A regression count holds only what somebody has noticed so far, and the two
 projects differ, so do not compare the numbers. Bun's author writes that
@@ -309,10 +309,10 @@ one would have taken three engineers about a year, so they would never have done
 it[^bun].
 
 The two chose differently on whether to go incrementally. Both relied on a way
-to check the new code against the old behavior. GitHub warns that whoever
-changes the code, person or agent, must not weaken that check without
-oversight[^gh]. Its check still had gaps: it traces many regressions to missing
-end-to-end tests, and the compiler accepted every known one[^gh].
+to check the new code against the old behavior. GitHub warns that the agent that
+changes the code must not weaken that check without oversight[^gh]. Its check
+still had gaps: it traces many regressions to missing end-to-end tests, and the
+compiler accepted every known one[^gh].
 
 So ask these before a rewrite:
 
@@ -343,10 +343,10 @@ for people working nearby, and can break things.
 
 The evidence points both ways, and all of it here is observational.
 
-| Study                  | What was measured                                                                                      | Result                                                                                                                                                | Limits                                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Microsoft, 2012[^kim]  | A survey of 328 engineers. Windows defects in the six months after release, Vista against Windows 7    | 77% saw a risk of subtle bugs. The most refactored quarter of binaries (programs and libraries) cut defects 12.2% more than the changed binaries did. | One company and one dedicated team. A correlation: developer skill and the kind of new features could explain part.     |
-| Replication, 2020[^dp] | Commits in 103 Java projects, 100 of them from Apache. A script linked each bug fix to earlier changes | Commits with refactorings had higher odds of leading to a fix, also after allowing for commit size.                                                   | Java only. A manual check of such links found no evidence that the refactoring played a part in 62% of sampled commits. |
+| Study                  | What was measured                                                                                                                    | Result                                                                                                                                                | Limits                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Microsoft, 2012[^kim]  | A survey of 328 engineers. Windows defects in the six months after release, Vista against Windows 7                                  | 77% saw a risk of subtle bugs. The most refactored quarter of binaries (programs and libraries) cut defects 12.2% more than the changed binaries did. | One company and one dedicated team. A correlation: developer skill and the kind of new features could explain part.     |
+| Replication, 2020[^dp] | Commits in 103 Java projects: 3 from the study it repeats, and 100 more from Apache. A script linked each bug fix to earlier changes | Commits with refactorings had higher odds of leading to a fix, also after allowing for commit size.                                                   | Java only. A manual check of such links found no evidence that the refactoring played a part in 62% of sampled commits. |
 
 In the second study, the effect was much smaller when the fix had to touch the
 refactored lines. Across the 100 Apache projects, the median odds ratio fell

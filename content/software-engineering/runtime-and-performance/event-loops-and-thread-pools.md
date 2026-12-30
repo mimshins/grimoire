@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [concurrency, threads, performance, latency]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [event loop, thread pool, non-blocking I/O]
 terms:
   I/O-bound and CPU-bound work: "#waiting-is-most-of-the-work"
@@ -87,14 +87,14 @@ connections that a program is interested in, and a second list of those that are
 ready[^epoll]. A connection is named by a _file descriptor_, a small number that
 the OS gives to each open file or socket. One call, `epoll_wait`, returns ready
 descriptors and blocks only when there are none[^epoll]. So one thread can wait
-for all the connections at once. Other systems have their own forms, such as
-`kqueue` on macOS and completion ports on Windows[^node-block].
+for all the connections at once. On macOS, `kqueue` does this job[^node-block].
 
 A newer Linux interface, `io_uring`, reports completion instead of readiness.
 The program puts requests such as "read this file" on a queue that it shares
 with the kernel, which is the core of the OS. The kernel puts each result on a
 second queue[^uring]. Readiness says "you can read now", and completion says
-"the data you asked for is here".
+"the data you asked for is here". Completion ports on Windows also report
+completion: the system queues a packet when an operation completes[^iocp].
 
 An **event loop** is a thread that repeats three steps. It asks the OS what
 happened, finds the _callback_ (a function saved to run later) for each event,
@@ -300,9 +300,9 @@ parts[^go-proc]:
 - **G**, a goroutine.
 - **M**, a machine, which is an OS thread.
 - **P**, a processor, which is a permit to run Go code. An M needs a P, and the
-  `GOMAXPROCS` setting decides how many P exist. Since Go 1.25 its default
-  follows a container's CPU limit, when that limit is below the machine's core
-  count[^go-procs].
+  `GOMAXPROCS` setting decides how many P exist. If `go.mod` sets Go 1.25 or
+  higher, its default follows a container's CPU limit, when that limit is below
+  the machine's core count[^go-procs].
 
 Each P has its own queue of ready goroutines, and an idle one _steals_ work from
 another. The scheduler also asks the OS which network operations are ready, so a
@@ -509,6 +509,11 @@ or the free-threaded build.
     Linux man-pages project. "io_uring(7)."
     <https://man7.org/linux/man-pages/man7/io_uring.7.html> Accessed
     December 2026.
+
+[^iocp]:
+    Microsoft. "I/O Completion Ports." Win32 documentation.
+    <https://learn.microsoft.com/en-us/windows/win32/fileio/i-o-completion-ports>
+    Accessed December 2026.
 
 [^node-loop]:
     Node.js. "The Node.js Event Loop." Guide.

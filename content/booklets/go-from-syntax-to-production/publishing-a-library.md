@@ -125,8 +125,8 @@ fee, err := food.MulRate(9, 100, money.HalfUp)
 
 One of Rob Pike's Go proverbs says that a little copying is better than a little
 dependency.[^proverbs] We believe it, and for a function of four lines we'd copy
-again. This was some four hundred lines, with rules in them, and one copy had
-already been corrected without the other.
+again. This was some 350 lines, with rules in them, and one copy had already
+been corrected without the other.
 
 Our test has three parts. Two programs use the code today, not one program and a
 plan. It means the same thing in both. And somebody will answer for it when a

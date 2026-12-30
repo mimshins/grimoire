@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [conversation summarization]
 terms:
   Tool result clearing: "#clearing-tool-results"
@@ -89,7 +89,8 @@ coding agents on Qwen3 and Gemini 2.5 Flash models on public bug-fix tasks.
 Clearing kept the results of the last 10 turns. In four of five model setups it
 cut cost by about half or more against keeping everything, and by about 10% in
 the fifth. Neither clearing nor summaries solved consistently more tasks. With
-one Gemini setup, both solved fewer than keeping everything did[^jetbrains].
+one Gemini setup, both solved significantly fewer than keeping everything
+did[^jetbrains].
 
 ### Summarizing
 
@@ -150,8 +151,9 @@ it. Move the rule to the rules file, and all of these choices keep it.
 
 ### What a summary keeps and loses
 
-Tell the summarizer what to keep. Anthropic's built-in prompt for its SDK
-compaction asks for these parts[^editing]:
+Tell the summarizer what to keep. Anthropic's SDKs had their own compaction,
+which is now deprecated in TypeScript and Ruby and removed from Python. Its
+built-in prompt asks for these parts[^editing]:
 
 | Part                 | What goes in it                                          |
 | -------------------- | -------------------------------------------------------- |
@@ -165,8 +167,8 @@ Anthropic advises tuning such a prompt on real traces. First make it capture
 everything relevant, then trim[^ace].
 
 A prompt is a request, and models do not always follow it. Recent studies show
-what goes missing. All are preprints, and their numbers belong to the models and
-harnesses they tested.
+what goes missing. Two are preprints and one is a company's blog post. Their
+numbers belong to the models and harnesses they tested.
 
 - **Limits on behavior.** Wang and colleagues planted instructions such as "do
   not delete any emails until I confirm". The compactors they tested kept 17% of
@@ -221,6 +223,7 @@ works only up to the first token that differs from before. As of December 2026,
 Anthropic and OpenAI (from GPT-5.6) document cache writes at 1.25 times the
 normal input price for their default, short lifetimes. Both document reads at
 0.1 times on most models, and 0.05 times on some newer ones[^cache][^oaicache].
+Claude Fable and Mythos 5.1 and 5.2 go lower, to 0.025 times[^cache].
 
 Compaction changes old tokens, so everything after the change must be written
 again. An agent removes one old result of 1,000 tokens, and 100,000 cached
@@ -445,12 +448,12 @@ or hook should block the push.
 [^ace]:
     Prithvi Rajasekaran, Ethan Dixon, Carly Ryan and Jeremy Hadfield. "Effective
     context engineering for AI agents." Anthropic, 2025.
-    <https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents>
+    <https://www.anthropic.com/research/effective-context-engineering-for-ai-agents>
 
 [^design]:
     Prithvi Rajasekaran. "Harness design for long-running application
     development." Anthropic, 2026.
-    <https://www.anthropic.com/engineering/harness-design-long-running-apps>
+    <https://www.anthropic.com/research/harness-design-long-running-apps>
 
 [^editing]:
     Anthropic. "Context editing." Claude Platform documentation. Accessed

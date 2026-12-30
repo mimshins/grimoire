@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, events, replication]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 8
 terms:
   event log: "#how-it-works"
@@ -391,8 +391,8 @@ SELECT pg_current_snapshot();
 (1 row)
 ```
 
-The snapshot reads as the lowest running transaction, the first number not yet
-given out, and a list of those still running.[^snapshot] Your numbers will
+The snapshot reads as the lowest running transaction, one past the highest
+finished one, and a list of those still running.[^snapshot] Your numbers will
 differ. Here 565722 is still running, and that's session A. The event we can see
 belongs to 565723. It's above the lowest running number, so it's too early to
 read it:
@@ -818,8 +818,8 @@ and vacuum has to follow it. Then partition the log by day. Dropping a partition
 gets rid of a day without touching its rows.[^partition] Before you drop one,
 check that every offset is past its last event. And create tomorrow's partition
 before tomorrow, or the insert fails and takes the order with it.
-[Chapter 16](./time-series.md) does all of this for the courier positions. In
-this book the log stays a plain table.
+[Chapter 16](./time-series.md) makes and drops partitions for the courier
+positions, one for each week. In this book the log stays a plain table.
 
 ### 3. Logical decoding
 
@@ -976,7 +976,7 @@ ALTER SYSTEM RESET wal_level;
 | Going back               | if the broker keeps it | as far as you keep rows           | no, only onward from the slot      |
 | A long write transaction | delays its own events  | delays every reader               | delays its own events              |
 | A dead reader costs      | a growing outbox       | a log that can't be trimmed       | WAL, until the limit or the disk   |
-| What you run             | a relay and a broker   | about 150 lines of Go             | a decoder, and an eye on the slots |
+| What you run             | a relay and a broker   | about 160 lines of Go             | a decoder, and an eye on the slots |
 | Where it runs            | anywhere               | anywhere                          | where the host allows `logical`    |
 
 ## Recommendation
@@ -1117,9 +1117,9 @@ lost.[^slot-view] Neither is good news.
 A consumer here is one program at a time, reading in one line. That's plenty for
 a platform with a few thousand orders a day. Kafka splits a topic into
 partitions, so that many copies of a reader can share the work while each key
-stays in order.[^kafka] You can imitate that with one offset per slice of the
-keys. By the third time you've had to change the number of slices, you're
-writing a broker.
+stays in order.[^kafka][^kafka-design] You can imitate that with one offset per
+slice of the keys. By the third time you've had to change the number of slices,
+you're writing a broker.
 
 It's time to go when one of these is true:
 

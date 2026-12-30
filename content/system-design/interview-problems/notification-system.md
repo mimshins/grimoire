@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [distributed-systems, message-queues, rate-limiting, idempotency]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/message-queues.md
   - ../reliability/timeouts-and-retries.md
@@ -173,9 +173,10 @@ guard.
 For that unknown case you can only choose. Send a login code or a receipt again,
 because silence is worse than a repeat. Mark a campaign message `unknown` and
 leave it. You can also hide a repeated push. When two pushes carry the same
-`apns-collapse-id`, APNs merges them[^apns-send], and FCM replaces an
-undelivered message that has the same collapse key[^fcm-collapse]. Email and SMS
-have no such field here.
+`apns-collapse-id`, APNs merges them[^apns-send]. On Android, FCM replaces an
+undelivered data message that has the same collapse key. It ignores that key for
+notification messages[^fcm-collapse], which FCM's own code displays while the
+app is in the background[^fcm-types]. Email and SMS have no such field here.
 
 ### Solution 1 — A shared library that calls the provider
 
@@ -354,9 +355,9 @@ urgent message.
 hours, expiry, and the device token. A campaign message may wait 20 minutes, and
 a scheduled one a week. Omar turns offers off at 18:05, and a sender reaches his
 campaign message at 18:15. If the API had checked at intake, he would still get
-the message. The cost is one lookup per send, up to 10,000 a second. So the
-senders cache the answers, and the service deletes the cached copy when a user
-changes a setting.
+the message. The cost is one lookup per send, up to 10,600 a second, the sum of
+the three provider limits. So the senders cache the answers, and the service
+deletes the cached copy when a user changes a setting.
 
 **Templates.** The request carries a template name and data, so text changes in
 one place. The API fixes the version at intake, and the sender renders it for
@@ -531,6 +532,11 @@ campaign message `unknown` and leave it.
     documentation.
     <https://firebase.google.com/docs/cloud-messaging/customize-messages/collapsible-message-types>
 
+[^fcm-types]:
+    Google. "Firebase Cloud Messaging message types." Firebase Cloud Messaging
+    documentation.
+    <https://firebase.google.com/docs/cloud-messaging/customize-messages/set-message-type>
+
 [^ses-limit]:
     Amazon Web Services. "Errors related to the sending quotas for your Amazon
     SES account." Amazon SES Developer Guide.
@@ -542,8 +548,8 @@ campaign message `unknown` and leave it.
     <https://docs.aws.amazon.com/ses/latest/dg/event-publishing-retrieving-sns-contents.html>
 
 [^atc]:
-    LinkedIn Engineering. "Air Traffic Controller: Member-First Notifications at
-    LinkedIn."
+    Changji Shi, Adriel Fuad. "Air Traffic Controller: Member-First
+    Notifications at LinkedIn." LinkedIn Engineering Blog, 2018.
     <https://www.linkedin.com/blog/engineering/messaging-notifications/air-traffic-controller-member-first-notifications-at-linkedin>
 
 [^stripe-hooks]:

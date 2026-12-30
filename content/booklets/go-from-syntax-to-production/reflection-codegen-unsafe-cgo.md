@@ -321,7 +321,7 @@ the index.
 
 So speed is no reason to avoid reflection at startup. Dispatch still reads its
 settings by hand, in the package that came out of the second accident. There are
-a dozen of them, and some rules don't fit in a tag. The database URL, for
+sixteen of them, and some rules don't fit in a tag. The database URL, for
 example, has to be one of Postgres.
 
 ## Withdrawn
@@ -422,7 +422,7 @@ const _State_name = "unknownopenwithdrawnaccepteddeclinedexpired"
 
 The function without a name is worth stealing. It indexes an array of length 1
 with `Open-1`, which compiles only as long as `Open` is 1. If the constants move
-and nobody runs the tool, the build stops. It has one gap. A new constant at the
+and nobody runs the tool, the build stops. It has a gap. A new constant at the
 end moves nothing, so the package still builds, and the new state prints as
 `State(6)`. We tried.
 
@@ -635,8 +635,9 @@ didn't is a question to ask. Somebody edited it by hand, or somebody has another
 version of the tool.
 
 That leaves the day on which a constant is added and nobody generates. A CI job
-can run `go generate ./...` and then `git diff --exit-code`, which fails if
-anything changed. We prefer a test, because it also fails on your own machine:
+can run `go generate ./...` and then `git diff --exit-code`, which fails if a
+committed file changed. We prefer a test, because it also fails on your own
+machine:
 
 ```go
 func TestUpToDate(t *testing.T) {
@@ -1116,9 +1117,9 @@ func (p Point) Degrees() (Position, error) {
 }
 ```
 
-The condition looks upside down, and is so on purpose. Every comparison with NaN
-is false, so written like this, a NaN is refused. The C code does the same, and
-we'd have missed it without reading that code.
+The condition looks upside down, and is so on purpose. Except for `!=`, every
+comparison with NaN is false, so written like this, a NaN is refused. The C code
+does the same, and we'd have missed it without reading that code.
 
 Keep the C as a witness. Our
 [test](./code/lessons/reflection/citygrid/citygrid_test.go) converts 10,000
@@ -1325,7 +1326,7 @@ Solutions are in [appendix A](./solutions.md).
 [^cgo]:
     The Go Authors, [_cgo command_](https://pkg.go.dev/cmd/cgo@go1.27.5), Go
     1.27.5 documentation, sections "Using cgo with the go command", "Go
-    references to C", and "Passing pointers".
+    references to C", "Passing pointers", and "Optimizing calls of C code".
 
 [^cheney]:
     Dave Cheney,
@@ -1363,17 +1364,17 @@ Solutions are in [appendix A](./solutions.md).
 
 ## Further reading
 
-- Rob Pike's _The Laws of Reflection_, cited above. The second half is about
+- Rob Pike's _The Laws of Reflection_, cited above. The third law is about
   setting values, and explains the word "settable" more patiently than we did.
 - The
   [source of `stringer`](https://github.com/golang/tools/blob/v0.54.0/cmd/stringer/stringer.go).
-  It is the next generator to read after ours, and it handles everything that
-  ours ignores.
+  It is the next generator to read after ours, and it handles cases that ours
+  ignores, such as build tags and types declared in tests.
 - The documentation of
   [`unsafe.Pointer`](https://pkg.go.dev/unsafe@go1.27.5#Pointer), with all six
-  patterns and the wrong way to write each. Read it once before you use the
-  package, and again after.
-- Dave Cheney's _cgo is not Go_, cited above. Some of its numbers are from 2016.
+  patterns, and invalid code beside four of them. Read it once before you use
+  the package, and again after.
+- Dave Cheney's _cgo is not Go_, cited above. Its Go versions are those of 2016.
   The argument about tools and builds hasn't aged.
 - The [Go proverbs](https://go-proverbs.github.io/), from a talk by Rob Pike.
   Four of the nineteen are warnings about this chapter.

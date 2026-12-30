@@ -343,10 +343,10 @@ if errors.As(err, &far) {
 
 It still works, and the documentation now prefers `AsType` for most
 uses.[^errors] `As` takes `any`, so the compiler accepts a call that forgets the
-`&`, and the call panics when it runs. `go vet` catches most of those. With
-`AsType` the compiler does. To convert old code, run
+`&`. The call panics as soon as `err` isn't nil. `go vet` catches most of those.
+With `AsType` the compiler does. To convert old code, run
 `go fix -errorsastype ./...`. It rewrites the block above into the one before
-it.
+it. A call in a `switch` stays as it is.[^modernize]
 
 You can ask for an ability as well as for a type. When a call over the network
 fails because it was slow, it may be worth asking again. The `context` and `net`
@@ -459,7 +459,7 @@ It needs a lock, and [chapter 9](./sync-and-memory-model.md) is about those.
 
 Everything else named there gets a test, and is as hard to take back as a
 parameter. You break callers when you remove a sentinel, when you stop wrapping
-it, or when you return `TooFarError` without its star. You may reword the text
+it, or when you return another type than `*TooFarError`. You may reword the text
 whenever you like. A library puts its own name in front of its sentinels,
 `money: currency mismatch`, because nobody knows where that error will surface.
 
@@ -469,10 +469,10 @@ a nil pointer in an `error` isn't nil.
 
 ## Which kind to make
 
-Uber's guide asks two questions. Will the caller match the error, and is its
-text always the same?[^uber-types] They are good questions. We'd rather start at
-the other end, with what the caller is going to do, since sometimes the answer
-is that there was no error.
+Uber's guide starts with two questions. Will the caller match the error, and is
+its text always the same?[^uber-types] They are good questions. We'd rather
+start at the other end, with what the caller is going to do, since sometimes the
+answer is that there was no error.
 
 | What the caller does next            | Give them                 | They write                       | For example              |
 | ------------------------------------ | ------------------------- | -------------------------------- | ------------------------ |
@@ -1100,6 +1100,11 @@ Solutions are in [appendix A](./solutions.md).
 [^errors]:
     The Go Authors, [_Package errors_](https://pkg.go.dev/errors), Go 1.27
     documentation.
+
+[^modernize]:
+    The Go Authors,
+    [_Package modernize_](https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize#hdr-Analyzer_errorsastype),
+    analyzer `errorsastype`.
 
 [^errno]:
     The Go Authors,

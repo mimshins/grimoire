@@ -33,9 +33,9 @@ terms:
 
 - A request can wait for a processor much longer than for the garbage collector.
   Read both pauses in the GC trace, and then read the run queues.
-- `GOMAXPROCS` says how many goroutines run at the same moment. A CPU quota on
-  Linux says how much processor time they may use in a period. When that is used
-  up, all threads stop until the next one.
+- `GOMAXPROCS` says how many goroutines can run Go code at the same moment. A
+  CPU quota on Linux says how much processor time they may use in a period. When
+  that is used up, all threads stop until the next one.
 - A small object takes a slot of a fixed size on the heap. What it costs the
   collector depends on the pointers in it, for as long as it lives.
 - `GOGC` trades memory for collector work, and `GOMEMLIMIT` adds a soft limit
@@ -372,12 +372,13 @@ depth   96,  15480 bytes in use: top moved from 0x2d3aa1fa3fa8 to 0x2d3aa20c9fa8
 These are the first four of eight lines, and your addresses will differ. `top`
 is one variable that nobody reassigned, and it has had five homes by depth 96.
 
-The bytes in use roughly double from one move to the next, as the stack does.
-The runtime moves a little before the stack is full, because it keeps some guard
-space at the end. Growing has an end, too. On 64-bit platforms a stack may reach
-1,000,000,000 bytes unless you change that, and beyond it the program dies with
-a stack overflow. So a function that walks through a caller's input by calling
-itself still needs a limit of its own.[^stack][^stackstart]
+The stack doubles with each move, and the bytes in use come closer to doubling
+each time. The runtime moves a little before the stack is full, because it keeps
+some guard space at the end. Growing has an end, too. On 64-bit platforms the
+limit is 1,000,000,000 bytes unless you change that. A stack of 512 MiB is the
+last doubling that fits. The next one ends the program with a stack overflow. So
+a function that walks through a caller's input by calling itself still needs a
+limit of its own.[^stack][^stackstart]
 
 ## A pointer isn't an allocation
 
@@ -409,10 +410,10 @@ runtime/escape/escape.go:28:37: p escapes to heap
 runtime/escape/escape.go:32:11: make([]int, n) does not escape
 ```
 
-We left out the lines about inlining. The first line here refers to the
-parameter of `North`, which only compares a field. The second refers to the
-local `&Position` in `Check`. The third is for `New`, which returns a pointer to
-its local in the standalone body.
+We left out the lines about inlining, and one about the argument list of
+`Println`. The first line here refers to the parameter of `North`, which only
+compares a field. The second refers to the local `&Position` in `Check`. The
+third is for `New`, which returns a pointer to its local in the standalone body.
 
 The fourth is for `Show`. Its `fmt.Println(p)` passes a _copy_ of a value in an
 interface. Passing by value didn't save that copy from the heap. To see flows
@@ -461,7 +462,8 @@ other end, the _tiny allocator_ packs several objects of less than 16 bytes into
 one slot, if they hold no pointers.[^malloc][^classes]
 
 Try `go test -run Example_sizeClasses -v ./runtime`. The example appends bytes
-to a nil slice and inspects its capacity. Here are five of the pairs:
+to a nil slice and inspects its capacity. It passes if the pairs match its
+`// Output:` comment, and here are five of them:
 
 ```text
 1 takes 8
@@ -536,7 +538,8 @@ ends the marking and switches the barrier off.
 
 After that comes sweeping, which makes the dead slots available again. It runs
 in the background, or when an allocation needs another span. And if nothing has
-started a collection for two minutes, `sysmon` starts one.[^cycle][^malloc]
+started a collection for two minutes, `sysmon` starts one, unless `GOGC` is
+off.[^cycle][^malloc]
 
 The collector doesn't move heap objects, and it doesn't treat young ones
 differently from old ones.[^cycle][^keynote]
@@ -567,11 +570,12 @@ object and is done.[^malloc] Consider that for a large collection that stays in
 memory. You pay for it with an index where a pointer was, and with a time that
 has lost its zone.
 
-Much of the first number is waiting. The next object is rarely in the
-processor's cache, and following pointers one at a time means going to main
-memory again and again. _Green Tea_, the default since Go 1.26, puts whole spans
-in its queue. While a span waits its turn, other pointers into it turn up, and
-then a worker scans all those neighbors in one pass.[^tea][^teacode]
+Much of marking is waiting. The next object is often not in the processor's
+cache, and following pointers one at a time means going to main memory again and
+again. In the older collector, usually at least 35 percent of the marking time
+went there.[^tea] _Green Tea_, the default since Go 1.26, puts whole spans in
+its queue. While a span waits its turn, other pointers into it turn up, and then
+a worker scans all those neighbors in one pass.[^tea][^teacode]
 
 ```text A span of small objects waits in the queue once. By the time a worker takes it, slots 1, 3 and 4 are marked and only slot 1 has been scanned before.
   slot       │ 0 │ 1 │ 2 │ 3 │ 4 │ 5 │ ...
@@ -583,9 +587,9 @@ then a worker scans all those neighbors in one pass.[^tea][^teacode]
 _Figure: One visit to the span scans every object that was marked while it
 waited._
 
-This works for objects of 16 to 512 bytes. The Go team measured 10 to 40 percent
-less GC work. Around 10 is the most common result, and some programs gain
-nothing.[^tea][^teacode]
+This works for objects of 16 to 512 bytes. In its benchmarks, the Go team
+measured 10 to 40 percent less CPU time for the collector. Around 10 is the most
+common result, and some programs gain nothing.[^tea][^teacode]
 
 ## Who pays for the mark work
 
@@ -669,8 +673,9 @@ leave room for what Go can't see.[^limit][^guide]
 With a limit, the pacer tries to be done with marking earlier whenever the goal
 from `GOGC` would be too high for it, and the runtime hands unused memory back
 to the system sooner. The limit also works with `GOGC=off`, which switches off
-the percentage and nothing else. A running program can change either one, with
-`debug.SetMemoryLimit` and `debug.SetGCPercent`.[^pacer][^limit]
+the percentage and the collection after two quiet minutes. A running program can
+change either one, with `debug.SetMemoryLimit` and
+`debug.SetGCPercent`.[^pacer][^limit][^cycle]
 
 ```sh
 for limit in 300MiB 150MiB 100MiB 80MiB 70MiB; do
@@ -753,7 +758,7 @@ copy, and making that copy is called _boxing_.[^iface]
 _Figure: An interface method call finds its target in the table for the concrete
 type and the particular interface._
 
-`go test -run 'Example_words|Example_padding|TestBoxing' -v ./runtime` prints
+`go test -run 'Example_words|Example_padding|TestBoxing' -v ./runtime` checks
 the sizes and counts the allocations. On this 64-bit machine a string has 16
 bytes, a slice 24, an interface 16, and a map value 8.
 
@@ -788,7 +793,7 @@ the keys only in the slots that match. Seven equal bits can be a coincidence, so
 the keys still have to be equal.[^swiss][^mapcode]
 
 ```text A map group has eight control bytes above eight slots. A lookup for H2 2f checks slot 1 and slot 4 for full key equality. Slot 7 is empty.
-    control │ 31 │ 2f │ FE │ 47 │ 2f │ 5a │ 01 │ 80 │
+    control │ 31 │ 2f │ 6c │ 47 │ 2f │ 5a │ 01 │ 80 │
             ├────┼────┼────┼────┼────┼────┼────┼────┤
        slot │  0 │  1 │  2 │  3 │  4 │  5 │  6 │  7 │
                     ↑              ↑
@@ -803,13 +808,13 @@ compares the key in slot 1, and then the one in slot 4 if the first is a
 different order. If neither is 1048211, the empty slot 7 ends the search, and
 the order isn't in the map.
 
-In the drawing `80` means empty and `FE` means deleted, and a search treats the
-two differently. An empty slot ends a search that has found nothing. A deleted
-one can't, because while it was occupied, a key that collided with it may have
-been put further along. Go writes the deleted mark only when the group has no
-empty slot. If it has one, the slot can simply become empty again. A map of up
-to eight entries that never grew beyond one group can do without the structure
-around it.[^swiss][^mapcode]
+In the drawing `80` means empty. A deleted slot has `FE`, and a search treats
+the two differently. An empty slot ends a search that has found nothing. A
+deleted one can't, because while it was occupied, a key that collided with it
+may have been put further along. Go writes the deleted mark only when the group
+has no empty slot. If it has one, the slot can simply become empty again. A map
+of up to eight entries that never grew beyond one group can do without the
+structure around it.[^swiss][^mapcode]
 
 A large map is a directory of tables. The top bits of the hash pick a table, and
 the table searches its own groups. A table grows until it has 1,024 slots, which

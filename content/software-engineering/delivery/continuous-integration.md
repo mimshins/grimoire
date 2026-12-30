@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [ci-cd, testing, deployment]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [CI/CD, continuous integration, continuous delivery]
 terms:
   Integration hell: "#integrating-often"

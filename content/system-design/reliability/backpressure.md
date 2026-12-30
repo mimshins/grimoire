@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [queues, latency, fault-tolerance, flow-control]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [backpressure, back pressure]
 terms:
   Flow control: "#flow-control-in-the-transport"
@@ -166,7 +166,7 @@ connection as a whole, gets its own window. The receiver grants bytes with
 calls this a credit-based scheme. Both windows start at 65,535 bytes. Only
 `DATA` frames count, so flow control never blocks control frames[^h2]. It works
 strictly per hop, not end to end. A proxy with a slow upstream and a fast
-downstream uses it to cap the memory that each peer can make it hold[^h2].
+downstream can use it to cap the memory that each peer can make it hold[^h2].
 
 ### Credits, demand, and pull
 
@@ -313,7 +313,7 @@ second. At the end of the peak it holds 120,000 events, which is 240 MB of
 memory. An event that arrives then waits 120,000 ÷ 1,000 = 120 seconds, sixty
 times the budget. After the peak the backlog drains at 1,000 − 600 = 400 a
 second, so it takes another 300 seconds to empty. A restart at minute 10 loses
-two minutes of events, and the API acknowledged all of them.
+all 120,000 events, and the API acknowledged every one of them.
 
 **Step 2 — Bound the queue with Little's law.** A 2-second wait at a drain rate
 of 1,000 a second allows 1,000 × 2 = 2,000 events. The queue fills after 10

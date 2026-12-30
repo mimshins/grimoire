@@ -6,7 +6,7 @@ summary:
 type: technology
 status: reviewed
 tags: [distributed-systems, kubernetes, deployment, availability]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 covers: Kubernetes 1.38
 aliases: [K8s]
 terms:
@@ -244,7 +244,7 @@ Each pod gets its own IP address from a _network plugin_, and pods reach one
 another across nodes[^arch]. Pod addresses change with every replacement, so
 callers should not use them.
 
-A **Service** is the stable name for a set of pods[^arch].
+A **Service** is the stable name for a set of pods[^service].
 [Service Discovery](../distributed-coordination/service-discovery.md#dns-as-a-registry)
 explains how the name turns into the addresses of the pods that are
 [ready](../operations/health-checks.md#liveness-readiness-and-startup).
@@ -578,6 +578,11 @@ count, so drains are refused until enough replacements are ready.
     Kubernetes. "Force Delete StatefulSet Pods." Kubernetes documentation.
     <https://kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/>
     Accessed December 2026.
+
+[^service]:
+    Kubernetes. "Service." Kubernetes documentation.
+    <https://kubernetes.io/docs/concepts/services-networking/service/> Accessed
+    December 2026.
 
 [^ingress]:
     Kubernetes. "Ingress." Kubernetes documentation.

@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [distributed-systems, latency, messaging, fault-tolerance]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [fanout, fan in]
 terms:
   Fan-out: "#two-shapes"
@@ -94,7 +94,7 @@ _Figure: One query becomes three, and the answer exists only once the aggregator
 decides which of the replies it will wait for._
 
 The hard part is the aggregator's _completeness condition_: when are the replies
-good enough to answer? There are three usual choices[^eip-agg].
+good enough to answer? Here are three common choices[^eip-agg].
 
 - Wait for all of them. The answer is complete, but this choice is the slowest
   and most brittle, because one missing reply blocks the result.

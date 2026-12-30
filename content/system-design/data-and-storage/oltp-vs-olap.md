@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [databases, storage-engines, analytics]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [transactional vs analytical workloads, OLTP, OLAP]
 terms:
   Row store: "#row-and-column-layouts"
@@ -33,12 +33,12 @@ requires:
   A **column store** keeps each column together. A scan reads only the columns
   it names, but every single-row lookup or update pays for that.
 - Column stores add **encoding** (runs, dictionaries, bit-packing), **vectorized
-  execution**, and **min/max skipping**. On warehouse workloads, researchers
-  measured them more than an order of magnitude faster than row stores[^abadi].
+  execution**, and **min/max skipping**. On warehouse workloads, some tests have
+  shown them more than an order of magnitude faster than row stores[^abadi].
 - The usual shape is two systems, the OLTP database and a **data warehouse**,
   with a pipeline between them. The price is a **freshness gap**, because
   analytics run on a copy that is minutes to a day old. **HTAP** systems close
-  the gap and pay for it inside the transactional engine.
+  the gap by maintaining the columnar copy themselves.
 
 ## Why it matters
 
@@ -86,10 +86,10 @@ lookup by key reads the one page that an index points to.
 
 A _column store_ keeps all the values of one column together, column after
 column. A query reads only the columns it uses and never brings the others into
-memory[^cstore]. The price is that the store scatters a single row. Its fields
-sit in as many places as the table has columns, so rebuilding one row means one
-read per column[^ch-intro]. Changing one row means touching every column's
-block.
+memory[^cstore]. The price is that the store scatters a single row, which makes
+the row harder to restore[^ch-intro]. Its fields sit in as many places as the
+table has columns, so rebuilding one row means one read per column. Rewriting a
+whole row means touching every column's block.
 
 ```figure
 name: row-column-reads
@@ -129,7 +129,7 @@ Reading fewer columns is only the first gain. Values of one column look alike,
 which opens three more:
 
 - **Encoding.** A column of one type, often sorted or with few distinct values,
-  compresses far better than mixed rows[^abadi]. There are three common schemes:
+  compresses better than mixed rows[^abadi]. There are three common schemes:
   - _Run-length encoding_ stores a sorted column as (value, count) pairs.
   - _Dictionary encoding_ stores each distinct value once, and the column as
     small integer codes.
@@ -165,8 +165,8 @@ need both the storage layout and an executor built for it[^abadi].
 
 ### The data warehouse
 
-A _data warehouse_ is the separate store that analytics run on. It is
-column-oriented, loaded in bulk and queried ad hoc[^cstore], and it often
+A _data warehouse_ is the separate store that analytics run on. It is loaded in
+bulk and queried ad hoc, which suits a column layout[^cstore]. It often
 integrates data from many sources[^sqlserver-rtoa].
 
 Data reaches it through a pipeline. _ETL_ (extract, transform, load) cleans,
@@ -188,10 +188,10 @@ it next to the numbers.
 
 ### Star schemas
 
-Warehouses are commonly modelled as a _star schema_[^abadi]. It puts the events
-in one large _fact table_, with one row per order line and its quantities and
-prices. The fact table's foreign keys point at small _dimension tables_ such as
-customer, product, supplier, and date. A typical query restricts the facts
+The textbook model for a warehouse is a _star schema_[^abadi]. It puts the
+events in one large _fact table_, with one row per order line and its quantities
+and prices. The fact table's foreign keys point at small _dimension tables_ such
+as customer, product, supplier, and date. A typical query restricts the facts
 through predicates on dimensions, then aggregates them grouped by other
 dimension attributes[^abadi]. For the revenue of March by region, the date table
 says which keys are days in March. The query sums the order lines with those
@@ -217,17 +217,19 @@ and both workloads in one product, to remove the pipeline and its lag:
   from TiKV to isolate the workloads[^tiflash].
 
 Both still keep two copies in two layouts. HTAP removes the pipeline you run,
-and it charges the second copy's upkeep to the transactional system.
+and the database maintains the second copy instead. SQL Server adds that work to
+the OLTP workload[^sqlserver-rtoa]. In TiDB, applications on TiKV keep working
+even when a TiFlash node is down[^tiflash], but you run the extra nodes.
 
 ## Trade-offs
 
-| Choice                            | Gains                                                 | Costs                                                                       |
-| --------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------- |
-| Analytics on the OLTP database    | No pipeline, and data is current                      | Scans compete with user traffic, and row layout reads every column          |
-| Analytics on a read replica       | Isolates the primary's CPU and cache                  | Still a row store, and long queries clash with replay or hold back cleanup  |
-| Separate warehouse, batch ETL/ELT | Column layout, history from many sources, cheap scans | Two systems, a freshness gap of the load interval, a pipeline to run        |
-| Warehouse fed by CDC              | Gap shrinks to the stream's lag                       | Change streams, schema changes, and replays to operate                      |
-| HTAP engine                       | One system, with analytics on current data            | Every write maintains a columnar copy, one source only, one vendor's limits |
+| Choice                            | Gains                                                 | Costs                                                                      |
+| --------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------- |
+| Analytics on the OLTP database    | No pipeline, and data is current                      | Scans compete with user traffic, and row layout reads every column         |
+| Analytics on a read replica       | Isolates the primary's CPU and cache                  | Still a row store, and long queries clash with replay or hold back cleanup |
+| Separate warehouse, batch ETL/ELT | Column layout, history from many sources, cheap scans | Two systems, a freshness gap of the load interval, a pipeline to run       |
+| Warehouse fed by CDC              | Gap shrinks to the stream's lag                       | Change streams, schema changes, and replays to operate                     |
+| HTAP engine                       | One system, with analytics on current data            | A columnar copy to maintain, one source only, one vendor's limits          |
 
 The choice depends on how old the numbers may be and how many sources they come
 from. With several sources, build a warehouse. Feed it in batches if a gap of
@@ -258,8 +260,8 @@ C-Store resolves the tension with three parts:
   The lock it holds also makes a schema change on the table wait for it
   ([locks](../concurrency-and-transactions/locks-and-deadlocks.md#failure-modes)).
   PostgreSQL shields its buffer cache from one large sequential scan by cycling
-  it through a 256 KB ring[^pg-buffer]. The scan still takes disk bandwidth and
-  CPU from checkout.
+  it through a small ring of buffers[^pg-buffer]. The scan still takes disk
+  bandwidth and CPU from checkout.
 - **Analytics on stale data.** The pipeline falls behind or stops, and the
   dashboard keeps showing numbers with nothing to say they are old. When the
   extract takes only _new_ rows instead of _changed_ ones, you lose refunds and
@@ -294,9 +296,10 @@ every hour. The query needs three columns: the order date, the region (one of
 exercise, not a real shop. The numbers come from
 `scripts/experiments/oltp-vs-olap.ts`.
 
-**Step 1 — Price the query on the OLTP database.** A row store reads every page,
-which is 50 million × 200 B = 10 GB per run. It does that 24 times a day, beside
-checkout, and holds a snapshot open while it scans.
+**Step 1 — Price the query on the OLTP database.** The table has no index on the
+order date, another given. So PostgreSQL reads every page, which is 50 million ×
+200 B = 10 GB per run. It does that 24 times a day, beside checkout, and holds a
+snapshot open while it scans.
 
 **Step 2 — Read only the columns.** With the table stored as columns, the query
 reads a 4-byte date, an 8-byte region, and an 8-byte amount per row, or 1.0 GB.
@@ -366,7 +369,7 @@ someone proposes running reports on the primary database.
 
 **Say it in one breath:** "The orders database stays a row store tuned for
 lookups by key. I'd stream changes into a column-oriented warehouse for the
-reports, so a scan reads three columns instead of every row. I'd also state how
+reports, so a scan reads three columns instead of whole rows. I'd also state how
 stale the reports can be."
 
 **Then name the cost you are accepting:** two systems, a pipeline to operate,
@@ -413,9 +416,9 @@ so a date filter skips most blocks without reading them.
 <summary>What does an HTAP system remove, and what does it not?</summary>
 
 It removes the pipeline and most of the freshness gap. It does not remove the
-second copy in a second layout, and the transactional side now pays to maintain
-that copy on every write. It also still cannot integrate data from other systems
-the way a warehouse does.
+second copy in a second layout, and the database now has to maintain that copy.
+In SQL Server, that adds work to the OLTP side. HTAP also still cannot integrate
+data from other systems the way a warehouse does.
 
 </details>
 

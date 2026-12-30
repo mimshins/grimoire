@@ -6,7 +6,7 @@ summary:
 type: chapter
 status: reviewed
 tags: [postgresql, operations, replication, backups]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 21
 terms:
   relay: "#2125-what-a-split-takes-away"
@@ -291,7 +291,8 @@ They point everything at port 6432, and it works. Orders come in, couriers get
 assigned. Twenty minutes later Kofi notices that his notifications all arrive
 about a second late.
 
-[Chapter 8](./event-bus.md) has a doorbell. The consumer runs `LISTEN`, and
+[Chapter 8](./event-bus.md#a-doorbell) has a doorbell, and Kofi has added one to
+`bus.go`, the small change that it describes. The consumer runs `LISTEN`, and
 wakes up when somebody publishes. Try it on a direct connection and then through
 the pool:
 
@@ -307,10 +308,12 @@ still listening
 No error, and no bell. The `LISTEN` ran on a server connection that went
 straight back into the pool, so the bell now rings for whoever sits there next.
 `LISTEN` is on PgBouncer's list of things that never work in this
-mode.[^bouncer-features] Nobody lost a message, because the consumer also polls
-once a second. That's why chapter 8 told you never to trust the bell alone.
+mode.[^bouncer-features] Nobody lost a message, because the consumer still polls
+once a second, as chapter 8 told you to keep it. That's why you never trust the
+bell alone.
 
-Everything that lives in the session breaks in the same silent way:
+Everything that lives in the session breaks too, and some of it just as
+silently:
 
 | In transaction mode                    | What happens                                                        | Do this                                         |
 | -------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------- |
@@ -329,8 +332,9 @@ when `search_path` changes, and PgBouncer 1.26 uses that to give each client its
 own. That's new, and its first bugs are still open, so don't build on it
 yet.[^bouncer-log]
 
-We looked through the book's own code for this. Only the doorbell needs the
-other door. Everything else keeps its state in rows, or in the transaction.
+We looked through the book's own code for this. Only a doorbell like Kofi's
+needs the other door. Everything else keeps its state in rows, or in the
+transaction.
 
 ### 21:00, what can leave, and in which order
 
@@ -886,7 +890,7 @@ least every two months, and considers installing it less risky than staying on
 the old one.[^versioning] Do these within a week or two, without a meeting.
 
 A major release comes once a year and gets fixes for five.[^versioning] The
-files on disk change their format, so you need a plan, and there are three:
+files on disk change their format, so you need a plan, and there are four:
 
 | Way                                 | Standing still      | What to look out for                                            |
 | ----------------------------------- | ------------------- | --------------------------------------------------------------- |
@@ -919,8 +923,10 @@ one. When it's empty, switch it off. Ines can have her Postgres 19 there on
 Monday.
 
 > [!NOTE]
-> PG 19: logical replication copies the values of sequences too, and it can be
-> turned on without a restart.[^pg19]
+> PG 19: logical replication can copy the values of sequences too, whenever you
+> run `ALTER SUBSCRIPTION … REFRESH SEQUENCES`, if the publisher runs 19 as
+> well. So it doesn't help an upgrade from 18. With `wal_level = replica`, it
+> can be turned on without a restart.[^pg19]
 
 ### 23:20, what should wake you, and who can get in
 
@@ -1002,7 +1008,7 @@ Leyla can't sleep either. She writes to ask how long until they have to split
 the orders themselves. The onion never became dinner, so Ines has a pizza
 receipt at hand, and its back is the right size for this.
 
-_Writes._ The platform has a million orders a year, or about 2,800 a day. The
+_Writes._ The platform has a million orders a year, or about 2,700 a day. The
 busiest minute in our data had 25. On her laptop, limited to one core, Postgres
 took between 2,400 and 3,400 checkouts a second with four clients. Let a real
 order cost twenty times as much as that small test, and there's still room for a
@@ -1010,7 +1016,7 @@ few hundred such minutes at once.
 
 _Log._ The first change to a page after a checkpoint writes the whole page into
 the log (chapter 5). At two orders a minute, almost every order pays for that,
-and one cost us about 100 kB. That's 280 MB a day. The archive's 23 GB are
+and one cost us about 100 kB. That's 270 MB a day. The archive's 23 GB are
 mostly zeros. `gzip` made 16 kB out of a file that had been closed early.
 
 _Storage._ An order with its lines and its payment takes 560 bytes, indexes
@@ -1026,7 +1032,7 @@ paid for itself.
 
 So why did a platform with that much air run out of it on Sunday? Because what
 ran out isn't on the receipt. A hundred thousand messages, claimed and deleted,
-are 200,000 commits, and the orders make 2,800 a day. That's ten weeks' worth of
+are 200,000 commits, and the orders make 2,700 a day. That's ten weeks' worth of
 commits in one evening, and the disk took them without a word. The chairs ran
 out, and their number is a line in a configuration file.
 
@@ -1308,7 +1314,7 @@ Answers are in [appendix A](./solutions.md).
 Solutions are in [appendix A](./solutions.md).
 
 1. **Easy.** How much log does your database write in a day? Take
-   `pg_current_wal_lsn()` before and after `rush-hour.sh`, which runs for ten
+   `pg_current_wal_lsn()` before and after `rush-hour.sh`, which takes about ten
    seconds. Work out the archive for two weeks at that rate, and say why the
    real one will be smaller.
 2. **Easy.** Twelve API servers have a pool of 25 each, and four workers

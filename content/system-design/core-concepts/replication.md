@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [replication, availability, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 terms:
   Single-leader replication: "#single-leader-replication"
   Synchronous replication: "#synchronous-and-asynchronous-followers"
@@ -220,9 +220,9 @@ covers them in depth:
 
 - **Read from the leader** whatever the user may have just changed. This is
   simple, but it puts those reads back on one machine.
-- **Pin a session to one replica.** A
+- **Pin a session to one replica.** While that replica stays up, a
   [sticky session](../networking-and-security/load-balancing.md#session-affinity-and-slow-start)
-  never jumps to a replica that is further behind, which gives monotonic
+  never jumps to one that is further behind. This gives monotonic
   reads[^vogels].
 - **Carry a version.** The client remembers the version of its last write and
   rejects, or retries elsewhere, any answer older than it[^terry][^vogels].
@@ -243,9 +243,10 @@ and either step can fall behind.
   handles. MySQL replicas use four applier threads by default. If you set this
   to one, they apply transactions one after another[^mysql-options].
 - **Long transactions.** MySQL writes a transaction to its binary log only at
-  commit[^mysql-binlog], and PostgreSQL's logical decoding by default sends its
-  changes only then[^pg-streaming]. The follower starts on a large transaction
-  after the leader finishes it.
+  commit[^mysql-binlog]. PostgreSQL's logical decoding also waits for the
+  commit, unless its consumer supports streaming[^pg-streaming]. The follower
+  then starts on a large transaction only after the leader finishes it. In
+  PostgreSQL 18, subscriptions turn streaming on by default[^pg-subscription].
 - **Queries on the follower.** Replay can collide with a query still reading
   there, for example when the leader's vacuum removed row versions the query can
   see. PostgreSQL then delays replay, up to a configured limit, or cancels the
@@ -330,8 +331,8 @@ down[^pg-compare]. It also suits
 [regions that should each write locally](../reliability/multi-region.md#active-active-regions).
 For example, a
 [DynamoDB global table](../core-technologies/dynamodb.md#conditional-writes-and-other-features)
-has a replica per Region and copies a write to the others, typically within a
-second[^ddb-global].
+has a replica per Region. In its default mode, it copies a write to the others
+afterwards, typically within a second[^ddb-global].
 
 The price is the
 [_write conflict_](../distributed-coordination/conflict-resolution.md#when-two-copies-change-at-once):
@@ -457,8 +458,9 @@ The first three can destroy writes that a client was told were safe.
 - **Acknowledged writes lost in a failover.** In GitHub's 2018 incident, a
   43-second network partition triggered an automated failover to another region.
   Each side then held writes the other lacked. In one busy cluster, 954 had
-  never reached the new primary. The service ran degraded for 24 hours and 11
-  minutes[^github].
+  never reached the new primary. GitHub kept the logs of those writes to
+  reconcile them, and reported that no user data was lost in the end. The
+  service ran degraded for 24 hours and 11 minutes[^github].
 - **Split brain.** Two leaders accept writes after a partition or a long pause.
   Without fencing, both histories look valid.
 - **Last write wins with skewed clocks.** The store discards a write that
@@ -469,8 +471,9 @@ The first three can destroy writes that a client was told were safe.
 - **Writes stall behind a synchronous follower.** One crashed synchronous
   standby can hold every commit[^pg-standby].
 - **A follower falls too far behind.** Either the leader keeps the log for it
-  until the disk fills, or the leader recycles the log. In that case you must
-  rebuild the follower from a fresh copy[^pg-standby].
+  until the disk fills, or the leader recycles the log. In the second case, you
+  must rebuild the follower from a fresh copy, unless an archive still has the
+  log[^pg-standby].
 - **A read misses the user's own write.** The write went to the leader and the
   read to a lagging follower. It looks like data loss, and users report it as
   data loss. It corrects itself when the follower catches up.
@@ -482,8 +485,9 @@ The first three can destroy writes that a client was told were safe.
   commit[^pg-standby].
 - **MongoDB** replica sets elect a primary by majority vote. Writes stop until
   the election completes, typically within 12 seconds on default
-  settings[^mongo-election]. A rollback cannot remove a write that the set
-  acknowledged under the `majority` write concern[^mongo-rollback].
+  settings[^mongo-election]. If the voting members journal their writes before
+  they acknowledge, a rollback cannot remove a write acknowledged under the
+  `majority` write concern[^mongo-rollback].
 - **[Kafka](../core-technologies/kafka.md#replication-and-the-in-sync-set)**
   gives every partition one leader and a set of in-sync replicas. Kafka commits
   a message after all of them have it[^kafka]. By default, only a replica known
@@ -737,6 +741,11 @@ itself.
     PostgreSQL Global Development Group. "Streaming of Large Transactions for
     Logical Decoding." PostgreSQL 18 Documentation, section 47.9.
     <https://www.postgresql.org/docs/18/logicaldecoding-streaming.html>
+
+[^pg-subscription]:
+    PostgreSQL Global Development Group. "CREATE SUBSCRIPTION." PostgreSQL 18
+    Documentation, SQL Commands.
+    <https://www.postgresql.org/docs/18/sql-createsubscription.html>
 
 [^pg-monitor]:
     PostgreSQL Global Development Group. "The Cumulative Statistics System."

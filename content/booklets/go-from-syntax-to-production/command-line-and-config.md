@@ -196,10 +196,11 @@ It prints one dash and accepts two. There are no short forms, so `-n` for
 `--dry-run` is a second flag that you register on the same variable. And `-abc`
 is one flag called `abc`.
 
-`flag.TextVar` (Go 1.19) is the part worth knowing. It takes any type with an
-`UnmarshalText` method, which is the same method that decodes the type from JSON
-([chapter 16](./json-and-encodings.md)). The rule about Mondays is written once,
-in the type:
+`flag.TextVar` (Go 1.19) is the part worth knowing. It takes any type with the
+methods `UnmarshalText` and `MarshalText`. The first is the same method that
+decodes the type from JSON ([chapter 16](./json-and-encodings.md)), and the
+second prints the default, and [`week.go`](./code/lessons/cli/week.go) has it.
+The rule about Mondays is written once, in the type:
 
 ```go
 func (w *Week) UnmarshalText(text []byte) error {
@@ -240,7 +241,7 @@ make your own set.
 > Go 1.28: `FlagSet.All` is expected to iterate over the flags with `range`, and
 > a new field `Flag.IsSet` to say whether somebody typed one.[^go128] On 1.27
 > you need `Visit`, which calls a function for each flag that was set, and
-> `VisitAll` for the rest.
+> `VisitAll`, which does the same for every flag.
 
 ## A command is a row in a table
 
@@ -267,7 +268,6 @@ return map[string]command{
 	"payouts show": {[]string{"week"}, func(p params) (string, string, any) {
 		return http.MethodGet, "/payouts/" + p.week, nil
 	}, listOf("payouts", payoutTable())},
-	// ...
 }
 ```
 
@@ -1311,9 +1311,10 @@ env: parse error on field "OfferCouriers" of type "int": strconv.ParseInt:
   "time.Duration": unable to parse duration: time: missing unit in duration "60"
 ```
 
-It checks types and stops there. With `OFFER_COURIERS=-3` you get minus three
-couriers and no error, so you write a `Validate` method. That's still a good
-bargain at thirty settings, and it brings no other modules.
+It checks types, and on request that a variable is set, and stops there. With
+`OFFER_COURIERS=-3` you get minus three couriers and no error, so you write a
+`Validate` method. That's still a good bargain at thirty settings, and it brings
+no other modules.
 
 `koanf` merges sources too, but you load them one after another and the later
 one wins. The order is there in your code.
@@ -1336,24 +1337,24 @@ it all, and returns a struct or an error, before anything else happens.
 
 ## Cheat sheet
 
-| Situation                   | Do this                                                 |
-| --------------------------- | ------------------------------------------------------- |
-| Parse flags for one command | `flag.NewFlagSet(name, flag.ContinueOnError)`           |
-| Refuse leftover words       | `if flags.NArg() > 0` after `Parse`                     |
-| Switch a boolean flag off   | `--dry-run=false`, with the `=`                         |
-| Use your own type as a flag | `flags.TextVar` (Go 1.19), with `UnmarshalText`         |
-| See which flags were typed  | `flags.Visit`                                           |
-| Keep `main` empty           | `os.Exit(run(ctx, os.Args[1:], os.Stdout, …))`          |
-| Report a bad command line   | stderr, exit code 2                                     |
-| Report a failure            | stderr, exit code 1                                     |
-| Align columns               | `tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)`, then `Flush` |
-| Ask whether it's a terminal | `term.IsTerminal(int(f.Fd()))`                          |
-| Stop politely, then at once | `signal.NotifyContext`, `context.AfterFunc(ctx, stop)`  |
-| Start a program             | `exec.CommandContext`, separate words, no shell         |
-| Make its timeout count      | `cmd.WaitDelay = 5 * time.Second` (Go 1.20)             |
-| Read settings               | One `Load(getenv)`, called by `main`, all errors joined |
-| Order the sources           | Flag, environment, file, default                        |
-| Take a secret               | From a file, never from a flag                          |
+| Situation                   | Do this                                                           |
+| --------------------------- | ----------------------------------------------------------------- |
+| Parse flags for one command | `flag.NewFlagSet(name, flag.ContinueOnError)`                     |
+| Refuse leftover words       | `if flags.NArg() > 0` after `Parse`                               |
+| Switch a boolean flag off   | `--dry-run=false`, with the `=`                                   |
+| Use your own type as a flag | `flags.TextVar` (Go 1.19), with `UnmarshalText` and `MarshalText` |
+| See which flags were typed  | `flags.Visit`                                                     |
+| Keep `main` empty           | `os.Exit(run(ctx, os.Args[1:], os.Stdout, …))`                    |
+| Report a bad command line   | stderr, exit code 2                                               |
+| Report a failure            | stderr, exit code 1                                               |
+| Align columns               | `tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)`, then `Flush`           |
+| Ask whether it's a terminal | `term.IsTerminal(int(f.Fd()))`                                    |
+| Stop politely, then at once | `signal.NotifyContext`, `context.AfterFunc(ctx, stop)`            |
+| Start a program             | `exec.CommandContext`, separate words, no shell                   |
+| Make its timeout count      | `cmd.WaitDelay = 5 * time.Second` (Go 1.20)                       |
+| Read settings               | One `Load(getenv)`, called by `main`, all errors joined           |
+| Order the sources           | Flag, environment, file, default                                  |
+| Take a secret               | From a file, never from a flag                                    |
 
 ## Self-check
 

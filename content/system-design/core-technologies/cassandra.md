@@ -6,7 +6,7 @@ summary:
 type: technology
 status: reviewed
 tags: [databases, distributed-systems, replication, storage-engines]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 covers: Apache Cassandra 5.0
 aliases: [Apache Cassandra]
 terms:
@@ -27,9 +27,9 @@ requires:
 ## TL;DR
 
 - Cassandra is a wide-column database with no leader. Every replica accepts
-  writes, so losing a node, or a whole data center, needs no failover.
-- A write appends to a log and updates memory, and it never reads first. Reads
-  pay for that by merging several files.
+  writes, so losing a node, or a whole data center, leaves no leader to replace.
+- A write appends to a log and updates memory, and by default it reads nothing
+  first. Reads pay for that by merging several files.
 - You find data by partition key. Each query gets its own table, and there are
   no joins and no ad-hoc queries.
 - Deletes are markers, and conflicts go to the newest timestamp. Only repair
@@ -76,15 +76,16 @@ CREATE TABLE readings (
 Here `(device_id, day)` is the partition key and `ts` the clustering column. So
 a partition holds one device's readings for one day, newest first.
 
-A query must name the partition because the key's hash is how Cassandra finds
+A query should name the partition because the key's hash is how Cassandra finds
 the data. A query matches the partition key by equality or `IN`, and its
 clustering columns must select a contiguous run of rows. Cassandra rejects a
 query that would scan and filter partitions, reading far more than it returns,
 unless the query adds `ALLOW FILTERING`[^dml]. So you
 [design tables from the queries](../core-concepts/data-modeling.md#design-from-the-access-patterns),
 and you choose the partition key like a
-[shard key](../core-concepts/sharding.md#choosing-a-shard-key). A write never
-checks for an existing row, so `INSERT` and `UPDATE` are both upserts[^dml].
+[shard key](../core-concepts/sharding.md#choosing-a-shard-key). By default a
+write does not check for an existing row, so `INSERT` and `UPDATE` are both
+upserts[^dml].
 
 ### The ring and replication
 
@@ -111,7 +112,7 @@ to its _commit log_ on disk and puts it in the _memtable_, a sorted structure in
 memory. Later the replica flushes the full memtable to disk as an _SSTable_, a
 sorted file that nothing modifies again[^storage].
 
-No step reads existing data[^storage], and every disk write is
+By default, no step reads existing data[^storage][^dml], and every disk write is
 sequential[^lakshman]. That is why writes are cheap. The structure is an
 [LSM tree](../data-and-storage/storage-engines.md#writing-in-order).
 
@@ -140,9 +141,10 @@ The client hears `ok` while C still lacks the row. If C comes back and a read at
 
 ### The read path and compaction
 
-A read asks only as many replicas as its consistency level needs[^dynamo-arch].
-On each, the partition may be spread over the memtable and several SSTables,
-because every flush wrote a new file[^storage]. Each SSTable carries a
+A read asks only as many replicas as its consistency level needs, plus an extra
+one when a replica is slow to answer[^dynamo-arch]. On each, the partition may
+be spread over the memtable and several SSTables, because every flush wrote a
+new file[^storage]. Each SSTable carries a
 [Bloom filter](../data-and-storage/probabilistic-data-structures.md#bloom-filters)
 of its partition keys[^storage], so a read skips files that cannot hold the
 partition[^lakshman]. The read merges the rest, and for each column the newest
@@ -227,9 +229,9 @@ at least one replica, so the read sees the write. `LOCAL_QUORUM` promises that
 only within one data center[^dynamo-arch].
 
 A replica that missed a write catches up three ways. _Hinted handoff_ replays
-missed writes when the replica returns[^compaction], but nodes create no hints
-after three hours of downtime[^yaml]. _Read repair_ fixes the replicas a read
-touches. Both are best effort.
+missed writes when the replica returns[^compaction], but by default nodes create
+no hints after three hours of downtime[^yaml]. _Read repair_ fixes the replicas
+a read touches. Both are best effort.
 [_Anti-entropy_](../distributed-coordination/gossip-protocols.md#anti-entropy-and-rumor-mongering)
 repair is the guarantee[^dynamo-arch], and Cassandra does not run it on its own.
 An operator starts it with `nodetool`[^repair] or enables the opt-in auto-repair
@@ -249,7 +251,7 @@ cost[^dml].
   partition sorted by time, so "this device's last hour" is one slice of one
   partition[^ddl]. A time to live expires old rows, and time-window compaction
   is built for that shape[^compaction].
-- **Several regions with no failover step.** Each data center has its own
+- **Several regions that all accept writes.** Each data center has its own
   replication factor, every replica accepts writes, and `LOCAL_QUORUM` needs
   only local replicas[^dynamo-arch]. There is no leader to promote.
 
@@ -286,22 +288,22 @@ cost[^dml].
 
 ## Operating it
 
-| Setting                          | Default                     | What it decides                                                                                                     |
-| -------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Replication strategy             | Set per keyspace            | The documentation recommends `NetworkTopologyStrategy` for production, even with one data center[^dynamo-arch]      |
-| `gc_grace_seconds`               | 864,000 s                   | How long a tombstone lives, and so the longest a node may go unrepaired[^ddl]                                       |
-| Repair schedule                  | None unless configured      | Suggested: incremental every 1–3 days, full every 1–3 weeks. At least every 7 days under the default grace[^repair] |
-| `only_purge_repaired_tombstones` | `false`                     | When on, compaction drops a tombstone only after a repair covered its data[^compaction]                             |
-| `commitlog_sync`                 | `periodic`, every 10,000 ms | The node acknowledges a write before it syncs the log, so a crash can lose up to that window on the node[^storage]  |
+| Setting                          | Default                     | What it decides                                                                                                                              |
+| -------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Replication strategy             | Set per keyspace            | The documentation recommends `NetworkTopologyStrategy` for production, even with one data center[^dynamo-arch]                               |
+| `gc_grace_seconds`               | 864,000 s                   | How long a tombstone lives, and so the longest a node may go unrepaired[^ddl]                                                                |
+| Repair schedule                  | None unless configured      | Suggested: incremental every 1–3 days, full every 1–3 weeks. At least every 7 days under the default grace[^repair]                          |
+| `only_purge_repaired_tombstones` | `false`                     | When on, compaction drops a tombstone only after a repair covered its data[^compaction]                                                      |
+| `commitlog_sync`                 | `periodic`, every 10,000 ms | The node acknowledges a write before it syncs the log, so a crash can lose that window on the node, or more if the sync is delayed[^storage] |
 
 ## Choosing it
 
 **Reach for it when** writes dominate, every query is known and keyed by
 partition, several data centers must accept writes, and someone will run repair.
 
-**Look elsewhere when** you need joins, transactions across rows, or answers to
-questions that are not listed yet. Look elsewhere too when no one will operate
-the cluster.
+**Look elsewhere when** you need joins, transactions across partitions, or
+answers to questions that are not listed yet. Look elsewhere too when no one
+will operate the cluster.
 
 | Instead of it                 | When                                                                                                                                                                |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

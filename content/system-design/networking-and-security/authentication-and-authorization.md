@@ -2,11 +2,12 @@
 title: Authentication and Authorization
 summary:
   Authentication proves who is calling, and authorization decides what that
-  caller may do to which object. Most API breaches skip the second check.
+  caller may do to which object. OWASP ranks skipping the second check as the
+  top API risk.
 type: concept
 status: reviewed
 tags: [security, api, http]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [AuthN and AuthZ, authn, authz]
 terms:
   Authentication: "#two-questions-two-checks"
@@ -42,8 +43,8 @@ requires:
   Use the authorization code flow with **PKCE**, short-lived access tokens, and
   refresh tokens.
 - Check identity and coarse permissions at the gateway. Check **ownership of the
-  object** in the service that holds it, because skipping that check is the top
-  API flaw.
+  object** in the service that holds it, because OWASP ranks skipping that check
+  as the top API risk.
 
 ## Why it matters
 
@@ -179,8 +180,9 @@ sequenceDiagram
     A->>R: GET /orders with access token
 ```
 
-_Figure: The code is useless without the verifier, which never left the app. The
-ID token stays in the app, and only the access token reaches the API._
+_Figure: The code is useless without the verifier, which the app keeps until it
+redeems the code. The ID token stays in the app, and only the access token
+reaches the API._
 
 A thief who also saw the hash in the first redirect is no closer, because the
 server asks for the value that produced it. But PKCE protects only the code. A
@@ -201,7 +203,8 @@ for workload identity.
 Once the caller is known, a policy decides:
 
 - **Access control lists (ACLs)** attach to each object a list of who may do
-  what. They suit per-object sharing but are weak at groups and inheritance.
+  what. They suit per-object sharing, but a plain list of users has no groups or
+  inheritance.
 - **Role-based access control (RBAC)** grants permissions to roles, and roles to
   users. For example, `support` may read any order. It cannot say "only your
   own".
@@ -314,8 +317,9 @@ of one token lifetime is acceptable.
   string[^oauth-bcp]. Use the `Authorization` header, and keep it out of logs.
 - **Permissions cached past a revocation.** Suppose Alice removes Bob from a
   document and then adds content. A check against a stale ACL shows Bob the new
-  content. Zanzibar calls this the "new enemy" problem[^zanzibar]. Bound the age
-  of cached decisions.
+  content. Zanzibar calls this the "new enemy" problem[^zanzibar]. A limit on
+  the age of cached decisions only shortens the gap. Zanzibar closes it by
+  checking against ACLs at least as fresh as the content[^zanzibar].
 - **Tokens in
   [`localStorage`](../../frontend-engineering/browser/browser-storage.md#five-places-to-keep-data).**
   Every script on the page can read it, so one
@@ -325,11 +329,11 @@ of one token lifetime is acceptable.
 
 ## In practice
 
-- **Google's Zanzibar** evaluates access control lists for Calendar, Cloud,
-  Drive, Maps, Photos, YouTube, and hundreds of other services. It holds
-  trillions of ACLs and runs millions of checks per second. Its 95th-percentile
-  latency is under 10 ms, and its availability was above 99.999% over three
-  years[^zanzibar].
+- **Google's Zanzibar** evaluates access control lists for hundreds of Google
+  services, including Calendar, Cloud, Drive, Maps, Photos, and YouTube. In
+  2019, it held trillions of ACLs and ran millions of checks per second. Over
+  three years, its 95th-percentile latency stayed under 10 ms and its
+  availability above 99.999%[^zanzibar].
 - **Passkeys** can sync across a user's devices, and Web Authentication Level 3
   describes this[^webauthn].
 
@@ -368,8 +372,13 @@ figure above.
 **Step 5 — Token storage.** Do not use `localStorage`[^owasp-html5]. The web
 app's
 [backend for frontend](../core-technologies/api-gateway.md#aggregation-and-backends-for-frontends)
-holds the tokens and gives the browser an `HttpOnly`, `Secure`, `SameSite=Lax`
-cookie[^cookies].
+encrypts the tokens into an `HttpOnly`, `Secure`, `SameSite=Strict` cookie with
+a `__Host-Http-` name prefix[^browser-apps]. Script cannot read that cookie, and
+the backend needs no session store. `Strict` alone does not stop forged requests
+from a sibling subdomain, so the backend also requires a custom request header
+on its API calls[^browser-apps]. The cookie is larger than the access token
+alone, because it also carries the refresh token, so the byte cost in step 2 is
+a floor for the web app.
 
 **The result.** The gateway checks five-minute tokens, the service checks
 ownership, and refresh tokens rotate. That means about 1,333 lookups per second
@@ -435,8 +444,8 @@ another service works too.
 
 It protects the authorization code on its way back to the app. A mobile app has
 no secret to prove that the code is its own, so a thief could redeem an
-intercepted code. With PKCE, redeeming needs the verifier, which never left the
-app.
+intercepted code. With PKCE, redeeming needs the verifier, which the app sends
+only to the authorization server when it redeems the code.
 
 </details>
 
@@ -489,6 +498,10 @@ app.
 [^oauth-bcp]:
     Lodderstedt, Bradley, Labunets, Fett. "Best Current Practice for OAuth 2.0
     Security." RFC 9700, IETF, 2025. <https://www.rfc-editor.org/rfc/rfc9700>
+
+[^browser-apps]:
+    Parecki, De Ryck, Waite. "OAuth 2.0 for Browser-Based Applications." RFC
+    10017, IETF, 2026. <https://www.rfc-editor.org/rfc/rfc10017>
 
 [^oidc]:
     Sakimura, Bradley, Jones, de Medeiros, Mortimore. "OpenID Connect Core 1.0

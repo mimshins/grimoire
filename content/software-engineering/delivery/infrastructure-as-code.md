@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [delivery, infrastructure, automation]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [IaC]
 terms:
   Configuration drift: "#from-clicks-to-files"
@@ -313,7 +313,7 @@ state with an application that changes daily.
 A _module_ is a reusable group of resources with inputs, such as "a service with
 its database and alarms". Modules remove repetition and put a team's defaults in
 one place. Give them versions and pin the version you use. Otherwise one edit to
-a shared module shows up in the next plan of everyone who uses it.
+a shared module can show up in the next plan of everyone who uses it.
 
 ### Reading the dangerous lines
 
@@ -452,7 +452,8 @@ somewhere else._
 This is a
 [zero-downtime migration](../../system-design/interview-problems/zero-downtime-migration.md),
 and [replication](../../system-design/core-concepts/replication.md) explains
-catching up.
+catching up. The policy from step 2 blocks the last change as well. This time a
+person confirms that the data has moved, and approves the delete.
 
 **Step 5 — Replace the servers safely.** Create new servers before destroying
 old ones, so that capacity never drops. In Terraform this is
@@ -507,7 +508,8 @@ configuration, and remove the old database in a later change.
 <summary>Someone edits a server's settings in the console. When does the tool notice?</summary>
 
 Only when something reads the real object again: a plan that refreshes, a
-scheduled drift check, or a reconciliation loop with self-healing. A tool that
+scheduled drift check, or a reconciliation loop. Noticing is not repairing: Argo
+CD, for example, reverts the edit only with self-heal on[^argo]. A tool that
 compares only code with state does not notice.
 
 </details>

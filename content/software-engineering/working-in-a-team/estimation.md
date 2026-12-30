@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [planning, forecasting, teamwork]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [software estimation, effort estimation]
 terms:
   Estimate and commitment: "#what-an-estimate-is"
@@ -108,8 +108,9 @@ will finish sooner than similar tasks usually did. Buehler, Griffin, and Ross
 asked 37 university students when they would hand in their honors thesis. For
 the 33 who finished while the study kept records, the average answer was 33.9
 days and the average result 55.5 days[^buehler]. Only 29.7% finished by their
-own date[^buehler], which matches 11 of all 37 students. Even their "everything
-goes as poorly as possible" date was met by fewer than half[^buehler].
+own date[^buehler], which matches 11 of all 37 students. They also gave a date
+for the case that "everything went as poorly as it possibly could". Fewer than
+half met even that one[^buehler].
 
 The same paper found the likely mechanism. People built the estimate from a
 story about how this task would go, and set aside what had happened before. In a
@@ -173,7 +174,7 @@ true. Nine cost exactly their estimate, and the tenth costs nine times as much.
 The median ratio is 1.0, and the mean is (9 × 1 + 9) / 10 = 1.8. One project
 spent the whole overrun.
 
-Flyvbjerg's study measures cost, mostly of whole IT projects, and leaves out
+Flyvbjerg's study measures the cost of IT projects of many kinds, and leaves out
 cancelled ones. Its "typical project is on budget" also differs from the surveys
 above, where most projects overran[^surveys]. The data sources differ, so do not
 quote either as a law. What both suggest is that rare, very large misses deserve
@@ -339,8 +340,8 @@ once stops the first voice from anchoring the rest.
 The _#NoEstimates_ argument is narrower than its name. Woody Zuill asks: if an
 estimate cost effort and brought no value, would you still make it? He limits
 the question to the usual approximate cost in time, money, or effort, and says
-there are many situations where estimates are useful. In a reply under the same
-post, he favors many small, rapid deliveries while watching what brings
+there are many situations where estimates can be useful. In a reply under the
+same post, he favors many small, rapid deliveries while watching what brings
 value[^zuill]. Jeffries argues that estimates invite pressure to do more, and
 can turn attention from value to accuracy. His alternative is to pick a near
 release date, then fill it with the most valuable thin slices[^jeffries].

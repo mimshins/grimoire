@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, performance]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [JavaScript bundling, bundler, code splitting]
 terms:
   ES module: "#why-files-are-joined"
@@ -35,7 +35,7 @@ requires:
 - _Code splitting_ cuts the output at `import()`, so the first visit downloads
   one part and later actions fetch the rest.
 - Script costs more than its download. The browser also has to parse, compile
-  and run it on the same thread that answers the user.
+  and run it, and it runs on the same thread that answers the user.
 - Split by route first, then by rare and heavy features. Keep a size budget in
   CI, because the weight comes back one dependency at a time.
 
@@ -317,7 +317,7 @@ development mode is being explored[^vite-why].
 
 | Choice                  | You gain                             | You pay                                    |
 | ----------------------- | ------------------------------------ | ------------------------------------------ |
-| One bundle              | No waterfall, best compression       | Every visit downloads everything           |
+| One bundle              | No waterfall, best compression       | The first visit downloads everything       |
 | Split by route          | A smaller first load                 | A wait on the first visit to each route    |
 | Split by feature        | Rare code stays off the common path  | A wait at the click, unless you prefetch   |
 | Vendor chunk            | Package code stays cached on deploys | One upgrade refetches all of it            |

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, retrieval]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [embedding model]
 terms:
   Embedding: "#from-text-to-a-vector"
@@ -280,10 +280,11 @@ query scores documents 1 and 3 both above document 2, so they are never the top
 two together. A second number would solve this case, but the problem comes back
 in a large enough collection.
 
-The proof assumes that the right documents must beat the rest by at least some
-score gap. Real systems need a gap, because their numbers are rounded and noisy.
-Without any gap, a few dimensions would be enough, but only with unlimited
-precision[^limit].
+The proof takes vectors of length 1, and assumes that the right documents must
+beat the rest by at least some score gap. Real systems need a gap, because their
+numbers are rounded and noisy. Without any gap, about two dimensions for each
+right document of a query would be enough, however large the collection. That
+needs unlimited precision[^limit].
 
 The same authors built a test called LIMIT from very plain text, such as "Jon
 likes apples", with queries such as "who likes apples?". Each query has two
@@ -303,8 +304,8 @@ The proof covers one vector per document and exact results. It does not cover
 models with many vectors per document, or systems allowed some mistakes[^limit].
 The test is also built to demand many combinations, which your queries may not.
 A model that keeps [a vector per token](./reranking.md#late-interaction) did far
-better on LIMIT, though it was still far from solving it. Keyword search is the
-other way around the problem, within the limits shown by the synonym
+better on LIMIT, though it was still far from solving it. Keyword search is
+another way around the problem, within the limits shown by the synonym
 test[^limit].
 
 ### Other uses
@@ -500,7 +501,7 @@ hits this, and it does not cover multi-vector models.
 
 [^google]:
     Google. "Embeddings." Gemini API documentation. Accessed December 2026.
-    <https://ai.google.dev/gemini-api/docs/embeddings>
+    <https://aistudio.google.com/docs/embeddings>
 
 [^openai]:
     OpenAI. "Vector embeddings." API documentation. Accessed December 2026.

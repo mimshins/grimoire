@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, performance, http, security]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [streaming server-side rendering, React Server Components]
 terms:
   Streaming SSR: "#sending-html-in-pieces"
@@ -129,10 +129,10 @@ everything in page order, and then the finished reviews wait 700 ms for the
 price. Or it can send each part as soon as it is ready and tell the browser
 where it belongs. The second choice is _out-of-order streaming_.
 
-The classic way uses a few lines of script. The late content arrives inside a
-`<template>`, which the browser parses but does not show, and a script moves it
-over the placeholder. React does this with an inline `<script>`[^react-stream].
-The idea in plain TypeScript:
+The classic way uses a few lines of script. The late content arrives hidden, and
+a script moves it over the placeholder. React does this with an inline
+`<script>`[^react-stream]. The version below hides the content in a
+`<template>`, which the browser parses but does not show:
 
 ```ts
 function page(reviews: Promise<string>): ReadableStream<Uint8Array> {
@@ -236,7 +236,7 @@ different questions: where the first HTML is made, and whether a component's
 code reaches the browser at all.
 
 A server component does not send only HTML. It sends a description of the
-rendered tree, which React calls the _RSC payload_. It holds the output of the
+rendered tree, which Next.js calls the _RSC payload_. It holds the output of the
 server components, placeholders for client components with the files to load,
 and the data passed to them[^next-rsc]. For the kettle page, that is the heading
 and the description as finished output. Where the "add to cart" button goes, it

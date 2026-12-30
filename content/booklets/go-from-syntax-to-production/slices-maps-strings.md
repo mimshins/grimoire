@@ -248,7 +248,8 @@ reference to the object, and the same loop would work.
 
 A view keeps its whole array alive, however little of it you can see. The Go
 blog warned about this in 2011, and it hasn't changed.[^slices-intro] Suppose we
-read twenty exports of 10 MB each and keep only the first line:
+read twenty exports of 10 MB each and keep only the first line, which
+`bytes.Cut` (Go 1.18) finds:
 
 ```go
 func firstLine(export []byte) []byte {
@@ -323,9 +324,9 @@ result you have to use.
 
 An order should go to the nearest courier. Among equals the better rating wins,
 and after that the name, so that the result is the same every time. A comparison
-function returns a negative number, zero, or a positive one, and `cmp.Or` (Go
-1.22) returns the first of its arguments that isn't zero. Together they read
-like the rule itself:
+function, such as `cmp.Compare` (Go 1.21), returns a negative number, zero, or a
+positive one, and `cmp.Or` (Go 1.22) returns the first of its arguments that
+isn't zero. Together they read like the rule itself:
 
 ```go
 slices.SortFunc(near, func(a, b courier) int {
@@ -479,8 +480,8 @@ goroutine 18 [running]:
 This isn't a panic, so no `recover` will catch it, and the whole program stops.
 Maps aren't safe for concurrent use, and the Go blog names a mutex as one common
 way to guard them.[^maps] Be glad of the crash. The runtime only promises to try
-to notice these collisions, and the ones it misses can corrupt your data.[^go16]
-[Chapter 9](./sync-and-memory-model.md) has the cures.
+to notice these collisions,[^go16] and the ones it misses can corrupt your
+memory.[^mem] [Chapter 9](./sync-and-memory-model.md) has the cures.
 
 > [!NOTE]
 > Go 1.28: `maps.Grow` is expected to make room in an existing map before you
@@ -781,6 +782,10 @@ Solutions are in [appendix A](./solutions.md).
 [^go16]:
     The Go Authors, [_Go 1.6 Release Notes_](https://go.dev/doc/go1.6#runtime),
     section "Runtime", 2016.
+
+[^mem]:
+    The Go Authors, [_The Go Memory Model_](https://go.dev/ref/mem), version of
+    June 6, 2022.
 
 [^strings]:
     Rob Pike,

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [MCP]
 terms:
   MCP server: "#hosts-clients-and-servers"
@@ -271,7 +271,10 @@ for the new version, so you may need both[^versioning].
 | State                  | HTTP sessions with `Mcp-Session-Id`             | No sessions. Explicit IDs in arguments    |
 | Server asks the client | The server sends its own request                | `input_required`, then the client retries |
 | Change notices         | An HTTP GET stream and resource subscribe calls | `subscriptions/listen`                    |
-| Broken stream          | Could resume with `Last-Event-ID`               | The request is lost. Send it again        |
+| Broken stream          | Could resume with `Last-Event-ID`               | No resume. A retry is a new request       |
+
+After a broken stream, the tool may already have run. Calling it again can
+repeat its effects[^tools].
 
 _Deprecated_ features still work, but new code should not use them[^changelog].
 The main ones are:
@@ -420,9 +423,9 @@ tokens. This slightly overstates it, because the tools load after the first
 call.
 
 **Step 4 — Guard the action and plan for repeats.** The host asks the user to
-approve `cancel_order`. A broken stream means the client sends the call again,
-so a second cancel of one order counts as success. The editor team's host speaks
-2025-11-25, so the server answers `initialize` too.
+approve `cancel_order`. After a broken stream the client may send the call
+again, so a second cancel of one order counts as success. The editor team's host
+speaks 2025-11-25, so the server answers `initialize` too.
 
 **What this did not solve.** Text in a customer's ticket can still try to steer
 the agent, which needs injection defenses. The result is one server per system,
@@ -451,8 +454,8 @@ Follow-ups to expect:
 <details>
 <summary>A server replies with `input_required`. What does the client send next?</summary>
 
-The original request again, with a new `id`, the answers in `inputResponses`,
-and the `requestState` exactly as received.
+The original request again, with a new `id` and the answers in `inputResponses`.
+If the server sent a `requestState`, the client returns it exactly as received.
 
 </details>
 

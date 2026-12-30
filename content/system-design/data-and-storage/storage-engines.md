@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [databases, indexing, performance, data-structures]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [database internals, LSM tree, log-structured merge-tree]
 terms:
   Buffer pool: "#pages-buffers-and-the-log"
@@ -148,11 +148,11 @@ page to apply to. Two answers are common:
   [Crash recovery](#crash-recovery))[^pg-ckpt]. Recovery restores that image and
   replays later records on top. The setting, `full_page_writes`, is on by
   default[^pg-ckpt].
-- **InnoDB**, MySQL's engine, writes each page to a separate _doublewrite
-  buffer_ first and then to its place. If the second write tears, the first copy
-  is sound. The page is written twice. MySQL says this does not take twice the
-  I/O operations, because the first copies go out in one large sequential
-  write[^innodb-dw].
+- **InnoDB**, MySQL's engine, by default writes each page to a separate
+  _doublewrite buffer_ first and then to its place. If the second write tears,
+  the first copy is sound. The page is written twice. MySQL says this does not
+  take twice the I/O operations, because the first copies go out in one large
+  sequential write[^innodb-dw].
 
 ### Writing in order
 
@@ -169,6 +169,11 @@ One update in a current LSM engine goes like this:
 3. Flush the log and answer the client. No data page was read.
 4. When the memtable is full, write it out as one sorted file, an _SSTable_
    (sorted string table), and start a new memtable.
+
+The flush in step 3 is a setting, and some engines skip it. By default RocksDB
+answers once the operating system has the log record. So a crash of the machine
+can lose the last few updates[^rocksdb-ops]. The rest of this page assumes that
+the flush is on.
 
 An SSTable is never changed after it is written[^survey]. So an update does not
 find the old value. Device 42 is `idle` in a file from yesterday, and now it
@@ -589,6 +594,10 @@ second call then succeeds without writing them. Stop and recover from the log.
 [^rocksdb-comp]:
     RocksDB. "Compaction." RocksDB wiki. Accessed December 2026.
     <https://github.com/meta/rocksdb/wiki/Compaction>
+
+[^rocksdb-ops]:
+    RocksDB. "Basic Operations." RocksDB wiki. Accessed December 2026.
+    <https://github.com/meta/rocksdb/wiki/Basic-Operations>
 
 [^rocksdb-stall]:
     RocksDB. "Write Stalls." RocksDB wiki. Accessed December 2026.

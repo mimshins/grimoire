@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [architecture, design, maintainability]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [coupling, cohesion, modularity]
 terms:
   Change amplification: "#what-a-change-touches"
@@ -278,9 +278,9 @@ result.
 
 Real duplication does carry a measured risk. A study of five production and
 open-source systems looked at groups of copied code. About half of the groups
-contained inconsistent changes. The authors and the developers confirmed 107
-faults among the unintended differences[^juergens]. Whether copied code is worse
-than other code is contested. A study of four open-source projects found no
+contained inconsistent changes. The systems' developers confirmed 107 faults
+among the unintended differences[^juergens]. Whether copied code is worse than
+other code is contested. A study of four open-source projects found no
 significant link between most bugs and copies. It also found that copied code
 may have fewer defects than the rest[^rahman].
 

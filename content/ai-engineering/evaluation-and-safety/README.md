@@ -15,8 +15,9 @@ text that the model reads can try to give it orders.
 
 The entries are in reading order. The first three cover how to measure quality.
 You measure a single answer, use a model as the grader, and measure an agent
-that takes many steps. The next two cover text that attacks the system, and what
-an agent may do. The last one covers what to record in production.
+that takes many steps. The next four cover text that attacks the system, checks
+that filter it, tests that attack it on purpose, and what an agent may do. The
+last one covers what to record in production.
 
 - [LLM Evaluation](./llm-evaluation.md)
 - [LLM as a Judge](./llm-as-judge.md)

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [security, llm, evaluation]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [AI red teaming, adversarial testing]
 terms:
   Automated red teaming: "#people-and-automated-attackers"
@@ -159,9 +159,9 @@ defenses. No attack broke every model, and no model resisted every
 attack[^harmbench]. So one method that fails does not show that your system is
 safe.
 
-Model makers now use the last family. In July 2026, OpenAI reported an attacker
-model trained against defender models. The company says it finds more prompt
-injections than human red teamers did in a set of 2025 competition
+At least one model maker now uses the last family. In July 2026, OpenAI reported
+an attacker model trained against defender models. The company says it finds
+more prompt injections than human red teamers did in a set of 2025 competition
 scenarios[^gptred]. This is a vendor's claim about its own tool.
 
 ### Jailbreaks
@@ -174,9 +174,9 @@ important point is where the attempt is spread.
 **Across turns.** Each message looks acceptable, and the conversation as a whole
 does not. In a 2024 study by Scale AI researchers, people attacked four defended
 models over several messages. On a set of 240 harmful requests, they succeeded
-on 52% to 88%, depending on the defense. The best mix of six automated
-one-message attacks reached 8% and 10% against two of those defenses, and 68%
-against a third[^li].
+on 52% to 88%, depending on the defense. Six automated one-message attacks were
+counted together, so a request fell if any of the six worked. They reached 8%
+and 10% against two of those defenses, and 68% against a third[^li].
 
 **Across conversations.** Anthropic's December 2026 report on Claude Opus 5.6
 describes tests by an outside firm, 10a Labs. Offensive tasks sent as one direct
@@ -245,7 +245,8 @@ measured._
 
 The report says most successful attacks fell in a single one of the 67
 scenarios[^card]. Uneven difficulty would explain the gap, though that reading
-is an inference from this entry.
+is an inference from this entry. An older fallback model answered 11.7% of the
+attempts. Without those, the rate at _k_ = 15 was 2.73%[^card].
 
 OpenAI's December 2026 report on GPT-6.3 Astra shows attempts mattering too. For
 51 harmful requests, simulated attackers opened separate conversations. The
@@ -387,8 +388,9 @@ sense of the content:
   many requests. Anthropic says outside testers found none in an early version
   of its safeguards, but got past them in other ways[^card]. OpenAI says its
   cybersecurity attack campaigns, which could see the safety policy and code,
-  found new kinds of jailbreak. It says it has mitigated the critical ones and
-  is still working on others[^astra].
+  uncovered hard-to-find kinds of jailbreak that are older than this model. It
+  says it has mitigated the critical ones and is still working on
+  others[^astra].
 
 Read such numbers as the maker's own report, and do not compare them across
 makers, because the tests differ. Anthropic warns that models used in the source

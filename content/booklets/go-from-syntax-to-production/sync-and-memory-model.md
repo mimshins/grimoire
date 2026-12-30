@@ -47,10 +47,10 @@ Every courier's phone puts a number on each position it sends. Shortly after
 midnight a check adds up the last number from each phone, and compares the total
 with what the server counted. (The server writes its count down when it stops,
 so a deploy loses nothing.) One night in late November the check woke Kofi, who
-was on call. The phones had sent 2,146,310 positions, and the server had
-received 2,146,304.
+was on call. The phones had sent 1,146,310 positions, and the server had
+received 1,146,304.
 
-Six out of two million is nothing, and it had been nothing for two weeks, so
+Six out of a million is nothing, and it had been nothing for two weeks, so
 everybody had a theory. Marit is in charge of the couriers, and hers was the
 tunnel under the river. After that it was Wim Dekker's phone, which she had
 replaced. Then she had the replacement replaced. Wim got quite good at moving
@@ -741,8 +741,9 @@ sees the old table or the new one, and never half of each. Writers get no such
 promise. If two dispatchers clone the same table and each change a zone, the
 second `Replace` throws away the change of the first. Unlike `Tracker`, a
 `Radius` needs a constructor, because before the first `Replace` there is no
-table to read. This works well for configuration and badly for the positions,
-which change more than a thousand times a minute and would be cloned every time.
+table to read. This works well for configuration and badly for the positions. In
+the evening they change more than a thousand times a minute, and each change
+would clone them all.
 
 ### Two atomics are two steps
 
@@ -1038,7 +1039,7 @@ one.
 
 You need this about once in a career, when a profile points at an innocent
 counter in the hottest loop you have. `golang.org/x/sys/cpu` has a
-`CacheLinePad` type with the right size for each processor. Everywhere else,
+`CacheLinePad` type with a safe size for each architecture. Everywhere else,
 padding wastes memory and puzzles your colleagues.
 
 > [!NOTE]

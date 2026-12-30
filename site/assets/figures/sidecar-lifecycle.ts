@@ -53,9 +53,9 @@ const STEPS: Record<string, string[] | Row[]> = {
   ],
   "job/native": [
     "0 s|starting|waiting|—|pending|The proxy starts first, as an init container with restartPolicy: Always.",
-    "2 s|ready|running|ok|running|The proxy is ready, the app starts, and its calls go through.",
-    "12 s|exiting|done|—|running|The app exits with code 0. A native sidecar does not hold the pod open: the kubelet stops it.",
-    "13 s|exited|done|—|complete|The pod succeeds and the Job completes.",
+    "3 s|ready|running|ok|running|The proxy was ready at 2 s, and the app started after it. The batch work runs, and its calls go through.",
+    "13 s|exiting|done|—|running|The app exits with code 0. A native sidecar does not hold the pod open: the kubelet stops it.",
+    "14 s|exited|done|—|complete|The pod succeeds and the Job completes.",
   ],
 };
 const FIELDS = ["t", "proxy", "app", "calls", "pod", "say"] as const;

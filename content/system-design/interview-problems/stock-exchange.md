@@ -6,7 +6,7 @@ summary: >-
 type: problem
 status: reviewed
 tags: [distributed-systems, concurrency, consistency, capacity-planning]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/transactions.md
   - ../distributed-coordination/consensus-and-raft.md
@@ -139,8 +139,8 @@ _Decides:_ one stock sets the hardest limit, because one stock cannot be split.
 **Matching work.** We assume one message takes 1 µs (a millionth of a second) to
 apply to a book in memory. A single processor core then handles 1,000,000 a
 second. The busiest stock uses 1% of a core, and all 1,000 stocks use 10%. The
-LMAX exchange reported 6 million orders a second on one thread with its own
-hardware and code, as described in 2011[^fowler].
+LMAX exchange measured 6 million orders a second on one thread of a commodity
+server, as described in 2011[^fowler].
 
 _Decides:_ matching is cheap. The time goes into storing and moving the message,
 and the program that matches can keep everything in memory.
@@ -207,8 +207,8 @@ Fairness also covers paths. In 2012 the US regulator fined the New York Stock
 Exchange 5 million dollars. One paid data feed had a shorter internal path than
 the one that fed the public stream, so its subscribers got data first. The
 exchange settled without admitting the findings[^nyse]. Exchanges also rent
-space in their datacenters to traders (_colocation_), where a longer cable means
-later data.
+space in their datacenters to traders (_colocation_)[^coloc], where a longer
+cable means later data.
 
 **Opening and halts.** At the open, some overnight buy orders offer more than
 some sell orders ask. So the exchange collects them without matching and picks
@@ -232,7 +232,8 @@ happen or none do.
 
 1. A server receives it and opens a transaction.
 2. It locks the stock's row with `SELECT ... FOR UPDATE`. Any other transaction
-   that wants that row now waits until this one ends[^pg-lock].
+   that wants to lock or change that row now waits until this one
+   ends[^pg-lock].
 3. It checks the balance and reserves the money or shares.
 4. It reads the best resting orders, sorted by price and then by arrival number,
    writes the trades, and updates the quantities.
@@ -430,10 +431,15 @@ gateway takes 5 µs, and the path through the risk service 12 µs. Matching take
 about 50 times faster than Solution 2.
 
 Two machines cannot outvote each other, so a small third server grants the right
-to lead and raises the term. A promoted standby stops confirming the old
-sequencer, which therefore can release nothing more. If the standby dies
-instead, the sequencer must stop or run on one copy, so keep a second standby.
-The 2017 talk describes a switch by an operator[^nigito].
+to lead and raises the term. Standbys confirm only the sequencer of the newest
+term. A promoted standby therefore cuts the old sequencer off: it can release
+nothing more. If the standby dies instead, the sequencer must stop until the
+third server approves a replacement, so keep a second standby. With two, the
+sequencer needs **both** confirmations. If one were enough, the old sequencer
+could keep releasing results on the other's word after the promoted standby took
+over, results that the new leader never saw. Every promotion or change of the
+set raises the term, and the standbys then reject the old one. The 2017 talk
+describes a switch by an operator[^nigito].
 
 - **Good at:** short and steady delay. One stream also feeds every listener at
   once.
@@ -450,7 +456,7 @@ The 2017 talk describes a switch by an operator[^nigito].
 | ------------------------------ | -------------------------- | -------------------------------- | --------------------------------- |
 | Busiest stock, 10,000 a second | No, about 500              | Yes                              | Yes                               |
 | Answer within 5 ms             | Only at low load           | Yes, about 2 ms                  | Yes, about 38 µs                  |
-| Accepted order survives        | Yes, with synchronous copy | Yes, unless most servers lose it | Unless both machines lose power   |
+| Accepted order survives        | Yes, with synchronous copy | Yes, unless most servers lose it | Unless all machines lose power    |
 | Resume within 5 seconds        | Depends on failover        | Yes, election and replay         | Yes, with automatic switching     |
 | Parts to run                   | Database and standby       | Log, matchers, risk service      | All that, plus special networking |
 
@@ -579,6 +585,11 @@ accept the risk of losing both at once.
     US Securities and Exchange Commission. "In the Matter of New York Stock
     Exchange LLC, and NYSE Euronext," Release No. 34-67857, 2012.
     <https://www.sec.gov/files/litigation/admin/2012/34-67857.pdf>
+
+[^coloc]:
+    US Securities and Exchange Commission. "Concept Release on Equity Market
+    Structure," Release No. 34-61358, section IV.B.2.a, 2010.
+    <https://www.sec.gov/files/rules/concept/2010/34-61358.pdf>
 
 [^halts]:
     US Securities and Exchange Commission, Investor.gov. "Stock Market Circuit

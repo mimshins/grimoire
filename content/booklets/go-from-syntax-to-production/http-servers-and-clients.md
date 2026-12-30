@@ -261,9 +261,9 @@ minute of upload would leave nothing for the answer. The write deadline is the
 later one, because a photo that is too slow should get its 400. Our first
 version had the same time for both, and the client got a closed connection.
 
-Do it first thing. The documentation doesn't promise that you can extend a
-deadline once it has passed.[^controller] HTTP/1.1 happens to allow it, and
-HTTP/2 doesn't.
+Do it first thing. The documentation says that you can't extend a deadline once
+it has passed.[^controller] HTTP/1.1 happens to allow it, and HTTP/2
+doesn't.[^h2-src]
 
 ## A server is one method
 
@@ -432,9 +432,9 @@ a list and then fails can't take back its 200. So do everything that may fail
 before you write anything. Our `respond` encodes the whole answer in memory
 first, and only then sends the status.
 
-When you can't do that, stop hard with `panic(http.ErrAbortHandler)`, which cuts
-the connection without a stack trace in the log.[^handler] The client then sees
-that the response is broken.
+When you can't do that, stop hard with `panic(http.ErrAbortHandler)`. It cuts
+the connection, or on HTTP/2 the stream, without a stack trace in the
+log.[^handler] The client then sees that the response is broken.
 
 ### How much are you willing to read?
 
@@ -462,8 +462,10 @@ Aya, Joost, http: request body too large
 The first line is a success. Two couriers are on duty, no error, and Wim stays
 at home. A limit on input has to fail when it is reached, and `MaxBytesReader`
 does. It also tells the server to close the connection, so the stranger can't go
-on sending.[^maxbytes] In Dispatch it sits in the only function that reads a
-body:
+on sending. That works only if it gets the server's own
+`ResponseWriter`.[^maxbytes] In Dispatch a middleware wraps that writer. So over
+HTTP/1.1 the server reads up to 256 KB more, and hangs up if that wasn't the
+end.[^server-src] `MaxBytesReader` sits in the only function that reads a body:
 
 ```go
 // decode reads a JSON request body and refuses fields it does not know.
@@ -510,9 +512,9 @@ middleware to run through a loop. With four you can see what wraps what.
 [chapter 20](./logs-metrics-traces.md).)
 
 `net/http` already recovers panics by itself, logs a stack, and drops the
-connection. Ours exists to answer with a proper 500 and to put the request id
-next to the stack. It passes `http.ErrAbortHandler` on, since that one is meant
-to reach the server.
+connection or the HTTP/2 stream.[^handler] Ours exists to answer with a proper
+500 and to put the request id next to the stack. It passes
+`http.ErrAbortHandler` on, since that one is meant to reach the server.
 
 ### The wrapper that swallowed Flush
 
@@ -959,8 +961,9 @@ whole ride once more, and the page has to empty its list first.
 
 An `EventSource` can't send headers of your choosing, which is why our secret is
 in the path. And over HTTP/1.1 a browser opens only six connections to one site,
-for all tabs together, so a customer with seven maps has six. With HTTP/2 it's
-at least a hundred.[^mdn-es]
+for all tabs together, so a customer with seven maps has six. With HTTP/2 the
+browser and the server agree on a number. The standard recommends at least a
+hundred, and MDN gives 100 as the usual default.[^mdn-es][^rfc-h2]
 
 If nothing arrives at all until the ride is over, look at the proxy. nginx
 collects responses by default. A response header, `X-Accel-Buffering: no`, turns
@@ -984,7 +987,7 @@ positions, so each viewer costs two queries a second, and most of them find
 nothing. At three hundred viewers that is a price for simple code, and we pay
 it. At thirty thousand it would be a mistake. Then you want one loop for each
 order that is being watched, and viewers who read what the loop has found.
-Exercise 8 builds it in thirty lines.
+Exercise 8 builds the part they share, in thirty lines.
 
 ## When the phone talks back
 
@@ -1267,10 +1270,10 @@ context counts for all of them.
 
 The transport also retries by itself, which few people know. If a connection
 from the pool turns out to be dead, it sends a `GET` or a `HEAD` again without
-telling you. It doesn't repeat a `PUT` or a `DELETE`. A `POST` with an
-`Idempotency-Key` header it does repeat, on the theory that you know what you
-promised.[^transport] So set that header only if the server on the other side
-does something with it.
+telling you. It doesn't repeat a `PUT` or a `DELETE` that the server may have
+acted on.[^transport-src] A `POST` with an `Idempotency-Key` header it does
+repeat, on the theory that you know what you promised.[^transport] So set that
+header only if the server on the other side does something with it.
 
 And Wim? His second request changed nothing in the database, and its answer
 still sent him away. The word "idempotent" is about the effect, and it promises
@@ -1280,11 +1283,11 @@ answers 409 to this day, and exercise 7 is where you repair it.
 
 ## HTTP/2 comes with the certificate
 
-HTTP/1.1 sends one request at a time over a connection. HTTP/2 runs many
-_streams_ over one, side by side.[^rfc-h2] In Go you get it for nothing: a
+HTTP/1.1 answers the requests on a connection one after the other. HTTP/2 runs
+many _streams_ over one, side by side.[^rfc-h2] In Go you get it for nothing: a
 server with a certificate offers it, and `http.DefaultTransport` accepts. Your
 handlers don't change, but `WriteTimeout` does, as you have seen.
-`ReadHeaderTimeout` limits only the TLS handshake there.
+`ReadHeaderTimeout` limits only the TLS handshake there.[^server-src]
 
 What can go wrong is that you lose it without noticing. We need our own root
 certificates for a partner's server, so we write a transport:
@@ -1494,8 +1497,9 @@ Solutions are in [appendix A](./solutions.md).
 [^server-src]:
     The Go Authors,
     [_net/http/server.go_](https://github.com/golang/go/blob/go1.27.5/src/net/http/server.go),
-    methods `conn.serve` and `conn.readRequest`, and the constants
-    `DefaultMaxHeaderBytes` and `DefaultMaxHeaderValueCount`, Go 1.27.5.
+    methods `conn.serve`, `conn.readRequest`, and `Server.tlsHandshakeTimeout`,
+    and the constants `DefaultMaxHeaderBytes`, `DefaultMaxHeaderValueCount`, and
+    `maxPostHandlerReadBytes`, Go 1.27.5.
 
 [^controller]:
     The Go Authors,
@@ -1528,7 +1532,9 @@ Solutions are in [appendix A](./solutions.md).
 [^maxbytes]:
     The Go Authors,
     [_Package http_](https://pkg.go.dev/net/http@go1.27.5#MaxBytesReader),
-    function `MaxBytesReader`, Go 1.27.5.
+    function `MaxBytesReader`, and its source in
+    [_net/http/request.go_](https://github.com/golang/go/blob/go1.27.5/src/net/http/request.go),
+    Go 1.27.5.
 
 [^go127]:
     The Go Authors, [_Go 1.27 Release Notes_](https://go.dev/doc/go1.27),
@@ -1602,7 +1608,8 @@ Solutions are in [appendix A](./solutions.md).
     The Go Authors,
     [_net/http/transport.go_](https://github.com/golang/go/blob/go1.27.5/src/net/http/transport.go),
     constants `DefaultMaxIdleConnsPerHost`, `maxPostCloseReadBytes`, and
-    `maxPostCloseReadTime`, Go 1.27.5.
+    `maxPostCloseReadTime`, and method `persistConn.shouldRetryRequest`, Go
+    1.27.5.
 
 [^newrequest]:
     The Go Authors,
@@ -1616,8 +1623,8 @@ Solutions are in [appendix A](./solutions.md).
 
 [^rfc-h2]:
     Martin Thomson and Cory Benfield,
-    [_RFC 9113: HTTP/2_](https://www.rfc-editor.org/rfc/rfc9113), section 1,
-    IETF, 2022.
+    [_RFC 9113: HTTP/2_](https://www.rfc-editor.org/rfc/rfc9113), sections 1 and
+    6.5.2, IETF, 2022.
 
 [^chi]:
     go-chi, [_chi_](https://github.com/go-chi/chi), README and releases, v5.5.0,

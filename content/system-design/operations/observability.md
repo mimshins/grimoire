@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [observability, monitoring, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [o11y]
 terms:
   Monitoring: "#observability-and-monitoring"
@@ -74,7 +74,7 @@ A _metric_ is numeric data aggregated over time, such as error rate or request
 rate[^otel-primer]. Three shapes cover most needs[^otel-metrics]:
 
 - A **counter** only goes up (requests served).
-- A **gauge** is a value read at a moment (queue length).
+- A **gauge** is a value read at a moment (the temperature of a CPU).
 - A **histogram** sorts values, such as latencies, into buckets so that you can
   compute their distribution.
 
@@ -138,8 +138,8 @@ Grafana Mimir budgets 2.5 GB of ingester memory per 300,000 in-memory series and
 keeps three copies of each by default[^mimir]. That is about 25 KB per active
 series. The OpenTelemetry metrics SDK defends the process. By default, past
 2,000 combinations per metric, it folds new ones into one overflow point marked
-`otel.metric.overflow=true`. Totals stay right, but the new labels are
-lost[^otel-metrics].
+`otel.metric.overflow=true`. Totals stay right, but a folded measurement loses
+all its labels, even the ones with few values[^otel-metrics].
 
 ```figure
 name: label-cardinality
@@ -186,9 +186,9 @@ requests add 1% × 5,000 = 50 ms to the average, so about 50 ms is left for the
 other 99%. An average of 100 ms describes neither group. Prometheus offers two
 types for percentiles[^prom-hist]:
 
-- A **summary** computes chosen quantiles inside the process. It is accurate,
-  but you cannot aggregate it across instances, and it is fixed to the quantiles
-  and window that you chose up front.
+- A **summary** computes chosen quantiles inside the process. It is usually
+  accurate, but you cannot aggregate it across instances, and it is fixed to the
+  quantiles and window that you chose up front.
 - A **histogram** counts observations into buckets. You can ask for any
   percentile at query time, with precision limited by bucket width. In the
   classic form, it has one series per bucket plus a `_sum` and a `_count`.
@@ -208,9 +208,8 @@ The signals pay off when you can move between them:
   carries its trace and span IDs, so one ID gathers the story from every
   service[^otel-primer].
 - **Exemplars.** An _exemplar_ attaches a reference to data outside the metric,
-  most commonly a trace ID, to a metric point. In OpenMetrics each histogram
-  bucket can hold one, so the slow bucket points at an actual slow
-  request[^openmetrics].
+  often a trace ID, to a metric point. In OpenMetrics each histogram bucket can
+  hold one, so the slow bucket points at an actual slow request[^openmetrics].
 
 Logs and traces grow with traffic, so a busy system may keep only a sample. An
 example is every error and slow request plus a fraction of the rest. You cannot
@@ -286,21 +285,21 @@ open a ticket, see
   wait seconds[^sre-monitoring].
 - **Dashboards nobody reads.** Walls of graphs from past incidents bury the few
   that matter. By the SRE book's rule, a signal that appears in no dashboard and
-  no alert is a candidate for removal. Dashboards start from the golden
-  signals[^sre-monitoring].
+  no alert is a candidate for removal. The book's dashboards normally include
+  some form of the golden signals[^sre-monitoring].
 - **A pipeline that fails with the system.** Telemetry that shares a network,
   cluster, or region with what it watches goes dark in the same outage. In AWS's
-  December 2021 us-east-1 event, congestion on an internal network cut operators
-  off from real-time monitoring and slowed the diagnosis. They fell back on
-  logs[^aws-2021].
+  December 2021 us-east-1 event, congestion on an internal network impaired the
+  operators' real-time monitoring data and slowed the diagnosis. They fell back
+  on logs[^aws-2021].
 
 ## In practice
 
-- **Google's SRE teams** page on symptoms, build dashboards on the golden
-  signals, and avoid any setup that needs someone to watch a screen for
-  problems[^sre-monitoring].
-- **In the same AWS event**, customers' CloudWatch data was delayed and some was
-  never captured. So they struggled to see the impact on their own
+- **Google's SRE teams** page mainly on symptoms, normally put some form of the
+  golden signals on dashboards, and avoid any setup that needs someone to watch
+  a screen for problems[^sre-monitoring].
+- **In the same AWS event**, customers' CloudWatch data was delayed, and a small
+  amount was never captured. So they struggled to see the impact on their own
   applications[^aws-2021].
 
 ## Worked example
@@ -313,16 +312,18 @@ These are givens of the exercise, not a real system. The numbers come from
 `scripts/experiments/observability.ts`.
 
 **Step 1 — Count what exists.** Each pod reports 5 × 6 × 40 = 1,200 label sets.
-A classic histogram with 10 buckets is 12 series per set: the buckets, `_sum`,
-and `_count`[^prom-hist]. That gives 14,400 series per pod and 432,000 across 30
-pods, about 10.8 GB in the store at 25 KB each[^mimir].
+A classic histogram with 10 buckets, counting the last one (`+Inf`), is 12
+series per set: the buckets, `_sum`, and `_count`[^prom-hist]. That gives 14,400
+series per pod and 432,000 across 30 pods, about 10.8 GB in the store at 25 KB
+each[^mimir].
 
 **Step 2 — Price the proposal.** With `user_id` the bound is 43.2 billion
 series, about 1.08 PB. Fewer exist in practice, because a series appears only
 when its combination is seen, but the count grows with every customer. It would
 not work either. A pod at about 67 requests a second (2,000 ÷ 30) meets 2,000
 combinations within a minute or two. Past that, the SDK by default folds new
-ones into overflow and loses `user_id`[^otel-metrics].
+ones into overflow and loses all their labels, `user_id`
+included[^otel-metrics].
 
 **Step 3 — Ask events instead.** Emit one wide event per request with `user_id`,
 `endpoint`, `status`, `duration_ms`, and `trace_id`. That is 172.8 million a

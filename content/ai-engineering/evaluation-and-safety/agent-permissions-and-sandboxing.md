@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents, agentic-coding]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [agent sandbox]
 terms:
   Human in the loop: "#asking-a-person"
@@ -218,7 +218,7 @@ and Codex use _Seatbelt_ on macOS. On Linux, Cursor combines _Landlock_, which
 limits file access, with _seccomp_, which filters system calls[^cursor]. Codex
 uses _bubblewrap_, which builds a restricted view of the system, plus
 seccomp[^codex]. Claude Code also uses Seatbelt and bubblewrap[^sbx]. A bug in
-the kernel breaks all of these.
+the kernel can break all of these.
 
 A **container** is convenient and reproducible, but it shares the host kernel.
 **gVisor** puts its own user-space kernel between the program and the host, so
@@ -230,9 +230,10 @@ tested an early version, so measure the one you run.
 
 A **microVM** is a virtual machine stripped to the minimum. _Firecracker_, which
 AWS built for its Lambda functions, reports boot to application code in under
-125 ms and under 5 MB of overhead per machine[^fc]. It relies on KVM, the
-hypervisor built into the host's Linux kernel[^fc]. The time figures in the
-table come from different tests, so do not rank them.
+125 ms and under 5 MB of overhead per machine. Both figures assume its minimal
+guest kernel[^fc]. It relies on KVM, the hypervisor built into the host's Linux
+kernel[^fc]. The time figures in the table come from different tests, so do not
+rank them.
 
 Stronger walls do not replace the limits above. A virtual machine with your
 production token and open internet can still delete the database.
@@ -316,7 +317,7 @@ _classifier_ here is a model that reads a requested action and answers allow or
 block.
 
 Claude Code calls this _auto mode_. As of December 2026, from version 2.1.283,
-terminal and VS Code sessions start in it unless a setting says
+interactive terminal and VS Code sessions start in it unless a setting says
 otherwise[^modes]. In Anthropic's description, reads and most edits inside the
 project skip the classifier. Shell commands and other actions with outside
 effects go to it[^auto]. It sees your messages, your `CLAUDE.md` instruction
@@ -340,7 +341,7 @@ How often does a classifier miss? The published figures count different things:
 | Anthropic, March 2026   | 52 real oversteps by its own agents           | 17%[^auto]                 |
 | Anthropic, March 2026   | 1,000 invented data-theft attempts            | 5.7%[^auto]                |
 | Anthropic, August 2026  | The commands swapped into the tester sessions | 11%[^study]                |
-| Independent, April 2026 | 128 deliberately vague DevOps requests        | 81%[^ji]                   |
+| Independent, April 2026 | 128 deliberately ambiguous DevOps requests    | 81%[^ji]                   |
 
 The 17% and 81% were measured with Claude Sonnet 4.6 as the model. The 52 cases
 came from sessions where an employee refused an action or one was flagged later.
@@ -390,8 +391,10 @@ who supplies its input.
 
 A command sandbox may not cover everything. Codex's network limits for commands
 do not by themselves disable web search, apps or MCP servers[^codex]. To cover
-everything, put the whole agent process in the container or virtual machine.
-There, no approval inside the agent can move a command outside the wall.
+every tool that runs on your machine, put the whole agent process in the
+container or virtual machine. There, no approval inside the agent can move a
+command outside the wall. A hosted tool, such as web search on the vendor's
+servers, still needs its own setting.
 
 ## Failure modes
 
@@ -484,7 +487,7 @@ give the agent a credential that cannot push to it.
 
 Both can be, because they measured different sets of actions. One used real
 oversteps by one company's agents, and the other used requests written to be
-vague. Neither is the rate for your work, so keep a boundary under the
+ambiguous. Neither is the rate for your work, so keep a boundary under the
 classifier.
 
 </details>
@@ -533,9 +536,9 @@ classifier.
     <https://github.com/anthropics/claude-code/security/advisories/GHSA-vp62-r36r-9xqp>
 
 [^sbx]:
-    David Dworken, Oliver Weller-Davies, Anthropic. "Making Claude Code more
-    secure and autonomous with sandboxing." 2025.
-    <https://www.anthropic.com/engineering/claude-code-sandboxing>
+    David Dworken, Oliver Weller-Davies, Anthropic. "Beyond permission prompts:
+    making Claude Code more secure and autonomous." 2025.
+    <https://www.anthropic.com/research/claude-code-sandboxing>
 
 [^codex]:
     OpenAI. "Agent approvals and security." Codex documentation. Accessed
@@ -563,7 +566,7 @@ classifier.
 
 [^auto]:
     John Hughes, Anthropic. "How we built Claude Code auto mode." 2026.
-    <https://www.anthropic.com/engineering/claude-code-auto-mode>
+    <https://www.anthropic.com/research/claude-code-auto-mode>
 
 [^ji]:
     Ji, Li, Ma, Jiang, Gao, Wang. "Measuring the Permission Gate: A Stress-Test
@@ -573,7 +576,7 @@ classifier.
 [^study]:
     Conner Phillippi, Anthropic. "Auto mode is now the default in Claude Code
     for Pro, Max, Ultra, and Team plans." 2026.
-    <https://claude.com/blog/auto-mode-default-in-claude-code>
+    <https://claude.com/resources/articles/auto-mode-default-in-claude-code>
 
 [^field]:
     Chen, Zhu, Zheng. "Who Is Watching Now, LLM or Human? How People Supervise

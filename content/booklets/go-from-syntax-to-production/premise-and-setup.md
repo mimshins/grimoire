@@ -79,9 +79,9 @@ The usual argument against dependencies is that somebody might attack you
 through one. That's true, and [chapter 12](./living-with-dependencies.md) deals
 with it. But the everyday cost is duller.
 
-Russ Cox, who led the Go project for years, describes a dependency as code from
-the internet that your program now runs. You'd never hire a developer with as
-little checking, he points out.[^deps] You take over its bugs, its release
+Russ Cox, who led the Go project for years,[^cox] describes a dependency as code
+from the internet that your program now runs. You'd never hire a developer with
+as little checking, he points out.[^deps] You take over its bugs, its release
 schedule, and its own dependencies. Marit's payout script is stuck on Python 3.9
 for exactly that reason. Nobody chose Python 3.9. A library chose it, and then
 its author changed jobs.
@@ -464,11 +464,15 @@ UTC. Dispatch has been live since November by then, and many chapters look back
 at how it got there. Bram's order comes to 43.50 euros, of which 5.00 is a tip.
 He'll be hungry for thirty chapters.
 
+The platform delivers about 2,000 orders a day. The data in `seed.sql` is a much
+smaller sample, and the order numbers in this book are made up. Don't work out
+the volume from either.
+
 ### The code directory
 
 | Directory        | What it holds                                             |
 | ---------------- | --------------------------------------------------------- |
-| `lessons/`       | Small programs, one or more directories per chapter       |
+| `lessons/`       | Small programs, in directories for most of the chapters   |
 | `dispatch-flat/` | Dispatch as it stands before chapter 24                   |
 | `dispatch/`      | Dispatch after chapter 24                                 |
 | `money/`         | The library, with its second major version in `money/v2/` |
@@ -540,6 +544,11 @@ Solutions are in [appendix A](./solutions.md).
 
 ## Sources
 
+[^cox]:
+    Russ Cox,
+    [_passing torches to Austin and Cherry_](https://groups.google.com/g/golang-dev/c/0OqBkS2RzWw),
+    golang-dev mailing list, 1 August 2024.
+
 [^deps]:
     Russ Cox,
     [_Our Software Dependency Problem_](https://research.swtch.com/deps),
@@ -590,7 +599,7 @@ Solutions are in [appendix A](./solutions.md).
   browser, if you'd like to have seen every piece of syntax once before
   [chapter 1](./values-types-control-flow.md).
 - Russ Cox's article on dependencies, cited above. He wrote it two months after
-  the `event-stream` attack, which it takes apart.
+  the `event-stream` attack was discovered, and it takes that attack apart.
 - Alan Donovan and Brian Kernighan, _The Go Programming Language_,
   Addison-Wesley, 2015. It predates modules and generics, and it's still the
   best prose about the language itself.

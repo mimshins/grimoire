@@ -6,7 +6,7 @@ summary:
 type: chapter
 status: reviewed
 tags: [postgresql, indexing, performance, query-planning]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 4
 terms:
   EXPLAIN: "#ask-postgres-what-it-did"
@@ -144,11 +144,11 @@ include the steps below it.[^explain]
 
 Read the line `Buffers` first. A _buffer_ is one page of 8 KB in Postgres's
 shared memory. `hit` means the page was already there, and `read` means Postgres
-had to ask the operating system for it.[^explain] Add the two together and you
-have the number of page visits, which measures the work and not the machine.
-Times change with the weather. Bram's 191 pages will be 191 on your machine too,
-give or take the split between hit and read. Since version 18, `EXPLAIN ANALYZE`
-prints them without being asked.[^pg18]
+had to ask the operating system for it.[^explain][^monitoring] Add the two
+together and you have the number of page visits, which measures the work and not
+the machine. Times change with the weather. Bram's 191 pages will be 191 on your
+machine too, give or take the split between hit and read. Since version 18,
+`EXPLAIN ANALYZE` prints them without being asked.[^pg18]
 
 One warning, and it's the kind you want to read before you need it. `ANALYZE`
 really does run the statement, including a `DELETE`:
@@ -216,9 +216,11 @@ A gap between the estimate and the truth is the second thing to look for in any
 plan. We'll come back to where estimates come from.
 
 Parallel plans use loops too. If `Gather` has two workers, the steps under it
-usually say `loops=3`, because the leading process helps. Their `rows` is the
-average of the three. The steps you'll meet are in the cheat sheet at the end,
-each with the sign that something's wrong.
+usually say `loops=3`, because the leading process helps. Their `time` and
+`rows` are averages of the three. The three run at the same time, so time
+multiplied by `loops` is the work they did, and not how long you waited. The
+steps you'll meet are in the cheat sheet at the end, each with the sign that
+something's wrong.
 
 > [!NOTE]
 > PG 19: `EXPLAIN (ANALYZE, IO)` adds the prefetch distance and the size and
@@ -284,7 +286,7 @@ wants both columns. In which order?
 A B-tree, the default index, is a sorted list with a search tree on top of it.
 With two columns it's sorted like a phone book. The first column is the last
 name, and the second decides only among people who share it. Here are some of
-the entries for the same Friday evening, in both orders:
+the entries for the same Friday, in both orders:
 
 ```text Two indexes. In (restaurant_id, placed_at) the entries of restaurant 1 are neighbors. In (placed_at, restaurant_id) other restaurants lie between them.
   (restaurant_id, placed_at)            (placed_at, restaurant_id)
@@ -430,11 +432,11 @@ Without `INCLUDE`, the same query after the same update takes a little over 800
 pages, so our improvement is now four times worse. An index entry doesn't say
 whether its row is visible to you. Postgres skips the table only for pages that
 are marked as all-visible, and any recent change removes that mark until vacuum
-sets it again.[^index-only] For now the index holds each of these orders twice,
-the old version and the new one, and the scan checks both. A covering index is
-for rows that have stopped changing. Orders change status several times in their
-first hour. And 770 pages in memory take a third of a millisecond, so we won't
-keep this one:
+sets it again.[^index-only] For now the index holds almost all of these orders
+twice, the old version and the new one, and the scan checks both. A covering
+index is for rows that have stopped changing. Orders change status several times
+in their first hour. And 770 pages in memory take a third of a millisecond, so
+we won't keep this one:
 
 ```sql
 DROP INDEX orders_restaurant_total_idx;
@@ -516,7 +518,7 @@ only narrows it down._
 | GIN     | Values with many parts: `jsonb`, arrays, text          | Menu options (chapter 6), search (chapter 13) | Slow to update, since one row can mean many entries          |
 | GiST    | Overlap, containment, nearest neighbor                 | Couriers near a restaurant (chapter 15)       | What it can do depends on the operator class                 |
 | SP-GiST | Data that divides into uneven regions, such as points  | Rarely needed here                            | Few operator classes                                         |
-| BRIN    | Huge tables where the column follows the order on disk | A year of courier positions (chapter 16)      | Reads whole ranges of pages, and is useless on shuffled data |
+| BRIN    | Huge tables where the column follows the order on disk | Four weeks of courier positions (chapter 16)  | Reads whole ranges of pages, and is useless on shuffled data |
 
 Hash is the one people expect more from. Its entries hold a 4-byte hash and not
 the value, so it can be much smaller than a B-tree on long values.[^hash] Our
@@ -526,7 +528,7 @@ it's never been worth it.
 
 BRIN is the one people don't expect. It stores only the smallest and the largest
 value for each range of 128 pages.[^brin][^createindex] Courier positions arrive
-in time order, so each range covers a few minutes:
+in time order, so on a busy evening each range covers about 45 minutes:
 
 ```sql
 BEGIN;
@@ -815,10 +817,10 @@ DEALLOCATE by_status;
 That's 6 pages again.
 
 > [!NOTE]
-> PG 19: two new extensions let you pin a plan. `pg_plan_advice` describes a
-> plan in a small language and can enforce it, and `pg_stash_advice` applies
-> such advice by query id.[^planadvice] Their manual says that overriding the
-> planner can easily backfire. Try statistics and indexes first.
+> PG 19: two new modules let you pin a plan. `pg_plan_advice` describes a plan
+> in a small language and can enforce it, and `pg_stash_advice` applies such
+> advice by query id.[^planadvice] Their manual says that overriding the planner
+> can easily backfire. Try statistics and indexes first.
 
 ### A workflow that ends
 
@@ -1089,11 +1091,11 @@ DROP TABLE batch;
 ```
 
 Autovacuum analyzes your ordinary tables after enough changes, but it can't see
-temporary ones.[^vacuum] So the first plan knows nothing about `batch`. It puts
-all million orders into the hash table, more than it may keep in memory, and
-moves 8,306 pages through temporary files. After `ANALYZE` it hashes the small
-side, in memory, and writes none. Any script that fills a table and then queries
-it should have an `ANALYZE` in between.
+temporary ones.[^vacuum] So the first plan knows nothing about the values in
+`batch`. It puts all million orders into the hash table, more than it may keep
+in memory, and moves 8,306 pages through temporary files. After `ANALYZE` it
+hashes the small side, in memory, and writes none. Any script that fills a table
+and then queries it should have an `ANALYZE` in between.
 
 ### It writes what is already there
 
@@ -1398,7 +1400,7 @@ yourself.
 | `rows=5` estimated, `rows=5000` actual | Statistics problem. Fix it before anything else          |
 | `Filter` with many `Rows Removed`      | Fetched and thrown away. An index condition is missing   |
 | `Index Cond`                           | The part of `WHERE` that the index searched or checked   |
-| `Index Searches: 600`                  | Skip scan, or an `IN` list                               |
+| `Index Searches: 600`                  | Skip scan, an `IN` list, or 600 loops                    |
 | `Heap Fetches: 3263`                   | Not really index-only. Vacuum, or accept it              |
 | `Batches: 8`, `Disk:`, `temp read`     | Ran out of memory (`work_mem`) and went to disk          |
 | `$1` in a condition                    | A generic plan                                           |
@@ -1529,11 +1531,12 @@ of the worked example. Give your answers in pages, not milliseconds.
 
 Give the platform a slow-query review. Reset the statistics with
 `SELECT pg_stat_statements_reset()`, and the counters of the indexes with
-`SELECT pg_stat_reset()`, which clears those of the whole database. Write a
-pgbench script for each of five screens: the order history, the restaurant's
-tablet, the dispatch screen, the support search, and the monthly revenue per
-restaurant. Give each a weight that you find believable, and pick the ids so
-that popular users and restaurants come up more often. Run them for two minutes.
+`SELECT pg_stat_reset()`, which clears those of the whole database. Autovacuum
+uses these counters too, so run `ANALYZE` after it.[^monitoring] Write a pgbench
+script for each of five screens: the order history, the restaurant's tablet, the
+dispatch screen, the support search, and the monthly revenue per restaurant.
+Give each a weight that you find believable, and pick the ids so that popular
+users and restaurants come up more often. Run them for two minutes.
 
 Then write a verdict for each statement in `pg_stat_statements`, in the order of
 total time. A verdict is three sentences: what the plan does, whether the pages
@@ -1560,6 +1563,11 @@ To stretch it, turn the five budgets into Go tests like the one in
 [^using-explain]:
     PostgreSQL Global Development Group,
     [_Using EXPLAIN_](https://www.postgresql.org/docs/18/using-explain.html),
+    PostgreSQL 18 Documentation, 2025.
+
+[^monitoring]:
+    PostgreSQL Global Development Group,
+    [_The Cumulative Statistics System_](https://www.postgresql.org/docs/18/monitoring-stats.html),
     PostgreSQL 18 Documentation, 2025.
 
 [^pg18]:

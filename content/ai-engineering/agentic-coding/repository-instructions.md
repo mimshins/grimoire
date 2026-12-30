@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [agentic-coding, agents, llm]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [AGENTS.md, CLAUDE.md]
 terms:
   Nested instruction file: "#scope-and-nesting"
@@ -299,7 +299,7 @@ tested.
 
 [_SWE-bench_](../evaluation-and-safety/agent-evaluation.md#coding-benchmarks) is
 a set of real issues from open-source Python projects, scored by tests that the
-agent does not see[^khatri].
+agent does not see[^khatri][^gloaguen].
 
 Gloaguen and colleagues give the most detail. Files that a model generated moved
 success down by 0.5% and 2% on their two task sets. Files that developers wrote
@@ -311,7 +311,7 @@ ones[^gloaguen].
 Agents in that study did follow the files. They used a tool named in the file
 far more often, ran more tests, and searched more. When the authors deleted the
 other documentation, generated files began to help, by 2.7% on average across
-the three agents they reran[^gloaguen].
+the three models they reran[^gloaguen].
 
 Khatri had only 15 to 17 tasks, and estimates that even a 30-point gain would
 show only 57% of the time. One repository's file warned that the full test suite
@@ -319,7 +319,7 @@ was slow. With it, Claude Code ran the whole suite less often and finished about
 24% sooner there, while Codex did not speed up. The author calls this finding
 exploratory[^khatri].
 
-Lulla and colleagues picked files that held conventions, architecture notes, or
+Lulla and colleagues picked files that held conventions, architecture notes, and
 a project description[^lulla]. Their speed gain came with that kind of content
 present, but the study does not show which part helped.
 

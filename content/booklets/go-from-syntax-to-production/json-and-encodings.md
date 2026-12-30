@@ -513,11 +513,11 @@ it is, and doesn't fit the Go type:
 | `{"courier_id": 212, "amount": 1850`     | `not valid JSON near byte 34`         |
 
 Don't be tempted to match on the text instead. Run a program with a
-`SemanticError` a few times, and you'll see "cannot unmarshal" on one run and
-"unable to unmarshal" on the next. The package picks one at random when the
-process starts, so that nobody can come to depend on the wording.[^modal] A test
-that compares the message passes about half the time, and you can imagine the
-afternoon.
+`SemanticError` often enough, and you'll see "cannot unmarshal" on some runs and
+"unable to unmarshal" on others. The package picks one at random, once per
+process, so that nobody can come to depend on the wording.[^modal] A test that
+compares the message passes on some runs and fails on others, and you can
+imagine the afternoon.
 
 ### When the sender means harm
 
@@ -599,9 +599,9 @@ methods are all you need.
 ### When text isn't enough
 
 Sometimes the JSON should be something other than a string. Map software expects
-GeoJSON, where a position is an array of two numbers, longitude first.[^geojson]
-We say latitude first, like everybody who isn't a computer. So the type
-translates:
+GeoJSON, where a position is an array of numbers: longitude, latitude, and
+optionally the altitude.[^geojson] We say latitude first, like everybody who
+isn't a computer. So the type translates:
 
 ```go
 // position is written as GeoJSON does it: longitude first.
@@ -628,7 +628,7 @@ func (p *position) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 Wim comes out as `{"Wim":[5.1217,52.0914]}`. Called from v2, `[5.1217]` alone is
 refused, because v2 insists that an array has exactly the length of the Go
-array.
+array. A position with an altitude is refused for the same reason.
 
 The options come from the caller, though, and the order service still calls v1.
 There the missing latitude becomes 0 without an error, and Wim is in the sea off
@@ -1017,6 +1017,9 @@ starts to write while it's still working, and by the time it reaches Aya the
 status is gone. In a handler, marshal first. `respond` in Dispatch does that
 too, and sets the status only when it has the bytes.
 
+`Encode` also ends its output with a line break.[^v1doc] `json.Marshal` and
+`json.MarshalWrite` don't, so append one if a client reads line by line.[^v2doc]
+
 The second row has a smaller trap. For an empty body, `Decode` returns `io.EOF`,
 and `UnmarshalRead` returns another error. A handler that checks for `io.EOF`,
 because the body is optional, stops accepting requests without one.
@@ -1091,9 +1094,9 @@ it won't know the methods and tags of Go 1.27.
 
 Some flips you can spare yourself. Use `omitzero` on numbers, booleans,
 pointers, and interfaces to keep the omission behavior of v1.[^v1doc] And watch
-`go fix`, which in Go 1.27 deletes `omitempty` from struct fields, where v2
-obeys it. Until that changes, run `go fix -omitzero=false ./...`
-([chapter 7](./packages-and-layout.md)).
+`go fix`, which in Go 1.27 deletes `omitempty` from fields whose type is a
+struct, where v2 obeys it. Until that changes, run
+`go fix -omitzero=false ./...` ([chapter 7](./packages-and-layout.md)).
 
 ### Turn the list around
 
@@ -1194,11 +1197,12 @@ consider it for a cache on disk that we can delete, and for nothing else.
 
 **Protocol Buffers** start from a schema, and a compiler turns that into Go,
 Java, or Python code. Fields travel as numbers, which makes messages small and
-lets you rename a field. In return, you must never give an old number to a new
-field.[^proto] If 3 was the tip and becomes the delivery fee, a program with the
-old schema can read the fee as a tip. The format pays off when many services in
-several languages talk a lot. If you need such a message as JSON, use
-`protojson`, because `encoding/json` gets those types wrong.[^protojson]
+lets you rename a field, unless the message also travels as JSON. In return, you
+must never give an old number to a new field.[^proto] If 3 was the tip and
+becomes the delivery fee, a program with the old schema can read the fee as a
+tip. The format pays off when many services in several languages talk a lot. If
+you need such a message as JSON, use `protojson`, because `encoding/json` gets
+those types wrong.[^protojson]
 
 ## Cheat sheet
 
@@ -1316,7 +1320,8 @@ Solutions are in [appendix A](./solutions.md).
 [^v1doc]:
     The Go Authors,
     [_Package encoding/json_](https://pkg.go.dev/encoding/json@go1.27.5#hdr-Migrating_to_v2),
-    section "Migrating to v2", Go 1.27 documentation, 2026.
+    section "Migrating to v2" and method `Encoder.Encode`, Go 1.27
+    documentation, 2026.
 
 [^uber]:
     Uber,
@@ -1326,8 +1331,8 @@ Solutions are in [appendix A](./solutions.md).
 [^v2doc]:
     The Go Authors,
     [_Package encoding/json/v2_](https://pkg.go.dev/encoding/json/v2@go1.27.5),
-    section "JSON Representation of Go structs" and function `Marshal`, Go 1.27
-    documentation, 2026.
+    section "JSON Representation of Go structs" and functions `Marshal`,
+    `MarshalWrite`, and `Unmarshal`, Go 1.27 documentation, 2026.
 
 [^rfc8259]:
     Tim Bray (editor),
@@ -1414,7 +1419,7 @@ Solutions are in [appendix A](./solutions.md).
 [^proto]:
     Google,
     [_Language Guide (proto 3)_](https://protobuf.dev/programming-guides/proto3/),
-    section "Assigning Field Numbers", and
+    sections "Assigning Field Numbers" and "Reserved Field Names", and
     [_Overview_](https://protobuf.dev/overview/), Protocol Buffers
     documentation, read on 30 December 2026.
 

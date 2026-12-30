@@ -6,7 +6,7 @@ summary:
 type: chapter
 status: reviewed
 tags: [postgresql, sql]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 2
 terms:
   ordered-set aggregate: "#an-average-hides-the-bad-evenings"
@@ -110,9 +110,11 @@ only two slower ones above it. The query did what we said, which wasn't quite
 what Marit said.
 
 It also compares every delivery with every other one by the same courier. For
-this week's 19,422 deliveries that makes about 650,000 pairs, and nobody will
-notice. For the whole year it makes 1.5 billion. All we want to know is where
-each row stands among its neighbors, and SQL has a way to ask that directly.
+all of this week's 19,422 deliveries that makes about 650,000 pairs. To find
+them, Postgres reads the whole week again for each delivery, which comes to 377
+million rows. For the whole year it's 1.5 billion pairs, and nobody would wait
+for them. All we want to know is where each row stands among its neighbors, and
+SQL has a way to ask that directly.
 
 ## How it works
 

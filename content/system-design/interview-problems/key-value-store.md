@@ -7,7 +7,7 @@ type: problem
 status: reviewed
 tags:
   [databases, distributed-systems, partitioning, replication, capacity-planning]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/replication.md
   - ../core-concepts/consistent-hashing.md

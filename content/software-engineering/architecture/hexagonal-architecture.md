@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [architecture, api, testing]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [ports and adapters, hexagonal]
 terms:
   Port (hexagonal): "#ports"
@@ -277,10 +277,10 @@ AWS's guidance says the adapter code is justified when a component needs several
 input sources and output destinations. It is also justified when these have to
 change over time. Otherwise it is a layer to maintain[^aws].
 
-**How many ports** is a judgment call. Cockburn calls two extremes poor: one
-port per use case (hundreds), and only two ports (one per side). He leans toward
-two to four[^cockburn]. One interface per table or per class is not the pattern:
-it restates the technology's shape.
+**How many ports** is a judgment call. Cockburn finds neither extreme optimal:
+one port per use case (hundreds), or only two ports (one per side). He leans
+toward two to four[^cockburn]. One interface per table or per class is not the
+pattern: it restates the technology's shape.
 
 **It is overkill** for a service that only moves rows in and out, a script, or a
 prototype. With no rules inside, the core is a pass-through and every adapter is
@@ -375,7 +375,8 @@ every outcome through every pairing of 3 drivers and 3 stores. That takes 5 × 3
 
 **Step 5 — Plug in the ledger API.** Suppose the partner accepts a write only if
 the version still matches. Then `LedgerGiftCards` is a new file, it must pass
-the same contract suite, and the composition root changes one line.
+the same contract suite, and the composition root is the only existing file that
+changes.
 
 **Step 6 — Check what the port cannot hide.** A call to the ledger can time out
 after the write happened. A customer who retries reads the new balance, and the

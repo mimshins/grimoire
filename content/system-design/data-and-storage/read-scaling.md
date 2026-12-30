@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [databases, replication, caching, performance]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [read scaling, scaling reads]
 terms:
   Read replica: "#read-replicas-and-routing"
@@ -28,9 +28,10 @@ requires:
 - Climb a ladder and stop at the first rung that is enough. You fix queries,
   pool connections, cache, add **read replicas**, precompute, and push public
   content to a CDN. You shard only when writes outgrow one node.
-- A replica is a full copy that must apply **every** write. Replicas absorb
-  reads until applying writes fills them. Past that point, more replicas buy
-  nothing.
+- A log-shipping replica is a full copy that must apply **every** write.
+  Replicas absorb reads until applying writes fills them. Past that point, more
+  replicas buy nothing. Aurora is the exception: its replicas share the writer's
+  storage.
 - Every copy is behind the leader, so route each read by how fresh it must be.
   Give users **read-your-writes**: after a write, read the leader, or wait for
   the replica to reach the write's position.
@@ -55,8 +56,8 @@ technique below, you choose how far behind is acceptable for which reads.
 
 ### The ladder
 
-Reach for these in order. Each rung is cheaper to run than the next, and the
-early ones often make the later ones unnecessary.
+Reach for these in order. Each rung is usually cheaper to run than the next, and
+the early ones often make the later ones unnecessary.
 
 1. **Fix the queries**, such as a missing
    [index](../core-concepts/database-indexing.md) or
@@ -72,7 +73,8 @@ early ones often make the later ones unnecessary.
    [invalidation](../interview-problems/cache-database-consistency.md), and a
    [cliff when the cache empties](../reliability/thundering-herd.md#cold-starts).
 4. **Add read replicas.** Buys capacity for any query, the long tail included.
-   Costs staleness, routing, and every write paid again on every copy.
+   Costs staleness, routing, and, with log shipping, every write paid again on
+   every copy.
 5. **Precompute** expensive answers. Buys cheap reads of costly questions. Costs
    a refresh pipeline and its delay.
 6. **Serve public content from a [CDN](../networking-and-security/cdn.md).**
@@ -86,21 +88,24 @@ A _read replica_ is a follower in
 [single-leader replication](../core-concepts/replication.md#single-leader-replication)
 that serves queries. The leader takes every write and ships its log, and each
 replica replays the log and answers read-only queries. PostgreSQL calls such a
-server a _hot standby_[^pg-hot]. Aurora spreads read-only connections over its
-replicas behind one reader endpoint[^aurora].
+server a _hot standby_[^pg-hot]. Aurora replicas differ, because they read the
+writer's storage volume instead of keeping a copy (see below). Aurora spreads
+read-only connections over its replicas behind one reader endpoint[^aurora].
 
 Something must send each query to the leader or a replica. There are three
 places for that decision:
 
 - **In the application**, which holds two connection pools. Once you turn on its
   automatic switching, Rails sends `POST`, `PUT`, `DELETE`, and `PATCH` requests
-  to the writer and others to a replica[^rails]. Only the application knows
-  which reads must be fresh. The cost is that every code path must choose
-  correctly.
+  to the writer. Others go to a replica, unless the user wrote recently[^rails].
+  Only the application knows which reads must be fresh. The cost is that every
+  code path must choose correctly.
 - **In a proxy**, which keeps the topology. ProxySQL sorts servers into writer
   and reader groups by polling each one's `read_only` flag[^proxysql], so a
   promoted replica changes group without a deploy. However, the proxy cannot
-  tell which reads must be fresh.
+  tell by itself which reads must be fresh. You configure that: ProxySQL can
+  track a client's last write and send its next read to a server that has
+  it[^proxysql-gtid].
 - **In the driver**, by a _read preference_. MongoDB's drivers read the primary
   by default. `secondaryPreferred` sends reads to secondaries, which may return
   stale data[^mongo-readpref].
@@ -164,19 +169,23 @@ when lag has a long tail, or when an old value costs more than a short wait.
 
 ### How many replicas a leader can feed
 
-A replica is a full copy, and it applies every write the leader takes.
-PostgreSQL's documentation says so directly. A heavy data load on the primary
-generates a similar stream of log records on the standby, whose queries may then
-contend for I/O[^pg-hot]. So every replica spends part of its capacity on writes
-before it serves a read, and that part is about the same on each one. Adding
-replicas divides the read work, never the write work. Once applying writes fills
-a replica, more replicas add nothing.
+A log-shipping replica is a full copy, and it applies every write the leader
+takes. PostgreSQL's documentation says so directly. A heavy data load on the
+primary generates a similar stream of log records on the standby, whose queries
+may then contend for I/O[^pg-hot]. So every replica spends part of its capacity
+on writes before it serves a read, and that part is about the same on each one.
+Adding replicas divides the read work, never the write work. Once applying
+writes fills a replica, more replicas add nothing.
 
 The leader also pays for each replica with a connection and a stream. PostgreSQL
 lets a standby relay the log to other standbys, which is called _cascading
 replication_. It cuts the connections to the primary and the traffic between
 sites[^pg-standby]. Managed services set a cap: an Aurora cluster holds up to 15
 replicas[^aurora].
+
+Aurora is also an exception to the full copy. Its replicas read the same storage
+volume as the writer, so replicating a write to each one takes minimal extra
+work[^aurora].
 
 ```figure
 name: replica-load
@@ -207,7 +216,7 @@ volume, not replica count, sets the ceiling._
 
 The figure opens with two replicas at 7,050 each: 3,000 for applying writes and
 4,050 for reads. Set replicas to 4. The reads halve to 2,025 each, but the 3,000
-stays, so the total falls only to 5,025. Twice the machines removed less than a
+stays, so the total falls only to 5,025. Twice the replicas removed less than a
 third of the load on each.
 
 ### Materialized views and precomputed aggregates
@@ -220,7 +229,8 @@ A _materialized view_ stores the result of a query as a table. Reading it is
 often much faster than running the query. However, the data is only as current
 as the last `REFRESH MATERIALIZED VIEW`, which reruns the query. PostgreSQL's
 own example refreshes a sales summary nightly[^pg-matview]. With that schedule,
-an order canceled at 09:00 still counts in the summary until the night.
+cancel last week's order at 09:00, and the summary still counts it until the
+night.
 
 The application or [a stream of changes](./change-data-capture.md) can keep the
 result current instead. Then the same idea is called a precomputed aggregate,
@@ -254,18 +264,20 @@ And _W_·_c_ sits on every node, so it decides how far replicas can go.
 
 ## Trade-offs
 
-Every rung trades freshness for capacity. A cache is stale until you invalidate
-it, and a replica is stale by its lag. A view is stale until its next refresh,
-and a CDN is stale until you purge it.
+The copies trade freshness for capacity. A cache or a CDN is stale until its
+entry expires or you purge it. A replica is stale by its lag, and a view is
+stale until its next refresh.
 
 - **Cache or replicas first?** A cache wins when reads concentrate on a small
   set of keys. Replicas win when they do not, as with search filters, reports,
   and the long tail, because a replica answers any query.
 - **[Synchronous replicas](../core-concepts/replication.md#synchronous-and-asynchronous-followers)**
-  remove staleness by making every commit wait. For read scaling, routing the
-  few reads that need freshness is cheaper.
+  remove staleness only if every commit waits until they have applied it. In
+  PostgreSQL that is `synchronous_commit = remote_apply`. The default setting,
+  `on`, waits only until the log is on the standby's disk[^pg-standby]. For read
+  scaling, routing the few reads that need freshness is cheaper.
 - **Analytics on a replica** keeps reports off the leader, but a long query on a
-  PostgreSQL standby conflicts with replay. Replay waits up to
+  PostgreSQL standby can conflict with replay. Replay waits up to
   `max_standby_streaming_delay`, and then PostgreSQL cancels the query[^pg-hot].
   Heavy analytics belong in another store (see
   [OLTP vs OLAP](./oltp-vs-olap.md)).
@@ -279,10 +291,11 @@ and a CDN is stale until you purge it.
 - **A replica far behind, still in rotation.** Facebook measured TAO's replica
   databases under 1 second behind 85% of the time and under 10 seconds 99.8% of
   the time[^tao]. So the tail is real, and a router that ignores lag keeps
-  sending reads into it. ProxySQL shuns a server whose reported lag exceeds
-  `max_replication_lag` until it catches up[^proxysql]. MongoDB's drivers skip a
-  secondary past `maxStalenessSeconds`, which must be at least 90 seconds
-  because their estimate is coarse[^mongo-staleness].
+  sending reads into it. Once you set `max_replication_lag`, ProxySQL shuns a
+  server whose reported lag exceeds it until the server catches up[^proxysql].
+  MongoDB's drivers ignore lag by default. Set `maxStalenessSeconds`, and they
+  skip a secondary past it. It must be at least 90 seconds because their
+  estimate is coarse[^mongo-staleness].
 - **A cache or replicas hiding a bad query.** An unindexed query behind a warm
   cache, or spread over four replicas, looks fine on every dashboard. When the
   cache restarts empty or a replica dies, its full cost lands at once (see
@@ -298,7 +311,7 @@ and a CDN is stale until you purge it.
 
 - **Aurora** replicas read the writer's shared storage volume, which keeps lag
   usually well under 100 ms, though it can grow during heavy writes[^aurora].
-- **MongoDB** lets each operation choose a read preference and filters
+- **MongoDB** lets each operation choose a read preference. It can also filter
   secondaries by estimated staleness[^mongo-readpref][^mongo-staleness].
 
 ## Worked example
@@ -339,7 +352,7 @@ xLabel: Read replicas (steps are not evenly spaced)
 yLabel: Share of one node's capacity
 series:
   - name: 1,500 writes/s
-    values: [120, 111, 70.5, 57, 50.2, 43.5, 40.1]
+    values: [120, 111, 70.5, 57, 50.3, 43.5, 40.1]
   - name: 3,500 writes/s
     values: [160, 151, 110.5, 97, 90.3, 83.5, 80.1]
 source: Model, `scripts/experiments/read-scaling.ts`.
@@ -353,9 +366,9 @@ the share writes take — 30% at 1,500 writes/s, 70% at 3,500._
 - **The cache restarts empty.** All 60,000 reads reach the database, so the
   leader carries 9,000 (90%) and each replica 21,000 (210%). Before the cache
   takes traffic, you must warm it, or refill it with one request per key.
-- **A replica falls behind.** At 1 second of lag, about 0.02% of all reads may
-  return a listing older than its last edit. At 5 minutes, it is 4.89%. A
-  replica more than a few seconds behind leaves rotation.
+- **The replicas fall behind.** If all three are 1 second behind, about 0.02% of
+  all reads may return a listing older than its last edit. At 5 minutes, it is
+  4.89%. A replica more than a few seconds behind leaves rotation.
 - **A seller edits a listing and reloads.** That read is in the fresh 10%: it
   carries the edit's log position, or goes to the leader for 2 seconds.
 
@@ -481,6 +494,10 @@ the answer, at the cost of being only as current as its last refresh.
 [^proxysql]:
     ProxySQL. "MySQL Monitor Module." ProxySQL Documentation.
     <https://proxysql.com/documentation/backend-monitoring/>
+
+[^proxysql-gtid]:
+    Nick Vyzas. "GTID consistent reads." ProxySQL Blog, March 2018.
+    <https://proxysql.com/blog/proxysql-gtid-causal-reads/>
 
 [^mongo-readpref]:
     MongoDB. "Read Preference." MongoDB Manual.

@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [operations, teamwork, availability]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [postmortem, incident review, blameless postmortem]
 terms:
   Just culture: "#blameless"
@@ -283,7 +283,8 @@ Public data is thin. One 2026 preprint followed incident follow-up work at
 Wikimedia over ten years[^pope]:
 
 - Of 810 follow-up tasks, about 73% were resolved, 11% were abandoned, and the
-  rest were still open. Other tasks were resolved less often, at 62%[^pope].
+  rest were still open. Other tasks were resolved less often, at 62%, largely
+  because more of them were closed as duplicates or invalid[^pope].
 - Among closed tasks, the median follow-up was open 68 days, against 29 days for
   other tasks. A quarter of the follow-ups took longer than 447 days[^pope].
 - Follow-ups marked High were resolved 88% of the time, and those marked Low
@@ -322,9 +323,10 @@ incident in one group by 10%, and repeated this 100,000 times:
 The median had the same problem, so his advice is to measure a narrower thing
 that matches the question you have[^davidovic]. The VOID is a database of public
 incident reports, run in 2022 by the company Verica. Its report that year
-reached the same view of MTTR with more data[^void]. It also compared duration
-with severity for ten companies. Most of the periods it studied showed no
-correlation, and the correlations that did appear were mostly weak[^void].
+reached the same view of MTTR with data from 12 companies[^void]. It also
+compared duration with severity for ten companies. Most of the periods it
+studied showed no correlation, and the correlations that did appear were mostly
+weak[^void].
 
 A **near miss** is an event that could have caused harm and did not. Someone
 stops a command aimed at the production database a second before pressing Enter,
@@ -338,7 +340,7 @@ miss can read as a success and get no review.
 A patient safety report recommends ranking a near miss by how bad it could
 plausibly have been and how likely that was. The serious ones get the same
 review as real harm[^rca2]. In software, the VOID report in 2022 called this a
-young practice and noted that teams do not yet agree on what counts[^void].
+young practice and noted that it is not simple to decide what counts[^void].
 
 ## Trade-offs
 
@@ -511,7 +513,8 @@ action, not the duty to explain it.
 
 Incident durations are very uneven, and a team has few incidents. The average
 therefore depends on whether a few long ones happened to occur. In Davidovič's
-simulation, a large apparent gain often appeared by chance.
+simulation, an apparent gain of 30 minutes or more came by chance in 10% to 23%
+of runs.
 
 </details>
 

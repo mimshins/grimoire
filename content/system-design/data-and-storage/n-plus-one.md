@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [databases, performance, sql, latency]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [N+1 query problem, N+1 selects, N+1 queries]
 terms:
   Lazy loading: "#lazy-loading"
@@ -242,7 +242,7 @@ Loading everything up front is its own failure.
 
 - **Rows that multiply.** Joining two many-relations at once returns every
   pairing. Four line items and three shipments make twelve rows for one order,
-  where separate queries return seven.
+  where one query per relation returns seven in all.
 - **A graph nobody reads.** A default that preloads five relations runs them on
   every page, even on pages that show only the parent. Django advises against
   `select_related()` with no arguments, which follows every non-null foreign
@@ -261,16 +261,16 @@ on _N_, for exactly the data the code uses.
   page is now fast and wrong. A join returns a parent once per child, so
   counting or paging over joined rows counts children. For example, `LIMIT 50`
   on the joined rows of orders with four items each returns 12 whole orders. An
-  inner join also drops parents with no children, which Rails' `includes` avoids
-  with a `LEFT OUTER JOIN`[^rails]. And two queries are two snapshots, so rows
-  can change between the main query and the prefetch[^django-qs]. If a customer
-  adds a line item at that moment, the page shows the old total beside the new
-  list.
+  inner join also drops parents with no children, which Rails' `eager_load`
+  avoids with a `LEFT OUTER JOIN`[^rails]. And two queries are two snapshots, so
+  rows can change between the main query and the prefetch[^django-qs]. If a
+  customer adds a line item at that moment, the page shows the old total beside
+  the new list.
 - **An `IN` list too long.** Databases cap the number of values or parameters a
   statement may carry. Oracle 19c allows at most 1,000 expressions in a list,
-  and 26ai allows 65,535[^oracle]. SQLite caps host parameters at 999 before
-  version 3.32.0 and 32,766 after[^sqlite]. Short of the cap, a huge list can be
-  slow to parse and plan[^django-qs]. Chunk the ids, or, in
+  and 26ai allows 65,535[^oracle]. By default, SQLite caps host parameters at
+  999 before version 3.32.0 and 32,766 after[^sqlite]. Short of the cap, a huge
+  list can be slow to parse or execute[^django-qs]. Chunk the ids, or, in
   [PostgreSQL](../core-technologies/postgresql.md), pass one array parameter
   with `id = ANY($1)`[^pg-arrays].
 - **A batch query without an index.** `WHERE order_id IN (…)` is fast only if
@@ -284,8 +284,8 @@ on _N_, for exactly the data the code uses.
   2010, which became part of the base of Facebook's GraphQL server[^dataloader].
 - **Sentry** detects both forms from traces. One is more than about five
   sequential database spans with similar statements, over 50 ms in
-  total[^sentry-db]. The other is ten or more simultaneous calls to one URL from
-  a frontend or mobile app[^sentry-api].
+  total[^sentry-db]. The other is ten or more simultaneous `GET` calls to one
+  URL from a frontend or mobile app, over 300 ms in total[^sentry-api].
 
 ## Worked example
 
@@ -307,8 +307,9 @@ more than twelve times the budget, and 1,255 ms after the move.
 
 **Step 2 — Choose the fix.** One join across orders, line items, and products is
 a single round trip. However, it returns 200 rows, each repeating its order. The
-page's `LIMIT 50` would then cut rows, not orders, leaving 12 whole orders and
-part of a 13th. Preloading both levels keeps the paging honest:
+page's `LIMIT 50` would then cut rows, not orders. At 4 items each, that leaves
+12 whole orders and part of a 13th. Preloading both levels keeps the paging
+honest:
 
 - Load the 50 orders.
 - Load their line items `WHERE order_id IN (…)` with 50 ids.
@@ -397,7 +398,7 @@ each time. `prefetch_related` runs a separate query per relation, usually with
 <details>
 <summary>You preloaded a relation with one <code>IN</code> query and the page got slower on large accounts. Name two likely causes.</summary>
 
-The id list is long enough to be slow to parse and plan, or to hit the
+The id list is long enough to be slow to parse or execute, or to hit the
 database's limit. In that case, chunk it or pass it as one array parameter. Or
 the preload fetches the relation for every item while the page reads it for only
 a few. Then the old lazy loop fetched less, so load only what the page uses.

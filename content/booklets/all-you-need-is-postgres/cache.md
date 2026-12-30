@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, caching, performance]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 9
 terms:
   buffer cache: "#the-cache-you-already-have"
@@ -398,10 +398,10 @@ so do take them out again, with
 `DELETE FROM reviews WHERE rating = 1 AND created_at = '2026-11-27 19:00+00'`,
 and refresh once more.) If the counters still say zero, look again in a second,
 because they arrive with a small delay. The query itself ran in full, though. A
-refresh costs the same whether one review came in or ten thousand, and that is
-where this solution ends. One day the refresh takes longer than the staleness
-you can accept. Or there are too many possible answers to work them all out.
-Then you need something that builds on demand.
+refresh costs about the same whether one review came in or ten thousand, and
+that is where this solution ends. One day the refresh takes longer than the
+staleness you can accept. Or there are too many possible answers to work them
+all out. Then you need something that builds on demand.
 
 Somebody also has to run it. A schedule from [chapter 11](./scheduler.md) does,
 once a minute.
@@ -528,11 +528,11 @@ WHERE key = $1 AND expires_at > now();
 ```
 
 We write `1 - random()` because `random()` can return exactly 0,[^random] and
-the logarithm of 0 is an error that you'd see about once in a career. A reader
-for whom the entry is `due` tries the lock. If somebody already has it, the
-reader takes the old copy and leaves. The same happens if the build fails. The
-paper does without a lock, and accepts that sometimes a few readers refresh at
-once. We have one lying around anyway.
+the logarithm of 0 is an error, however rarely you'd see it. A reader for whom
+the entry is `due` tries the lock. If somebody already has it, the reader takes
+the old copy and leaves. The same happens if the build fails. The paper does
+without a lock, and accepts that sometimes a few readers refresh at once. We
+have one lying around anyway.
 
 #### Count the builds
 
@@ -617,8 +617,8 @@ DELETE FROM cache_entries WHERE expires_at <= now();
 
 Every few minutes is enough, because the sweeper only saves space. The lookup
 checks the time itself. You may feel an urge to put an index on `expires_at`, to
-make the sweeper fast. Resist it. Every refresh changes `expires_at`, and with
-an index on it, no refresh can be a _HOT update_, the cheap kind from
+make the sweeper fast. Resist it. Every refresh changes `expires_at`, and with a
+B-tree on it, no refresh can be a _HOT update_, the cheap kind from
 [chapter 5](./internals.md) that the indexes never hear about.[^hot] We
 refreshed random menus 4,000 times and counted, with and without:
 
@@ -877,7 +877,7 @@ know which it was.
   updates have stopped being HOT, you're using a database to hold things that
   change faster than they are read.
 - **You want a memory limit.** Redis can be told how much memory to use, and
-  evicts keys on its own when it's full, for example those that weren't used
+  which keys to evict when it's full, for example those that weren't used
   lately.[^redis-eviction] A table grows until the sweeper comes. To know what
   was used lately, we'd have to write on every read.
 - **The value isn't a value.** Leaderboards, sets, and counters that change
@@ -1054,8 +1054,8 @@ You're done when these hold:
 ## Further reading
 
 - The paper by Vattani, Chierichetti, and Lowenstein, cited above. Section 5 has
-  the algorithm in a few lines, section 3 says why it works, and the experiments
-  run on a week of real requests from Goodreads.
+  the algorithm in a few lines, section 3 says why it works, and most of the
+  experiments run on a week of real requests from Goodreads.
 - The handbook's entry on
   [caching](../../system-design/core-concepts/caching.md), for the patterns that
   have nothing to do with Postgres.

@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, api-design, json]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 20
 terms:
   json_agg: "#one-row-that-is-already-the-answer"
@@ -727,7 +727,7 @@ curl -G 'http://127.0.0.1:3000/orders?id=eq.999963' \
 
 There's Bram's order with its dishes, nested. PostgREST found the foreign key
 under the two views and joined on it. Look at the statement it sent, in
-`pg_stat_statements`, and you'll find `INNER JOIN LATERAL` and `json_agg`. Ruben
+`pg_stat_statements`, and you'll find `LEFT JOIN LATERAL` and `json_agg`. Ruben
 has his support tool, and Kofi hasn't written a line of Go for it.
 
 [pg_graphql](https://supabase.github.io/pg_graphql/) does the same for GraphQL,

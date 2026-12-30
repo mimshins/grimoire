@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, deployment, caching]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [frontend deployment, static asset deployment]
 terms:
   Content hash (file name): "#two-kinds-of-file"
@@ -78,7 +78,9 @@ on desktop act on `immutable`, and Chrome ignores it[^bcd-immutable]. The long
 The HTML cannot work that way, because users type and bookmark its address.
 Serve it with `Cache-Control: no-cache`. Despite the name, a cache may store the
 file. It must ask the server before each reuse[^cache-control], and an unchanged
-file costs only a short "not modified" answer.
+file costs only a short "not modified" answer. The Back button is an exception,
+because the browser may then show its stored page without
+asking[^cache-control].
 
 Scripts, styles, fonts, and images get hashed names. Other files with fixed
 names, such as a configuration file, get the rule for HTML. A file with a fixed
@@ -230,11 +232,11 @@ A _chunk load error_ is a failed request for a lazy-loaded file. In code, the
 `import()` call rejects. The cause may be a deleted file or a network that fails
 for a moment.
 
-Retrying used to fail. Browsers remembered the failed load, so a second
-`import()` of the same URL failed without a new request. The HTML Standard
-changed this in July 2026[^html-retry]. The fix is in Chrome 156 and Firefox
-155[^bcd], and in Safari 27.3[^webkit]. Older versions need a page load. A retry
-also cannot bring back a deleted file.
+Retrying used to be unreliable. The HTML Standard told browsers to remember a
+failed load, so a second `import()` of the same URL could fail without a new
+request. The standard changed in July 2026[^html-retry]. The fix is in Chrome
+156 and Firefox 155[^bcd], and in Safari 27.3[^webkit]. Older versions may need
+a page load. A retry also cannot bring back a deleted file.
 
 So the handler should reload only when a reload can help:
 

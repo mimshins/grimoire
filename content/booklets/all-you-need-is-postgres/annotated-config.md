@@ -6,7 +6,7 @@ summary:
 type: appendix
 status: reviewed
 tags: [postgresql, operations, performance]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: D
 ---
 
@@ -64,7 +64,7 @@ max_wal_size = 16GB           # so that checkpoints come by the clock
 checkpoint_timeout = 15min
 wal_compression = on          # a little CPU for a smaller log
 archive_mode = on             # (R) without it you can only go back to a backup
-archive_timeout = 60          # lose a minute at most, even on a quiet night
+archive_timeout = 60          # lose about a minute, even on a quiet night
 # archive_command = '…'       # chapter 21, or whatever pgBackRest tells you
 # restore_command = '…'       # the way back, for a standby that fell behind
 
@@ -95,9 +95,10 @@ Autovacuum may take `maintenance_work_mem` once for each of its three
 workers.[^resource]
 
 **The planner.** By default, a page read at random costs four times as much as
-one read in order. The manual allows for a lower value when the data is mostly
-cached.[^planner] The 1.1 is ours, and it changes plans everywhere. Set it in a
-session first, and compare the plans of your ten most expensive queries.
+one read in order. The manual allows for a lower value when the data is likely
+to be completely in cache.[^planner] The 1.1 is ours, and it changes plans
+everywhere. Set it in a session first, and compare the plans of your ten most
+expensive queries.
 
 **The log.** `max_wal_size` is a wish, and the log can grow beyond it. Raise it
 until `num_requested` in `pg_stat_checkpointer` stops growing. What you pay is a
@@ -216,8 +217,9 @@ hot_standby_feedback = on     # the primary keeps what our queries still read
 # max_standby_streaming_delay = 15min    # the other choice, see below
 ```
 
-A standby must allow at least as many connections as its primary, or it refuses
-all queries. The same rule holds for `max_worker_processes`, `max_wal_senders`,
+A standby must allow at least as many connections as its primary. Otherwise it
+stops replaying the log until you raise the value and restart it. The same rule
+holds for `max_worker_processes`, `max_wal_senders`,
 `max_prepared_transactions`, and `max_locks_per_transaction`.[^hot-standby] When
 you raise one of them, raise it on the standbys first.
 
@@ -274,7 +276,8 @@ default.[^pgbouncer] For the pools, start from the cores, and count the pools of
 all databases and users together. Their sum has to stay below `max_connections`,
 with a few to spare for yourself. `default_pool_size` counts for each user, so
 ten services with roles of their own get ten pools. `max_db_connections` is the
-limit for all of them together, and it's off by default.[^pgbouncer]
+limit for all pools of one database together, and it's off by
+default.[^pgbouncer]
 
 ## What takes effect when
 

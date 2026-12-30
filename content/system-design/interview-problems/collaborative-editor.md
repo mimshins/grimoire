@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [distributed-systems, concurrency, replication, consistency]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../networking-and-security/realtime-delivery.md
   - ../concurrency-and-transactions/atomic-operations.md
@@ -414,8 +414,8 @@ change anyone made. Otherwise Ann presses undo and Ben's sentence disappears.
 So each app keeps its own undo stack. Ann added `r`, then Ben added `s`. Ann's
 undo sends a new operation that deletes her `r`, and the result is `cats`. It is
 not a return to `cat`. With OT, that reverse operation is transformed past later
-changes like any other. Yjs ships an undo manager that tracks only changes from
-chosen sources, and groups edits made close together into one step[^yundo].
+changes like any other. Yjs ships an undo manager that can track only changes
+from chosen sources, and groups edits made close together into one step[^yundo].
 
 ### Saving and loading long histories
 

@@ -6,7 +6,7 @@ summary:
 type: technology
 status: reviewed
 tags: [api, http, networking, load-balancing, availability]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 covers:
   The API gateway as a component; examples from Amazon API Gateway REST APIs (as
   documented in December 2026), Kong Gateway 3.17, and Envoy 1.40
@@ -36,7 +36,7 @@ requires:
 - Every request crosses the gateway, so you run it as several instances. One bad
   route or policy is an outage for every service at once.
 - Its defaults and documented limits decide more than its features. Kong Gateway
-  3.17 waits 60 s on a service and retries 5 times unless you tell it otherwise.
+  3.17 waits 60 s on a service and retries up to 5 times unless you change that.
   An Amazon API Gateway REST API waits 29 s and returns at most 10 MB, unless
   the route streams its response.
 - Reach for it when several services share one public API. One service needs
@@ -210,7 +210,7 @@ _Request aggregation_ turns one client call into several upstream calls and
 merges the answers. A screen that needed three round trips over a mobile network
 then needs one. A _backend for frontend_ (BFF) goes further. It is a small
 gateway built for one user experience, and the team that builds that client owns
-it. Sam Newman credits the name to Phil Calçado of SoundCloud[^bff].
+it. Sam Newman credits the name to Phil Calçado, formerly of SoundCloud[^bff].
 
 Both cost something. Aggregation is application logic, so someone decides which
 calls run in parallel and what to return when one fails[^bff]. The merged call
@@ -218,8 +218,8 @@ is also as slow as its slowest branch
 ([Fan-out and Fan-in](../reliability/fan-out-and-fan-in.md)). An event page
 makes three calls in parallel: 40 ms for details, 60 ms for seats, and 900 ms
 for reviews. The merged answer takes 900 ms, unless the page may appear without
-its reviews. A general-purpose gateway that aggregates for every client becomes
-every team's bottleneck[^bff].
+its reviews. A general-purpose gateway that aggregates for every client can
+become every team's bottleneck[^bff].
 
 ## What it is good at
 
@@ -280,8 +280,8 @@ throttles that AWS applies "on a best-effort basis"[^aws-throttling]. A
 **self-hosted** one, such as Kong or Envoy, exposes every setting and leaves
 redundancy and upgrades to you. Prefer the managed one when your slowest and
 largest responses fit its quotas, and nobody wants to run proxies. Either way,
-set a timeout per route and decide retries on purpose, because somebody else
-chose the defaults.
+set a timeout per route or service and decide retries on purpose, because
+somebody else chose the defaults.
 
 | Setting                       | Product                     | Documented value                                                       |
 | ----------------------------- | --------------------------- | ---------------------------------------------------------------------- |
@@ -350,9 +350,19 @@ So change the contract instead of the gateway. `POST /exports` answers
 call. Requests in flight equal the rate times how long the gateway holds each
 one. That is 290 × 0.1 = 29 when healthy and 290 × 20 = 5,800 now. Kong's 60 s
 default never fires[^kong-service], so the gateway holds them all, and catalog's
-requests compete with them. Give the orders route a 2 s timeout, which allows at
-most 290 × 2 = 580 in flight, and cap its upstream at 600 connections. Clients
-then get a fast `504` instead of a slow one.
+requests compete with them.
+
+Give orders a 2 s timeout and no gateway retries, which allows 290 × 2 = 580 in
+flight at peak. Client retries can raise that rate. So also cap orders at 300
+requests per second, a throttle that both products
+offer[^aws-throttling][^kong-ratelimit]. In Kong, set it on the service with
+`limit_by: service`, because the default counts per consumer, and keep the
+counter shared across nodes, because the `local` policy counts per node. With
+the 2 s timeout, that holds it near 300 × 2 = 600 in flight. Without the
+timeout, the cap bounds nothing: 290 per second is already under it. Amazon
+treats a throttle as a target, and its burst setting lets a short spike pass
+above the rate[^aws-throttling]. Clients then get a `504` after 2 s, or a `429`
+at once beyond the cap, instead of a slow answer.
 
 **Step 4 — Count the retries.** Each layer that retries multiplies the others.
 
@@ -378,7 +388,7 @@ retries and the gateway gets none. That gives 4 attempts.
 **The result.** The design now has four changes:
 
 - two limiters around authentication
-- a 2 s timeout and a connection cap on orders
+- a 2 s timeout and a rate cap on orders
 - exports moved to a job
 - retries left to the client
 
@@ -425,8 +435,9 @@ spends any work on them. A chain that needs both runs two limiters.
 
 Requests in flight rise from 29 to 5,800, and each holds a gateway connection
 that other routes also need. A timeout on the route bounds how long the gateway
-holds each request. A cap on connections to that upstream bounds how many it
-holds.
+holds each request. A cap on the route's rate bounds how many new ones it
+admits, so the two together bound requests in flight at about rate × timeout. A
+cap alone does not, when the offered rate is already under it.
 
 </details>
 

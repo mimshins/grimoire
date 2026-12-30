@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [agentic-coding, agents, llm]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [AI code review]
 terms:
   Package hallucination: "#invented-dependencies"
@@ -78,7 +78,7 @@ does not call this a limit of what agents can do[^metr].
 ### How much gets merged
 
 The AIDev study collected 456,535 pull requests that five agents opened on
-GitHub up to mid-2025. In repositories with at least 500 stars, 76.8% of human
+GitHub up to mid-2025. In repositories with more than 500 stars, 76.8% of human
 pull requests were accepted. For the agents, the share ran from 38.2% to
 65.3%[^aidev].
 
@@ -167,8 +167,8 @@ releases from six model families. A newer release had a lower rate than the one
 it replaced in 54 of 105 comparisons, and a higher rate in 47. So an upgrade is
 not a fix. The prompts were chosen to trigger invented names, so do not read its
 rates as everyday ones. It also found 241 names that were registered on PyPI,
-Python's package registry, after a model had invented them. The authors found no
-malicious code in them[^yang].
+Python's package registry, after the release of a model that invented them. The
+authors found no malicious code in them[^yang].
 
 So checking that a name exists is not a defense, because the attacker's package
 exists[^spracklen]. Attack it at several points:
@@ -291,7 +291,7 @@ A reviewer who faces 2,000 lines approves them or gives up. Google's public
 review guide says that 100 lines is usually a reasonable size and 1,000 is
 usually too large. A reviewer may
 [reject a change only for its size](../../software-engineering/working-in-a-team/code-review.md#the-size-of-a-change),
-and refactoring belongs in a separate change from behavior[^smallcls].
+and refactoring usually belongs in a separate change from behavior[^smallcls].
 
 For an agent, apply the limit before the code is written. Ask for a
 [plan](./spec-driven-development.md#plan-before-code) that splits the work, and
@@ -334,9 +334,9 @@ any team: every change has one named person who can explain it and will fix it.
 
 That person needs to understand the code, and delegation can erode this. In a
 randomized trial from Anthropic, 52 developers learned an unfamiliar Python
-library, half with an AI chat assistant. The assisted group scored 15% lower on
-a quiz about the library, with the largest gap on debugging. They were not
-significantly faster[^shen].
+library, half with an AI chat assistant. On a 27-point quiz about the library,
+the assisted group averaged 4.15 points less, about 15 percentage points. The
+largest gap was on debugging. They were not significantly faster[^shen].
 
 How people used the assistant mattered. Patterns that kept people thinking, such
 as asking for explanations or only about concepts, averaged 65% or more.
@@ -515,8 +515,8 @@ files from the same repositories. They measure different things.
 
 [^sun]:
     Kexin Sun, Hongyu Kuang, Sebastian Baltes and others, "Does AI Code Review
-    Lead to Code Changes? A Case Study of GitHub Actions."
-    arXiv:2508.18771, 2026. <https://arxiv.org/pdf/2508.18771>
+    Lead to Code Changes? A Case Study of GitHub Actions." arXiv:2508.18771,
+    version 2, 2026. <https://arxiv.org/pdf/2508.18771>
 
 [^cynthia]:
     Shamse Tasnim Cynthia, Ratnadira Widyasari, Banani Roy, Ting Zhang and David
@@ -537,5 +537,5 @@ files from the same repositories. They measure different things.
 [^shen]:
     Judy Hanwen Shen and Alex Tamkin, "How AI Impacts Skill Formation."
     arXiv:2601.20245, version 3, 2026. <https://arxiv.org/pdf/2601.20245>.
-    Anthropic's post on the first version gives a 17% gap:
+    Anthropic's post on the first version gives average scores of 50% and 67%:
     <https://www.anthropic.com/research/AI-assistance-coding-skills>

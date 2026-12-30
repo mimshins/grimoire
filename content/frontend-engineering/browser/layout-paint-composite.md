@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [browser, css, performance]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [browser reflow, reflow, repaint]
 terms:
   Layout (browser): "#three-kinds-of-work"
@@ -428,7 +428,7 @@ to the top layer. The script from step 2 would now read placeholder heights from
 skipped cards[^contain]. So replace it with 8 pixels of CSS padding.
 
 **Step 6: Decide against `will-change`.** Putting it on all 500 cards could need
-500 × 1.6 MB, about 780 MB, by the estimate above. The hover lift is one short
+500 × 1.56 MB, about 780 MB, by the estimate above. The hover lift is one short
 movement of one card, so it needs no hint.
 
 **What this did not solve.** The page still holds 500 cards in memory and in the

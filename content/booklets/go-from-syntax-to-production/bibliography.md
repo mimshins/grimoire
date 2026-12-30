@@ -17,8 +17,9 @@ who made the thing they're writing about. So this list has few books and a lot
 of posts. Pick by the title, or by the chapter you liked.
 
 After those come the manuals and package pages, with titles only. The numbers in
-parentheses are chapters. Source files and issues aren't here. They're in the
-"Sources" of the chapters, with the version we read.
+parentheses are chapters. Source files, issues, releases, and vulnerability
+reports aren't here. They're in the "Sources" of the chapters, with the version
+we read.
 
 ## Books
 
@@ -281,7 +282,7 @@ parentheses are chapters. Source files and issues aren't here. They're in the
 ## Long pages to come back to
 
 - [_The Go Memory Model_](https://go.dev/ref/mem), 2022. Its advice at the top
-  is to write programs that don't need it. _Chapter 9._
+  is to write programs that don't need it. _Chapters 2, 9._
 - Aanand Prasad, Ben Firshman, Carl Tashian, and Eva Parish,
   [_Command Line Interface Guidelines_](https://clig.dev/). What a program owes
   the person who typed its name. _Chapter 19._
@@ -302,16 +303,16 @@ its "Sources" name it.
   [1.12](https://go.dev/doc/go1.12) (2), [1.14](https://go.dev/doc/go1.14) (28),
   [1.15](https://go.dev/doc/go1.15) (21), [1.18](https://go.dev/doc/go1.18) (5,
   14, 22), [1.19](https://go.dev/doc/go1.19) (7, 9, 26),
-  [1.20](https://go.dev/doc/go1.20) (4, 11, 14),
+  [1.20](https://go.dev/doc/go1.20) (4, 5, 11, 14),
   [1.21](https://go.dev/doc/go1.21) (5, 11, 28),
   [1.22](https://go.dev/doc/go1.22) (0, 1, 5, 12, 17, 21),
   [1.23](https://go.dev/doc/go1.23) (6, 10, 28),
   [1.24](https://go.dev/doc/go1.24) (7, 9, 12, 14, 21, 25, 28),
   [1.25](https://go.dev/doc/go1.25) (1, 7, 9, 11, 12, 22, 26, 28),
   [1.26](https://go.dev/doc/go1.26) (1, 5, 6, 7, 10, 19, 20, 22, 23, 25, 26, 27,
-  28), [1.27](https://go.dev/doc/go1.27) (0, 3, 4, 5, 7, 8, 9, 11, 12, 16, 17,
-  18, 27, 28), [1.28 (draft)](https://tip.golang.org/doc/go1.28) (0, 1, 2, 5, 6,
-  7, 9, 11, 12, 14, 15, 17, 18, 19, 22, 25, 27, 28).
+  28), [1.27](https://go.dev/doc/go1.27) (0, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16,
+  17, 18, 27, 28), [1.28 (draft)](https://tip.golang.org/doc/go1.28) (0, 1, 2,
+  5, 6, 7, 9, 11, 12, 14, 15, 17, 18, 19, 22, 25, 27, 28).
 - **Modules and versions**: [_About pkg.go.dev_](https://pkg.go.dev/about) (13),
   [_Developing a major version update_](https://go.dev/doc/modules/major-version)
   (13), [_Go 1 and the Future of Go Programs_](https://go.dev/doc/go1compat) (0,
@@ -421,7 +422,7 @@ its "Sources" name it.
   [`log/slog`](https://pkg.go.dev/log/slog) (20, 23),
   [`math/bits`](https://pkg.go.dev/math/bits) (13),
   [`net`](https://pkg.go.dev/net) (14, 27),
-  [`net/http`](https://pkg.go.dev/net/http) (3, 4, 9, 10, 15, 17, 23, 29),
+  [`net/http`](https://pkg.go.dev/net/http) (3, 4, 9, 10, 14, 15, 17, 23, 29),
   [`net/http/httptest`](https://pkg.go.dev/net/http/httptest) (22),
   [`net/http/pprof`](https://pkg.go.dev/net/http/pprof) (17, 20),
   [`net/netip`](https://pkg.go.dev/net/netip) (25),
@@ -500,7 +501,7 @@ its "Sources" name it.
   [`golang.org/x/tools/go/analysis/passes/composite`](https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/composite)
   (3),
   [`golang.org/x/tools/go/analysis/passes/modernize`](https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize)
-  (6),
+  (4, 6),
   [`golang.org/x/vuln/cmd/govulncheck`](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck)
   (14),
   [`google.golang.org/protobuf/encoding/protojson`](https://pkg.go.dev/google.golang.org/protobuf@v1.36.12/encoding/protojson)
@@ -530,7 +531,9 @@ its "Sources" name it.
   [_golangci-lint: False Positives_](https://golangci-lint.run/docs/linters/false-positives/)
   (7),
   [_golangci-lint: Local Installation_](https://golangci-lint.run/docs/welcome/install/local/)
-  (7, 12), [_golint_](https://github.com/golang/lint) (7),
+  (7, 12),
+  [_golangci-lint: Settings_](https://golangci-lint.run/docs/linters/configuration/)
+  (7), [_golint_](https://github.com/golang/lint) (7),
   [_Standard Go Project Layout_](https://github.com/golang-standards/project-layout)
   (7), [_Staticcheck: Checks_](https://staticcheck.dev/docs/checks/) (1, 7, 13),
   [_Staticcheck: Configuration_](https://staticcheck.dev/docs/configuration/)
@@ -579,8 +582,12 @@ its "Sources" name it.
   [_google/wire_](https://github.com/google/wire) (24),
   [_goose_](https://github.com/pressly/goose/tree/v3.30.2) (18),
   [_GORM: Update_](https://gorm.io/docs/update.html) (18),
-  [_mockery_](https://vektra.github.io/mockery/latest/template/) (21),
-  [_moq_](https://github.com/matryer/moq/tree/v0.8.1) (21),
+  [_mockery: Configuration_](https://vektra.github.io/mockery/latest/configuration/)
+  (21),
+  [_mockery: Templates_](https://vektra.github.io/mockery/latest/template/)
+  (21), [_moq_](https://github.com/matryer/moq/tree/v0.8.1) (21),
+  [_opentelemetry-go changelog_](https://github.com/open-telemetry/opentelemetry-go/blob/v1.48.0/CHANGELOG.md)
+  (20),
   [_opentelemetry-go-contrib changelog_](https://github.com/open-telemetry/opentelemetry-go-contrib/blob/main/CHANGELOG.md)
   (20),
   [_otelpgx README_](https://github.com/exaring/otelpgx/blob/v0.14.0/README.md)
@@ -596,7 +603,8 @@ its "Sources" name it.
   (18), [_Testcontainers for Go_](https://golang.testcontainers.org/) (21),
   [_testify_](https://github.com/stretchr/testify/tree/v1.12.1) (21),
   [_uber-go/atomic changelog_](https://github.com/uber-go/atomic/blob/master/CHANGELOG.md)
-  (9), [_uber-go/fx_](https://github.com/uber-go/fx) (24),
+  (9), [_uber-go/dig_](https://github.com/uber-go/dig) (24),
+  [_uber-go/fx_](https://github.com/uber-go/fx) (24),
   [_urfave/cli: Migration Guide: v2 to v3_](https://github.com/urfave/cli/blob/v3.17.1/docs/migrate-v2-to-v3.md)
   (19), [_viper_](https://github.com/spf13/viper/tree/v1.21.0) (19),
   [_yaml/go-yaml_](https://github.com/yaml/go-yaml/tree/v4.0.0) (19),
@@ -636,9 +644,9 @@ its "Sources" name it.
   (29),
   [_Cloud Run: Container runtime contract_](https://cloud.google.com/run/docs/container-contract)
   (29),
-  [_Cloud Run: Deploy worker pools_](https://cloud.google.com/run/docs/deploy-worker-pools)
+  [_Cloud Run: Deploy worker pools to Cloud Run_](https://cloud.google.com/run/docs/deploy-worker-pools)
   (29),
-  [_Cloud Run: Set request timeout for services_](https://cloud.google.com/run/docs/configuring/request-timeout)
+  [_Cloud Run: Configure request timeout for services_](https://cloud.google.com/run/docs/configuring/request-timeout)
   (29),
   [_docker container run_](https://docs.docker.com/reference/cli/docker/container/run/)
   (29),
@@ -789,7 +797,7 @@ its "Sources" name it.
   (1),
   [_Python: Developing with asyncio_](https://docs.python.org/3/library/asyncio-dev.html)
   (8),
-  [_Python: Functional Programming HOWTO_](https://docs.python.org/3/howto/functional.html)
+  [_Python: Functional programming guide_](https://docs.python.org/3/howto/functional.html)
   (6), [_Python: Glossary_](https://docs.python.org/3/glossary.html) (6),
   [_rename(2)_](https://man7.org/linux/man-pages/man2/rename.2.html) (15),
   [_Set-Cookie_](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)

@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, partitioning, time-series]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 16
 terms:
   time-series: "#the-problem"
@@ -129,7 +129,7 @@ ROLLBACK;
 
 Look at the line that starts with `WAL`. There are 442,863 rows to remove, and
 exactly as many records in the write-ahead log. Postgres visits each row, marks
-it as deleted, and logs that it did. That makes 51 MB of log, to get rid of 25
+it as deleted, and logs that it did. That makes 51 MB of log, to get rid of 27
 MB of positions.
 
 And they aren't gone. A deleted row stays on its page until vacuum comes for it,
@@ -274,12 +274,13 @@ them and throws away the ones that don't match. The last range begins at 18:48,
 so here that was 355 rows from just before 18:50. That is the price, and it's
 small. 35 pages, from an index that would fit on a floppy disk thirty times.
 
-The default is 128 pages per range. For ten minutes, the planner didn't trust an
-index that coarse and went back to the primary key, so if yours is ignored, try
-smaller ranges first. And watch the new end of the table, which is all that
-Tomasz looks at. Pages added since the last vacuum have no entry yet, so every
-query has to read them, unless you turn on `autosummarize`.[^brin] We do, in the
-next solution.
+The default is 128 pages per range.[^createindex] For ten minutes, the planner
+didn't trust an index that coarse and went back to the primary key, so if yours
+is ignored, try smaller ranges first. And watch the new end of the table, which
+is all that Tomasz looks at. A range that was started since the last vacuum has
+no entry yet, so every query has to read it. With `autosummarize` on, a range
+that has filled up gets its entry from autovacuum, without waiting for a vacuum
+of the table.[^brin] We turn it on in the next solution.
 
 All of this depends on the order on disk. The _correlation_ of a column says how
 well the order of its values agrees with the order of the rows, from -1 to
@@ -758,11 +759,12 @@ It has rollups as well. A _continuous aggregate_ is a materialized view that
 keeps track of which time ranges have changed and refreshes only those,[^cagg]
 which is our table of notes with somebody else maintaining it. Two limits matter
 here. Our kilometers need the previous position, and a continuous aggregate
-refuses window functions unless you turn on an experimental setting. And a
-refresh makes the view agree with the raw data, even where the raw data has been
-dropped, so it must only look back over a shorter time than you keep. Drop after
-28 days and refresh the last 21, and a position that comes 25 days late never
-counts.
+refuses window functions unless you turn on an experimental setting. Even then,
+a function that looks into the hour before, as ours does, gives wrong results at
+the edges of a refresh.[^cagg-window] And a refresh makes the view agree with
+the raw data, even where the raw data has been dropped, so it must only look
+back over a shorter time than you keep.[^cagg-retention] Drop after 28 days and
+refresh the last 21, and a position that comes 25 days late never counts.
 
 Then there's the license, or rather the two of them. Hypertables, `time_bucket`,
 and `drop_chunks` are under Apache 2. Compression, continuous aggregates, and
@@ -1003,8 +1005,8 @@ empty. Then run the upkeep for 30 November, as in
 before and after. These should hold:
 
 - The kilometers of every day are the same before and after the drop.
-- The query for one day touches a single partition, or none. `EXPLAIN` proves
-  it.
+- The query for one day leaves out all the weeks that the day isn't in.
+  `EXPLAIN` proves it.
 - A late position for an existing week shows up in both functions within five
   minutes. One for a dropped week shows up in neither.
 
@@ -1032,6 +1034,11 @@ the page say where the file is.
     PostgreSQL Global Development Group,
     [_BRIN Indexes_](https://www.postgresql.org/docs/18/brin.html), PostgreSQL
     18 Documentation, 2025.
+
+[^createindex]:
+    PostgreSQL Global Development Group,
+    [_CREATE INDEX_](https://www.postgresql.org/docs/18/sql-createindex.html),
+    PostgreSQL 18 Documentation, 2025.
 
 [^stats]:
     PostgreSQL Global Development Group,
@@ -1081,6 +1088,16 @@ the page say where the file is.
 [^cagg]:
     Tiger Data,
     [_Understand continuous aggregates_](https://www.tigerdata.com/docs/learn/continuous-aggregates),
+    documentation, 2026.
+
+[^cagg-window]:
+    Tiger Data,
+    [_Create a continuous aggregate_](https://www.tigerdata.com/docs/build/continuous-aggregates/create-a-continuous-aggregate),
+    documentation, 2026.
+
+[^cagg-retention]:
+    Tiger Data,
+    [_About data retention with continuous aggregates_](https://www.tigerdata.com/docs/learn/data-lifecycle/data-retention/data-retention-with-continuous-aggregates),
     documentation, 2026.
 
 [^ts-editions]:

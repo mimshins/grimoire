@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [architecture, deployment, distributed-systems]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [strangler fig pattern, strangler pattern]
 terms:
   Anti-corruption layer: "#the-anti-corruption-layer"
@@ -24,7 +24,7 @@ requires:
   of the old system and build one capability in the new one. Send its requests
   there, and repeat until the old system has nothing left to do.
 - Each slice is **small, valuable by itself, and reversible**. Rollback is a
-  routing change for as long as the old code and its data are still there.
+  routing change for as long as the old code is there and its data is current.
 - An _anti-corruption layer_ keeps the old model out of the new code. _Branch by
   abstraction_ does the same swap inside a codebase, where no router reaches.
 - A _parallel run_ compares old and new on real traffic while the old one still
@@ -66,7 +66,7 @@ about the next[^fowler-sf].
 Put a
 [_facade_](../code-design/design-patterns.md#adapter-facade-and-decorator),
 usually a reverse proxy or API gateway, between the clients and the old system.
-At first it forwards everything to the old system. As you rebuild each
+At first it forwards everything to the old system[^aws-sf]. As you rebuild each
 capability, the facade sends that capability's requests to the new one. Clients
 keep one address and do not learn that a migration is happening[^azure-sf].
 
@@ -96,8 +96,8 @@ The pattern needs a place to intercept. Azure advises against it when requests
 to the back end cannot be intercepted, or when the system is small enough to
 replace outright[^azure-sf]. An HTTP path is the usual _seam_. A
 database-centric system can offer one too, through a trigger or change data
-capture[^azure-sf]. You also need to change the old code, at least to point its
-internal calls at what has moved[^aws-sf].
+capture[^azure-sf]. You usually also need to change the old code, at least to
+point its internal calls at what has moved[^aws-sf].
 
 ### Choosing the first slice
 
@@ -245,10 +245,10 @@ through the owner, or reads a copy that flows one way.
   [Change data capture](../../system-design/data-and-storage/change-data-capture.md)
   follows the old database's log instead, without changing the old code. It is
   also a place for the anti-corruption layer's translation.
-- **Verify before reads move.** Stripe moved millions of records to a new table.
-  It wrote to both tables, backfilled, and compared reads with Scientist before
-  it switched them. Only then did it move the writes, and only then delete the
-  old data[^xu].
+- **Verify before reads move.** Stripe moved hundreds of millions of
+  subscriptions to a new table. It wrote to both tables, backfilled, and
+  compared reads with Scientist before it switched them. Only then did it move
+  the writes, and only then delete the old data[^xu].
 - **Reverse the flow at cutover.** When writes move, copy from new back to old,
   as Stripe did by writing the new table first and archiving into the old
   one[^xu]. Old code that still reads keeps working, and routing back stays

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents, evaluation, observability]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [LLM tracing, LLMOps]
 terms:
   Online evaluation: "#evaluating-live-traffic"
@@ -477,7 +477,7 @@ the model or the serving side.
     <https://platform.claude.com/docs/en/build-with-claude/prompt-caching>
 
 [^anthropic-stop]:
-    Anthropic. "Handling stop reasons." Claude API documentation. Accessed
+    Anthropic. "Stop reasons and fallback." Claude API documentation. Accessed
     December 2026.
     <https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons>
 
@@ -505,17 +505,16 @@ the model or the serving side.
 
 [^postmortem]:
     Anthropic. "A postmortem of three recent issues." Engineering blog, 2025.
-    <https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues>
+    <https://www.anthropic.com/research/a-postmortem-of-three-recent-issues>
 
 [^multiagent]:
     Anthropic. "How we built our multi-agent research system." Engineering
-    blog, 2025.
-    <https://www.anthropic.com/engineering/multi-agent-research-system>
+    blog, 2025. <https://www.anthropic.com/research/multi-agent-research-system>
 
 [^presidio]:
     Presidio project. "Presidio: Data Protection and De-identification SDK."
     Documentation. Accessed December 2026.
-    <https://data-privacy-stack.github.io/presidio/>
+    <https://presidio.dataprivacystack.org/>
 
 [^gdpr]:
     European Union. "Regulation (EU) 2016/679 (General Data Protection

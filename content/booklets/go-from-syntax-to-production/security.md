@@ -181,9 +181,8 @@ Offer 1 exists. We've seen it. For courier 217 it doesn't, and offer 999, which
 really doesn't exist, gets the same answer except for the number.
 
 It took three tables to get here, for PINs, attempts, and sessions, and one
-changed argument. All of it is in
-[`internal/access`](./code/dispatch/internal/access/service.go), apart from the
-argument.
+changed argument. The sign-in itself is in
+[`internal/access`](./code/dispatch/internal/access/service.go).
 
 ## What to keep of a PIN
 
@@ -247,8 +246,8 @@ return subtle.ConstantTimeCompare(got, want) == 1, nil
 
 `bytes.Equal` may stop at the first byte that differs, so the time it takes says
 something about how much was right. `subtle.ConstantTimeCompare` takes as long
-for a near miss as for a wild one.[^subtle] Use it, or `hmac.Equal`, whenever
-one side of a comparison is secret.
+for a near miss as for a wild one, if both have the right length.[^subtle] Use
+it, or `hmac.Equal`, whenever one side of a comparison is secret.
 
 Now read the second line of the output again. Four hours and twenty minutes is
 one core of a laptop, for the whole million. If we made Wim wait a full second
@@ -642,10 +641,10 @@ has to reach the public internet, start from `x509.SystemCertPool` and append to
 that.
 
 Beyond `RootCAs`, leave `tls.Config` alone. Go's defaults accept TLS 1.2 and 1.3
-and nothing older,[^tls] and they improve when you upgrade Go. A list of cipher
-suites copied from a blog post in 2019 stays in 2019. The best example is in
-that same test. We asked the connection how the two sides had agreed on a key,
-with `resp.TLS.CurveID` (Go 1.25):
+and nothing older,[^tls] and they improve when you upgrade Go and raise the `go`
+line in your `go.mod`. A list of cipher suites copied from a blog post in 2019
+stays in 2019. The best example is in that same test. We asked the connection
+how the two sides had agreed on a key, with `resp.TLS.CurveID` (Go 1.25):
 
 ```text
 X25519MLKEM768
@@ -654,8 +653,10 @@ X25519MLKEM768
 That is a _hybrid_ exchange, made of one classical method and one meant to
 withstand a quantum computer. It holds as long as either of them does.[^hybrid]
 It has been the default since Go 1.24, and 1.26 added two more.[^go124][^go126]
-We never wrote a line for it. A program that sets `CurvePreferences` itself gets
-only what's on its own list.
+We never wrote a line for it. Two things can keep it from you. A program whose
+`go` line is older than those versions keeps the older default
+([chapter 11](./modules-and-versions.md#old-behavior-on-request)). And one that
+sets `CurvePreferences` itself gets only what's on its own list.
 
 If your Go server does face the internet, the certificate has to be renewed
 without a person who remembers. Let the proxy or
@@ -663,9 +664,11 @@ without a person who remembers. Let the proxy or
 expiry date that visitors see.
 
 > [!NOTE]
-> Go 1.28: `crypto/tls` clients are expected to check whether a server's
-> certificate has been revoked. They use a local cache that another program has
-> to keep filled. By default, a missing cache isn't an error.[^go128]
+> Go 1.28: `crypto/tls` clients check a server's certificate against a local
+> revocation cache, in programs that target Go 1.28 or later. A certificate that
+> the cache lists as revoked fails the handshake. Another program has to keep
+> the cache filled. By default, a missing cache, or one that knows nothing about
+> the certificate, isn't an error.[^go128]
 
 ## A note from Selma
 
@@ -746,8 +749,8 @@ new restaurant Quiet Table
 With `log/slog` the name is a value, and the break is written as `\n`. All of it
 stays on one line, inside quotes.
 
-In HTTP headers, `net/http` replaces line breaks in a value with
-spaces,[^header] and on HTTP/2 it drops the value, so nobody can smuggle in a
+In the headers of a response, `net/http` replaces line breaks in a value with
+spaces, and on HTTP/2 it drops the value.[^header] So nobody can smuggle in a
 second header that way. It can't know whether the value makes sense. If a
 sign-in page sends people on to `?next=...`, choose the page from a list of your
 own. Otherwise yours vouches for somebody else's. "It starts with a slash" isn't
@@ -772,8 +775,8 @@ A stranger learns what the server is written in and which library it uses.
 Whoever writes the courier app has to know Go to understand it. The repaired
 service
 [translates the error](./code/dispatch/internal/platform/httpx/explain.go) and
-puts the original into the log. It takes a courier's number only when somebody
-signs in, so that's where to try it:
+puts the original into the log. Without a token, the only body it reads is the
+one that signs somebody in, so that's where to try it:
 
 ```sh
 $ curl localhost:8080/sessions -d '{"courier_id":"212","pin":"482915"}'
@@ -794,8 +797,9 @@ Then Ines asks what happens when the link is this:
 http://169.254.169.254/latest/meta-data/iam/security-credentials/
 ```
 
-On a server at Amazon, the machine itself answers at that address. It hands out
-the temporary keys of the role that the machine runs as. (A newer version of the
+On a server at Amazon, a service for that machine alone answers at that address.
+It gives the name of the role that the machine runs as. With the name added to
+the link, it hands out the temporary keys of that role. (A newer version of the
 service wants a token first, if you've made it compulsory.)[^imds] Nobody
 outside can reach it. Our server can, and it has just offered to fetch things
 for strangers. That's _server-side request forgery_, or SSRF.
@@ -902,8 +906,8 @@ a message that nobody sent. Exercise 5 has one of those.
 A valid message can also be recorded and sent again tomorrow. Its tag is still
 right, so it could send a courier to a counter with no food on it. Put a time
 and an id under the signature, refuse what is old, and remember the ids for that
-long. The Standard Webhooks specification describes such a header, and it's a
-good one to copy if you're designing your own.[^webhooks]
+long. The Standard Webhooks specification describes three headers for this, and
+they're good ones to copy if you're designing your own.[^webhooks]
 
 ## The day Nadia gets a login page
 
@@ -1288,7 +1292,9 @@ Solutions are in [appendix A](./solutions.md).
 [^header]:
     The Go Authors,
     [`net/http/header.go`](https://github.com/golang/go/blob/go1.27.5/src/net/http/header.go),
-    `headerNewlineToSpace`, Go 1.27.5.
+    `headerNewlineToSpace`, and
+    [`net/http/internal/http2/write.go`](https://github.com/golang/go/blob/go1.27.5/src/net/http/internal/http2/write.go),
+    `encodeHeaders`, Go 1.27.5.
 
 [^headers]:
     OWASP,

@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [fault-tolerance, storage, networking, hashing, data-integrity]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [checksum, error-detecting code]
 terms:
   Internet checksum: "#sums-and-the-internet-checksum"
@@ -40,19 +40,20 @@ requires:
 ## Why it matters
 
 Saltzer, Reed, and Clark tell of a network at MIT whose gateways checked every
-packet on each hop. One gateway swapped a pair of bytes about once in a million
-while it copied data between its buffers. The hop checks never saw it, because
-nothing protected the data inside the gateway. Files that crossed it stayed
-corrupted until their owners compared them against old listings by
-hand[^saltzer].
+packet on each hop. One gateway swapped a pair of bytes about once in every
+million bytes while it copied data between its buffers. The hop checks never saw
+it, because nothing protected the data inside the gateway. Some source files
+that crossed it repeatedly were corrupted, and their owners had to compare them
+with old listings by hand[^saltzer].
 
 That is _silent data corruption_: data that changed with no error from the
 component that changed it. It is common:
 
 - **On networks**, between 1 packet in 1,100 and 1 in 32,000 failed the TCP
-  checksum in traces from 1998 to 2000. The CRCs on those links let through
-  about 1 error in 4 billion. The damage happened inside routers and hosts, with
-  causes from memory errors to bugs in TCP stacks[^stone].
+  checksum in traces from 1998 to 2000. The CRCs on those links should let
+  through only about 1 error in 4 billion. The authors could infer likely causes
+  for about half of the errors. They range from memory errors to bugs in TCP
+  stacks[^stone].
 - **On disks**, a study of 1.53 million drives over 41 months found more than
   400,000 checksum mismatches. At least one mismatch hit 0.86% of nearline and
   0.065% of enterprise disks, and the drives reported nothing[^bair].
@@ -117,15 +118,17 @@ in hex, which is Castagnoli's polynomial, not Ethernet's[^intel][^koopman].
 ### Fast hashes and cryptographic hashes
 
 Non-cryptographic hashes such as xxHash give 64 or 128 bits at memory speed.
-XXH3 measured 59.4 GB/s on an Intel i7-9700K, where cryptographic hashes in the
-same benchmark ran at 0.6–1.1 GB/s[^xxhash]. Their quality is statistical: they
-pass a hash-quality test suite[^xxhash], but they give no guarantee for error
-shapes. What they buy is width, with a random miss once in 2<sup>64</sup>.
+XXH3 measured 59.4 GB/s with AVX2 instructions on an Intel i7-9700K. A rate
+above the speed of RAM needs input that is already in the CPU cache.
+Cryptographic hashes in the same benchmark ran at 0.6–1.1 GB/s[^xxhash]. Their
+quality is statistical: they pass a hash-quality test suite[^xxhash], but they
+give no guarantee for error shapes. What they buy is width, with a random miss
+once in 2<sup>64</sup>.
 
-None of these resists a person. They take no key, so whoever changes the data
-can compute a matching value. xxHash's documentation rules it out where attacks
-matter[^xxhash]. Checksums detect accidents. To detect tampering, you need a
-keyed MAC (see
+None of these resists a person. They need no secret key, so whoever changes the
+data can compute a matching value. xxHash's documentation rules it out where
+attacks matter[^xxhash]. Checksums detect accidents. To detect tampering, you
+need a keyed MAC (see
 [Hashing, Encoding, and Encryption](./hashing-encoding-encryption.md#hmac)).
 
 ```figure
@@ -407,8 +410,8 @@ or a catalog.
 <details>
 <summary>An attacker can modify objects in transit. Is a 64-bit xxHash enough?</summary>
 
-No. It takes no key, so the attacker recomputes it for the modified object.
-Deliberate change needs a MAC keyed with a secret the attacker lacks.
+No. It needs no secret key, so the attacker recomputes it for the modified
+object. Deliberate change needs a MAC keyed with a secret the attacker lacks.
 
 </details>
 

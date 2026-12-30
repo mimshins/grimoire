@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, internationalization, accessibility]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [i18n, localization, l10n]
 terms:
   Message format: "#text-is-not-concatenation"
@@ -245,14 +245,14 @@ means twice the English length[^size]:
 | 11–20                            | 180–200%          |
 | 21–30                            | 160–180%          |
 | 31–50                            | 140–160%          |
-| 51–70                            | 151–170%          |
+| 51–70                            | 131–140%          |
 | Over 70                          | 130%              |
 
 Short strings grow the most, and short strings are the ones squeezed into
 buttons, tabs, and table headers. The same article reports that English "views"
-became a word nearly three times as long in German and Italian, and a shorter
-one in Korean[^size]. Height changes too, since Thai, Devanagari, and Arabic
-script often need taller lines[^size].
+became about three times as long in German and Italian, and shorter in
+Korean[^size]. Height changes too, since Thai, Devanagari, and Arabic script
+often need taller lines[^size].
 
 So let boxes size from their content, as
 [responsive design](../css-and-layout/responsive-design.md) already asks.
@@ -547,7 +547,7 @@ with `<bdi>`, or with `dir="auto"` on an element that holds only the name.
 
 [^ecma]:
     Ecma International. "ECMAScript 2027 Internationalization API Specification
-    (ECMA-402)." Draft of 23 December 2026. <https://tc39.es/ecma402/>
+    (ECMA-402)." Draft of 29 December 2026. <https://tc39.es/ecma402/>
 
 [^rfc9557]:
     Sharma, Bormann. "Date and Time on the Internet: Timestamps with Additional

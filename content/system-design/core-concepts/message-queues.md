@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [messaging, queues, streams, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [message queue, message broker, event stream]
 terms:
   Publish-subscribe: "#two-shapes-a-queue-and-a-log"
@@ -58,8 +58,8 @@ same move: checkout writes a message and returns.
   or shed work during it. A broker absorbs the burst, and consumers drain it at
   their own pace. This is _load levelling_, which trades delay for
   availability[^aws-backlog].
-- **Every new listener changes the caller.** Neither the producer nor the broker
-  knows who consumes, so you can add consumers without touching the producer.
+- **Every new listener changes the caller.** Behind a broker, the producer does
+  not know who consumes, so you can add consumers without touching the producer.
   This is
   [fan-out](../reliability/fan-out-and-fan-in.md#two-shapes)[^kreps-log].
 
@@ -85,12 +85,13 @@ them[^eip-competing], so adding consumers adds throughput. The broker tracks
 every message: handed out, acknowledged, then deleted[^kafka-design].
 
 A **log** is an append-only, totally ordered sequence of records, each numbered
-by its position, its _offset_[^kreps-log]. Reading removes nothing. Consumers
-that share one job form a _consumer group_. A record goes to one member of each
-group, and every group reads the whole log independently[^kafka-paper]. A
-group's entire state is the offset of the next record to read in each
-partition[^kafka-design]. Records leave when a retention rule says so, not when
-a consumer reads them[^kafka-intro].
+by its position[^kreps-log]. Kafka calls that number the
+_offset_[^kafka-design]. Reading removes nothing. Consumers that share one job
+form a _consumer group_. A record goes to one member of each group, and every
+group reads the whole log independently[^kafka-paper]. A group's entire state is
+the offset of the next record to read in each partition[^kafka-design]. Records
+leave when a retention rule says so, not when a consumer reads
+them[^kafka-intro].
 
 ```mermaid
 flowchart TD
@@ -232,13 +233,14 @@ partitions among its members. A consumer that takes over a partition starts from
 the last committed offset. So it processes again whatever the previous owner
 processed after that commit[^kafka-paper]. If the old owner had finished records
 0 to 7 but last committed offset 5, the new one repeats records 5, 6, and 7.
-Routine deploys cause reassignments too[^kafka-design].
+Routine deploys can cause reassignments too[^kafka-design].
 
 ### Poison messages and dead-letter queues
 
 A _poison message_ is one the consumer can never process: it is malformed, or it
-trips a bug. At-least-once delivery redelivers it forever. Where the system
-keeps order, the messages behind it wait until it is gone[^sqs-visibility].
+trips a bug. On its own, at-least-once delivery keeps redelivering it. Where the
+system keeps order, the messages behind it wait until it is
+gone[^sqs-visibility].
 
 The usual answer is to count deliveries and, past a limit, move the message to a
 _dead-letter queue_ (DLQ). This is a separate queue where the message waits for
@@ -305,7 +307,8 @@ to slow the producers down, which is
 ## In practice
 
 - **Kafka** was built at LinkedIn to carry log data to online and offline
-  consumers. It is a partitioned log with at-least-once delivery[^kafka-paper].
+  consumers[^kafka-paper]. It is a partitioned log, and by default it guarantees
+  at-least-once delivery[^kafka-design].
 - **RabbitMQ** calls its automatic acknowledgement mode unsafe, because a
   message counts as delivered the moment the broker sends it[^rabbitmq-acks].
 - **The shapes are converging.** Kafka's share groups let consumers of a log

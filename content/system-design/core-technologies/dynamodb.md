@@ -6,7 +6,7 @@ summary:
 type: technology
 status: reviewed
 tags: [databases, key-value, partitioning, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 covers: Amazon DynamoDB, as documented in November 2026
 aliases: [Amazon DynamoDB]
 terms:
@@ -73,7 +73,8 @@ has one of two forms[^ddb-partitions]:
   output picks the partition that stores the item. One value, one item.
 - **Partition key and sort key.** Many items can share a partition key when
   their sort keys differ. Those items are an _item collection_: DynamoDB keeps
-  them together, in sort key order.
+  them together, in sort key order. Without a local secondary index, it splits a
+  collection over several partitions when size or traffic requires it.
 
 Three read operations follow from that layout[^ddb-partitions][^ddb-capacity]:
 
@@ -276,8 +277,8 @@ index still costs 1.
   units to change at all[^ddb-capacity]. Large values belong in
   [Amazon S3](./amazon-s3.md).
 - **One partition's ceiling.** A partition delivers at most 3,000 read units and
-  1,000 write units a second[^ddb-partition-key]. A hotter key is throttled
-  whatever the table may use, and DynamoDB does not split for a single
+  1,000 write units a second[^ddb-partition-key]. A hotter item is throttled
+  whatever the table may use, because DynamoDB does not split for a single
   [hot](../core-concepts/sharding.md#hot-shards-and-skew) item[^ddb-paper].
 - **Throttling is a normal answer.** DynamoDB rejects a throttled request. To
   the caller that is an outage, although the service works as
@@ -340,11 +341,11 @@ partitions. Assume that no customer nears the ceiling.
 **Step 3 — Answer the question the key cannot.** "Which orders are late?" names
 no customer. Three designs, read with eventual consistency:
 
-| Design                                     | Items read | Read units per answer | Calls  | Index write units per second |
-| ------------------------------------------ | ---------- | --------------------- | ------ | ---------------------------- |
-| Scan the table, filter on status           | 50,000,000 | 12,500,000            | 97,657 | 0                            |
-| Global index on `status`, all attributes   | 5,000      | 1,250                 | 10     | 7,296                        |
-| Global index on `late`, 200-byte keys only | 5,000      | 125                   | 1      | 24                           |
+| Design                                   | Items read | Read units per answer | Calls  | Index write units per second |
+| ---------------------------------------- | ---------- | --------------------- | ------ | ---------------------------- |
+| Scan the table, filter on status         | 50,000,000 | 12,500,000            | 97,657 | 0                            |
+| Global index on `status`, all attributes | 5,000      | 1,250                 | 10     | 7,296                        |
+| Global index on `late`, 0.2 KB keys only | 5,000      | 125                   | 1      | 24                           |
 
 The Scan is out. The table's own writes cost 4,848 units a second. The `status`
 index adds 7,296, or 3,648 with keys only, because each status change deletes

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [performance, data-structures, hashing]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [Big O notation, time complexity, algorithmic complexity]
 terms:
   Asymptotic complexity: "#how-work-grows"
@@ -158,9 +158,11 @@ loop tens of times slower.
 Sorting libraries use the same fact. Go 1.27's sort switches to insertion sort,
 an `O(n²)` method, for pieces of 12 items or fewer[^gosort]. Rust's standard
 library does the same for slices of 20 items or fewer, under both its stable
-sort (driftsort) and its unstable one (ipnsort)[^rustsort]. On so few items the
-small constant beats the cleverer method. The [worked example](#worked-example)
-lets you move that crossing point.
+sort (driftsort) and its unstable one (ipnsort)[^rustsort]. On so few items,
+constant costs matter more than the growth class. Rust's source names code size
+as the reason. A cleverer method can win in a hot loop. In ordinary code, its
+larger size causes instruction cache misses that cancel the gain[^rustsort]. The
+[worked example](#worked-example) lets you move a crossing point like this.
 
 ### Hidden loops in ordinary code
 
@@ -313,10 +315,10 @@ the possible matches at once. In Russ Cox's 2007 test of one hostile pattern, a
 29-character string took Perl over 60 seconds and that method 20
 microseconds[^cox]. Rust's `regex` library guarantees `O(m × n)` for one search,
 with `m` the size of the pattern and `n` of the text. To get this, it gives up
-two features. _Backreferences_ match the same text again, and _look-around_
-checks the text next to a match without consuming it. Finding _all_ matches can
-still take `O(m × n²)`[^rustregex]. So limit input length too, especially when
-the pattern or the text comes from outside.
+features such as these two. _Backreferences_ match the same text again, and
+_look-around_ checks the text next to a match without consuming it. Finding
+_all_ matches can still take `O(m × n²)`[^rustregex]. So limit input length too,
+especially when the pattern or the text comes from outside.
 
 ### Hash flooding
 

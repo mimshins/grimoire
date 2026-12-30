@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [version-control, deployment]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [branching strategies, branching strategy]
 terms:
   Merge conflict: "#why-long-branches-hurt"
@@ -25,8 +25,8 @@ requires:
   it and the shared code change under each other, and the harder it is to join
   them.
 - In **trunk-based development** there is one shared branch, the _trunk_.
-  Everyone merges into it at least daily, directly or through a branch that
-  lives hours to a couple of days.
+  Everyone merges small changes into it, at least daily in DORA's definition.
+  They do it directly or through a branch that lives hours to a couple of days.
 - Unfinished work goes into the trunk switched off, behind a flag or an
   abstraction.
 - **Release branches** still make sense for software with several versions in
@@ -322,10 +322,12 @@ with other open work[^fowler]. That is his judgment from experience.
 ### What the evidence says
 
 DORA's 2016 and 2017 surveys linked three practices to better delivery speed and
-stability[^dora]. They are three or fewer active branches, merging into the
-trunk at least daily, and no code freezes. A _code freeze_ is a period when
-changes are blocked so a release can settle. In 2017, high performers' branches
-typically lasted hours, and low performers' lasted days[^dora17].
+stability[^dora]. They are few active branches, merging into the trunk at least
+daily, and no code freezes. DORA's page sets the limit at three or fewer
+branches[^dora], and its reports say fewer than three[^dora17][^dora19]. A _code
+freeze_ is a period when changes are blocked so a release can settle. In 2017,
+high performers' branches typically lasted hours, and low performers' lasted
+days[^dora17].
 
 Read this with its limits:
 
@@ -402,16 +404,16 @@ adds the line only to copies without conflicts[^pick]. Git 2.54 still kept it in
 a test after a resolved conflict, so read the message and add the line if it is
 missing.
 
-**Step 6 — Check the failure modes.** A branch that misses the daily merge is
-the signal to split the task, not to wait longer. A fix that exists only on 4.x
-is a future regression, so review every release-branch commit for its trunk
+**Step 6 — Check the failure modes.** A branch that outlives the two-day target
+is the signal to split the task, not to wait longer. A fix that exists only on
+4.x is a future regression, so review every release-branch commit for its trunk
 counterpart.
 
 **What this did not solve.** Each old version still costs a copy, a test run,
 and sometimes a rewrite per fix. That cost grows as 4.x drifts from the trunk.
 Only an end-of-support date removes it. In one sentence: merge to the trunk
-daily, hide what is unfinished, and branch only for versions that customers
-still run.
+every day or two, hide what is unfinished, and keep long-lived branches only for
+versions that customers still run.
 
 ## In an interview
 

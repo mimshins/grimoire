@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [fault-tolerance, availability, latency, idempotency, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [retries, backoff, exponential backoff with jitter]
 terms:
   Timeout: "#timeouts"
@@ -56,9 +56,10 @@ cause is gone[^builders-library].
 ### Timeouts
 
 A _timeout_ is the longest a caller will wait for a call to
-finish[^builders-library]. Amazon sets one on every remote call, and generally
-on calls between processes on the same host, covering both the connection and
-the request[^builders-library]. Three kinds are worth keeping apart:
+finish[^builders-library]. Amazon's best practice is to set one on every remote
+call, and generally on calls between processes on the same host. It covers both
+the connection and the request[^builders-library]. Three kinds are worth keeping
+apart:
 
 - **Connect timeout** — how long to wait for a connection.
 - **Request** (or read) **timeout** — how long to wait for the response.
@@ -74,7 +75,7 @@ effectively forever[^grpc-deadlines].
 
 If the timeout is too long, resources stay held while the caller waits. If it is
 too short, healthy requests fail and callers retry them. Then a small backend
-slowdown pushes every request into retries[^builders-library].
+slowdown can push every request into retries[^builders-library].
 
 So derive the value. Choose the rate of false timeouts you accept, say 0.1%.
 Then set the timeout at the matching percentile of the dependency's latency,
@@ -126,8 +127,8 @@ up earns nothing[^sre-cascading].
 ### Which failures to retry
 
 **Could a second attempt succeed?** HTTP separates client errors from server
-errors. A client error fails again if you resend the request unchanged, while a
-server error may not. Eventual consistency blurs that line,
+errors. A client error usually fails again if you resend the request unchanged,
+while a server error may not. Eventual consistency blurs that line,
 though[^builders-library]. `503` (temporary overload) and `429` (too many
 requests) both say "later". They may carry `Retry-After`, which says how long to
 wait[^rfc9110][^rfc6585], and that beats any computed backoff.
@@ -143,8 +144,9 @@ payment service takes it for a new one, the customer pays €160.
 
 HTTP lets a client repeat idempotent methods such as `PUT` after a lost
 response. It also says that a client should not automatically retry a
-non-idempotent one unless it knows the effect is idempotent[^rfc9110]. For a
-`POST` that charges something, the answer is an
+non-idempotent one. The exceptions are when it knows that the effect is
+idempotent, or that the first request was never applied[^rfc9110]. For a `POST`
+that charges something, the answer is an
 [idempotency key](../core-concepts/api-design.md#retries-and-idempotency-keys).
 
 ### Exponential backoff
@@ -243,9 +245,9 @@ client's requests. Suppose that the server rejects most requests. A limit of
 three attempts per request alone then lets load grow to just under three times.
 The budget holds it to about 1.1 times[^sre-overload].
 
-gRPC builds this as a token bucket per server. Each failed call takes a token,
-and each success returns `tokenRatio` tokens. Retries stop while the bucket is
-at or below half full[^grpc-retry].
+gRPC builds this as a token bucket per server name. Each call that fails with a
+retryable status takes a token, and each success returns `tokenRatio` tokens.
+Retries stop while the bucket is at or below half full[^grpc-retry].
 
 ### Retry amplification
 
@@ -266,8 +268,8 @@ counts the cost.
 - **Retries trade server work for availability:** cheap when failures are rare,
   harmful when they come from overload[^builders-library].
 - **Retry or stop calling.** A [circuit breaker](./circuit-breaker.md) stops
-  calls past an error threshold. Amazon finds that breakers are hard to test and
-  add time to recovery, and limits retries with a local token bucket
+  calls past an error threshold. Amazon finds that breakers can be hard to test
+  and can add time to recovery, and limits retries with a local token bucket
   instead[^builders-library].
 - **Wait or ask twice.** [Request hedging](./request-hedging.md#hedged-requests)
   sends a second copy after a short delay instead of waiting for a timeout. It
@@ -286,8 +288,8 @@ counts the cost.
 - **Synchronized retries.** Without jitter, clients that failed together compute
   the same waits and return as one spike.
 - **A timeout shorter than the normal tail.** It fails healthy requests, and
-  retries add their load. In one Amazon system a 20 ms timeout fired after
-  deployments, because the timer included the setup of a new secure
+  retries add their load. In one Amazon system a timeout of about 20 ms fired
+  after deployments, because the timer included the setup of a new secure
   connection[^builders-library].
 
 ## In practice
@@ -296,9 +298,9 @@ counts the cost.
   `grpc-retry-pushback-ms` metadata, which tells the client to retry after a
   delay, or not at all[^grpc-retry].
 - **AWS SDKs** describe a standard mode with these defaults:
-  - 3 attempts
+  - 3 attempts, or 4 for DynamoDB
   - a full-jitter wait of `random(0, 1) × min(20 s, base × 2^retry)`, with a 50
-    ms base for transient errors and 1 s for throttling
+    ms base for transient errors (25 ms for DynamoDB) and 1 s for throttling
   - a token-bucket retry quota that never delays a first attempt
 
   The reference marks this as the 2026 behavior, opt-in for now[^aws-sdk-retry].
@@ -369,8 +371,8 @@ the budget holds load near normal in both._
 - a 10% budget
 
 It keeps payment traffic at or under 1,100 requests a second, against 18,000
-before. Two problems remain. A long outage still fails every checkout after 2.5
-s, and failing fast is a
+before. Two problems remain. A long outage still fails every checkout, after a
+wait of up to 2.4 s. Failing fast is a
 [circuit breaker](./circuit-breaker.md#when-the-breaker-is-open) question.
 Payments must also still protect itself with [rate limiting](./rate-limiting.md)
 from callers that ignore these rules.

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [security, privacy, databases]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [privacy engineering, data privacy, PII]
 terms:
   Personal data: "#what-counts-as-personal"
@@ -25,7 +25,8 @@ requires:
 ## TL;DR
 
 - **Personal data** is any information about a person who can be identified,
-  directly or indirectly. Replacing names with codes does not end that.
+  directly or indirectly. Replacing names with codes does not end that for
+  anyone who can undo the codes.
 - The cheapest data to protect and delete is the data you never collected. Give
   every field a purpose and an expiry date.
 - One record turns into many copies in caches, indexes, logs, backups, a
@@ -178,13 +179,13 @@ called [data residency](../reliability/multi-region.md#data-residency).
 ### Deleting for real
 
 The _right to erasure_ is the GDPR's Article 17. It applies on listed grounds,
-for example when the data is no longer needed, or when the person withdraws the
-consent it rested on. It has exceptions, such as a legal obligation to keep the
-data. The organization must say what it did, or why it did not act, within one
-month. Action on complex or numerous requests can take two more months, if the
-person is told why in the first month. It must also tell recipients of the data
-about the erasure, unless that is impossible or takes disproportionate
-effort[^gdpr].
+for example when the data is no longer needed. Another ground is that the person
+withdraws the consent it rested on, and no other legal ground remains. It has
+exceptions, such as a legal obligation to keep the data. The organization must
+say what it did, or why it did not act, within one month. Action on complex or
+numerous requests can take two more months, if the person is told why in the
+first month. It must also tell recipients of the data about the erasure, unless
+that is impossible or takes disproportionate effort[^gdpr].
 
 For engineers, a request is a long-running job across many systems, and any step
 can fail. So treat it like any other distributed job.
@@ -251,8 +252,8 @@ within six months of the deletion request[^gcp].
 
 Expiry leaves one trap. A restore brings deleted people back. So keep the ledger
 outside the backup, and replay it on every restored system before the system
-serves traffic. Keep each ledger entry at least as long as the oldest backup
-that can hold the person. The EDPB recommends tracking erasure requests so that
+serves traffic. Keep each ledger entry until the last backup that can hold the
+person has expired. The EDPB recommends tracking erasure requests so that
 restored systems comply with them. It also found that many organizations had no
 specific procedure for erasure requests in backups, and often relied on backups
 expiring. It may issue guidance on what "without undue delay" means there[^cef].
@@ -326,7 +327,7 @@ _l-diversity_, asks each group to hold varied sensitive values.
 k-anonymity also says nothing about other releases. Two tables that are each
 safe can be joined or subtracted. The EDPB's draft guidance tests anonymity on
 three points. No record can be isolated, no record can be linked to other data,
-and nothing can be inferred about a person[^anon].
+and nothing specific and meaningful can be inferred about a person[^anon].
 
 _Differential privacy_ takes another route. It is a property of the computation,
 so it holds whatever else the attacker knows about people. It promises that each
@@ -527,7 +528,8 @@ plaintext copy of the data exists elsewhere.
 
 [^oeil]:
     European Parliament, Legislative Observatory, procedure file 2025/0360(COD),
-    "Digital Omnibus." Accessed December 2026.
+    "Simplification of the digital legislative framework – Digital Omnibus
+    (Omnibus VII)." Accessed December 2026.
     <https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2025/0360(COD)>
 
 [^ccpa]:
@@ -563,8 +565,8 @@ plaintext copy of the data exists elsewhere.
 
 [^netflix]:
     A. Narayanan and V. Shmatikov, "Robust De-anonymization of Large Datasets
-    (How to Break Anonymity of the Netflix Prize Dataset)." arXiv cs/0610105.
-    <https://arxiv.org/pdf/cs/0610105>
+    (How to Break Anonymity of the Netflix Prize Dataset)." arXiv
+    cs/0610105v2, 2007. <https://arxiv.org/pdf/cs/0610105>
 
 [^ldiv]:
     A. Machanavajjhala, J. Gehrke, D. Kifer and M. Venkitasubramaniam,

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [agentic-coding, agents]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [agent fleet]
 terms:
   Git worktree: "#one-worktree-each"
@@ -58,8 +58,9 @@ Some of a job must happen in order: agree an interface, then build on it, then
 merge. That part is _serial_. The rest is _parallel_, and more agents can share
 it. A job takes one agent 10 hours, and 2 of them are serial. Four agents split
 the other 8 hours, so they need 2 + 8/4 = 4 hours. That is only 2.5 times as
-fast. _Amdahl's law_, first argued for computer processors, turns this into a
-formula[^amdahl].
+fast. _Amdahl's law_ is the formula for this. It is named after Gene Amdahl, who
+made the argument for computer processors in 1967, in words and a
+chart[^amdahl].
 
 $$\text{speedup} = \frac{1}{s + (1 - s)/N}$$
 
@@ -182,8 +183,8 @@ For more separation, give each agent its own _container_ or _virtual machine_. A
 container isolates processes, files, and network. A virtual machine simulates a
 whole computer. Anthropic's compiler experiment ran each agent in a Docker
 container that cloned a shared repository[^compiler]. As of December 2026, a
-Claude Code cloud session gets a fresh virtual machine, and databases must be
-started in each session[^ccenv].
+Claude Code cloud session gets a fresh virtual machine when Anthropic hosts the
+environment, and databases must be started in each session[^ccenv].
 
 | Setup              | Separates                          | Costs                                       |
 | ------------------ | ---------------------------------- | ------------------------------------------- |
@@ -348,11 +349,11 @@ most of that hard-task gain[^lyu]. So try such a cheaper fix first.
 Reports of large runs show what is possible when a company spends heavily on its
 own tools. Each one is the vendor's own account.
 
-| Report                              | What the vendor reports                                                                                    | Read it with care because                                                                                                           |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Anthropic, February 2026[^compiler] | 16 agents, nearly 2,000 sessions, a 100,000-line C compiler that builds Linux 6.9 on three processor types | Existing test suites and a reference compiler judged the work. It still calls GCC for one step, and fixes often broke other things. |
-| Cursor, February 2026[^cursor]      | Thousands of agents on a web browser, a peak of about 1,000 commits an hour during a week                  | The browser was not meant for use. Cursor accepted a steady error rate and expects a final cleanup pass.                            |
-| Anthropic, December 2026[^scale]    | About 43,000 agents running at once on its most-used internal platform in October                          | The same report says message and code volume almost certainly overstate the gain in productivity.                                   |
+| Report                              | What the vendor reports                                                                                    | Read it with care because                                                                                                                 |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Anthropic, February 2026[^compiler] | 16 agents, nearly 2,000 sessions, a 100,000-line C compiler that builds Linux 6.9 on three processor types | Existing test suites and a reference compiler judged the work. It still relies on GCC for some steps, and fixes often broke other things. |
+| Cursor, February 2026[^cursor]      | Thousands of agents on a web browser, a peak of about 1,000 commits an hour during a week                  | The browser was not meant for use. Cursor accepted a steady error rate and expects a final cleanup pass.                                  |
+| Anthropic, December 2026[^scale]    | About 43,000 agents running at once on its most-used internal platform in October                          | The same report says message and code volume almost certainly overstate the gain in productivity.                                         |
 
 Cursor moved from equal agents to planners that hand narrow tasks to workers,
 each with its own copy of the repository. It also removed a central agent that
@@ -465,7 +466,7 @@ combined result before it lands, for example with a merge queue.
 [^brun]:
     Yuriy Brun, Reid Holmes, Michael D. Ernst, David Notkin, "Proactive
     detection of collaboration conflicts." ESEC/FSE, 2011.
-    <https://homes.cs.washington.edu/~mernst/pubs/vc-conflicts-fse2011.pdf>
+    <https://people.cs.umass.edu/~brun/pubs/pubs/Brun11fse.pdf>
 
 [^ccenv]:
     Anthropic, "Configure cloud environments." Claude Code documentation.
@@ -473,8 +474,7 @@ combined result before it lands, for example with a merge queue.
 
 [^compiler]:
     Nicholas Carlini, "Building a C compiler with a team of parallel Claudes."
-    Anthropic engineering, 2026.
-    <https://www.anthropic.com/engineering/building-c-compiler>
+    Anthropic, 2026. <https://www.anthropic.com/research/building-c-compiler>
 
 [^cooper]:
     Arpandeep Khatua, Hao Zhu, and others, "CooperBench: Why coding agents

@@ -6,7 +6,7 @@ summary:
 type: appendix
 status: reviewed
 tags: [postgresql, sql, operations]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: B
 ---
 
@@ -113,8 +113,8 @@ Find out who read from that slot first. A change feed has to start again with a
 fresh copy. A standby can catch up if it reaches the archive
 (`restore_command`), and then it needs a new slot of the same name.
 
-A slot that's already `lost` shows nothing under `keeps`. Alert on `wal_status`
-too. Never delete files in `pg_wal` by hand.
+A slot that was `lost` to the size limit shows nothing under `keeps`. Alert on
+`wal_status` too. Never delete files in `pg_wal` by hand.
 
 ### What costs the most
 
@@ -209,15 +209,15 @@ UNION ALL
 
 ### NULL
 
-| You write                 | With a null in it            | Write this                    |
-| ------------------------- | ---------------------------- | ----------------------------- |
-| `x = NULL`, `x <> 7`      | Unknown, so the row is gone  | `IS NULL`, `IS DISTINCT FROM` |
-| `x NOT IN (SELECT …)`     | Never true                   | `NOT EXISTS`                  |
-| `count(x)`, `avg(x)`      | Nulls are skipped            | `count(*)` to count rows      |
-| `sum(x)` over no rows     | `NULL`, and not 0            | `coalesce(sum(x), 0)`         |
-| `CHECK (x > 0)`           | Passes                       | Add `NOT NULL`                |
-| `UNIQUE (a, b)`           | Two nulls count as different | `UNIQUE NULLS NOT DISTINCT`   |
-| `jsonb_set(doc, path, x)` | The whole document is `NULL` | `coalesce` around the value   |
+| You write                 | With a null in it                  | Write this                    |
+| ------------------------- | ---------------------------------- | ----------------------------- |
+| `x = NULL`, `x <> 7`      | Unknown, so the row is gone        | `IS NULL`, `IS DISTINCT FROM` |
+| `x NOT IN (SELECT …)`     | Never true with a null in the list | `NOT EXISTS`                  |
+| `count(x)`, `avg(x)`      | Nulls are skipped                  | `count(*)` to count rows      |
+| `sum(x)` over no rows     | `NULL`, and not 0                  | `coalesce(sum(x), 0)`         |
+| `CHECK (x > 0)`           | Passes                             | Add `NOT NULL`                |
+| `UNIQUE (a, b)`           | Two nulls count as different       | `UNIQUE NULLS NOT DISTINCT`   |
+| `jsonb_set(doc, path, x)` | The whole document is `NULL`       | `coalesce` around the value   |
 
 ### Writing
 
@@ -293,7 +293,7 @@ first, and pages after that. Leave the milliseconds for last.
 | `Sort Method: external merge  Disk:` | The sort didn't fit in `work_mem`                      | An index in that order, or `SET LOCAL`   |
 | `Batches: 8` on a hash               | The hash table went to disk in pieces                  | `SET LOCAL work_mem`                     |
 | `$1` where a value should be         | A generic plan                                         | `plan_cache_mode`, if the data is uneven |
-| `Index Searches: 600`                | A skip scan, or a long `IN` list                       | Fine once. All day, build the index      |
+| `Index Searches: 600`                | A skip scan, a long `IN` list, or 600 loops            | Fine once. All day, build the index      |
 | `Trigger for constraint …` is slow   | A foreign key without an index on the referencing side | Index that column                        |
 | `never executed`                     | The step wasn't needed                                 | Nothing                                  |
 

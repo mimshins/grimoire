@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [agents, llm, testing]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [computer use, browser agents, GUI agent]
 terms:
   Set-of-marks: "#what-the-model-sees"
@@ -115,10 +115,11 @@ point at.
 
 **Generated scripts.** The model writes a short program against a browser
 automation library, and your application runs it in an isolated environment.
-OpenAI's guide presents this first, with Playwright or PyAutoGUI, and offers
-structured actions as the alternative[^openai]. One script can loop over fifty
-rows in one model call. It can also do fifty wrong things in one call, so the
-limits must live in the functions that the script can reach[^openaiconsent].
+OpenAI's guide recommends this for calling its API directly with GPT-6 Astra,
+and names Playwright and PyAutoGUI as libraries. It keeps structured actions as
+the alternative[^openai]. One script can loop over fifty rows in one model call.
+It can also do fifty wrong things in one call, so the limits must live in the
+functions that the script can reach[^openaiconsent].
 
 The three combine. _Set-of-marks_ sits between the first two: software draws a
 numbered label on each region of the screenshot, and the model answers with a
@@ -282,11 +283,11 @@ that moment[^openaiconsent].
 **A site's rules.** A site's terms of service may forbid automated access, and a
 user's request does not remove them. The law is still moving, as one United
 States case shows. Amazon sued Perplexity over its browser agent under a federal
-and a California computer access law. In August 2026, an appeals court lifted an
-early order that had blocked the agent on Amazon. It held that the user, with
-the agent as a tool, was the one accessing the site. It said that it set no
-general rule for AI agents, and that Amazon could still regulate access through
-its terms[^amazon].
+and a California computer access law. In August 2026, an appeals court threw out
+an early order against the agent, which had been on hold during the appeal. On
+the facts before it, the court found that the user, with the agent as a tool,
+was the one accessing the site. It said that it set no general rule for AI
+agents, and that Amazon could still regulate access through its terms[^amazon].
 
 On 30 November, the trial court dropped the federal claim for the desktop
 browser. It let that claim continue for the iPhone and iPad version, where
@@ -376,6 +377,7 @@ As of December 2026, the offers differ mostly in who names the target and how.
 | Anthropic, `computer_toolset_20260801` | 17 mouse, keyboard and view tools            | Pixels of the screenshot you send[^claude]               |
 | Anthropic, `browser_toolset_20260801`  | Browser tools with page tree and screenshots | Element references, or pixels in the page view[^browser] |
 | OpenAI, code execution or `computer`   | Scripts, or structured actions               | Code, or screen positions[^openai]                       |
+| OpenAI, `BrowserToolset` in its SDK    | Page reading and controls as function tools  | Element references that your driver issues[^openai]      |
 | Google, Gemini computer use            | Browser, mobile and desktop actions          | A grid from 0 to 999[^gemini]                            |
 | Microsoft, Fara1.5 (open weights)      | Browser models of 4B, 9B and 27B             | Pixels in the screenshot[^fara]                          |
 
@@ -393,12 +395,12 @@ state with code or a model.
 - **OSWorld** has 369 desktop tasks[^audit]. **OSWorld 2.0**, published in June
   2026, has 108 long workflows that take a skilled person a median of about 1.6
   hours. Its authors ran agents on screenshots with a budget of 500 steps. In
-  July 2026, their best setup completed 20.6% of tasks. Its partial score, which
-  also credits steps passed along the way, was 54.8%. An agent that does most of
-  a workflow and misses the last step raises only the second number. By 23
-  December, on a later release of the tasks, the project's leaderboard showed
-  44.3% completed for its best official run on all 108. Other submitters claimed
-  up to 47.2%[^osworld].
+  that paper, their best setup completed 20.6% of tasks. Its partial score,
+  which also credits steps passed along the way, was 54.8%. An agent that does
+  most of a workflow and misses the last step raises only the second number. By
+  27 December, on a later release of the tasks, the project's leaderboard showed
+  44.3% completed for its best official run on all 108. The best result that a
+  submitter reported for all 108 was 51.9%[^osworld].
 - **WebArena** tests agents on self-hosted copies of websites.
   **WebArena-Verified** is a release in which each of its 812 tasks, reference
   answers and graders was reviewed by hand[^webarena].
@@ -539,8 +541,7 @@ whether the tasks look like yours. Graders can be wrong in both directions.
 
 [^gemini]:
     Google, "Computer use." Gemini API documentation,
-    <https://ai.google.dev/gemini-api/docs/computer-use>. Accessed
-    December 2026.
+    <https://aistudio.google.com/docs/computer-use>. Accessed December 2026.
 
 [^fara]:
     Microsoft Research AI Frontiers, "Fara1.5-9B." Model card, 2026,
@@ -570,7 +571,7 @@ whether the tasks look like yours. Graders can be wrong in both directions.
 [^osworld]:
     XLANG Lab and collaborators, "OSWorld 2.0: Benchmarking Computer Use Agents
     on Long-Horizon Real-World Tasks." arXiv:2606.29537, 2026,
-    <https://arxiv.org/abs/2606.29537>. Official leaderboard, data of 23
+    <https://arxiv.org/abs/2606.29537>. Official leaderboard, data of 27
     December 2026,
     <https://osworld-v2.xlang.ai/static/data/leaderboard/official-results.json>.
 

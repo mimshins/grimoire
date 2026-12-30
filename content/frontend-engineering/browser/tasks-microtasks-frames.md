@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [browser, performance, latency, concurrency]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [browser event loop, main thread scheduling]
 terms:
   Main thread: "#one-thread-for-everything"
@@ -141,7 +141,8 @@ shown about 18 frames in that time, and it shows none.
 task still waits for its turn. Browsers also add delay on purpose:
 
 - **Nesting.** A timer set from a timer counts one level deeper. Past five
-  levels, a delay below 4 ms becomes 4 ms[^html-timers].
+  levels, the standard turns a delay below 4 ms into 4 ms[^html-timers]. WebKit,
+  the engine of Safari, does so only after ten levels[^webkit-timer].
 - **Hidden pages.** Browsers slow timers in background tabs to save power.
   Firefox on desktop uses a minimum of 1 second[^mdn-timeout]. Chrome checks
   timers about once a second. For long timer chains it can go to once a minute,
@@ -243,8 +244,8 @@ A **long task** is one that takes more than 50 ms. The Long Tasks API reports
 them, and as of December 2026 only Chromium has it[^bcd]. The number comes from
 a response target[^longtasks]. The RAIL guide says that a reaction within 100 ms
 feels immediate[^rail]. An input may arrive just after a task started. If no
-task runs longer than 50 ms, the input waits at most 50 ms, and 50 ms remain to
-handle it[^longtasks].
+task runs longer than 50 ms and the browser takes the input next, it waits at
+most 50 ms. Then 50 ms remain to handle it[^longtasks].
 
 So 50 ms is a ceiling derived from a design goal, and it is not a law of human
 perception. It is also far longer than a frame. A 40 ms task is not "long", yet
@@ -271,12 +272,12 @@ a new task with one of three priorities: `user-blocking`, `user-visible` (the
 default), or `background`. A task can also be cancelled through an
 `AbortSignal`, the platform's standard cancel switch[^mdn-yield].
 
-| Tool                    | Chromium | Firefox | Safari       |
-| ----------------------- | -------- | ------- | ------------ |
-| `scheduler.postTask()`  | 94       | 142     | No           |
-| `scheduler.yield()`     | 129      | 142     | No           |
-| `requestIdleCallback()` | 47       | 55      | Preview only |
-| `isInputPending()`      | 87       | No      | No           |
+| Tool                    | Chromium | Firefox | Safari        |
+| ----------------------- | -------- | ------- | ------------- |
+| `scheduler.postTask()`  | 94       | 142     | No            |
+| `scheduler.yield()`     | 129      | 142     | No            |
+| `requestIdleCallback()` | 47       | 55      | Behind a flag |
+| `isInputPending()`      | 87       | No      | No            |
 
 The table gives the first version with support, as of December 2026[^bcd].
 Because Safari lacks `scheduler.yield()`, you need a fallback:
@@ -428,10 +429,12 @@ input.addEventListener("input", () => void search(input.value));
 | Filter on every key         | 300 ms       | 3,600 ms                         |
 | Debounce 200 ms             | 300 ms       | 2,150 ms                         |
 | Slice and cancel            | 10 ms        | 1,950 ms                         |
-| Same, `setTimeout` fallback | 10 ms        | at least 2,042 ms                |
+| Same, `setTimeout` fallback | 10 ms        | at least 2,026 ms                |
 
-The fallback adds 4 ms to 23 of the 29 yields, because the first six have no
-forced delay.
+The fallback row uses Safari's rule, because Safari is the browser that needs
+the fallback. It adds 4 ms to 19 of the 29 yields, because the first ten have no
+forced delay[^webkit-timer]. By the standard's rule only the first six are free,
+and the result comes after at least 2,042 ms.
 
 **Step 6 — Name what this did not solve.** Sliced filtering shows nothing new
 until the user pauses for 300 ms, because each letter cancels the run. It also
@@ -480,8 +483,8 @@ between two of them.
 <details>
 <summary>Where does the number 50 in "long task" come from?</summary>
 
-From a goal of responding within 100 ms. An input can wait at most one 50 ms
-task, which leaves 50 ms to handle it.
+From a goal of responding within 100 ms. An input that runs next waits for at
+most one 50 ms task, which leaves 50 ms to handle it.
 
 </details>
 
@@ -508,6 +511,11 @@ task, which leaves 50 ms to handle it.
 [^html-timers]:
     WHATWG. "HTML Standard: Timers and microtask queuing." Living standard.
     <https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#timers>
+    Accessed December 2026.
+
+[^webkit-timer]:
+    WebKit. "DOMTimer.cpp," `maxTimerNestingLevelForOneShotTimers`.
+    <https://github.com/WebKit/WebKit/blob/main/Source/WebCore/page/DOMTimer.cpp>
     Accessed December 2026.
 
 [^weblong]:

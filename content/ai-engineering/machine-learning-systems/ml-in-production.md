@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [machine-learning, deployment, observability]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [MLOps, machine learning operations]
 terms:
   Label (machine learning): "#a-model-is-trained-not-written"
@@ -212,8 +212,8 @@ receives inputs unlike the ones it learned from, and nothing raises an error.
 Google's Rules of ML uses the term more widely, for any difference in
 performance between training and serving, whatever its cause[^rules].
 
-Skew can come from two definitions that drift apart, such as "the last 14 days"
-and "the last two calendar weeks"[^mltest]. Omar logs in on 9, 10, 11, 16, and
+Skew can come from two definitions that drift apart[^mltest], such as "the last
+14 days" and "the last two calendar weeks". Omar logs in on 9, 10, 11, 16, and
 17 March, and the model scores him on Wednesday 18 March. Training would count 5
 logins in the last 14 days. Serving counts the last two full calendar weeks,
 which end on Sunday 15 March, and finds 3. If the model flags 4 logins or fewer,
@@ -302,8 +302,8 @@ bring a better outcome. Booking.com looked at 23 cases where a new model was
 compared with a working one. It set the gain measured offline beside the gain in
 a business measure in a randomized trial, and found no correlation[^booking].
 The sample is small, so its 90% interval, −0.45 to 0.27, still allows a weak
-link. The authors also warn that this is one company, one shared business
-measure, and improvements on models that already worked.
+positive link. The authors also warn that this is one company, one shared
+business measure, and improvements on models that already worked.
 
 ### Going stale
 
@@ -357,8 +357,8 @@ measured this offline for ad clicks, in a 2014 paper. Going from weekly to daily
 training cut its prediction error (a form of log loss) by about 1%[^facebook].
 The authors note that most of their feature experiments gained less than that.
 Your curve may be flat for months. Every automatic retrain must pass the same
-release checks, because a bad day of data makes a bad model. Set any threshold
-such as "flag above 0.8" again, because the new model's scores can
+release checks, because a bad day of data can make a bad model. Set any
+threshold such as "flag above 0.8" again, because the new model's scores can
 differ[^debt].
 
 ## Trade-offs

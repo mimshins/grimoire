@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, locks, rate-limiting, concurrency]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 10
 terms:
   advisory lock: "#a-lock-on-a-number"
@@ -880,9 +880,11 @@ For someone who wants to hurt you it's far too late.
   lock can't protect anything outside etcd, unless that resource checks a
   version number.[^etcd]
 
-The move is small if you've kept to `Acquire` and `Allow`. The callers stay as
-they are, and only the two functions change. The payouts and their primary key
-stay in Postgres in any case.
+For the limits, the move is small if you've kept to `Allow` and `AllowInWindow`.
+The callers stay as they are, and only the two functions change. A lease that
+moves away loses `Guard`, because the check and the write no longer share a
+transaction. Then `payouts` has to refuse old tokens itself, as in exercise 6.
+The payouts and their primary key stay in Postgres in any case.
 
 ## Cheat sheet
 

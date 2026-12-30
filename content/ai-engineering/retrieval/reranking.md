@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [retrieval, llm]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [reranker, two-stage retrieval]
 terms:
   Cross-encoder: "#cross-encoders"
@@ -43,8 +43,8 @@ Fast searches often find such a passage and then place it badly. BM25 is the
 classic
 [keyword scoring formula](../../system-design/core-technologies/elasticsearch.md#the-inverted-index-and-relevance).
 On MS MARCO, a public test set of web passages, BM25 had the right passage among
-its first 1,000 results 81% of the time. It rarely had it near the top. A neural
-model that reordered those same 1,000 roughly doubled the ranking
+its first 1,000 results 81% of the time. It seldom ranked that passage first. A
+neural model that reordered those same 1,000 roughly doubled the ranking
 score[^colbert]. The candidates were the same, and only the order changed.
 
 The cause is that the first search must be cheap for millions of documents.
@@ -191,10 +191,12 @@ may be less sensitive, so shuffle your own input and compare.
 
 LLM reranking can be slow. A 2024 study reranked 100 passages with the open
 model Flan-T5-large on one GPU. Pointwise scoring took 0.6 seconds per query,
-and a sorted form of pairwise took 16. Listwise took 54, in a setup unlike the
-table above. This small model reads a short input, so the study used windows of
-4 passages, repeated 5 times, for 245 calls[^setwise]. RankGPT's authors also
-trained a small model to imitate a large one, to avoid the cost[^rankgpt].
+and a sorted form of pairwise took 16. Listwise that writes out the order took
+54, in a setup unlike the table above. Reading the order from the model's
+probabilities instead took 10. This small model reads a short input, so the
+study used windows of 4 passages, repeated 5 times, for 245 calls[^setwise].
+RankGPT's authors also trained a small model to imitate a large one, to avoid
+the cost[^rankgpt].
 
 ### Measuring a ranking
 
@@ -299,7 +301,7 @@ worse on Recall@10 than the first search alone[^drowning]. Recall@10 is the
 share of relevant documents that reach the top 10.
 
 The authors found _phantom hits_, which are unrelated documents that a reranker
-scores highly. For a claim about children with malaria, one reranker placed a
+scores highly. For a claim about sick children in Gabon, one reranker placed a
 text about a dishwasher near the top. Their guess is that rerankers train on too
 few irrelevant examples. A listwise LLM, tested up to 1,000 candidates, did not
 decline as N grew[^drowning]. The rerankers tested date from 2024.

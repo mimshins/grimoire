@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, evaluation]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [confabulation]
 terms:
   Grounding: "#grounding"

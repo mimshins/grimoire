@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [partitioning, hashing, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [hash ring]
 terms:
   Virtual nodes: "#virtual-nodes"
@@ -251,17 +251,18 @@ Two schemes outside the family compete with it:
 - **Unstable node identity.** A node's position may come from something that
   changes on restart, such as an address. A restart then looks like one node
   leaving and another joining, and keys move for no reason.
-- **Returning cache nodes.** A cache node that drops out and comes back still
-  holds what it had before it left. Those entries may be stale by now, and the
-  ring routes requests straight back to them.
+- **Returning cache nodes.** A cache node that drops out and comes back without
+  a restart still holds what it had before it left. Those entries may be stale
+  by now, and the ring routes requests straight back to them.
 
 ## In practice
 
 - **Dynamo-style stores** place data on a ring with virtual nodes and replicate
   along it[^dynamo].
 - **[Network load balancers](../networking-and-security/load-balancing.md#hashing-for-affinity)**
-  use a consistent-hashing table so that a connection keeps reaching the same
-  backend when the set of backends or balancers changes[^maglev].
+  such as Maglev use a consistent-hashing table. With it, a connection will
+  likely keep reaching the same backend when the set of backends or balancers
+  changes[^maglev].
 - **Not everything uses a ring.** Redis Cluster uses fixed hash slots with an
   explicit slot-to-node map[^redis].
 
@@ -275,13 +276,13 @@ the tier without a miss storm, and to keep it safe when a node dies.
 
 **Step 1 — Rule out modulo.** With `hash(key) % n`, going from 12 to 16 nodes
 changes the owner of 75% of the keys in one moment. Three quarters of the cache
-goes cold at once, which is seven times the budget.
+goes cold at once, which is more than seven times the budget.
 
 **Step 2 — Use a ring, and grow one node at a time.** On a ring, the four new
 nodes take about a quarter of the keys between them. If you add them together,
 that is still 25%, which is over budget. If you add them one at a time, each
-join moves between 6% and 8% of the keys. The cache then warms up again before
-the next node joins.
+join moves about 6% to 8% of the keys. The cache then warms up again before the
+next node joins.
 
 ```chart
 type: bar

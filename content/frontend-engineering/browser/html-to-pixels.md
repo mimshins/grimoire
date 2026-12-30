@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [performance, browser, frontend, security]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [critical rendering path, browser rendering pipeline]
 terms:
   DOM: "#from-bytes-to-a-tree"
@@ -247,11 +247,11 @@ site, so isolation does not promise it a process of its own.
 Engines differ here and in their internals. _Blink_ is the engine of Chromium,
 _WebKit_ of Safari, and _Gecko_ of Firefox. Status is as of December 2026.
 
-| Engine | Words in its own documents                        | Site isolation                                                                                                                                                                                                                  |
-| ------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Blink  | Main thread, compositor thread, Viz process[^rng] | On desktop for all sites since Chrome 67. Android isolates only some sites[^chrome-isolation]                                                                                                                                   |
-| WebKit | Render tree, WebContent process[^webkit-intro]    | Enabled by default in the source for browsers and web apps on macOS and iOS on 12 December 2026[^webkit-commit]. Safari release notes up to the 27.4 beta of 15 December do not mention it[^safari-notes]                       |
-| Gecko  | Frame tree, display list, WebRender[^gecko]       | On desktop for all users since Firefox 95[^firefox-95]. Android release notes announced it for version 147[^firefox-android], but the current release source still lists it as an opt-in Firefox Labs experiment[^firefox-labs] |
+| Engine | Words in its own documents                        | Site isolation                                                                                                                                                                                                                                                                        |
+| ------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Blink  | Main thread, compositor thread, Viz process[^rng] | On desktop for all sites since Chrome 67. Android isolates only some sites[^chrome-isolation]                                                                                                                                                                                         |
+| WebKit | Render tree, WebContent process[^webkit-intro]    | Enabled by default in the source for browsers and web apps on macOS and iOS on 12 December 2026[^webkit-commit]. Safari release notes up to the 27.4 beta of 15 December do not mention it[^safari-notes]                                                                             |
+| Gecko  | Frame tree, display list, WebRender[^gecko]       | On desktop for all users since Firefox 95[^firefox-95]. Android release notes announced it for version 147[^firefox-android]. The defaults in the version 162 source still isolate nothing in the release channel, unless Mozilla's experiment system overrides them[^firefox-nimbus] |
 
 In Gecko, layout produces a display list, a list of drawing commands, which a
 separate GPU process renders on some platforms[^gecko]. The HTML standard fixes
@@ -329,7 +329,7 @@ _Figure: Taking the script out of the parser's way matters far more than where
 it sits in the head._
 
 **What this did not solve.** From 300 to 550 ms the button is visible and the
-script has not run. Make it work without the script, for example as a real
+script has not finished. Make it work without the script, for example as a real
 submit button in a form, or people who click early get nothing.
 [Rendering the content in HTML on the server](../rendering-and-architecture/where-to-render.md#rendering-on-each-request)
 is what lets it appear at all before JavaScript.
@@ -473,7 +473,7 @@ With another site in a different process, its data is not in that memory.
     Mozilla. "Firefox for Android 147.0 Release Notes." 13 January 2026.
     <https://www.firefox.com/en-US/firefox/android/147.0/releasenotes/>
 
-[^firefox-labs]:
-    Mozilla. Firefox for Android interface strings, "Website isolation," release
-    branch. Accessed December 2026.
-    <https://github.com/mozilla-firefox/firefox/blob/release/mobile/android/fenix/app/src/main/res/values/strings.xml>
+[^firefox-nimbus]:
+    Mozilla. Firefox for Android feature defaults, `fission`, release branch at
+    version 162. Accessed December 2026.
+    <https://github.com/mozilla-firefox/firefox/blob/release/mobile/android/fenix/app/nimbus.fml.yaml>

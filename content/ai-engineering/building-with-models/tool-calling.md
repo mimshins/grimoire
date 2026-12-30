@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [function calling, tool use]
 terms:
   Tool definition: "#describing-a-tool"
@@ -23,7 +23,7 @@ requires:
 - In _tool calling_, the model runs nothing. It writes a function name and
   arguments, **your code** runs the function, and you send the result back as a
   message.
-- Every definition you send is input
+- Every definition the model sees is input
   [tokens](../model-foundations/tokens.md#what-a-token-is) on every request.
   Large tool sets cost money and can lower accuracy.
 - Design tools for the model: a few that match whole tasks, clear descriptions,
@@ -236,8 +236,9 @@ refunds of one order can both be real, the key needs a part that tells them
 apart. The service must also still remember the key when the retry arrives,
 because keys expire.
 
-With streaming, run calls only after the reply ended normally. Anthropic warns
-that after any other stop reason, the last call may be incomplete[^strict].
+With streaming, run calls only after the reply has ended with the stop reason
+for tool calls. Anthropic warns that after any other stop reason, the last call
+may be incomplete[^strict].
 
 ### Many tools
 
@@ -256,14 +257,17 @@ past 30 to 50[^search].
 _Tool search_
 [keeps most definitions out of the context](../agents/context-engineering.md#loading-on-demand).
 You mark tools as deferred, the model searches for what it needs, and only those
-definitions are loaded. Anthropic, OpenAI and Gemini each offer it through a
-`defer_loading` flag[^advanced][^openai][^gemini]. Anthropic reports higher
-accuracy with large libraries in its tests. Opus 4 rose from 49% to 74%, and
-Opus 4.5 from 79.5% to 88.1%[^advanced].
+full definitions are loaded. Anthropic, OpenAI and Gemini each offer it through
+a `defer_loading` flag[^advanced][^openai][^gemini]. Anthropic leaves a deferred
+tool out of the context completely[^search]. OpenAI and Gemini still show the
+name and description of a single deferred function, so there you mostly save its
+parameters[^openaisearch][^gemini]. Anthropic reports higher accuracy with large
+libraries in its tests. Opus 4 rose from 49% to 74%, and Opus 4.5 from 79.5% to
+88.1%[^advanced].
 
-The price is a search step, and a new way to fail. The search matches the query
-against names and descriptions, so a vaguely described tool can be
-missed[^search]. Keep your most used tools loaded.
+The price is a search step, and a new way to fail. Anthropic's search matches
+the query against the names and descriptions of tools and their arguments. A
+vaguely described tool can be missed[^search]. Keep your most used tools loaded.
 
 ### Calling tools from code
 
@@ -346,7 +350,10 @@ tokens before counting any conversation.
 3,000 tokens, the search tool is about 500[^advanced], and three tools found by
 search add 1,800. At most 5,300 tokens plus 286 is 5,586 per request. Anthropic
 runs the search inside a request[^search], so the ticket still needs four. That
-is about 22,000 tokens per ticket, or 77% less.
+is about 22,000 tokens in the context per ticket, or 77% less. Your request
+still sends all 40 definitions. Anthropic says that definitions loaded by search
+count as input tokens, and it does not say how the deferred ones are
+billed[^search]. So treat 77% as less context to read, and check your bill.
 
 **3. Batch the reads.** The order and the parcel tracking are independent. One
 after the other, they take three model turns and two calls: 4.5 + 0.8 = 5.3
@@ -365,7 +372,7 @@ Then it calls the payment service with a timeout and the key
 ```figure
 name: tool-exchange
 alt:
-  Six messages of one refund request, between your code, the model and the user.
+  Six steps of one refund request, between your code, the model and the user.
   A selector adds a failure, such as an invented tool name or a timeout.
 guide:
   - "**The numbered rows** are the steps in order. The text above each title says
@@ -454,8 +461,7 @@ says so.
 
 [^gemini]:
     Google. "Function calling with the Gemini API." Gemini API documentation.
-    <https://ai.google.dev/gemini-api/docs/function-calling> Accessed
-    December 2026.
+    <https://aistudio.google.com/docs/function-calling> Accessed December 2026.
 
 [^handle]:
     Anthropic. "Handle tool calls." Claude Platform documentation.
@@ -484,7 +490,7 @@ says so.
 
 [^writing]:
     Anthropic. "Writing effective tools for AI agents." Engineering blog, 2025.
-    <https://www.anthropic.com/engineering/writing-tools-for-agents>
+    <https://www.anthropic.com/research/writing-tools-for-agents>
 
 [^search]:
     Anthropic. "Tool search tool." Claude Platform documentation.
@@ -494,7 +500,12 @@ says so.
 [^advanced]:
     Bin Wu and others, Anthropic. "Introducing advanced tool use on the Claude
     Developer Platform." Engineering blog, 2025.
-    <https://www.anthropic.com/engineering/advanced-tool-use>
+    <https://www.anthropic.com/research/advanced-tool-use>
+
+[^openaisearch]:
+    OpenAI. "Tool search." OpenAI API documentation.
+    <https://developers.openai.com/api/docs/guides/tools-tool-search> Accessed
+    December 2026.
 
 [^ptc]:
     Anthropic. "Programmatic tool calling." Claude Platform documentation.

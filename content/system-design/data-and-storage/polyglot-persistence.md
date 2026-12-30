@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [databases, data-modeling, consistency]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 terms:
   System of record: "#system-of-record-and-derived-data"
   Derived data: "#system-of-record-and-derived-data"
@@ -62,7 +62,7 @@ that best meets them[^infoq].
 
 ### System of record and derived data
 
-Every piece of data in a polyglot system has exactly one _system of record_.
+Every piece of data in a polyglot system needs exactly one _system of record_.
 This is the store that first accepts a write to that fact, and its value wins
 when copies disagree. Every other copy is _derived data_, such as a cache entry,
 a search document, a row in an analytics table, or a precomputed graph. The
@@ -109,18 +109,19 @@ stores. They differ in what happens when something fails.
   [Change Data Capture](./change-data-capture.md).
 - **An event log.** Changes go into a durable, ordered log such as
   [Kafka](../core-technologies/kafka.md), and each derived store is a consumer
-  that applies them in order. Because every consumer sees the same order, the
-  race disappears. Because each consumer remembers its position, a store that
-  was down resumes where it stopped and loses nothing[^dual]. Making the log
-  itself the record is
+  that applies them in order. Kafka keeps order only within a partition[^dual],
+  so all changes to one record must go to the same one. Because every consumer
+  sees the same order, the race disappears. Because each consumer remembers its
+  position, a store that was down resumes where it stopped and loses
+  nothing[^dual]. Making the log itself the record is
   [event sourcing](./cqrs-and-event-sourcing.md#event-sourcing-state-as-a-fold-over-events).
   To tell that from change data capture, ask where a change is recorded first:
   in the log, or in the database.
 - **Rebuild from the source.** A job periodically recomputes the derived store
   from the system of record. It is slow and coarse but self-healing, because
-  tonight's run overwrites whatever went wrong yesterday. A log can do the same.
-  A new consumer that starts at the beginning of the log builds a new derived
-  store from history[^dual].
+  tonight's run overwrites whatever went wrong yesterday. A log can do the same
+  if it still holds the full history. A new consumer that starts at the
+  beginning of the log builds a new derived store from it[^dual].
 
 The log-based methods have one cost. Consumers update their stores
 asynchronously, so a reader of a derived store may not see its own latest
@@ -133,8 +134,8 @@ alt:
   price of one product changes from $20 to $25 to $30 during a day. With dual
   writes, a failed write or an application crash leaves derived stores
   permanently wrong. With change data capture, the same failures leave stores
-  briefly behind, and they catch up. With a nightly rebuild, every store is a
-  day behind and is repaired at the next run.
+  briefly behind, and they catch up. With a nightly rebuild, every store is up to
+  a day behind and catches up at the next run that succeeds.
 guide:
   - "**The top box** is the system of record. Its price is always the truth."
   - "**The middle box** is the sync method: the application writing each store,
@@ -265,8 +266,9 @@ Then a dedicated store, fed from the source, pays for itself.
   better. Fowler also cites The Guardian, which felt a definite productivity
   gain from MongoDB over its previous relational store[^fowler].
 - **Log-fed derived stores**: Kleppmann draws his design from building data
-  systems at LinkedIn. The design writes every change to a totally ordered log,
-  and builds databases, caches, and indexes by consuming that log[^dual].
+  systems at LinkedIn and at startups. The design writes every change to a
+  totally ordered log, and builds databases, caches, and indexes by consuming
+  that log[^dual].
 
 ## Worked example
 
@@ -340,12 +342,12 @@ the index from the restored database. Search serves the old index during those
 sample, so you find drift in a day, not in months.
 
 **The result.** The design adds two new stores instead of four. It has one
-system of record, a log-based feed that only lags, and a 17-minute rebuild that
-doubles as the index's backup. It did not solve the cost of running three more
-systems. Elasticsearch, Redis, and Kafka each need monitoring, upgrades, and
-someone who understands them. It also did not solve the problem of the seller
-who edits a listing and does not see the change in search for a moment. That
-page has to read from PostgreSQL.
+system of record, a log-based feed that can resume after a failure, and a
+17-minute rebuild that doubles as the index's backup. It did not solve the cost
+of running three more systems. Elasticsearch, Redis, and Kafka each need
+monitoring, upgrades, and someone who understands them. It also did not solve
+the problem of the seller who edits a listing and does not see the change in
+search for a moment. That page has to read from PostgreSQL.
 
 ## In an interview
 
@@ -355,7 +357,7 @@ a second store appears on the whiteboard.
 
 **Say it in one breath:** "PostgreSQL is the system of record. Search and cache
 derive from it through change data capture, so the application writes to one
-place. The copies only ever lag, and we can always rebuild them."
+place. The copies can lag, and we can always rebuild them."
 
 **Then name the cost:** every added store is another system to run, back up, and
 keep consistent. So I would add each one only for a pattern the main database

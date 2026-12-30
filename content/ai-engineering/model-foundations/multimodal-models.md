@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, multimodal, vision, speech]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [multimodal LLM]
 terms:
   Vision-language model: "#how-an-image-becomes-tokens"
@@ -278,8 +278,9 @@ Video input is mostly a series of images plus sound. In static mode, Gemini by
 default samples one frame per second and adds the audio. Google warns that fast
 action can lose detail[^geminivideo]. At about 70 tokens a
 frame[^geminiresolution], ten minutes is 42,000 tokens before the audio. The
-video guide says 258 a frame[^geminivideo], or 155,000, so count on your model.
-Gemini Helium by default fetches long videos in parts[^geminivideo].
+video guide says 66 a frame at low resolution and 258 otherwise[^geminivideo].
+At 258, ten minutes is 155,000, so count on your model. Gemini Helium by default
+fetches long videos in parts[^geminivideo].
 
 Output is a different job. Some models emit image tokens that are decoded into
 pixels[^chameleon], and providers also offer separate image generation
@@ -456,8 +457,7 @@ image, scale the box back to the original. After that, treat it as approximate.
 
 [^geminiresolution]:
     Google. "Media resolution." Gemini API documentation.
-    <https://ai.google.dev/gemini-api/docs/media-resolution> Accessed
-    December 2026.
+    <https://aistudio.google.com/docs/media-resolution> Accessed December 2026.
 
 [^claudepdf]:
     Anthropic. "PDF support." Claude API documentation.
@@ -466,7 +466,7 @@ image, scale the box back to the original. After that, treat it as approximate.
 
 [^geminidoc]:
     Google. "Document understanding." Gemini API documentation.
-    <https://ai.google.dev/gemini-api/docs/document-processing> Accessed
+    <https://aistudio.google.com/docs/document-processing> Accessed
     December 2026.
 
 [^blind]:
@@ -488,7 +488,7 @@ image, scale the box back to the original. After that, treat it as approximate.
 
 [^geminivideo]:
     Google. "Video understanding." Gemini API documentation.
-    <https://ai.google.dev/gemini-api/docs/video-understanding> Accessed
+    <https://aistudio.google.com/docs/video-understanding> Accessed
     December 2026.
 
 [^whisper]:

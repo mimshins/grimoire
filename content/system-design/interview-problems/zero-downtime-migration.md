@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [databases, distributed-systems, deployment, reliability]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/replication.md
 ---
@@ -20,10 +20,10 @@ requires:
   up to five seconds at the switch, but none fails or is lost.
 - For a move that keeps the table's shape, let the database **replicate
   itself**, pause writes, switch, and replicate backwards so you can return.
-- If the application writes to both databases, the two drift apart. To prevent
-  that, record each change in the same transaction as the write.
-- If the shape must change, or customers must move a few at a time, build a
-  **change-capture pipeline**.
+- If the application writes to both databases, the two can drift apart. To
+  prevent that, record each change in the same transaction as the write.
+- If the shape must change and many code paths write orders, or customers must
+  move a few at a time, build a **change-capture pipeline**.
 
 ## The problem
 
@@ -51,8 +51,11 @@ end with the old table gone. These are givens of the exercise:
 
 **Assumptions:**
 
-- _Both databases run PostgreSQL and the table keeps its columns and keys._ We
-  are moving to get room, not to redesign.
+- _Both databases run PostgreSQL 18 and the table keeps its columns and keys._
+  We are moving to get room, not to redesign.
+- _The old database already runs with `wal_level = logical`,_ set at an earlier
+  planned restart. Solutions 1 and 3 need that setting, and PostgreSQL 18 reads
+  it only when the server starts[^pg-wal].
 - _Every order has a primary key,_ a value naming exactly one row, so a copy can
   tell which row an update belongs to.
 - _Orders change but the business almost never deletes them,_ because it keeps
@@ -133,8 +136,8 @@ _snapshot_, a frozen view of one instant. Then it applies every later change in
 the order the old database committed them[^pg-arch]. The changes come from the
 old database's
 [write-ahead log](../core-concepts/transactions.md#durability-and-the-log), the
-record it already keeps of everything it does. The copy and the changes join at
-one exact point, so old data never lands on new data. If the snapshot holds
+record it already keeps of every change it makes. The copy and the changes join
+at one exact point, so old data never lands on new data. If the snapshot holds
 order 7 as `unpaid`, the payment is a later change, and it is applied after the
 copied row.
 
@@ -151,14 +154,16 @@ with that time.
 
 **Switching.** Servers reach the database through a _connection pooler_. This is
 a small proxy, such as PgBouncer, that shares database connections among many
-clients and can hold new requests. You also need a _log sequence number_ (LSN),
-which is a position in the log. With it you can say "everything up to here has
-arrived".
+clients and can hold new requests. PgBouncer pauses a whole database entry of
+its configuration, reads included[^pgbouncer]. So give writes an entry of their
+own, and send reads through another. You also need a _log sequence number_
+(LSN), which is a position in the log. With it you can say "everything up to
+here has arrived".
 
 ```mermaid
 sequenceDiagram
     accTitle: The switch with replication
-    accDescr: The operator tells the pooler to hold writes and stops writes on the old database. After the new database reaches the old one's last log position, the operator sets the ID counter. The operator then starts reverse replication and releases the held writes to the new database.
+    accDescr: The operator tells the pooler to hold writes and stops writes on the old database. After the new database reaches the old one's last log position, the operator sets the ID counter. The operator then starts reverse replication, sends reads to the new database, and releases the held writes to it.
     participant P as Pooler
     participant O as Old database
     participant N as New database
@@ -169,6 +174,7 @@ sequenceDiagram
     N-->>P: reached the last LSN
     P->>N: set the ID counter
     N->>O: start reverse replication
+    P->>N: send reads
     P->>N: release held writes
 ```
 
@@ -177,34 +183,37 @@ written to at any moment._
 
 1. Wait until _replication lag_, how far the new database is behind, is near
    zero.
-2. Hold writes at the pooler, and let running ones finish or cancel them. Then
-   revoke write access on the old database, so a forgotten script cannot write
-   there.
+2. Hold writes at the pooler, and let running ones finish, because a cancelled
+   write is a failed one. Then revoke write access on the old database, so a
+   forgotten script cannot write there. It still answers reads.
 3. Wait until the new database passes the old one's LSN[^figma].
 4. Fix the ID counter. A _sequence_ is the counter that numbers new rows.
    Replication does not keep it up to date, so new rows would reuse
    numbers[^pg-limits]. The first new order would ask for a number that an old
    order has, and the primary key would refuse it. Set it to the old value plus
    a margin, say a million, and do the same before any return.
-5. Drop the forward subscription, start replicating new to old, and release the
-   writes to the new database. Figma starts its reverse stream here too[^figma].
+5. Drop the forward subscription and start replicating new to old. Turn off the
+   initial copy (`copy_data = false`)[^pg-sub], because the old table already
+   has the rows. Figma starts its reverse stream here too[^figma].
+6. Send reads to the new database, and release the writes to it.
 
 One second of lag is 500 changes, which take a tenth of a second to apply. So
 most of the pause is the steps themselves. Script them, and if they are not done
-in 5 seconds, release the writes to the old database.
+in 5 seconds, give the old database its write access back and release the writes
+there.
 
-- **Good at:** little to build, and no application change. The database keeps
-  the order of changes.
+- **Good at:** little to build. The application only needs separate connections
+  for reads and writes. The database keeps the order of changes.
 - **Costs:** one switch for everyone at once, between nearly identical tables.
 - **Breaks when:** the copy cannot keep up, or the data needs transforming. A
-  stalled copy also makes the old database keep log until
+  stalled copy also makes the old database keep log, by default until
   [its disk fills](../data-and-storage/change-data-capture.md#failure-modes).
 
 ### Solution 2 — The application writes both
 
 Here the application does the work, so it can transform data on the way. The
 obvious version is a _dual write_: after you save an order to the old database,
-you save it to the new one. The two databases then drift apart:
+you save it to the new one. The two databases can then drift apart:
 
 ```mermaid
 sequenceDiagram
@@ -254,8 +263,9 @@ backfill that skipped newer records[^notion].
    [feature flag](../../software-engineering/delivery/feature-flags.md), a
    configuration switch that you can turn off without a new release. A customer
    who just ordered still reads the old database, because it is ahead.
-4. Hold writes, drain the outbox, and flip. The new database becomes the truth
-   and feeds its own outbox back to the old one.
+4. Hold writes, drain the outbox, set the ID counter as in Solution 1, and flip.
+   The new database becomes the truth and feeds its own outbox back to the old
+   one.
 
 Stripe describes a similar staged move between two tables, in which the
 application writes both for a while[^stripe].
@@ -321,10 +331,15 @@ Start with a test shop, then 1% of shops, then more. The pipeline copies in both
 directions, so it tags what it writes and skips tagged changes. Without the tag,
 one change would circle forever.
 
+Both databases also number new orders during these weeks. Give each its own
+range of IDs, above every existing ID. Cap the old database's counter below the
+new range. Otherwise two shops' orders could get the same number, and the copy
+of one would collide with the other.
+
 - **Good at:** a mistake hits one slice, which you can move back.
 - **Costs:** the most to build, because you need a capture tool, a stream, a
-  consumer, and a routing table. Both databases serve for weeks, and reports
-  over all shops read both.
+  consumer, and a routing table. Both databases serve for weeks, and in either
+  one, a report over all shops sees some of them slightly late.
 - **Breaks when:** there are no clean slices. If an order's transaction also
   updates stock that all shops share, that transaction ends up split across two
   databases.
@@ -355,7 +370,9 @@ and wait before you drop it.
 - **The shape changes too.** Solution 2 if a few known code paths write orders,
   Solution 3 if many do.
 - **One switch for everyone is too risky.** Solution 3.
-- **A few minutes of downtime are fine.** Stop writes, copy, check, switch.
+- **The table is small, and a few minutes of downtime are fine.** Stop writes,
+  copy, check, switch. At 20 MB/s, five minutes copy only 6 GB, and our 1 TB
+  would take 14 hours.
 
 ### When only the shape changes, in one database
 
@@ -367,7 +384,7 @@ adds the new form beside the old one and removes the old form only at the end:
 2. Write both columns in one transaction.
 3. Backfill in batches.
 4. Switch reads.
-5. Drop the old column later.
+5. Stop writing the old column, and drop it later.
 
 The danger is the _lock_, which makes one statement wait for another. Unless
 documented otherwise, `ALTER TABLE` takes the `ACCESS EXCLUSIVE` lock, which
@@ -375,7 +392,7 @@ blocks even reads[^pg-alter][^pg-locks].
 
 | Statement                            | On a large table                                 | Safer                                   |
 | ------------------------------------ | ------------------------------------------------ | --------------------------------------- |
-| Add a column with a constant default | Quick, no rewrite[^pg-alter]                     | Already safe                            |
+| Add a column with a constant default | Quick, no rewrite[^pg-alter]                     | Only needs `lock_timeout`, see below    |
 | Change a column's type               | Usually rewrites[^pg-alter]                      | Expand and contract                     |
 | Add a `CHECK` every row must satisfy | Scans while blocking reads and writes[^pg-alter] | `NOT VALID`, then `VALIDATE`[^pg-alter] |
 | `CREATE INDEX`                       | Blocks writes[^pg-locks]                         | `CREATE INDEX CONCURRENTLY`             |
@@ -450,8 +467,22 @@ return.
 ## Sources
 
 [^figma]:
-    Figma. "The growing pains of database architecture."
+    Liang. "The growing pains of database architecture." Figma, 2023.
     <https://www.figma.com/blog/how-figma-scaled-to-multiple-databases/>
+
+[^pg-wal]:
+    PostgreSQL Global Development Group. "Write Ahead Log: wal_level."
+    PostgreSQL 18 Documentation, section 19.5.
+    <https://www.postgresql.org/docs/18/runtime-config-wal.html#GUC-WAL-LEVEL>
+
+[^pgbouncer]:
+    PgBouncer. "Usage: PAUSE." PgBouncer documentation, 2026.
+    <https://www.pgbouncer.org/usage.html>
+
+[^pg-sub]:
+    PostgreSQL Global Development Group. "CREATE SUBSCRIPTION." PostgreSQL 18
+    Documentation.
+    <https://www.postgresql.org/docs/18/sql-createsubscription.html>
 
 [^pg-arch]:
     PostgreSQL Global Development Group. "Logical Replication: Architecture."

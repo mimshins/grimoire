@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [distributed-systems, deployment, databases]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../../software-engineering/architecture/modular-monolith.md
   - ../../software-engineering/architecture/strangler-fig.md
@@ -177,12 +177,13 @@ that you can undo.
 Zhamak Dehghani advises you to decouple what matters and changes often, together
 with its data. She also advises moving a capability before its callers, as
 promotions goes before buying[^dehghani]. Teams new to services should first
-warm up on a small one (here, email). That rehearses the pipeline, monitoring
-and
-[on-call](../../software-engineering/working-in-a-team/incident-response.md#being-on-call)[^dehghani].
-Fowler sets a minimum before you run services at all. It is quick server
-provisioning (setting up a new machine), monitoring, and deployment within a
-couple of hours[^prereq].
+warm up on a small one, which rehearses the pipeline and monitoring[^dehghani].
+Here that is email, and it also rehearses
+[on-call](../../software-engineering/working-in-a-team/incident-response.md#being-on-call).
+The steps below follow promotions, the first part that cures the pain. Fowler
+sets a minimum before you run services at all. It is quick server provisioning
+(setting up a new machine), monitoring, and deployment within a couple of
+hours[^prereq].
 
 **1. Boundary.** The new _Promotions service_ takes the discount rules and the
 `campaigns`, `coupons` and `redemptions` tables. Orders, carts and catalog stay.
@@ -346,7 +347,8 @@ copy it back by hand, or fix the bug while customers wait.
 that decides it is that one team must release alone, and its failures must not
 become everyone's. Solution 1 gets much of the way cheaply and is also the first
 step of Solution 2, so you waste nothing. If the shared pipeline still holds the
-team back, extract the service, and stop there.
+team back, extract the service, and stop there. Email is at most the rehearsal
+for it.
 
 **Measure whether it helped.** DORA defines
 [five delivery measures](../../software-engineering/delivery/continuous-integration.md#what-the-evidence-says),
@@ -364,9 +366,9 @@ anything.
 If you turn these measures into goals, you invite people to game
 them[^dora-metrics]. Also watch checkout errors and **how often one feature
 needs both deployables**. If that is common, merge the service back. Segment, a
-company that forwards events to partners, had more than 140 services. Three
-engineers were spending most of their time keeping them running, so it merged
-them into one[^segment].
+company that forwards events to partners, ran that part as more than 140
+services. Three engineers were spending most of their time keeping them running,
+so it merged them into one[^segment].
 
 **Choose differently when:**
 

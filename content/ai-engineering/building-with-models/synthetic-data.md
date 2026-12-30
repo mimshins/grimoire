@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, training, evaluation]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [synthetic data generation, generated training data]
 terms:
   Mode collapse (generated data): "#keeping-variety"
@@ -84,7 +84,7 @@ download, show how far practice goes:
 ### Generating with a model
 
 The basic loop is _prompt, sample, filter, keep_. **Self-Instruct**, published
-in 2023, made it well known[^selfinstruct]. It starts from 175 tasks written by
+in 2023, is an early example[^selfinstruct]. It starts from 175 tasks written by
 people. The model sees a few of them and invents new instructions, then writes
 inputs and outputs for each. A filter drops an instruction that is too similar
 to one already in the pool, and the pool feeds the next round[^selfinstruct].
@@ -128,8 +128,8 @@ Later methods change where the items come from:
   descriptions of people from web text, such as a moving company driver. Adding
   one to a prompt changes what gets written[^personas].
 
-The Phi-4 team warns that the seeds decide a lot. Small errors in a seed led to
-severe quality drops in the documents derived from it[^phi4].
+The Phi-4 team warns that the seeds decide a lot. Small errors in a seed can
+cause severe quality drops in the documents derived from it[^phi4].
 
 ### Keeping variety
 
@@ -154,9 +154,10 @@ prompts[^personas]. The usual ways to make prompts differ are:
 One request then asks for a short, angry chat message from a moving company
 driver. The next starts from a real ticket and asks for a long, polite email.
 
-Attributes also help you find bias. Yu and colleagues asked ChatGPT for news
-text with a plain prompt that only named the topic. A classifier placed 68% of
-the items in North America and 0.69% in Africa[^attrprompt]. Prompts with random
+Attributes also help you find bias. Yu and colleagues asked ChatGPT for New York
+Times news with a plain prompt that added only the topic. A classifier placed
+68% of the items in North America and 0.69% in Africa. The newspaper's real
+articles leaned towards North America too[^attrprompt]. Prompts with random
 attributes gave better downstream models than prompts with fixed
 ones[^attrprompt].
 
@@ -197,9 +198,10 @@ training. That is the same problem as
 [benchmark contamination](../evaluation-and-safety/llm-evaluation.md#public-benchmarks),
 and matching words is not enough. Yang and colleagues tuned a Llama-2 13B model
 on reworded test questions from a public benchmark, MMLU. It scored 85.9%, and
-word-overlap checks did not detect the copies[^rephrased]. They also found a
-reworded test item in a code dataset that GPT-3.5 generated[^rephrased]. So
-never give test cases to the generator, and search for near matches in meaning.
+word-overlap checks did not detect the copies[^rephrased]. They also found 21
+reworded items of a coding benchmark, HumanEval, in a dataset that GPT-3.5
+generated[^rephrased]. So never give test cases to the generator, and search for
+near matches in meaning.
 
 ### Model collapse
 
@@ -360,14 +362,15 @@ text[^carlini].
 A second case is data made by a model that you tuned on private records. Meeus
 and colleagues gave an attacker only the synthetic text. The attacker then had
 to guess whether a given record was in the tuning data. On three public datasets
-the attacker scored 0.68 to 0.77 on a scale where 0.5 is guessing and 1 is
-always right[^canary]. This is close to a worst case. The researchers planted
-unusual records, repeated each one 12 times, and gave the attacker comparison
-models built from the same data[^canary]. So it shows what can leak, and not the
-average risk.
+the attacker's best scores were 0.68 to 0.77, on a scale where 0.5 is guessing
+and 1 is always right[^canary]. This is close to a worst case. The researchers
+planted test records, repeated each one 12 times, and gave the attacker
+comparison models built from the same data[^canary]. So it shows what can leak,
+and not the average risk.
 
 The same study tried _differential privacy_, which adds noise during training so
-that any single record has a limited effect. At the one setting they tested, the
+that any single record has a limited effect. They tested one privacy setting,
+with planted records on which the attack had scored 0.53 to 0.65. There the
 attack fell to guessing[^canary].
 [Handling Personal Data](../../system-design/security/personal-data.md#anonymous-is-harder-than-it-looks)
 explains the guarantee and its price.

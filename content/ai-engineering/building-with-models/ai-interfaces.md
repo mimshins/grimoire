@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, product-design, human-in-the-loop, accessibility]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [AI user experience, AI UX]
 terms:
   Calibrated trust: "#letting-people-check"
@@ -240,8 +240,8 @@ _and_ on incorrect ones. Without sources, an explanation raised agreement with
 right answers from 67% to 78%, and with wrong answers from 78% to 83%. Clickable
 sources increased reliance on correct answers and reduced it on incorrect ones.
 Visible inconsistencies in an explanation also reduced reliance on wrong
-answers[^kim25]. It was one study with yes-or-no questions chosen to be hard, so
-treat the size of each effect as local.
+answers[^kim25]. It was one study with two-choice questions chosen to be hard,
+so treat the size of each effect as local.
 
 So show what a person needs to check:
 
@@ -385,7 +385,7 @@ have their own rules, and this entry is not legal advice.
   designs worst[^bucinca]. So keep such steps for decisions where a missed error
   is expensive, and leave them out where a wrong draft costs seconds.
 - **Hedging against usefulness.** Express doubt only where you have a reason,
-  because it costs trust[^kim24].
+  because it can cost trust[^kim24].
 - **No AI at all.** A search box, a template, or a rule may give the same value
   with a predictable failure. Keep that option in the comparison.
 

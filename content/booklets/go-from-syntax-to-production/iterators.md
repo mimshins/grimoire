@@ -303,9 +303,9 @@ _Figure: The loop pays for the pages it reaches, and Marit's never left the
 first._
 
 Memory shrinks along with the waiting. All the shifts together take 9.6 MB, at
-48 bytes each, and one page takes 24 KB. Nadia, whose loop does run to the end,
-still waits forty seconds. But she sees the first line after a tenth of one, and
-the program needs no more memory for four years than for a day.
+48 bytes each, and one page takes 24 KB. A loop that does run to the end still
+takes forty seconds. But its first line appears after a tenth of one, and the
+program needs no more memory for three years than for a day.
 
 ### Calling it does nothing
 
@@ -321,9 +321,9 @@ an iterator cheap to create. It also means that a wrong address, an expired
 password, or a canceled context won't be noticed on this line. It comes out in
 the loop, maybe much later and in somebody else's code.
 
-The `ctx` goes in at the point where the sequence is made, since `yield` has no
-room for one. If the caller cancels it halfway, the next `Fetch` fails, and that
-brings us to the comment we left in the code.
+The `ctx` goes in at the point where the sequence is made, since an iterator
+takes only `yield`. If the caller cancels it halfway, the next `Fetch` fails,
+and that brings us to the comment we left in the code.
 
 ## Page three doesn't answer
 
@@ -639,7 +639,8 @@ loop, and it's as bad an idea here as in
 The other side of this is that the file stays open for as long as your loop body
 takes. Send an email in each turn, and the file is open for as many emails as
 there are lines. For a file that's harmless. For a database connection it isn't,
-and [chapter 18](./databases.md) opens with that evening.
+and [chapter 18](./databases.md) opens with an evening when the connections ran
+out.
 
 ## Can you loop over it twice?
 
@@ -714,7 +715,8 @@ In `reflect`, a type's methods, parameters, and results became sequences in Go
 on those.
 
 You don't have to hunt for old loops. `go fix`, rebuilt in Go 1.26, rewrites the
-ones it's sure about:[^go126][^modernize]
+ones it's sure about.[^go126][^modernize] The second rewrite below needs Go
+1.27:[^go127]
 
 ```text
 -	for _, n := range strings.Split("a,b", ",") {
@@ -1263,6 +1265,10 @@ Solutions are in [appendix A](./solutions.md).
     The Go Authors, [_Go 1.26 Release Notes_](https://go.dev/doc/go1.26),
     sections "Go command" and "reflect", 2026.
 
+[^go127]:
+    The Go Authors, [_Go 1.27 Release Notes_](https://go.dev/doc/go1.27),
+    section "Go command", entry "go fix", 2026.
+
 [^modernize]:
     The Go Authors,
     [Package `modernize`](https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize),
@@ -1295,7 +1301,7 @@ Solutions are in [appendix A](./solutions.md).
 
 [^py-howto]:
     A. M. Kuchling,
-    [_Functional Programming HOWTO_](https://docs.python.org/3/howto/functional.html),
+    [_Functional programming guide_](https://docs.python.org/3/howto/functional.html),
     section "Passing values into a generator", Python 3 documentation.
 
 [^mdn-protocol]:

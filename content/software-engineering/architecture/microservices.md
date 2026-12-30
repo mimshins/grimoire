@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [architecture, distributed-systems, availability]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [microservice, microservice architecture]
 terms:
   Independent deployability: "#independent-deployability"
@@ -32,7 +32,7 @@ requires:
 - A synchronous chain multiplies availabilities and adds latencies: five
   services at 99.9% make a request that is 99.5% available.
 - Services that you must release together are a **distributed monolith**, with
-  all of the costs and none of the benefit. A
+  all of the costs and without the main benefit. A
   [modular monolith](./modular-monolith.md) serves a small team better, and also
   a domain that the team does not yet understand.
 
@@ -72,7 +72,7 @@ dozen people per service down to one person per service[^lf].
 ### Independent deployability
 
 A service is _independently deployable_ when its team can put a new version into
-production while every other service stays as it is. It is the main reason to
+production while every other service stays as it is. It is one main reason to
 make components services instead of libraries, because a changed library forces
 you to redeploy the whole application[^lf]. People also list other properties,
 such as separate scaling, separate technology and separate failure. They are
@@ -266,7 +266,7 @@ harder refactoring across boundaries[^monofirst] and more to operate.
 Fowler's baseline is that without these you should not use the style at all:
 
 - rapid provisioning of servers
-- monitoring that detects technical and business problems
+- monitoring that detects serious technical problems quickly
 - rapid and reversible deployment through a pipeline
 - developers and operations working closely, including on incidents[^prereq]
 
@@ -295,7 +295,7 @@ Each split also turns function calls into problems of their own:
 - **A new product or an unfamiliar domain.** Boundaries will move, and moving
   them across services is expensive[^monofirst][^newman].
 - **A system that is not too complex for a monolith.** Fowler's guideline is not
-  to consider microservices otherwise, because the premium slows a team
+  to consider microservices otherwise, because the premium can slow a team
   down[^premium].
 - **Software your customers install.** Newman leans toward a monolith there,
   because running many services on machines you do not control is
@@ -506,5 +506,6 @@ intended boundaries, but it does not by itself untangle an existing codebase.
     Engineering, 2020. <https://www.uber.com/blog/microservice-architecture/>
 
 [^segment]:
-    Noonan. "Goodbye Microservices." Twilio Segment engineering blog, 2018.
+    Noonan. "Goodbye Microservices: From 100s of problem children to 1
+    superstar." Twilio Segment engineering blog, 2018.
     <https://www.twilio.com/en-us/blog/developers/best-practices/goodbye-microservices>

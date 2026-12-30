@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents, agentic-coding]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [coding agent]
 terms:
   Repository map: "#finding-the-code"
@@ -44,7 +44,7 @@ A coding agent does those steps itself. That matters because a real change is
 more than writing code. Someone also has to find the right place and check that
 nothing else broke.
 [SWE-bench](../evaluation-and-safety/agent-evaluation.md#coding-benchmarks) is a
-test made of real bug reports from open-source projects. On it, one study
+test made of real issue reports from open-source projects. On it, one study
 compared the two styles with the same model, GPT-4 Turbo, in 2024. An agent
 solved 12.47% of the tasks. A setup that retrieved files once and asked for a
 patch, with no loop, solved 1.31%[^swea].
@@ -106,7 +106,7 @@ same shape.
 ### Finding the code
 
 A large repository holds far more text than fits in the input, so the agent must
-choose what to read. It has five main ways, and most products combine several.
+choose what to read. It has five main ways, and one product can combine several.
 
 | Way                  | What it does                                   | What it costs                                         |
 | -------------------- | ---------------------------------------------- | ----------------------------------------------------- |
@@ -122,9 +122,9 @@ only file paths unless the model asks for matching lines. As of December 2026 it
 is on by default only in some setups, such as Windows. On macOS and Linux the
 model normally runs `grep` and `find` as shell commands[^cctools]. The size of
 the results is the main cost of a search. In the SWE-agent study, showing search
-results one at a time did worse than giving no search tool at all, 12.0% against
-15.7% of tasks. A summarized list reached 18.0%. These runs used a set of 300
-tasks[^swea].
+results one at a time did worse than giving no special search tool, 12.0%
+against 15.7% of tasks. A summarized list reached 18.0%. These runs used a set
+of 300 tasks[^swea].
 
 A **repository map** is a short outline of the codebase that goes into the input
 before the model asks. Aider, an open-source coding tool, parses the code with
@@ -279,7 +279,8 @@ machine needs your dependencies installed, or the agent cannot run your tests.
 
 Four kinds of evidence exist, and they answer different questions.
 
-**Randomized trials** give some developers the tool and not others, by chance.
+**Randomized trials** decide by chance which developers get the tool, or which
+tasks may use it.
 
 - Three trials at Microsoft, Accenture and another large company covered 4,867
   developers with a completion assistant. Pooled, they estimate 26% more

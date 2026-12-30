@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [tokenizer, tokenization]
 terms:
   Token: "#what-a-token-is"
@@ -253,10 +253,11 @@ At these ratios, a reply of 200 tokens in English takes 608 in Arabic and 3,010
 in Shan. An output limit of 1,000 tokens looks generous in an English test. It
 still holds the Arabic reply, and it cuts the one in Shan after a third.
 
-Newer vocabularies narrowed the gap and did not close it. A 2026 preprint
-measured OpenAI's `o200k_base`. It needs 1.57 times the English count for Hindi
-and 5.01 times for Odia.[^indic] The older tokenizer needed about 12 times for
-Odia.[^petrov] So measure your own languages on your own model.
+Newer vocabularies narrowed the gap for most languages and did not close it. A
+2026 preprint measured OpenAI's `o200k_base`. It needs 1.57 times the English
+count for Hindi and 5.01 times for Odia.[^indic] The older tokenizer needed
+about 12 times for Odia.[^petrov] So measure your own languages on your own
+model.
 
 **Code.** Indentation and line breaks are tokens too. One study tested code
 completion in Java, Python, C++, and C#. Removing formatting cut input tokens by
@@ -534,4 +535,4 @@ limits or budgets while your counter says they fit.
 
 [^google-guide]:
     Google. "Understand and count tokens." Gemini API documentation. Accessed
-    December 2026. <https://ai.google.dev/gemini-api/docs/tokens>
+    December 2026. <https://aistudio.google.com/docs/tokens>

@@ -37,6 +37,14 @@ const draws = (p: number, space: number) =>
   Math.sqrt(-2 * space * Math.log1p(-p));
 assert.ok(Math.abs(collision(23, 365) - 0.5) < 0.01);
 
+// The same probability without the approximation, for spaces that are small.
+const exactCollision = (n: number, space: number) => {
+  let distinct = 1;
+  for (let i = 1; i < n; i++) distinct *= 1 - i / space;
+  return 1 - distinct;
+};
+assert.ok(Math.abs(exactCollision(23, 365) - 0.5073) < 0.0001);
+
 console.log("\nBirthday bound");
 console.log(
   `UUIDv4 (122 bits): 50% at ${draws(0.5, 2 ** 122).toExponential(2)}, one in a million at ${draws(1e-6, 2 ** 122).toExponential(2)}`,
@@ -46,7 +54,7 @@ console.log(
 );
 for (const n of [8, 32, 96]) {
   console.log(
-    `${n} workers picking random 10-bit ids: ${(100 * collision(n, 1024)).toFixed(1)}% share one`,
+    `${n} workers picking random 10-bit ids: ${(100 * exactCollision(n, 1024)).toFixed(1)}% share one`,
   );
 }
 

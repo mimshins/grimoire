@@ -43,6 +43,8 @@ const late = debounced();
 // HTML clamps only at a nesting level above 5, so in a chain that starts in an
 // input handler the first six setTimeout(0) calls are free, then 4 ms each.
 const clampExtra = Math.max(0, slices - 1 - 6) * 4;
+// WebKit clamps from level 10 (DOMTimer.cpp), so there the first ten are free.
+const clampExtraSafari = Math.max(0, slices - 1 - 10) * 4;
 
 console.log(
   `one filter: ${FILTER} ms, long-task blocking part: ${FILTER - 50} ms`,
@@ -56,11 +58,13 @@ console.log(
 console.log(
   `sliced: ${slices} slices of ${SLICE} ms, ${SLICE / COST_PER_ROW} rows each, wait <= ${SLICE} ms`,
 );
-console.log(`setTimeout fallback adds at least ${clampExtra} ms per full run`);
+console.log(
+  `setTimeout fallback adds at least ${clampExtra} ms per full run, ${clampExtraSafari} ms in Safari`,
+);
 // Every key cancels the run before it, so only the run after the last key ends.
 const sliced = KEYS.at(-1)! + FILTER;
 console.log(
-  `slice and cancel: result at ${sliced} ms, fallback >= ${sliced + clampExtra} ms`,
+  `slice and cancel: result at ${sliced} ms, fallback >= ${sliced + clampExtra} ms, in Safari >= ${sliced + clampExtraSafari} ms`,
 );
 assert.equal(sliced, 1950);
 
@@ -68,3 +72,4 @@ assert.equal(all.worstWait, 1650);
 assert.equal(late.runs, 1);
 assert.equal(slices, 30);
 assert.equal(clampExtra, 92);
+assert.equal(clampExtraSafari, 76);

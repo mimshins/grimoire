@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [distributed-systems, databases, partitioning]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [distributed ID generation, ID generator]
 terms:
   UUID: "#uuids"
@@ -150,8 +150,9 @@ one[^snowflake].
 start each millisecond at sequence 0, so they produce identical IDs whenever
 they generate in the same millisecond. Snowflake chose the numbers at startup
 through [ZooKeeper](../core-technologies/zookeeper.md), or from a config
-file[^announce]. Picking them at random is not enough. By the birthday bound, 32
-workers choosing among 1,024 numbers collide 38% of the time[^script].
+file[^announce]. Picking them at random is not enough. By the
+[product for collisions](#uuids), 32 workers choosing among 1,024 numbers
+collide 39% of the time[^script].
 
 **Clocks go backwards.** An outside source corrects a
 [wall clock](../distributed-coordination/time-and-clocks.md#two-clocks-on-every-machine),
@@ -348,9 +349,10 @@ last at least 40 years, and reach a browser. These are givens of the exercise,
 not a real system. Your job is to pick the scheme and size it.
 
 **Step 1 — Rule things out.** A shared counter puts a cross-region round trip in
-every order. Ranges avoid that but break time order between processes. UUIDv7
-meets every requirement except the 64-bit column. That leaves a Snowflake-style
-ID. Without the column constraint, you would stop at UUIDv7 and skip the rest.
+the orders of two regions. Ranges avoid that but break time order between
+processes. UUIDv7 meets every requirement except the 64-bit column. That leaves
+a Snowflake-style ID. Without the column constraint, you would stop at UUIDv7
+and skip the rest.
 
 **Step 2 — Budget the 63 bits.**
 
@@ -371,7 +373,7 @@ buys range nobody asked for by giving up workers that you might need.
 8 for the process. That gives 256 numbers per region, and no region has to ask
 another. Within a region, each process leases a free number from the
 coordination store, and it stops issuing if it cannot renew the lease. If you
-drew the numbers at random instead, there would be a 98.8% chance that two of
+drew the numbers at random instead, there would be a 99.0% chance that two of
 the 96 share one[^script].
 
 **Step 5 — Survive the clock.** Keep the last timestamp in memory and refuse

@@ -187,7 +187,7 @@ other entries of the handbook.
   [_How we built rate limiting capable of scaling to millions of domains_](https://blog.cloudflare.com/counting-things-a-lot-of-different-things/),
   Cloudflare, 2017. Two companies that get more traffic than you do, on how
   little a limiter needs. _Chapter 10._
-- Jacob Matson,
+- Jacob Matson and Jelte Fennema-Nio,
   [_Announcing Pg_duckdb Version 1.0_](https://motherduck.com/blog/pg-duckdb-release/),
   MotherDuck, 2025. The vendor's own account of where pg_duckdb helps, and an
   honest one. _Chapter 17._
@@ -219,7 +219,9 @@ search engines love the old ones. The numbers in parentheses are chapters.
   (19), [_pg_dump_](https://www.postgresql.org/docs/18/app-pgdump.html) (21),
   [_pg_plan_advice_](https://www.postgresql.org/docs/19/pgplanadvice.html) (4),
   [_pg_prewarm_](https://www.postgresql.org/docs/18/pgprewarm.html) (9),
-  [_pg_rewind_](https://www.postgresql.org/docs/18/app-pgrewind.html) (21),
+  [_pg_receivewal_](https://www.postgresql.org/docs/18/app-pgreceivewal.html)
+  (22), [_pg_rewind_](https://www.postgresql.org/docs/18/app-pgrewind.html)
+  (21),
   [_pg_stat_statements_](https://www.postgresql.org/docs/18/pgstatstatements.html)
   (4, 6, 21),
   [_pgstattuple_](https://www.postgresql.org/docs/18/pgstattuple.html) (6),
@@ -260,7 +262,7 @@ search engines love the old ones. The numbers in parentheses are chapters.
   [_CREATE FUNCTION: Writing SECURITY DEFINER Functions Safely_](https://www.postgresql.org/docs/18/sql-createfunction.html#SQL-CREATEFUNCTION-SECURITY)
   (18, 19, 20),
   [_CREATE INDEX_](https://www.postgresql.org/docs/18/sql-createindex.html) (3,
-  4),
+  4, 16),
   [_CREATE MATERIALIZED VIEW_](https://www.postgresql.org/docs/18/sql-creatematerializedview.html)
   (13),
   [_CREATE POLICY_](https://www.postgresql.org/docs/18/sql-createpolicy.html)
@@ -449,12 +451,14 @@ search engines love the old ones. The numbers in parentheses are chapters.
   [_Row Filters_](https://www.postgresql.org/docs/18/logical-replication-row-filter.html)
   (21), [_SSL Support_](https://www.postgresql.org/docs/18/libpq-ssl.html) (21),
   [_The Cumulative Statistics System_](https://www.postgresql.org/docs/18/monitoring-stats.html)
-  (17).
+  (4, 17).
 - **The source**:
   [`async.c`](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/commands/async.c)
   in 18 (8),
   [`async.c`](https://github.com/postgres/postgres/blob/REL_19_STABLE/src/backend/commands/async.c)
   in 19 (8),
+  [`buf_internals.h`](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/include/storage/buf_internals.h)
+  (5),
   [`heapam.c`](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/access/heap/heapam.c)
   (5),
   [`xlog.c`](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/access/transam/xlog.c)
@@ -463,6 +467,8 @@ search engines love the old ones. The numbers in parentheses are chapters.
   (1),
   [_execIndexing.c_](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/executor/execIndexing.c)
   (3),
+  [_indexcmds.c_](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/commands/indexcmds.c)
+  (6),
   [_Locking Tuples_](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/access/heap/README.tuplock)
   (5),
   [_matview.c_](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/commands/matview.c)
@@ -473,6 +479,8 @@ search engines love the old ones. The numbers in parentheses are chapters.
   (21),
   [`procarray.c`](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/storage/ipc/procarray.c)
   (5),
+  [_README_ of the optimizer](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/optimizer/README)
+  (5),
   [_README.HOT_](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/access/heap/README.HOT)
   (5),
   [_selfuncs.c_](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/utils/adt/selfuncs.c)
@@ -481,6 +489,8 @@ search engines love the old ones. The numbers in parentheses are chapters.
   (8),
   [_subselect.c_](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/optimizer/plan/subselect.c)
   (1),
+  [`vacuumlazy.c`](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/access/heap/vacuumlazy.c)
+  (5),
   [_xact.c_](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/access/transam/xact.c)
   (9, 10).
 
@@ -506,7 +516,7 @@ This is the part that ages. We read these pages in December 2026.
   [_Workflows_](https://docs.dbos.dev/golang/tutorials/workflow-tutorial). All
   in chapter 12.
 - **h3-pg and H3**: [_H3: Introduction_](https://h3geo.org/docs/),
-  [_h3-pg_](https://github.com/postgis/h3-pg),
+  [_h3-pg_](https://github.com/postgis/h3-pg/tree/v4.2.3),
   [_Tables of Cell Statistics Across Resolutions_](https://h3geo.org/docs/core-library/restable).
   All in chapter 15.
 - **ParadeDB and pg_textsearch**:
@@ -515,6 +525,7 @@ This is the part that ages. We read these pages in December 2026.
   [_pg_textsearch: Multi-Field Ranking_](https://github.com/timescale/pg_textsearch#multi-field-ranking).
   All in chapter 13.
 - **pg_duckdb and DuckDB**:
+  [_Compilation_](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/docs/compilation.md),
   [_Foreign tables_](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/docs/foreign_tables.md),
   [_pg_duckdb_](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/README.md),
   [_Settings_](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/docs/settings.md),
@@ -545,7 +556,9 @@ This is the part that ages. We read these pages in December 2026.
   [_Dead letter queue_](https://riverqueue.com/docs/pro/dead-letter-queue) (7),
   [_Getting started_](https://riverqueue.com/docs) (7),
   [_Package river: Config_](https://pkg.go.dev/github.com/riverqueue/river#Config)
-  (7), [_Periodic and cron jobs_](https://riverqueue.com/docs/periodic-jobs)
+  (7),
+  [_Maintenance services_](https://riverqueue.com/docs/maintenance-services)
+  (11), [_Periodic and cron jobs_](https://riverqueue.com/docs/periodic-jobs)
   (11), [_Postgres Message Queue_](https://github.com/pgmq/pgmq) (7),
   [_Writing reliable workers_](https://riverqueue.com/docs/reliable-workers)
   (7).
@@ -587,7 +600,9 @@ This is the part that ages. We read these pages in December 2026.
   [_Transactions: Impersonated Role Settings_](https://docs.postgrest.org/en/v18/references/transactions.html#impersonated-role-settings).
   All in chapter 20.
 - **TimescaleDB**:
+  [_About data retention with continuous aggregates_](https://www.tigerdata.com/docs/learn/data-lifecycle/data-retention/data-retention-with-continuous-aggregates),
   [_Compare TimescaleDB editions_](https://www.tigerdata.com/docs/get-started/choose-your-path/timescaledb-editions),
+  [_Create a continuous aggregate_](https://www.tigerdata.com/docs/build/continuous-aggregates/create-a-continuous-aggregate),
   [_Timescale License Agreement_](https://github.com/timescale/timescaledb/blob/main/tsl/LICENSE-TIMESCALE),
   [_Understand continuous aggregates_](https://www.tigerdata.com/docs/learn/continuous-aggregates),
   [_Understand hypercore_](https://www.tigerdata.com/docs/learn/columnar-storage/understand-hypercore).

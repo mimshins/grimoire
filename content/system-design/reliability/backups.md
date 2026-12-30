@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [availability, fault-tolerance, databases, operations]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [backup, disaster recovery, point-in-time recovery]
 terms:
   Incremental backup: "#full-incremental-and-the-log"
@@ -172,9 +172,10 @@ or delete it until a date. As of December 2026:
   other mode, governance, lets users with a special permission override the
   lock, so it does not stop an attacker who gains that permission[^s3].
 - **Azure Blob Storage immutability** with a time-based retention policy lets
-  clients create and read blobs, but not modify or delete them until the period
-  ends. A new policy is _unlocked_, which means it can still be shortened or
-  deleted. After you lock it, you can only extend the period[^azure].
+  clients create and read blobs, but not modify or delete them. After the period
+  ends, they can be deleted but still not overwritten. A new policy is
+  _unlocked_, which means it can still be shortened or deleted. After you lock
+  it, you can only extend the period[^azure].
 
 The account exception is why you want both the lock and the separate account.
 Immutability also has a price. A lock you set too long keeps data you must pay
@@ -370,11 +371,11 @@ test environment, became the recovery source. Copying it took about 18 hours,
 limited by slow disks, and the data written in the gap was lost[^gitlab].
 
 **Atlassian, April 2022.** A script meant to remove a retired app was given the
-identifiers of whole customer sites, and it deleted 883 sites belonging to 775
-customers[^atlassian]. Backups existed, were immutable, and were tested per data
-store. The company could not yet restore a large set of customers, each spread
-across many shared stores, in one operation. Some customers waited up to 14
-days, and the company reports that no customer lost more than five minutes of
+identifiers of whole customer sites, and it deleted 883 sites, which represented
+775 customers[^atlassian]. Backups existed, were immutable, and were tested per
+data store. The company could not yet restore a large set of customers, each
+spread across many shared stores, in one operation. Some customers waited up to
+14 days, and the company reports that no customer lost more than five minutes of
 data[^atlassian]. The RPO was met and the RTO was missed.
 
 The two cases fail in different places. GitLab's copies were missing, and

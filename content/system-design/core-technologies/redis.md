@@ -6,7 +6,7 @@ summary:
 type: technology
 status: reviewed
 tags: [databases, caching, key-value, in-memory]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 covers: Redis Open Source 8.10
 terms:
   Sorted set: "#data-types"
@@ -218,9 +218,10 @@ and one with 920. Both see 900, so both decide to write. If 920 lands last, the
 better score is gone.
 
 `MULTI` … `EXEC` queues commands and runs them as one block that no other
-client's command can interrupt. There is no rollback: if one command fails, the
-rest still run[^transactions]. `WATCH` makes `EXEC` abort when a watched key has
-changed, which is
+client's command can interrupt. A command that Redis refuses to queue cancels
+the whole block. There is no rollback: if a command fails while the block runs,
+the rest still run[^transactions]. `WATCH` makes `EXEC` abort when a watched key
+has changed, which is
 [optimistic locking](../concurrency-and-transactions/atomic-operations.md#compare-and-set)[^transactions].
 The block alone would not save the 950, because each server read before its
 block began. If each server calls `WATCH` before its `GET`, the later `EXEC`,
@@ -270,8 +271,9 @@ but promises nothing about atomicity.
   The last of these can hold it for seconds[^latency][^conf]. Use `SCAN` and
   `UNLINK` instead.
 - **Fork costs latency and memory.** The fork runs on the command thread and
-  copies the page table, which is 48 MB for a 24 GB instance. Transparent huge
-  pages then make a busy instance copy nearly all of its memory[^latency]. A big
+  copies the page table, which is 48 MB for a 24 GB instance. With transparent
+  huge pages on, a busy instance then copies nearly all of its memory[^latency].
+  By default, Redis tries to turn them off for its own process[^conf]. A big
   snapshot can stop Redis from serving for up to a second[^persistence].
 - **A lock on Redis is not safe by itself.** The key can vanish in a failover,
   if the primary dies before its replica receives it. The promoted replica then
@@ -294,7 +296,7 @@ and no replica required for a write[^conf]. Before production, set these:
   (`cluster-node-timeout`, 15 s)[^conf].
 
 Then watch `latest_fork_usec` and the slow log, and disable transparent huge
-pages[^latency].
+pages in the kernel[^latency].
 
 ## Choosing it
 
@@ -318,8 +320,8 @@ pages[^latency].
 
 **The situation.** A game runs week-long tournaments. Each has 2 million
 players, score updates peak at 4,000 per second, and every screen shows the top
-100 and the player's own rank. Prizes follow the final ranks. These are givens
-of the exercise, not a real system.
+100 and the player's own rank. Points only go up, and prizes follow the final
+ranks. These are givens of the exercise, not a real system.
 
 **Step 1 — Model the data.** One sorted set per tournament: the member is the
 player, the score is their points. An update is `ZINCRBY lb:t42 50 p:1017`, the
@@ -346,13 +348,17 @@ second of loss is 4,000 updates:
 | AOF, `always`, restart from disk                  | none              | 0                   |
 
 At this write rate, Redis reaches the 10,000-change save point in 2.5 s, so the
-60-second rule governs. The failover bound is best effort[^replication] and
-rarely reached, because a primary sends a write to its replicas at about the
-time it replies[^cluster]. Choose AOF with `everysec`, one replica, three
-Sentinels, and `min-replicas-to-write 1`. The `always` setting would make every
-reply wait for an
-[fsync](../data-and-storage/storage-engines.md#pages-buffers-and-the-log) and
+60-second rule governs. Writes that arrive while Redis writes the file add to
+that loss. The failover bound is best effort[^replication] and rarely reached,
+because a primary sends a write to its replicas at about the time it
+replies[^cluster]. Choose AOF with `everysec`, one replica, three Sentinels, and
+`min-replicas-to-write 1`. The `always` setting would make every reply wait for
+an [fsync](../data-and-storage/storage-engines.md#pages-buffers-and-the-log) and
 would leave the failover window as it is.
+
+One replica has a price here. While it is away, the primary refuses writes.
+After a failover, the promoted replica refuses them until it has a replica of
+its own[^replication]. A second replica avoids most of that.
 
 ```figure
 name: redis-durability
@@ -373,10 +379,12 @@ writes, and a failover loses the replica's lag whatever the fsync policy._
 
 **Step 4 — Close the last second.** A prize cannot depend on updates that may
 vanish. So the database holds each player's total and Redis holds a view of it.
-The application commits the total, then runs `ZADD lb:t42 <total> p:1017`. After
-a restart or a failover, it resends, in commit order, the totals of the last 15
-s. That span is longer than either window. `ZADD` sets a score, so sending it
-twice changes nothing. Replaying `ZINCRBY` would count twice.
+The application commits the total, then runs `ZADD lb:t42 GT <total> p:1017` in
+place of `ZINCRBY`. After a restart or a failover, it resends every total
+committed since 15 s before the crash. That margin is longer than either window.
+`GT` ignores a total that is not higher than the stored one[^zadd]. So a
+repeated or late total changes nothing, while replaying `ZINCRBY` would count
+twice.
 
 **The result.** One sorted set serves 4,000 updates a second and rank reads in
 O(log N). A crash costs about a second of updates, and an
@@ -500,6 +508,10 @@ copies. Either persist on the primary or stop it from restarting on its own.
 [^sortedsets]:
     Redis. "Redis sorted sets." Redis documentation, 2026.
     <https://redis.io/docs/latest/develop/data-types/sorted-sets/>
+
+[^zadd]:
+    Redis. "ZADD." Redis command reference, 2026.
+    <https://redis.io/docs/latest/commands/zadd/>
 
 [^zset-source]:
     Redis. "t_zset.c." Redis Open Source 8.12.2, source code, 2026.

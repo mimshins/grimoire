@@ -503,8 +503,9 @@ don't list is set to `none`.[^gh-syntax] The job uses no secrets either, as it
 runs code that nobody has reviewed. Put deployment, and its keys, into a
 workflow of its own.
 
-The long numbers after `@` are commits. GitHub recommends them because a tag can
-be moved.[^gh-secure] These three were the newest releases on 30 December
+The long numbers after `@` are commits, because a tag can be moved. GitHub now
+prefers a lockfile for actions, and recommends commits to repositories that
+can't use one.[^gh-secure] These three were the newest releases on 30 December
 2026.[^actions] `go-version-file` takes the version from `go.mod`, and the
 action sets `GOTOOLCHAIN=local`, so no other Go is downloaded later.[^setup-go]
 `install-only` fetches the released golangci-lint and leaves running it to the

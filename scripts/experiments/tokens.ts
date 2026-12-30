@@ -81,7 +81,7 @@ for (const word of ["cat", "Katze", "кошка", "گربه", "बिल्ल�
   );
 }
 
-// Worked example. Inputs: Zhan and others' JSON table (100 employee rows,
+// Worked example. Inputs: Nandakishore's JSON table (100 employee rows,
 // o200k_base) and Petrov and others' GPT-4 premiums.
 const PRETTY = 3342;
 const COMPACT = 1742;

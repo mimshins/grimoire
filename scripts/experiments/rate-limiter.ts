@@ -53,18 +53,21 @@ console.log(
   "admitted before anyone knows",
 );
 
-// Leases: 4 gateways, a limit of 40, 40 requests that arrive in turn.
+// Leases: 4 gateways, a limit of 40, 40 requests that arrive in turn. A gateway
+// that was told "nothing left" does not ask again.
 for (const size of [1, 5, 15]) {
   let left = 40;
   let admitted = 0;
   let calls = 0;
   const held = [0, 0, 0, 0];
+  const emptied = [false, false, false, false];
   for (let i = 0; i < 40; i++) {
     const g = i % 4;
-    if (held[g] === 0) {
+    if (held[g] === 0 && !emptied[g]) {
       calls++;
       held[g] = Math.min(size, left);
       left -= held[g];
+      emptied[g] = held[g] === 0;
     }
     if (held[g] > 0) {
       held[g]--;

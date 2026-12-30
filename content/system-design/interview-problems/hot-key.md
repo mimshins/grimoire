@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [caching, partitioning, distributed-systems]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/caching.md
   - ../core-concepts/sharding.md
@@ -57,7 +57,9 @@ use the most processor time and network traffic[^hotkeys]. Or count the keys
 yourself in one request out of a hundred (**sampling**). There may be too many
 distinct keys to count one by one. A
 [Count-Min sketch](../data-and-storage/probabilistic-data-structures.md#count-min-sketch),
-a small fixed grid of counters, then estimates each count and finds the few
+a small fixed grid of counters, estimates the count of any key you ask about,
+but it cannot list keys. So check each key's estimate as it arrives, and keep
+the keys that pass a threshold in a short list of
 [**heavy hitters**](./top-k.md), the keys with the most requests.
 
 Check before blaming a key: in Twitter's caches, load spikes often came from hot
@@ -194,9 +196,9 @@ flowchart TD
 _Figure: A read touches one copy of ten._
 
 **How many copies?** A node has 80,000 requests a second to spare, so four
-copies is the bare minimum (300,000 ÷ 80,000, rounded up). To keep nodes under
-70% busy, you need six. Ten, one per node, puts 50,000 on each, which is half
-the limit.
+copies is the bare minimum (300,000 ÷ 80,000, rounded up). To keep nodes at 70%
+busy or less, you need six. Ten, one per node, puts 50,000 on each, which is
+half the limit.
 
 **Placement is the trap.** Hashing ten names puts them on nodes at random. On
 average they reach only 6.5 different nodes. With probability 0.60 some node
@@ -251,15 +253,18 @@ the node is at 20,100, as in Solution 1.
 
 Few keys ever need this. A theoretical result says that a cache in front only
 has to hold the hottest items to balance the nodes under any traffic
-pattern[^netcache]. The number of items it needs grows with the number of nodes,
-not with the number of keys. NetCache does this inside a network switch and
-finds hot keys with a Count-Min sketch[^netcache].
+pattern[^netcache]. The cache must be fast enough to answer all reads of those
+items. The number of items it needs grows with the number of nodes, not with the
+number of keys. NetCache does this inside a network switch. Its Count-Min sketch
+counts reads of keys not in the cache and reports a key to the controller once
+its count passes a threshold[^netcache].
 
 A detector can also give a key numbered copies or a node of its own. DynamoDB is
 Amazon's key-value database. It keeps frequently read items out of each other's
 **partition**, its unit of data on a server[^ddb-adaptive]. It cannot split the
-traffic of one item[^ddb-paper], so one item stays limited to 3,000 reads of 4
-KB a second[^ddb-part].
+traffic of one item[^ddb-paper]. So one item of up to 4 KB stays limited to
+3,000 strongly consistent reads a second, or 6,000 eventually consistent
+ones[^ddb-part].
 
 - **Good at:** keeping ordinary keys fresh while reacting without a human.
 - **Costs:** counters, a threshold to tune, and two read paths to test. The

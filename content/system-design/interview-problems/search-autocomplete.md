@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [caching, search, partitioning, stream-processing, capacity-planning]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/database-indexing.md
   - ../core-concepts/caching.md
@@ -174,7 +174,8 @@ character[^pg-ops].
 **Answering `ca`:**
 
 1. An application server, our program that receives requests, lowercases the
-   prefix and escapes `%` and `_`, which `LIKE` would read as wildcards.
+   prefix and escapes `%`, `_`, and `\`. `LIKE` would read the first two as
+   wildcards and the last as its escape character[^pg-like].
 2. It asks for queries `LIKE 'ca%'`, ordered by score, at most eight.
 3. The database jumps to the first `ca` entry and reads **every** entry in the
    range. The index is in alphabetical order, so the best eight can be anywhere
@@ -227,9 +228,9 @@ flowchart TD
 _Figure: The prefix is a path to follow, not something to search for. The list
 kept at each node is what Solution 3 stores._
 
-An FST also shares common _endings_ between words. It is so small that Lucene,
-the library inside Elasticsearch, uses it to hold millions of terms in
-memory[^fst].
+An FST also shares common _endings_ between words, which keeps it small. In a
+2010 test for Lucene, the library inside Elasticsearch, 9.8 million terms took
+69 MB[^fst].
 
 **Answering `ca`:**
 
@@ -239,14 +240,15 @@ memory[^fst].
 
 **Updating.** The counting job writes each query as a document with its new
 weight. The engine builds an FST for each _segment_[^es-blog], a batch of
-documents that never changes once written[^es-merge]. New and deleted entries
-take effect at the engine's next _refresh_, a periodic step that makes recent
-writes searchable[^es-suggest]. A rewrite of all 10 million every five minutes
-would be 33,000 writes a second, so rewrite only scores that moved noticeably.
+documents that never changes once written[^es-merge]. New entries can appear
+after the engine's next _refresh_, a periodic step that makes recent writes
+searchable. Deleted entries are never shown[^es-suggest]. A rewrite of all 10
+million every five minutes would be 33,000 writes a second, so rewrite only
+scores that moved noticeably.
 
-**Typos.** A _fuzzy_ query also accepts prefixes a few edits away, an edit being
-a character added, removed, changed, or swapped with its neighbor[^es-suggest].
-So `calendr` can still find `calendar`.
+**Typos.** A _fuzzy_ query also accepts prefixes one or two edits
+away[^es-fuzzy]. An edit is a character added, removed, changed, or swapped with
+its neighbor[^es-suggest]. So `calendr` can still find `calendar`.
 
 **Edge n-grams** are each word's leading pieces (`f`, `fo`, `foo`), indexed as
 terms. They would instead match words anywhere in a query. The documentation
@@ -260,7 +262,8 @@ is here.
   need 14 machines, each with a full copy.
 - **Breaks when:** ranking must mix several signals per user, or request cost
   times traffic outgrows the cluster. The documentation also advises a single
-  shard (one slice of the data) for speed[^es-suggest], so the set must fit one.
+  shard (one slice of the data) for speed. A set too large for one can be split,
+  but each request then costs more[^es-suggest].
 
 ### Solution 3 — A precomputed list for every prefix
 
@@ -461,8 +464,8 @@ queries."
 
 **Expect these follow-ups:**
 
-- _Why not update the trie on every search?_ Each search would change the lists
-  of up to 20 prefixes on every copy while they are being read.
+- _Why not update the trie on every search?_ Each search could change the lists
+  of about 20 prefixes on every copy while they are being read.
 
 ## Self-check
 
@@ -538,9 +541,17 @@ and merge it into the answer.
     Families." PostgreSQL 18 Documentation.
     <https://www.postgresql.org/docs/18/indexes-opclass.html>
 
+[^pg-like]:
+    PostgreSQL Global Development Group. "Pattern Matching." PostgreSQL 18
+    Documentation. <https://www.postgresql.org/docs/18/functions-matching.html>
+
 [^es-suggest]:
     Elastic. "Suggester examples." Elasticsearch Reference.
     <https://www.elastic.co/docs/reference/elasticsearch/rest-apis/search-suggesters>
+
+[^es-fuzzy]:
+    Elastic. "Common options." Elasticsearch Reference.
+    <https://www.elastic.co/docs/reference/elasticsearch/rest-apis/common-options>
 
 [^es-blog]:
     Reelsen. "You Complete Me." Elastic Blog, 2013.

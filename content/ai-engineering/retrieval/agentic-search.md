@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents, retrieval]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [agentic RAG, agentic retrieval]
 terms:
   Just-in-time retrieval: "#just-in-time-retrieval"
@@ -42,8 +42,8 @@ that match, and puts them in front of the model. Call this _one-shot_ retrieval.
 Now ask: "Who is on call for the service that sends password reset email?" One
 document says that a service named courier sends the email. A second says that
 team Falcon owns courier. A third lists who is on call for Falcon. The question
-contains no word that points to the second or third document, so one search has
-little chance to find them.
+names neither courier nor Falcon, so one search has little chance to find the
+second and third documents.
 
 A question like this needs several _hops_, where each fact found leads to the
 next lookup. Trivedi and colleagues showed that one search from the question is
@@ -95,7 +95,7 @@ Dana. The name cost 17,600 input tokens and 8.9 seconds. One-shot stopped at
 
 | The question                                         | Why one search fails                            | What searching again does               |
 | ---------------------------------------------------- | ----------------------------------------------- | --------------------------------------- |
-| Needs several hops                                   | Later facts share no words with the question    | Builds the next query from the last one |
+| Needs several hops                                   | Later facts share few words with the question   | Builds the next query from the last one |
 | Is vague: "why is checkout slow?"                    | Nothing says what to look for                   | Looks around first, then narrows        |
 | Uses other words than the documents                  | The right names are not known yet               | Learns the names from early results     |
 | Asks for all of something: every caller of an API    | A fixed number of results cuts the list         | Searches until no new items appear      |
@@ -138,8 +138,8 @@ word takes room in the model's context. Anthropic's advice to tool builders,
 from 2025, is concrete. It comes down to four habits[^tools].
 
 - Return the matching lines with a little text around them, not the whole file.
-- Use readable names instead of long random IDs. Anthropic reports that models
-  then invent fewer of them.
+- Use readable names instead of long random IDs. Anthropic reports that Claude
+  then hallucinated less and was more precise in retrieval tasks.
 - Offer a short and a detailed form. In their example the short one took 72
   tokens and the detailed one 206.
 - Page or truncate long output, and say in the result how to narrow the search.
@@ -175,16 +175,16 @@ separate choices.
 
 The evidence on whether meaning-based search adds value is mixed:
 
-| Study                           | Finding                                                                                                                              | Limit to keep in mind                                  |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| Cursor, 2025[^cursor]           | Adding semantic search to `grep` gave 12.5% higher accuracy on code questions, on average                                            | A vendor's test of its own embedding model and product |
-| Sen and colleagues, 2026[^grep] | First experiment: `grep` beat reranked vector search in every pairing of model and agent program, when results came back directly    | 116 questions about long chat histories, not code      |
-| Same study                      | With results written to files that the model then reads, vector search won in half of the pairings                                   | How results are delivered changed the ranking          |
-| Same study                      | Second experiment, which varied the amount of unrelated history: vector search often led, even with direct results                   | Its two experiments report different scores            |
-| Xue and colleagues, 2026[^emb]  | Much of the lead of embeddings over BM25 in code search came from how the tests were set up                                          | Ranks files. BM25 was tuned on the test queries        |
-| Same study                      | Embeddings still led when a query named no rare identifier. Fusing both beat either one                                              | Code only                                              |
-| Same study                      | Inside an agent, with the model fixed, `grep`, a BM25 index and an embedding index scored within about 0.04 on finding files to edit | 96 tasks, one agent. Changing the model mattered more  |
-| BrowseComp-Plus[^bcplus]        | Swapping BM25 for an embedding model raised GPT-5 from 56% to 70% accuracy, with slightly fewer searches                             | Web documents, not code                                |
+| Study                           | Finding                                                                                                                                                    | Limit to keep in mind                                  |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Cursor, 2025[^cursor]           | Adding semantic search to `grep` gave 12.5% higher accuracy on code questions, on average                                                                  | A vendor's test of its own embedding model and product |
+| Sen and colleagues, 2026[^grep] | First experiment: `grep` beat reranked vector search in every pairing of model and agent program, when results came back directly                          | 116 questions about long chat histories, not code      |
+| Same study                      | With results written to files that the model then reads, vector search won in half of the pairings                                                         | How results are delivered changed the ranking          |
+| Same study                      | Second experiment, which varied the amount of unrelated history: vector search often led, even with direct results, though `grep` scored higher on average | Its two experiments report different scores            |
+| Xue and colleagues, 2026[^emb]  | Much of the lead of embeddings over BM25 in code search came from how the tests were set up                                                                | Ranks files. BM25 was tuned on the test queries        |
+| Same study                      | Embeddings still led when a query named no rare identifier. Fusing both beat either one                                                                    | Code only                                              |
+| Same study                      | Inside an agent, with the model fixed, `grep`, a BM25 index and an embedding index scored within about 0.04 on finding files to edit                       | 96 tasks, one agent. Changing the model mattered more  |
+| BrowseComp-Plus[^bcplus]        | Swapping BM25 for an embedding model raised GPT-5 from 56% to 70% accuracy, with slightly fewer searches                                                   | Web documents, not code                                |
 
 The Cursor gain ranged from 6.5% to 23.5% by model. In a live test, users kept
 only 0.3% more of the agent's code. The figure was 2.6% on code bases of 1,000
@@ -489,16 +489,15 @@ ranking in one study. Then test both on your own questions.
 [^jit]:
     Anthropic. "Effective context engineering for AI agents." Engineering
     blog, 2025.
-    <https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents>
+    <https://www.anthropic.com/research/effective-context-engineering-for-ai-agents>
 
 [^tools]:
-    Anthropic. "Writing effective tools for agents." Engineering blog, 2025.
-    <https://www.anthropic.com/engineering/writing-tools-for-agents>
+    Anthropic. "Writing effective tools for agents — with agents." Engineering
+    blog, 2025. <https://www.anthropic.com/research/writing-tools-for-agents>
 
 [^multi]:
     Anthropic. "How we built our multi-agent research system." Engineering
-    blog, 2025.
-    <https://www.anthropic.com/engineering/multi-agent-research-system>
+    blog, 2025. <https://www.anthropic.com/research/multi-agent-research-system>
 
 [^cursor]:
     Stefan Heule, Emily Jia and Naman Jain. "Improving agent with semantic
@@ -527,7 +526,7 @@ ranking in one study. Then test both on your own questions.
 
 [^gemini]:
     Google. "Gemini Deep Research agent." Gemini API documentation. Accessed
-    December 2026. <https://ai.google.dev/gemini-api/docs/deep-research>
+    December 2026. <https://aistudio.google.com/docs/deep-research>
 
 [^drb]:
     Mingxuan Du et al. "DeepResearch Bench: A Comprehensive Benchmark for Deep

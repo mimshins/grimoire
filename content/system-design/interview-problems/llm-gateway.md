@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [llm, api, availability, capacity-planning]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 ---
 
 # Design an LLM Gateway
@@ -174,12 +174,13 @@ limit[^oai-chat][^thinking], so the hold covers them.
 
 Reserving has a price. A team with 10 units left can have only 138 calls open,
 although 10 units pay for 512 average calls. A lower output limit narrows the
-gap. LiteLLM, an open-source gateway, holds 16,384 output tokens when a request
-sets no limit, which here is 13 times the average cost. It also says its hold
-does not make a budget a hard ceiling[^hold]. Providers count their own limits
-differently. As of December 2026, a high output limit does not count against
-Anthropic's per-minute output limit[^limits]. OpenAI warns that one can cause
-rate limit errors[^oai-limits].
+gap. When a request sets no limit, LiteLLM, an open-source gateway, holds 16,384
+output tokens, or the model's maximum if that is lower. At 16,384, the hold here
+is 13 times the average cost. LiteLLM also says its hold does not make a budget
+a hard ceiling[^hold]. Providers count their own limits differently. As of
+December 2026, a high output limit does not count against Anthropic's per-minute
+output limit[^limits]. OpenAI warns that one can cause rate limit
+errors[^oai-limits].
 
 **One quota for everybody.** A provider limits the whole company account. A cap
 on one Anthropic workspace, a part of the account, adds no quota[^limits]. So
@@ -192,7 +193,7 @@ in pieces over many seconds. The gateway forwards each piece at once, so the
 user can start reading, and watches for the usage counts. Three traps follow:
 
 - **The status goes first.** A stream can return `200 OK`, meaning success, and
-  then carry an error event[^anthropic-stream].
+  then carry an error event[^anthropic-errors].
 - **The usage can be lost.** OpenAI's final usage piece may not arrive if the
   stream is interrupted[^oai-chat]. Estimate from the text forwarded, and mark
   the record as an estimate. Hidden reasoning is not in that text, so for a
@@ -343,7 +344,8 @@ retry or a fallback takes a new hold.
 A long call renews its hold. A dead instance cannot, so its holds expire. The
 provider may have billed those calls, so a background job charges each expired
 hold in full, as an estimate. One of six instances has about 212 calls open at
-peak, so this overcharges at most 15 units. The provider's invoice corrects it.
+peak, so this overcharges by at most about 15 units. The provider's invoice
+corrects it.
 
 - **Good at:** one place for keys, limits, and records, and one deployment to
   fix a bug. The store sees 2 × 116 = 232 operations a second, which is light.
@@ -432,7 +434,7 @@ Leases are what runs out, so each instance needs a rule for that moment.
 | ------------------------ | -------------------------- | ------------------------ | -------------------------------- |
 | Keys out of applications | No                         | Yes                      | Yes                              |
 | Budget overshoot         | Unreported spend           | Estimates, store outages | Estimates, and stranded money    |
-| Added delay, one region  | None                       | A few ms                 | A few ms                         |
+| Added delay, one region  | None                       | Under 50 ms              | Under 50 ms                      |
 | Added delay, far callers | None                       | A long round trip        | Small                            |
 | Blocking a team          | At the next report         | At once                  | When leases end                  |
 | Fixing a bug             | 40 teams upgrade           | One deployment           | One rollout per region           |
@@ -561,7 +563,7 @@ application decides whether to start again.
 [^signatures]:
     Google. "Thought signatures." Gemini API documentation, generateContent
     version. Accessed December 2026.
-    <https://ai.google.dev/gemini-api/docs/thought-signatures?generate-content=true>
+    <https://aistudio.google.com/docs/thought-signatures?generate-content=true>
 
 [^opus]:
     Anthropic. "Claude Opus 5.6 migration guide." Claude API documentation.
@@ -579,6 +581,10 @@ application decides whether to start again.
 [^hold]:
     LiteLLM. "Budget reservation." LiteLLM documentation, 2026.
     <https://docs.litellm.ai/docs/proxy/budget_reservation>
+
+[^anthropic-errors]:
+    Anthropic. "Claude API errors." Claude API documentation. Accessed
+    December 2026. <https://platform.claude.com/docs/en/api/errors>
 
 [^anthropic-stream]:
     Anthropic. "Streaming messages." Claude API documentation. Accessed
@@ -616,6 +622,6 @@ application decides whether to start again.
     <https://docs.litellm.ai/docs/benchmarks>
 
 [^static]:
-    Furr. "Static stability using Availability Zones." Amazon Builders'
-    Library, 2019.
+    Weiss, Becky and Mike Furr. "Static stability using Availability Zones."
+    Amazon Builders' Library, 2019.
     <https://aws.amazon.com/builders-library/static-stability-using-availability-zones/>

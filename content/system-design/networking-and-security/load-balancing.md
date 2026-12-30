@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [load-balancing, networking, availability, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [load balancer]
 terms:
   Round robin: "#the-algorithms"
@@ -116,9 +116,9 @@ sits idle, while another carries at least 900 of the 1,000. Balanced per
 request, each would get about 250. A fifth server gets nothing until some client
 opens a new connection.
 
-When load varies a lot between connections, gRPC's guidance is to balance per
-request, at an L7 proxy or in the client[^grpc]. The same pinning affects
-long-lived sockets, which is why
+When load varies a lot between connections, gRPC's guidance is to use an L7
+balancer. A client that balances its own calls also chooses a server for each
+one[^grpc]. The same pinning affects long-lived sockets, which is why
 [connection gateways](./realtime-delivery.md#connection-gateways) rebalance by
 closing some connections.
 
@@ -167,12 +167,13 @@ arriving customer picks _d_ queues at random and joins the shortest. Going from
 one choice to two improves the expected time in the system exponentially. Going
 from two to three improves it only by a constant factor[^mitzenmacher].
 
-Envoy's least-request balancer is P2C by default. Its documentation names
-resistance to herding as the reason it suits load balancers[^envoy-lb]. NGINX
-offers it as `random two least_conn`[^nginx]. The resistance has a simple bound,
-because a server can win only when the balancer samples it. One server out of
-_n_ is in a sample of two with probability 2/_n_, which is a third of the time
-with six servers.
+Envoy's least-request balancer is P2C by default, as long as all hosts have the
+same weight. Its documentation names resistance to herding as the reason it
+suits load balancers[^envoy-lb]. NGINX offers it as
+`random two least_conn`[^nginx]. The resistance has a simple bound, because a
+server can win only when the balancer samples it. One server out of _n_ is in a
+sample of two with probability 2/_n_, which is a third of the time with six
+servers.
 
 ### Hashing for affinity
 
@@ -342,10 +343,11 @@ servers. The errors are not in that number. A dashboard that shows only latency
 would report an improvement.
 
 **Step 4 — Rule out hashing by client.** Per-client affinity would warm caches,
-but hashing ignores speed and load. The largest client sends 23.4% of requests,
-and S5, a slow instance, draws 23.7%. That is about 355 per second against a
-capacity of 200, so p99 reaches 1,299 ms. If you need affinity, make it per key
-and [capped by load](../core-concepts/consistent-hashing.md#trade-offs).
+but hashing ignores speed and load. The largest client alone sends 23.4% of
+requests, all to S2. The clients that hash to S5, a slow instance, add up to
+23.7%. That is about 355 per second against a capacity of 200, so p99 reaches
+1,299 ms. If you need affinity, make it per key and
+[capped by load](../core-concepts/consistent-hashing.md#trade-offs).
 
 **The result.** P2C with outlier ejection meets the target at 132 ms. It holds a
 fast-failing instance to about a third of the traffic until the balancer ejects

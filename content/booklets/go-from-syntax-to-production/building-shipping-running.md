@@ -41,8 +41,8 @@ terms:
 - Replace one server at a time by default. A canary needs enough traffic to show
   something, and blue-green needs two of everything. For a risky feature, a flag
   does more than either.
-- Two versions share one database during every release. Add first, remove weeks
-  later, and never rename.
+- Unless a release stops everything first, two versions share one database while
+  it runs. Add first, remove weeks later, and never rename.
 - Decide how to go back before you go forward. Then stay and watch for a quarter
   of an hour.
 
@@ -465,8 +465,7 @@ here we care about the time:
 	}
 
 	logger.InfoContext(ctx, "shutting down")
-	ctx, cancel := context.WithTimeout(
-		context.WithoutCancel(ctx), shutdownTimeout)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancel()
 	err = server.Shutdown(ctx)
 ```
@@ -693,11 +692,11 @@ Between the first and the last, both versions answer. A courier can get the list
 of offers from the new one and accept with the old one. Old and new must
 understand each other's data, URLs, and JSON.
 
-The worker is replaced the same way, and for a moment there may be two. They
-don't get in each other's way. An order is locked before offers are saved, and a
-second payout for the same week inserts nothing. If your worker can't stand a
-twin, stop the old one first. Nobody is watching a worker, so a gap of ten
-seconds costs little.
+The worker is replaced the other way around. We start the new one before we stop
+the old one, so for a moment there are two. They don't get in each other's way.
+An order is locked before offers are saved, and a second payout for the same
+week inserts nothing. If your worker can't stand a twin, stop the old one first.
+Nobody is watching a worker, so a gap of ten seconds costs little.
 
 ### Blue-green: two of everything
 
@@ -824,10 +823,10 @@ func InRollout(feature string, courierID int64, percent uint32) bool {
 
 A hash doesn't deal out exact shares, so ten percent is 29 couriers and not 32.
 The name of the feature is hashed too. Without it, the same tenth of the
-couriers would be the test subjects of every experiment, for ever, and one of
-them would be Wim. The percentage lives in a table that each server reads now
-and then, so this needs neither a library nor a vendor. When marketing wants to
-set it from a web page, look at one.
+couriers would be the test subjects of every experiment, for ever. The
+percentage lives in a table that each server reads now and then, so this needs
+neither a library nor a vendor. When marketing wants to set it from a web page,
+look at one.
 
 A flag costs you a second path through the code, and both have to be tested. It
 also outlives its purpose if you let it. When you add one, open the ticket that
@@ -1006,9 +1005,10 @@ lists one more. We checked, with a database from the future:
 ..."msg":"request",..."route":"GET /readyz","status":204,...}
 ```
 
-That holds as long as the migration only added something. It's one more reason
-to put the removal in a release of its own, weeks later. A release that removes
-something has no way back, and it should contain nothing else.
+That holds as long as the old version can work with the new tables. It's one
+more reason to put the removal in a release of its own, weeks later. The old
+image doesn't bring back what a release removed, so that release should contain
+nothing else.
 
 Some things can't be rolled back by any image. A payout that went out twice has
 gone out twice. For such changes, plan how to correct the data and how to keep a
@@ -1141,7 +1141,7 @@ Solutions are in [appendix A](./solutions.md).
 [^docker-pid1]:
     Docker,
     [_docker container run_](https://docs.docker.com/reference/cli/docker/container/run/),
-    note on PID 1 in the section on `--detach`, Docker Docs, read on 30
+    note on PID 1 in the section on `--attach`, Docker Docs, read on 30
     December 2026.
 
 [^docker-entry]:
@@ -1276,12 +1276,12 @@ Solutions are in [appendix A](./solutions.md).
 
 [^cloudrun-workers]:
     Google Cloud,
-    [_Deploy worker pools_](https://cloud.google.com/run/docs/deploy-worker-pools),
+    [_Deploy worker pools to Cloud Run_](https://cloud.google.com/run/docs/deploy-worker-pools),
     Cloud Run documentation, read on 30 December 2026.
 
 [^cloudrun-timeout]:
     Google Cloud,
-    [_Set request timeout for services_](https://cloud.google.com/run/docs/configuring/request-timeout),
+    [_Configure request timeout for services_](https://cloud.google.com/run/docs/configuring/request-timeout),
     Cloud Run documentation, read on 30 December 2026.
 
 ## Further reading

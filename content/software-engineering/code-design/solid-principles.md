@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [architecture, code-design]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [SOLID]
 terms:
   Single responsibility principle: "#one-reason-to-change"
@@ -355,9 +355,10 @@ Every principle buys room for one kind of change and charges indirection now.
 Only the substitution row has no exit, because breaking it is a bug.
 
 A fixed set of cases has an alternative to subtypes. A _tagged union_ is a type
-that lists every variant with a tag. With it, a `switch` in a function that
-declares its return type fails to compile when it misses a new variant. It suits
-code where you add operations often and variants rarely.
+that lists every variant with a tag. In strict TypeScript, a `switch` that
+misses a new variant then fails to compile, if the function declares that it
+returns a value. It suits code where you add operations often and variants
+rarely.
 
 ## Worked example
 
@@ -572,7 +573,7 @@ Injection only decides who creates the object.
     <https://www.typescriptlang.org/tsconfig/strictFunctionTypes.html>
 
 [^north]:
-    Dan North. "CUPID — for joyful coding." 2022.
+    Dan North. "CUPID: for joyful coding." 2022.
     <https://dannorth.net/blog/cupid-for-joyful-coding/>
 
 [^cabral]:

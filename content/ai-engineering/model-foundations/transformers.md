@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [transformer]
 terms:
   Self-attention: "#self-attention"
@@ -102,8 +102,9 @@ numbers would tend to produce extreme weights. The scores become 2.83, 0 and
 total, so the weights are positive and add up to 1[^vaswani].
 
 The output for "it" is the weighted sum of the values. That is 0.77 × `[10, 0]`
-plus 0.05 × `[0, 10]` plus 0.19 × `[2, 2]`, or about `[8.05, 0.83]`. The new
-vector for "it" is now mostly made of what "cat" handed over.
+plus 0.05 × `[0, 10]` plus 0.19 × `[2, 2]`. With the unrounded weights, the
+result is about `[8.05, 0.83]`. The new vector for "it" is now mostly made of
+what "cat" handed over.
 
 In one line, the paper writes this as `softmax(QKᵀ / √d) V`[^vaswani]. _Q_, _K_
 and _V_ hold the queries, keys and values, one row per token. _d_ is the count
@@ -170,8 +171,8 @@ One attention step plus one feed-forward step is a _layer_. Each step adds its
 result to the incoming vector instead of replacing it, and a normalization step
 keeps the numbers in a stable range[^vaswani]. Layers are stacked, so a later
 layer reads vectors that already contain context. The original model used 8
-heads and stacks of 6 layers[^vaswani]. Mixtral 8x7B, an open-weight model from
-early 2024, has 32 heads and 32 layers[^mixtral].
+heads and stacks of 6 layers[^vaswani]. Mixtral 8x7B, an open-weight model
+described in a January 2024 paper, has 32 heads and 32 layers[^mixtral].
 
 Be careful when you read a model's reasoning from its attention weights. Jain
 and Wallace found that weights often did not explain predictions[^jain].
@@ -290,7 +291,7 @@ summary or a state holds only what it kept of the period, so the model may
 answer with the wrong number of days.
 
 **Grouped-query attention** (GQA) sits between one key per query head and one
-key for all of them. Its authors converted T5 models from 2023 to GQA with some
+key for all of them. In 2023, its authors converted T5 models to GQA with some
 extra training. They report quality close to full multi-head attention at much
 higher speed when generating text[^gqa]. Mixtral has 32 query heads and only 8
 key-value heads[^mixtral]. Each query head still scores every earlier token, so
@@ -327,10 +328,11 @@ Kimi Linear beat a full-attention baseline with the same training recipe, at 48
 billion total parameters, in 2025[^kimi].
 
 MiniMax shows how fast the answer can move. It kept full attention for its M2
-model because an earlier hybrid fell behind on multi-step reasoning at larger
-scale[^minimax]. In June 2026 it described a sparse design, used in MiniMax M3,
-and reported results on par with GQA in a 109-billion-parameter test[^msa]. All
-of these are vendor results, so test a cheaper design on your own long inputs.
+model partly because an earlier hybrid fell behind on multi-step reasoning at
+larger scale[^minimax]. In June 2026 it described a sparse design, used in
+MiniMax M3, and reported results on par with GQA in a 109-billion-parameter
+test[^msa]. All of these are vendor results, so test a cheaper design on your
+own long inputs.
 
 ## Worked example
 

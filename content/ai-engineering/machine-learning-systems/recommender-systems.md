@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [machine-learning, recommendation, retrieval, evaluation]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [recommendation system, recommendation engine, recsys]
 terms:
   Candidate generation: "#from-millions-to-ten"
@@ -52,10 +52,11 @@ next training data will contain.
 
 ### From millions to ten
 
-No model that is accurate enough to order a final list can also score millions
-of items for every request. If a site has 5 million videos and the model needs
-0.1 ms for each, one page takes 500 seconds. For 300 videos, it takes 30 ms. So
-the work is split into stages, each looking harder at fewer items.
+A model that is accurate enough to order a final list is usually too slow to
+score millions of items for every request. If a site has 5 million videos and
+the model needs 0.1 ms for each, one page takes 500 seconds. For 300 videos, it
+takes 30 ms. So the work is split into stages, each looking harder at fewer
+items.
 
 1. **Candidate generation** (also called _retrieval_) picks a few hundred items
    that might fit. It must be very cheap per item.
@@ -232,10 +233,11 @@ it is first. Two equally good videos may get 10 clicks per 100 views in the top
 slot and 4 in the sixth. If you train on raw clicks, the model learns that
 whatever the old system put on top is good, so the first video stays there.
 
-The 2019 ranker added a small side network that sees only the position and
-device, and its output is added during training. When the model answers real
-requests, the position is left out, so the main network's score has less of that
-effect in it. In a live test, this raised an engagement metric by 0.24%[^mmoe].
+The 2019 ranker added a small side network that sees sources of bias, such as
+the position combined with the device, and its output is added during training.
+When the model answers real requests, the position is left out, so the main
+network's score has less of that effect in it. In a live test, this raised an
+engagement metric by 0.24%[^mmoe].
 
 ### New users and new items
 
@@ -346,10 +348,13 @@ The newest direction replaces the funnel's stages with one _generative_ model.
 In Kuaishou's OneRec (2025), the model writes out the next video's identifier
 token by token, much as a language model writes text. Each identifier is a short
 code built from the video's content and behavior. The team reported that it
-served about 25% of requests in its two main apps. Time spent in those apps rose
-by 0.54% and 1.24%[^onerec]. That is the company's own claim about its own
-traffic. As of December 2026 this is an active area, and for most products the
-funnel is likely simpler to build and debug.
+served about 25% of requests in its two main apps, in place of cached results.
+In a live test, time spent in those apps rose by 0.54% and 1.24%. Against a
+funnel with that cache turned off, the gains were 0.20% and 0.55%. A second
+model picked among the outputs, and without it the gains were only 0.01% and
+0.06%[^onerec]. That is the company's own claim about its own traffic. As of
+December 2026 this is an active area, and for most products the funnel is likely
+simpler to build and debug.
 
 ## Failure modes
 

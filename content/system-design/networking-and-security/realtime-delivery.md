@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [networking, distributed-systems, latency, messaging]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [real-time updates, server push]
 terms:
   Long polling: "#polling-long-polling-and-push"
@@ -55,8 +55,8 @@ Whatever the server sends during a gap is gone unless something kept it.
 
 ### Polling, long polling, and push
 
-- _Short polling_: ask every _T_ seconds. The server answers at once, usually
-  with nothing[^rfc6202].
+- _Short polling_: ask every _T_ seconds. The server answers at once, with
+  nothing if there is no news[^rfc6202].
 - _Long polling_: ask, and the server holds the request until it has news or a
   timeout passes. The client then asks again[^rfc6202].
 - _Push_: one long-lived response or socket that the server writes to, as
@@ -83,12 +83,13 @@ removes nearly all of the 15 seconds.
 
 Long polling is not free of delay. After one response, the next event waits
 until the client's next request arrives, so the worst case is over three network
-transits[^rfc6202]. Every exchange also carries full HTTP headers[^rfc6202]. As
-events get frequent, the request rate climbs toward one per event, unless events
-that queue up leave together in one response[^rfc6202]. Proxies also limit the
-hold. RFC 6202 reports success with timeouts of up to 120 seconds, and calls 30
-seconds a safer value[^rfc6202]. Long polling and short polling need nothing
-beyond ordinary requests, which is why they survive as fallbacks.
+transits[^rfc6202]. In HTTP/1.1, every exchange also carries full
+headers[^rfc6202]. As events get frequent, the request rate climbs toward one
+per event, unless events that queue up leave together in one response[^rfc6202].
+Proxies also limit the hold. RFC 6202 reports success with timeouts of up to 120
+seconds, and calls 30 seconds a safer value[^rfc6202]. Long polling and short
+polling need nothing beyond ordinary requests, which is why they survive as
+fallbacks.
 
 ### Connection gateways
 
@@ -96,8 +97,8 @@ A _connection gateway_ terminates client connections. For each one it keeps who
 the user is and what they subscribe to. Business logic stays behind it, in
 services that deploy often without touching a socket. Slack's Gateway Servers
 are this tier. They are stateful, keep users' WebSocket subscriptions in memory,
-and run in several regions so clients connect nearby[^slack]. LinkedIn holds
-100,000 server-sent event connections per node[^linkedin-sse].
+and run in several regions so clients connect nearby[^slack]. In 2016, LinkedIn
+reported 100,000 server-sent event connections per node[^linkedin-sse].
 
 ```mermaid
 flowchart TD
@@ -135,9 +136,9 @@ machines with half the memory kept for connections.
 3. 10,000,000 ÷ 250,000 = 40 gateways. To survive losing one of three zones, the
    other two must hold everything: 60.
 
-A balancer must also have the capacity: every connection it forwards uses an
-ephemeral port toward the backend, which long-lived connections never give
-back[^linkedin-sse].
+A balancer must also have the capacity. Every connection it opens to a backend
+uses an ephemeral port, and gives it back only when the connection
+closes[^linkedin-sse].
 
 **Balancing.** A balancer places a connection once, when it opens, so a new
 gateway stays empty until clients connect again
@@ -169,7 +170,8 @@ expired publishes "offline"[^linkedin-presence].
 
 With a heartbeat every 30 s and a time-to-live of 40 s, Bo beats at 0 s and
 loses his signal at 10 s. If he is back at 35 s, his entry is still alive. If
-his battery died instead, his friends see him online until 40 s.
+his battery died instead, his friends see him online until just after 40 s, when
+the trigger finds the entry expired.
 
 A reconnect inside the time-to-live therefore causes no event at all. Without
 that grace, a mobile user on a bad network _flaps_ between online and offline,
@@ -183,9 +185,9 @@ Fan-out is the larger bill. Suppose each of those users changes state once in
 ten minutes and has 100 watchers. That is 16,667 changes and 1,666,667
 notifications a second, ten times the message rate if each user receives one
 message a minute. The cure is to notify only those who are looking. For example,
-Slack's clients get presence only for the users visible on screen[^slack]. Fetch
-current status when a view opens, subscribe while it is open, and unsubscribe
-when it closes.
+Slack's clients get presence only for the users visible on screen[^slack]. When
+a view opens, subscribe first and then fetch the current status, so that no
+change falls between the two. Unsubscribe when the view closes.
 
 ### Routing a message to a connection
 
@@ -255,9 +257,10 @@ cursor stays at 2, because 3 and 4 are still missing. A client that stored the
 highest number it had _seen_ would send 5, and the log would never replay the
 other two.
 
-SSE builds this in. Events may carry an `id`, and when the browser reconnects it
-sends the last one in a `Last-Event-ID` header[^sse]. With WebSocket you design
-it yourself. Two details matter:
+SSE builds most of this in. Events may carry an `id`, and when the browser
+reconnects it sends the last one in a `Last-Event-ID` header[^sse]. That is the
+last ID it received, so the gateway must never send past a gap. With WebSocket
+you design it all yourself. Two details matter:
 
 ```mermaid
 sequenceDiagram
@@ -342,10 +345,10 @@ is needed.
 **Mobile push is the offline path.** When an app is not running there is no
 socket, and the server hands the notice to the platform's service. That service
 is not a log. APNs keeps at most one undelivered notification per app per
-device, for up to 30 days. It may reorder or drop, and it limits the payload to
-4 KB[^apns]. FCM stores messages for offline devices for up to four weeks by
-default, replacing those that share a collapse key[^fcm]. Treat a push as
-"something is new" and let the app catch up from its cursor. The sending
+device, for up to 30 days. It may reorder or drop, and it limits an ordinary
+payload to 4 KB[^apns]. FCM stores messages for offline devices for up to four
+weeks by default, replacing those that share a collapse key[^fcm]. Treat a push
+as "something is new" and let the app catch up from its cursor. The sending
 pipeline is
 [Design a Notification System](../interview-problems/notification-system.md).
 
@@ -380,9 +383,11 @@ sequence number used as the SSE `id`. After the tunnel the browser sends
 If more than a few hundred were missed, send the latest 50 and let the viewer
 scroll for the rest, which comes from the log.
 
-**Step 6: check the failure.** One gateway of 15 dies with 133,000 viewers. With
-a 10 s reconnect window that is 13,300 reconnects a second across 14 survivors,
-about 950 each. Their in-memory tails serve these, not the database.
+**Step 6: check the failure.** One gateway of 15 dies with 133,000 viewers. In
+SSE, a `retry` field sets how long the browser waits before it reconnects[^sse].
+So each gateway gives every stream a random `retry` of up to 10 s. That spreads
+the load to 13,300 reconnects a second across 14 survivors, about 950 each.
+Their in-memory tails serve these, not the database.
 
 **What this did not solve.** Which comments to show when a match produces more
 than anyone can read is a product and ranking question. Batching only moves the

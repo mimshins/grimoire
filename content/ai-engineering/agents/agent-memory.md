@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents, retrieval]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [long-term memory]
 terms:
   Memory file: "#memory-files"

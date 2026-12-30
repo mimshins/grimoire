@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [css, layout, accessibility]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [CSS flexbox, CSS grid]
 terms:
   Formatting context: "#normal-flow-first"
@@ -72,9 +72,10 @@ block formatting context, and that context grows tall enough to contain
 it[^css2]. Boxes that start a new block formatting context include floats,
 absolutely positioned boxes, inline blocks, table cells, and boxes with
 `overflow` set to `hidden`, `scroll`, or `auto`[^css2]. The value
-`display: flow-root` does it on purpose, with no other effect[^display]. Set it
-on the card, and the card grows to hold the picture. Flex and grid containers
-start formatting contexts of their own kind[^flex][^grid].
+`display: flow-root` does it on purpose, and on a block box it has no other
+effect[^display]. Set it on the card, and the card grows to hold the picture.
+Flex and grid containers start formatting contexts of their own
+kind[^flex][^grid].
 
 _Margin collapsing_ is the rule that surprises people most. In block layout,
 vertical margins that touch merge into one margin[^css2]:
@@ -155,9 +156,9 @@ This is the overflow surprise. When the minimums add up to more than the line,
 the items stick out of the container. A long address inside a nested element
 does it too, because the minimum of the outer item includes its descendants. The
 fix is to set `min-width: 0` (or `min-height: 0` in a column) on the flex item.
-An `overflow` value that scrolls or hides also works, since such an item has an
-automatic minimum of zero[^flex]. Then decide what the content does in the
-smaller box: wrap with `overflow-wrap: anywhere`, scroll, or cut with an
+An `overflow` of `hidden`, `scroll`, or `auto` also works, since such an item
+has an automatic minimum of zero[^flex]. Then decide what the content does in
+the smaller box: wrap with `overflow-wrap: anywhere`, scroll, or cut with an
 ellipsis. A cut hides text, so give the reader another way to reach all of it.
 
 ```figure
@@ -273,7 +274,8 @@ for `justify-content` or `align-items` when content might not fit. Plain
 ### Sizes that come from content
 
 An _intrinsic size_ is a size computed from the content rather than from the
-container[^sizing]. CSS names three you can use as values:
+container[^sizing]. Of these three CSS values, the first two are intrinsic
+sizes, and the third also looks at the container:
 
 - `min-content` is the smallest width without overflow. For text, every possible
   line break is taken, so it is about the longest word[^sizing].

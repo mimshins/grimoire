@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, design-systems, css, accessibility]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [component library, design system]
 terms:
   Design token: "#tokens"

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [memory, performance, latency, runtime]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [garbage collector, automatic memory management]
 terms:
   Reachability: "#what-counts-as-garbage"
@@ -286,10 +286,11 @@ doubles the spare memory and halves the collector's CPU.[^goguide] Other
 runtimes have their own knobs, such as Java's maximum heap size.
 
 The trade is visible in a study from 2005. Hertz and Berger simulated Java
-programs with a generational collector and compared them with the same programs
-freeing memory by hand. Here the heap size is a multiple of the smallest heap in
-which the collector could run. Even that smallest heap took about twice the
-memory of freeing by hand.[^hertz]
+programs with a generational collector. They compared them with the same
+programs freeing each object explicitly, at points taken from an earlier run.
+Here the heap size is a multiple of the smallest heap in which the collector
+could run. Even that smallest heap took about twice the memory of explicit
+freeing.[^hertz]
 
 ```chart
 type: line
@@ -311,9 +312,9 @@ _Figure: A tight heap is expensive, and each extra step of memory buys less than
 the one before._
 
 The exact numbers belong to old hardware and old collectors, but the shape of
-the curve is what the cost model predicts. The OpenJDK 17 study used heaps of
-2.4 times the minimum. It estimated that collection added at least 7% to 82% to
-run time, depending on the collector.[^lbo]
+the curve is what the cost model predicts. The OpenJDK 17 study also estimated
+the cost with heaps of 2.4 times the minimum. There, collection added at least
+7% to 82% to run time, depending on the collector.[^lbo]
 
 #### Container limits
 
@@ -371,9 +372,9 @@ module still holds `prices`, which holds `listener`, which holds `client`. The
 collector must keep all three, and every new price still calls `send` on a
 client that is gone.
 
-To help find this kind of leak, Node.js warns when one emitter has over 10
-listeners for an event.[^node] Treat the warning as a lead. A server with many
-real subscribers can pass 10 without any leak.
+To help find this kind of leak, Node.js warns by default when one emitter has
+over 10 listeners for an event.[^node] Treat the warning as a lead. A server
+with many real subscribers can pass 10 without any leak.
 
 To find a leak, watch the memory that survives collection over hours. A steady
 climb under steady load is the sign. Then compare two heap snapshots, or use a

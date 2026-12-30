@@ -235,7 +235,7 @@ you store it.[^pg-time]
 The second is a field of an interface type, for example `any` (Go 1.18), the
 interface without methods that holds everything. The comparison compiles,
 because an interface might hold something comparable. If both sides hold a
-`[]int`, it panics:[^spec-compare]
+`[]int`, and all the fields before it are equal, it panics:[^spec-compare]
 
 ```text
 runtime error: comparing uncomparable type []int

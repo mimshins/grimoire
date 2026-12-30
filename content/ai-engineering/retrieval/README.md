@@ -8,7 +8,7 @@ summary:
 # Retrieval
 
 How to give a model knowledge it was not trained on. A model knows nothing about
-your documents, and it cannot tell you when its own knowledge is old. So you
+your documents, and it may not tell you when its own knowledge is old. So you
 find the right passages and put them in front of it.
 
 ## Entries

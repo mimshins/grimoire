@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, training]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [LLM training]
 terms:
   Pretraining: "#pretraining"
@@ -257,10 +257,11 @@ _Figure: In 2022, shaping the assistant took a small fraction of the compute of
 building its knowledge._
 
 The two later stages add up to 64.9 petaflop/s-days, which is 1.8% of the 3,640
-for pretraining. Do not assume today's split matches the chart. For its
-8-billion model, the 2024 Tülu 3 recipe reports 192 GPU-hours of supervised
-tuning and 80 of DPO. Its checked-reward stage, which the 2022 recipe did not
-have, took 520[^tulu]. Human labeling is a further cost.
+for pretraining. Do not assume today's split matches the chart. The 2024 Tülu 3
+recipe tuned its 8-billion model on 32 GPUs for 6 hours, or 192 GPU-hours. DPO
+took 8 GPUs for 10 hours, or 80. Its checked-reward stage, which the 2022 recipe
+did not have, took 8 GPUs for 65 hours, or 520[^tulu]. Human labeling is a
+further cost.
 
 ### The knowledge cutoff
 

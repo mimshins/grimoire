@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [caching, performance, concurrency, fault-tolerance]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [cache stampede, dogpile effect, dog-piling, cache miss storm]
 terms:
   Singleflight: "#coalescing-inside-one-process"
@@ -222,8 +222,10 @@ and that reader waits. So a sparse key still blocks some requests.
 [CDNs](../networking-and-security/cdn.md) do it at the edge. On Cloudflare the
 first request after expiry triggers a background revalidation. That request gets
 the stale copy at once, as does every request until the origin
-answers[^cloudflare]. nginx does it with
-`proxy_cache_use_stale updating`[^nginx].
+answers[^cloudflare]. nginx needs two settings for this:
+`proxy_cache_use_stale updating` and `proxy_cache_background_update on`. With
+only the first, the request that starts the update waits for it, and the others
+get the stale copy[^nginx].
 
 In an application cache, store the soft expiry inside the value and set the hard
 TTL on the key. The refresh itself still needs a lock or coalescing, or every
@@ -246,12 +248,12 @@ in that second is unlikely. At 4 s it is `exp(−5)`, about 1 in 150. If no read
 has refreshed the page by then, one almost certainly does so in that second.
 
 Scaling by Δ ties the head start to how long a refresh takes. The paper proves
-that the exponential choice is optimal, and it shows that the choice needs no
-tuning to the request rate. A higher rate makes refreshes come earlier, but only
-moderately[^xfetch]. β defaults to 1, and if you raise it, you get smaller
-stampedes with earlier refreshes. On a week of requests for one popular
-Goodreads item with a 10 s regeneration, β = 1.5 kept the average stampede under
-two recomputes[^xfetch].
+that the exponential choice is optimal among rules that do not know the request
+rate. So it needs no tuning to that rate. A higher rate makes refreshes come
+earlier, but only moderately[^xfetch]. β defaults to 1, and if you raise it, you
+get smaller stampedes with earlier refreshes. On a week of requests for one
+popular Goodreads item with a 10 s regeneration, β = 1.5 kept the average
+stampede under two recomputes[^xfetch].
 
 The method has costs. Refreshes come before they are due, and a few may overlap.
 It foresees only expiry, not evictions. It suits caches with plain get and set,
@@ -274,9 +276,10 @@ expires[^caffeine-refresh].
 
 A deploy, a restart, or a bulk warm-up can write many keys together with the
 same TTL. Those keys then expire together, and the herd spans thousands of keys.
-A random offset on each TTL spreads them out. Twitter found that clients scatter
-TTLs over a fixed range for this reason, and it calls this TTL jitter[^twitter].
-Jitter does nothing for a single hot key, which still expires at some moment.
+A random offset on each TTL spreads them out. A study of Twitter's caches found
+that some clients scatter TTLs over a fixed range for this reason. It calls this
+TTL jitter[^twitter]. Jitter does nothing for a single hot key, which still
+expires at some moment.
 
 ## Trade-offs
 
@@ -324,12 +327,12 @@ users read old data, and no error tells them.
 ## In practice
 
 - **Facebook's memcache leases.** On a miss, memcached gives the client a lease
-  token bound to the key, at most once every 10 seconds per key. It tells other
-  clients to wait briefly and retry, and by then the value is often back. For
-  keys prone to herds, this cut the peak database query rate from 17,000 to
-  1,300 per second. Memcached also keeps a deleted value briefly, so clients
-  that can tolerate it get stale data instead of waiting[^memcache]. The cache
-  server itself is the lock.
+  token bound to the key, by default only once every 10 seconds per key. It
+  tells other clients to wait briefly and retry, and by then the value is often
+  back. For keys prone to herds, this cut the peak database query rate from
+  17,000 to 1,300 per second. Memcached also keeps a deleted value briefly, so
+  clients that can tolerate it get stale data instead of waiting[^memcache]. The
+  cache server itself is the lock.
 - **nginx, Cloudflare, and Caffeine** ship the other defences as settings and
   library calls, described above[^nginx][^cloudflare][^caffeine-refresh].
 
@@ -502,7 +505,7 @@ lease longer than the slowest rebuild that you expect.
 
 [^nginx]:
     nginx. "Module ngx_http_proxy_module" (proxy_cache_lock,
-    proxy_cache_use_stale).
+    proxy_cache_use_stale, proxy_cache_background_update).
     <https://nginx.org/en/docs/http/ngx_http_proxy_module.html>
 
 [^aws-builders]:

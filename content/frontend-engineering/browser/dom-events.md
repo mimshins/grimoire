@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, web, accessibility]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [event propagation, DOM event model]
 terms:
   Event capturing: "#three-phases"
@@ -274,7 +274,8 @@ A _pointer event_ is one event family for mouse, pen, and finger: `pointerdown`,
 `pointermove`, `pointerup`, and `pointercancel`. `pointerType` says which device
 it was. The specification became a W3C Recommendation as Level 3 in June
 2026[^pointer]. Browsers still send _compatibility mouse events_ for old code.
-Calling `preventDefault` on `pointerdown` suppresses most of those, but never
+Calling `preventDefault` on `pointerdown` suppresses some of those, such as
+`mousedown` and `mouseup`. It never suppresses `mouseover`, `mouseout`, or
 `click`[^pointer].
 
 A drag shows the problem that _pointer capture_ solves, which is unrelated to

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [thinking models]
 terms:
   Chain of thought: "#chain-of-thought"
@@ -483,7 +483,7 @@ removing the hint and seeing whether the answer changes.
 
 [^google]:
     Google. "Gemini thinking." Gemini API documentation. Accessed December 2026.
-    <https://ai.google.dev/gemini-api/docs/thinking>
+    <https://aistudio.google.com/docs/thinking>
 
 [^inverse]:
     Gema, Hägele, Chen, Arditi, Goldman-Wetzler, Fraser-Taliente, Sleight,
@@ -493,12 +493,13 @@ removing the hint and seeing whether the answer changes.
 [^apple]:
     Shojaee, Mirzadeh, Alizadeh, Horton, Bengio, Farajtabar. "The Illusion of
     Thinking: Understanding the Strengths and Limitations of Reasoning Models
-    via the Lens of Problem Complexity." 2025.
+    via the Lens of Problem Complexity." NeurIPS 2025.
     <https://arxiv.org/pdf/2506.06941>
 
 [^comment]:
-    Lawsen. "Comment on The Illusion of Thinking." 2025.
-    <https://arxiv.org/pdf/2506.09250>
+    Lawsen. "Comment on The Illusion of Thinking: Understanding the Strengths
+    and Limitations of Reasoning Models via the Lens of Problem
+    Complexity." 2025. <https://arxiv.org/pdf/2506.09250>
 
 [^turpin]:
     Turpin, Michael, Perez, Bowman. "Language Models Don't Always Say What They

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [agents, llm, fault-tolerance]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [background agent]
 terms:
   Agent checkpoint: "#progress-that-survives"
@@ -314,7 +314,7 @@ A November 2026 update added harder tasks. On the old and new tasks together it
 found a doubling about every 3.6 months, with a 95% interval of 2.1 to 4.9
 months. METR calls this similar to its previous estimate of 105 days on the
 older tasks alone. For most of the new tasks, the human time is a researcher's
-estimate and nobody was timed[^q4].
+estimate and not a timed run[^q4].
 
 Read these numbers with their limits, which METR states itself[^limits][^q4]:
 
@@ -457,17 +457,17 @@ time on tasks, from a particular benchmark, that take a skilled human 4 hours.
 [^effective]:
     Young, J., Anthropic. "Effective harnesses for long-running agents."
     Engineering blog, 2025.
-    <https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents>
+    <https://www.anthropic.com/research/effective-harnesses-for-long-running-agents>
 
 [^design]:
     Rajasekaran, P., Anthropic. "Harness design for long-running application
     development." Engineering blog, 2026.
-    <https://www.anthropic.com/engineering/harness-design-long-running-apps>
+    <https://www.anthropic.com/research/harness-design-long-running-apps>
 
 [^managed]:
     Martin, L., Cemaj, G., and Cohen, M., Anthropic. "Scaling Managed Agents:
     Decoupling the brain from the hands." Engineering blog, 2026.
-    <https://www.anthropic.com/engineering/managed-agents>
+    <https://www.anthropic.com/research/managed-agents>
 
 [^codex]:
     Choi, D., OpenAI. "Run long horizon tasks with Codex." OpenAI developers
@@ -514,7 +514,7 @@ time on tasks, from a particular benchmark, that take a skilled human 4 hours.
 
 [^paper]:
     Kwa, T. and others, METR. "Measuring AI Ability to Complete Long Software
-    Tasks." arXiv, 2025. <https://arxiv.org/abs/2503.14499>
+    Tasks." arXiv, 2025, revised 2026. <https://arxiv.org/abs/2503.14499>
 
 [^limits]:
     Kwa, T., METR. "Clarifying limitations of time horizon." Research

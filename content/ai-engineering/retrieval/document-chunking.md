@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [retrieval, llm]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [text chunking]
 terms:
   Document parsing: "#parsing-a-file-into-text"
@@ -205,9 +205,9 @@ is one fact rewritten to stand alone. "It renews in March" becomes a sentence
 that names the contract. A language model does the rewriting.
 
 The Dense X Retrieval study, published in 2024, split English Wikipedia this
-way. Propositions averaged 11 words against 58 for passages. Among the retrieval
-models it tested, search by proposition helped mainly the ones not trained on
-similar data. Supervised models on familiar data gained little or
+way. Propositions averaged 11.2 words against 58.5 for passages. Among the
+retrieval models it tested, search by proposition helped mainly the ones not
+trained on similar data. Supervised models on familiar data gained little or
 nothing[^densex].
 
 The price is size. The same text became 257 million propositions instead of 41
@@ -427,7 +427,7 @@ _Figure: A parent gives back much of what a small child cuts apart._
 
 **Step 5 — Price contextual retrieval before trying it.** At 400 tokens and no
 overlap there are 26,000 chunks. Each call reads a 5,000-token document and one
-chunk, so the run reads 140.4 million tokens and writes 2.1 million, at 80 per
+chunk, so the run reads 140 million tokens and writes 2.1 million, at 80 per
 note. That is 14 times the collection. Run it only if step 4 still fails.
 
 **Step 6 — Plan changes and access.** Give each chunk the fields above. When HR
@@ -521,7 +521,7 @@ needs no such call, but it needs a long-input embedding model.
 
 [^anthropic]:
     Anthropic. "Contextual retrieval in AI systems." 2024.
-    <https://www.anthropic.com/news/contextual-retrieval>
+    <https://www.anthropic.com/research/contextual-retrieval>
 
 [^openai]:
     OpenAI. "Retrieval." API documentation. Accessed December 2026.

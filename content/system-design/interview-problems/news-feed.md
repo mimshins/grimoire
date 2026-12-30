@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [distributed-systems, caching, latency, capacity-planning]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../reliability/fan-out-and-fan-in.md
   - ../core-technologies/redis.md
@@ -110,7 +110,7 @@ posts (100,000 of 10 million) but cause 96% of the copies.
 
 **Memory for stored feeds.** A feed keeps the newest 500 entries. The sizes come
 from Redis, the in-memory store used below. There, a sorted set of 500 takes
-about 95 bytes an entry in versions 7.4 and 8.0, and 34 in 8.12. We allow 100.
+about 96 bytes an entry in versions 7.4 and 8.0, and 34 in 8.12. We allow 100.
 Active accounts need 200 million × 500 × 100 bytes = 10 TB, and all registered
 accounts would need 25 TB. _Decides:_ spread feeds over many machines, and store
 none for dormant accounts, the registered ones that are not active.
@@ -134,7 +134,8 @@ All three store the same three things:
 
 Every solution ends a read the same way, called _hydration_. It fetches the
 posts for a list of IDs in one batch, drops those marked deleted, and returns
-the rest.
+the rest. Each post ID contains its shard's number, as IDs in Facebook's store
+do[^tao], so a cache miss knows which machine to ask.
 
 ### Solution 1 — Build the feed when it is read
 
@@ -309,9 +310,10 @@ writes post 981, it goes down the "no" branch, and a worker puts it in her
 stored feed. A post by a large account goes down the "yes" branch. Her stored
 feed does not change, so her next read has to fetch that post.
 
-A read now costs two network lookups (the feed and the followee IDs), some work
-in memory, and hydration. Without the copy in each server's memory, it would
-read 21 lists: 243,000 a second on average, about a tenth of Solution 1.
+A read now costs three network lookups (the feed, the followee IDs, and the
+reader's own list), some work in memory, and hydration. Without the copy in each
+server's memory, it would also read the lists of 20 large accounts. That is
+231,000 more a second on average, a tenth of Solution 1.
 
 Twitter's slides combine a home timeline with one very large account's own
 timeline at read[^twitter]. Yahoo!'s feed research also found that mixing the
@@ -363,7 +365,7 @@ only below 50,000, so an account does not flip daily.
 
 | Requirement                | 1. Build at read                | 2. Copy on write                   | 3. Hybrid                          |
 | -------------------------- | ------------------------------- | ---------------------------------- | ---------------------------------- |
-| Peak list reads a second   | 6.9 M                           | 69,400 (feed and followees)        | 69,400 (feed and followees)        |
+| Peak list reads a second   | 6.9 M                           | 69,400 (feed and followees)        | 104,000 (feed, followees, own)     |
 | Peak copies a second       | None                            | 1.45 M                             | 61,900                             |
 | Page within 200 ms         | At risk: waits on many machines | Easy                               | Easy                               |
 | New post within 10 s       | At once                         | Missed by large accounts           | Met                                |

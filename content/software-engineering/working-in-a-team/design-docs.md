@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [architecture, documentation, teamwork]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [design document, RFC (engineering), architecture decision records]
 terms:
   Non-goal: "#what-goes-in"
@@ -69,7 +69,7 @@ than the question each one answers.
 | --------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | Problem doc     | What must be solved, and why?  | HashiCorp's PRD (Problem Requirements Document), usually the first step before a proposal[^hashicorp]      |
 | Design doc      | How will we build it, and why? | Design docs at Google, as one engineer describes them[^google]                                             |
-| RFC             | Who objects to this plan?      | Uber, as a former engineer described it in 2018[^uber], and Squarespace[^squarespace]                      |
+| RFC             | Who objects to this plan?      | Uber, as an engineer there described it in 2018[^uber], and Squarespace[^squarespace]                      |
 | Decision record | What did we decide, and why?   | A Spotify engineer advises one when an RFC ends, and also for smaller decisions that need no RFC[^spotify] |
 
 _RFC_ means request for comments. Uber took the name from the Request for
@@ -250,9 +250,9 @@ The IETF, which writes internet standards, works by _rough consensus_. RFC 7282,
 an informational memo on the practice, says that the group must address every
 objection, though it need not satisfy each one. Once the group has truly
 considered and answered an objection, a chair can declare consensus despite
-it[^rfc7282]. The memo also suggests a better question. "Is everyone OK with A?"
-tends to collect preferences, while "Can anyone not live with A?" is more likely
-to collect real obstacles[^rfc7282].
+it[^rfc7282]. The memo also suggests a better question. "Is everyone OK with
+choice A?" collects objections of every kind. "Can anyone not live with choice
+A?" is more likely to collect only real obstacles[^rfc7282].
 
 _Consent_, in the management method called Sociocracy 3.0, asks for objections
 rather than agreement. An objection is an argument that shows a consequence or
@@ -313,9 +313,9 @@ of decisions and their reasons, it found these:
   stayed open[^ahmeti]. It had no comparison group and fewer than ten survey
   answers each time. The results rest on what participants said and what the
   authors observed[^ahmeti].
-- A study of GitHub repositories, read here only through its abstract, found
-  that use of ADRs was low but rising. About half of the repositories that had
-  any held only one to five[^buchgeher].
+- A 2023 study found 921 public GitHub repositories with ADRs. It concluded that
+  use of ADRs was low but rising. About half of the repositories that had any
+  held only one to five[^buchgeher].
 - A 2026 experiment with 33 undergraduate students compared two templates.
   Nygard's scored higher than a longer one called MADR, on a combined score for
   understanding, effort, and willingness to adopt[^nogueira]. It says little

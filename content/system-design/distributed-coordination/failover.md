@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [availability, failover, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 terms:
   Heartbeat: "#detect"
   Split brain: "#promote-and-fence"
@@ -95,7 +95,7 @@ a primary that was only slow accepts writes beside the new one.
 A _heartbeat_ is a small message that a component sends at a fixed interval to
 say that it is alive. If a monitor receives none for longer than a timeout, it
 suspects the sender[^phi]. People often state the timeout as an interval and a
-count. By default, HAProxy
+count. With health checks turned on, HAProxy by default
 [probes](../operations/health-checks.md#probe-settings) a server every 2 seconds
 and marks it dead after 3 consecutive failed checks[^haproxy].
 
@@ -128,14 +128,14 @@ guide:
     length. Its bar is hollow when the stall is ignored, filled when it can
     trigger a failover."
   - "**The outlined box** is the detection window. A crash is noticed inside it.
-    A stall that ends before the window does is ignored, and one that passes it
-    is not."
+    A stall that ends before the window starts is ignored, and one that passes
+    it is not."
   - "Lower the missed count until the downtime suits you, then lengthen the
     stall and find the longest one you still sit through."
 ```
 
-_Figure: Every second taken out of the detection window is taken out of the
-longest stall the system can sit through._
+_Figure: One missed beat fewer detects a crash one interval sooner. It also
+takes one interval off the longest stall that the system can sit through._
 
 The figure opens with HAProxy's numbers, a 2-second interval and 3 misses, so
 the window runs from 4 to 6 seconds. The crash costs up to 6 + 10 + 5 = 21
@@ -213,10 +213,11 @@ Clients still hold the old primary's address. Four mechanisms move them.
 | Client-side lookup | The client asks a [registry](./service-discovery.md#the-registry), or the group, who the primary is                                    | The client's timeout, then one lookup | Every client library has to do it: Redis clients ask a Sentinel[^sentinel], MongoDB drivers detect the loss themselves[^mongo] |
 
 DNS reaches anywhere, but it is as slow as its
-[TTL](../core-concepts/networking-essentials.md#dns). A proxy's window is about
-6 seconds at HAProxy's defaults[^haproxy]. None of this moves a connection that
-is already open. For that reason, GitHub's proxies close existing connections
-when the primary changes, so no client has to cooperate[^github-ha].
+[TTL](../core-concepts/networking-essentials.md#dns). A proxy's window is at
+most about 6 seconds at HAProxy's defaults[^haproxy]. None of this moves a
+connection that is already open. For that reason, GitHub's proxies close
+existing connections when the primary changes, so no client has to
+cooperate[^github-ha].
 
 ### Standbys
 
@@ -382,9 +383,9 @@ writes.
 
 The design leaves two problems. First, the self-fencing has false alarms of its
 own. The 13-second stall is too short to cause a failover, but it still makes
-the primary refuse writes for 3 seconds. Second, failover does nothing for a
-fault that both zones share, such as corrupted data that replication copies
-faithfully. That needs backups[^aws-dr].
+the primary refuse writes for at least 3 seconds. Second, failover does nothing
+for a fault that both zones share, such as corrupted data that replication
+copies faithfully. That needs backups[^aws-dr].
 
 ## In an interview
 

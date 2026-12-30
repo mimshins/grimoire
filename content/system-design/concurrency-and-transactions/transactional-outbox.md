@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [transactions, messaging, distributed-systems, idempotency]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [outbox pattern]
 terms:
   Dual write: "#why-it-matters"
@@ -50,10 +50,10 @@ So each order of the two steps has its own gap[^morling][^aws]:
 - **Commit, then publish.** The process dies, or the broker is down, after the
   commit. The order is paid and shipping never hears of it: a _lost message_.
 - **Publish, then commit.** The event goes out, then the commit fails. Shipping
-  packs an order that does not exist: a _phantom message_.
+  packs an order that was never paid: a _phantom message_.
 
-Retrying cannot close either gap, because the process that would retry is the
-one that died.
+Retrying cannot close either gap, because the process that would retry can be
+the one that died.
 [Two-phase commit](./distributed-transactions.md#two-phase-commit) across both
 is usually not an option. One side may not support it, and it couples the
 service to both systems at once[^richardson-outbox]. The outbox gets
@@ -87,10 +87,11 @@ out[^aws].
 ### The relay
 
 A separate process, the _message relay_, reads committed outbox rows and
-publishes each one to the broker. Then it records that it did so, by marking the
-row sent or deleting it[^richardson-outbox]. It sees only committed rows, so a
-rolled-back transaction never produces a message[^aws]. Everything after the
-commit can fail and be retried, because the outbox row is still there.
+publishes each one to the broker. Then it records that it did
+so[^richardson-outbox], by marking the row sent or deleting it. It sees only
+committed rows, so a rolled-back transaction never produces a message[^aws].
+Everything after the commit can fail and be retried, because the outbox row is
+still there.
 
 ```figure
 name: outbox-crash-lanes
@@ -141,17 +142,17 @@ is work, and publishing in order is tricky[^richardson-polling] (see
 
 A database already records every change in its log. In PostgreSQL that is the
 [write-ahead log](../core-concepts/transactions.md#durability-and-the-log), in
-MySQL the binlog, and in [DynamoDB](../core-technologies/dynamodb.md) a
-stream[^richardson-tailing]. A relay can read the outbox inserts from that log
-instead of querying the table. This is
+MySQL the binlog, and in [DynamoDB](../core-technologies/dynamodb.md) a stream
+that you enable on the table[^richardson-tailing][^aws]. A relay can read the
+outbox inserts from that log instead of querying the table. This is
 [change data capture](../data-and-storage/change-data-capture.md) pointed at one
 table, with low overhead and near real-time delivery[^morling]. In PostgreSQL it
 is
 [logical decoding](../data-and-storage/change-data-capture.md#logical-decoding-and-replication-slots)
 through a _replication slot_, which streams changes in the order they were made
-on the server[^pg-logical]. The costs are database-specific setup and another
-system to run, usually a Debezium connector on Kafka
-Connect[^richardson-tailing][^dbz-router].
+on the server[^pg-logical]. The costs are database-specific
+setup[^richardson-tailing] and another system to run, for example a Debezium
+connector on Kafka Connect[^morling].
 
 ### Ordering per aggregate
 
@@ -266,8 +267,9 @@ after a delay, and they must be idempotent. The alternatives:
   outbox keeps
   [read-your-own-writes](../data-and-storage/read-scaling.md#reading-your-own-writes)[^morling].
 - **[Event sourcing](../data-and-storage/cqrs-and-event-sourcing.md#event-sourcing-state-as-a-fold-over-events).**
-  The events are the stored state, so there is nothing separate to
-  publish[^richardson-outbox]. The price is a different storage model.
+  The events are the stored state, so one write saves the change and its event.
+  The event store then has to deliver the events to subscribers[^richardson-es].
+  The price is a different storage model.
 - **Kafka transactions** do not replace the outbox. They give exactly-once
   processing between Kafka topics. A system outside Kafka, such as the service's
   database, has to cooperate on its own terms[^kafka-design].
@@ -280,8 +282,8 @@ after a delay, and they must be idempotent. The alternatives:
 - **A stuck relay.** The table and the lag grow silently, because the service's
   writes still succeed. Alert on the age of the oldest unsent row. An abandoned
   PostgreSQL slot is worse. It keeps the database from removing write-ahead log
-  and catalog rows, which fills the disk. In the extreme it forces a shutdown to
-  prevent
+  and catalog rows, which can fill the disk. In the extreme it can force a
+  shutdown to prevent
   [transaction ID wraparound](../core-technologies/postgresql.md#limits-and-failure-modes)[^pg-logical].
 - **Parallel relays break order.** Two pollers using `SKIP LOCKED`
   ([explicit locking](./locks-and-deadlocks.md#explicit-locking)) each get an
@@ -366,11 +368,12 @@ key. A job deletes sent rows older than a minute: about 300 × 60 = 18,000 rows,
 36 MB.
 
 **The result.** The design is one local transaction, one leased poller at 250
-ms, and an inbox per consumer. No paid order goes unannounced, events arrive in
-about 125 ms on average, and a 30-minute relay outage drains in about 5 minutes.
-The outbox did not solve a paid order that shipping cannot fulfil, because
-undoing it across services is a [saga](./saga.md). Also, the `OrderPaid` payload
-is now a contract that you have to version like an API.
+ms, an inbox in shipping, and an idempotency key for each email. No paid order
+goes unannounced. An event waits about 125 ms on average for its poll, and the
+backlog of a 30-minute relay outage drains in about 5 minutes. The outbox did
+not solve a paid order that shipping cannot fulfil, because undoing it across
+services is a [saga](./saga.md). Also, the `OrderPaid` payload is now a contract
+that you have to version like an API.
 
 ## In an interview
 
@@ -464,6 +467,10 @@ between the database commit and the publish is still there.
 [^richardson-tailing]:
     Richardson, Chris. "Pattern: Transaction log tailing." microservices.io.
     <https://microservices.io/patterns/data/transaction-log-tailing.html>
+
+[^richardson-es]:
+    Richardson, Chris. "Pattern: Event sourcing." microservices.io.
+    <https://microservices.io/patterns/data/event-sourcing.html>
 
 [^richardson-idempotent]:
     Richardson, Chris. "Pattern: Idempotent Consumer." microservices.io.

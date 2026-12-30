@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [subagent, multi-agent system]
 terms:
   Agent handoff: "#handoffs"
@@ -189,8 +189,8 @@ through an airline's agent. You cannot read its prompt or call its tools, and
 you should not have to.
 
 The _Agent2Agent_ (A2A) protocol covers this case. Its specification describes
-communication between independent agents that are opaque to each other, without
-access to each other's internal state, memory or tools[^a2aspec]:
+communication between independent agents that may be opaque to each other. They
+need no access to each other's internal state, memory or tools[^a2aspec]:
 
 1. The remote agent publishes an _Agent Card_, a JSON document with its
    identity, skills, address and required authentication. One standard place for
@@ -207,8 +207,8 @@ passenger's name. Your agent answers, and the ticket comes back as an artifact.
 How the airline chose the seat stays hidden.
 
 The same operations map to JSON-RPC, gRPC and plain HTTP with JSON[^a2aspec].
-Version 1.0 shipped in March 2026 and added signed Agent Cards, so a client can
-check who published one[^aaif]. Signing is optional[^a2aspec]. As of December
+Version 1.0 shipped in March 2026[^aaif]. An Agent Card can be signed, so a
+client can check who published it. Signing is optional[^a2aspec]. As of December
 2026 the latest release is the patch 1.0.1, from May 2026[^a2arel].
 
 Google launched A2A in April 2025 and then donated it to the Linux Foundation.
@@ -267,7 +267,7 @@ shift these numbers.
 
 A Stanford study gave both designs the same budget of reasoning tokens on
 questions that need several facts in a row. One agent matched or beat five team
-designs across three model families[^budget]. The exception is instructive. In a
+designs across three model families[^budget]. One exception is instructive. In a
 test on one model, the authors replaced 70% of the text it worked from with junk
 or mask symbols. A team working step by step then did better, which suggests
 that splitting work can help when one context goes bad.
@@ -292,8 +292,8 @@ organization chart into the system, as
 predicts.
 
 The earlier patterns post names the same weakness in the lead-with-workers
-shape. A finding that matters to a sibling must travel through the lead, and it
-is often lost or summarized away on the way[^patterns].
+shape. A finding that matters to a sibling must travel through the lead. After
+several such relays, key details are often lost or summarized away[^patterns].
 
 ## Failure modes
 
@@ -309,7 +309,7 @@ older now.
 | Duplicated work         | Two workers run the same searches        | A scope line that names who covers what    |
 | Contradictory choices   | Parts that each work and do not fit      | Decide shared points before splitting      |
 | Errors spreading        | A wrong claim becomes a premise          | Require evidence, check before merging     |
-| Endless activity        | Agents keep replying to each other       | A turn, time or token budget[^patterns]    |
+| Endless activity        | Agents keep replying to each other       | A time budget or another stop[^patterns]   |
 | Early "done"            | A verifier approves after a shallow look | Name the tests it must run                 |
 | Shared resource clashes | One worker overwrites another            | One owner per file, or [compare-and-set][] |
 
@@ -318,10 +318,11 @@ becomes a premise is harder to see, because the final answer can still look
 finished. An early "done" from the verifier removes the check that could have
 caught it.
 
-Errors spread differently by shape. The Google and MIT study estimated from run
-logs how much errors compound, with one agent as 1. It got 17.2 for independent
-teams and 4.4 for teams with a lead that checks. The share of failed tasks
-differed far less, at about 1.1 to 1.3 times that of one agent[^scale].
+Errors spread differently by shape. The Google and MIT study estimated an error
+factor from run logs, with one agent as 1. It defines the factor as the extra
+work that coordination failures cause. It got 17.2 for independent teams and 4.4
+for teams with a lead that checks. The share of failed tasks differed far less,
+at about 1.1 to 1.3 times that of one agent[^scale].
 
 [compare-and-set]:
   ../../system-design/concurrency-and-transactions/atomic-operations.md#compare-and-set
@@ -474,12 +475,12 @@ receives, since by default it can be all of it, including sensitive data.
 
 [^research]:
     Anthropic. "How we built our multi-agent research system." Engineering
-    post, 2025.
-    <https://www.anthropic.com/engineering/multi-agent-research-system>
+    post, 2025. <https://www.anthropic.com/research/multi-agent-research-system>
 
 [^patterns]:
     Anthropic. "Multi-agent coordination patterns: Five approaches and when to
-    use them." 2026. <https://claude.com/blog/multi-agent-coordination-patterns>
+    use them." 2026.
+    <https://claude.com/resources/articles/multi-agent-coordination-patterns>
 
 [^fold]:
     Diane Sarkis. "Building agents: When to fold subagents into your main agent

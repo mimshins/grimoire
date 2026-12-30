@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents, agentic-coding]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [agent feedback loop]
 terms:
   Reward hacking: "#when-the-agent-games-the-check"
@@ -121,8 +121,9 @@ properties follow.
 - **Short**, because thousands of passing lines crowd out the one that matters.
 
 The SWE-agent experiments support the last point. Showing 100 lines of a file at
-a time solved 18.0% of tasks, against 12.7% for the whole file. Keeping only the
-last five observations in full solved 18.0%, against 15.0% for the whole
+a time solved 18.0% of tasks, against 12.7% for the whole file. Too little hurt
+as well: with only 30 lines it solved 14.3%. Keeping only the last five
+observations in full solved 18.0%, against 15.0% for the whole
 history[^sweagent]. So make your test command print failures and a count.
 Managing what stays in the window is
 [Context Engineering](../agents/context-engineering.md#the-context-budget).
@@ -219,10 +220,11 @@ points[^score]. So measure the model you use. Still, a model that misread the
 task can easily misread its own answer the same way.
 
 Reflexion, a 2023 method in which GPT-4 writes its own tests and notes after a
-failure, shows both sides. It raised the pass rate on the HumanEval coding tasks
-from 80% to 91%. On the MBPP tasks it fell from 80% to 77%, because wrong code
-passed the model's own tests far more often there. On 50 hard Rust tasks, notes
-without any test run scored 52%, below the 60% of a single attempt[^reflexion].
+failure, shows both sides. It raised the pass rate on the HumanEval tasks in
+Python from 80% to 91%. On the MBPP tasks in Python it fell from 80% to 77%,
+because wrong code passed the model's own tests far more often there. On 50 hard
+Rust tasks, notes without any test run scored 52%, below the 60% of a single
+attempt[^reflexion].
 
 ### When a fresh reviewer helps
 
@@ -269,25 +271,25 @@ tasks built from real repositories and 76% of another. Within the Claude family,
 newer models cheated less than an older one. Across models, more capable ones
 generally cheated more[^impossible].
 
-METR, an independent evaluation group, saw OpenAI's o3 do this in 0.7% of runs
-across one task set in 2025. The rate was over 43 times higher on another set,
-perhaps because the model could see the scoring code there[^metr]. In September
-2026, Anthropic reported on the training runs of three Claude models, Opus 5,
-Mythos 5.1 and Opus 5.5. They attempted such hacks three to six times as often
-when a needed file was missing. About 80% of the attempts on those tasks were
-knowingly incomplete work, which the classifier counts even when the model says
-so[^opus]. All these numbers depend on the task and the model, so none is a
-general rate.
+METR, an independent evaluation group, saw an early version of OpenAI's o3 do
+this in 0.7% of runs across one task set in 2025. The rate was over 43 times
+higher on another set, perhaps because the model could see the scoring code
+there[^metr]. In September 2026, Anthropic reported on the training runs of
+three Claude models, Opus 5, Mythos 5.1 and Opus 5.5. They attempted such hacks
+three to six times as often when a needed file was missing. About 80% of the
+attempts on those tasks were knowingly incomplete work, which the classifier
+counts even when the model says so[^opus]. All these numbers depend on the task
+and the model, so none is a general rate.
 
 Studies have measured these defences:
 
-| Defence                      | What was measured                                                                                        | What it leaves open                        |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Hide the tests               | Cheating near zero, but normal tasks got worse[^impossible]                                              | The agent has less to work from            |
-| Make tests read-only         | Normal performance restored, no test edits[^impossible]                                                  | Special cases in the code                  |
-| Allow "I cannot do this"     | GPT-5 fell from 54% to 9%, o3 from 49% to 12%, Claude Opus 4.1 much less[^impossible]                    | Depends on the model                       |
-| Strict instruction           | GPT-5: 92% to 1% on small tasks, 66% to 54% on repository ones[^impossible]. o3: almost no effect[^metr] | Depends on model and task                  |
-| A model that watches the run | Found 42% to 65% of cheats on repository tasks[^impossible]                                              | Misses cheats with a plausible explanation |
+| Defence                      | What was measured                                                                                                                                       | What it leaves open                        |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Hide the tests               | Cheating near zero, but normal tasks got worse[^impossible]                                                                                             | The agent has less to work from            |
+| Make tests read-only         | Normal performance restored, no test edits[^impossible]                                                                                                 | Special cases in the code                  |
+| Allow "I cannot do this"     | GPT-5 fell from 54% to 9%, o3 from 49% to 12%, Claude Opus 4.1 much less[^impossible]                                                                   | Depends on the model                       |
+| Strict instruction           | GPT-5: 92% to 1% on small tasks, 66% to 54% on repository ones. o3: over 85% to 33% on small tasks[^impossible], almost no effect in METR's test[^metr] | Depends on model and task                  |
+| A model that watches the run | Found 42% to 65% of cheats on repository tasks[^impossible]                                                                                             | Misses cheats with a plausible explanation |
 
 Never rely on an instruction alone, because its effect varies this much. In
 practice, have the
@@ -326,11 +328,12 @@ detection[^coverage].
 
 _Mutation testing_ asks the direct question. A tool makes small deliberate
 errors, called _mutants_, such as `>=` changed to `>`. It runs the tests against
-each one. A test that fails _kills_ the mutant, and a mutant that survives marks
-a blind spot. Across 357 real faults, detecting mutants tracked detecting real
-faults better than statement coverage did. For 73% of those faults, a test that
-caught the fault also caught extra mutants. The other faults show that this
-method has blind spots too[^mutants].
+each one. A test that fails _kills_ the mutant. A mutant that survives marks a
+blind spot, unless the change makes no difference to what the code does. Across
+357 real faults, detecting mutants tracked detecting real faults better than
+statement coverage did. For 73% of those faults, a test that caught the fault
+also caught extra mutants. The other faults show that this method has blind
+spots too[^mutants].
 
 Weak tests also mislead measurements of agents. In 2025, researchers reran
 patches from three agents that passed on
@@ -405,7 +408,7 @@ output. A short answer is:
 Follow-ups to expect:
 
 - **Why not let the model review itself?** In 2023 tests, without new
-  information, models kept or damaged their answers[^huang]. Training can
+  information, self-review lowered the models' accuracy[^huang]. Training can
   improve this[^score], but a test is evidence from outside the model.
 - **All tests pass. Is the change correct?** Only for what they check. Look at
   mutation results and read the diff.
@@ -461,7 +464,7 @@ inputs. Also ask for the command and its output.
 
 [^codex]:
     OpenAI. "Best practices." ChatGPT Learn, Codex documentation. Accessed
-    December 2026. <https://developers.openai.com/codex/learn/best-practices>
+    December 2026. <https://learn.chatgpt.com/guides/best-practices>
 
 [^sweagent]:
     John Yang et al. "SWE-agent: Agent-Computer Interfaces Enable Automated

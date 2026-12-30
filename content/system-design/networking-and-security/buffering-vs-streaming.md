@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [http, networking, latency, performance, flow-control]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [request buffering, response streaming, body streaming]
 terms:
   Time to first byte: "#time-to-first-byte-and-time-to-last-byte"
@@ -31,7 +31,7 @@ requires:
   until the last one arrives. Streaming holds a fixed window and starts at once.
 - Buffering keeps options open: a known length, a whole-body check, a retry, a
   clean error. Streaming commits early, so after a `200` and half the body, a
-  failure can only cut the response short.
+  failure can no longer change the status. It usually cuts the response short.
 - Proxies, frameworks, and serverless platforms often buffer by default, and one
   buffering hop undoes streaming everywhere else on the path.
 - Buffer small bodies and whatever you must check or retry whole. Stream large
@@ -159,9 +159,11 @@ are the extreme case: a streamed response that is never meant to end.
 
 A response opens with its status, then headers, then body[^rfc9112]. So a
 streaming server commits to `200 OK` before it produces most of what it
-promises. If the source fails halfway, the server can only stop. It closes the
-connection in HTTP/1.1 or resets the stream in HTTP/2. The client must then
-record the message as incomplete[^rfc9112][^rfc9113], if it checks.
+promises. If the source fails halfway, the server cannot take the `200` back.
+Normally it stops: it closes the connection in HTTP/1.1 or resets the stream in
+HTTP/2. The client must then record the message as
+incomplete[^rfc9112][^rfc9113], if it checks. A trailer can also carry a status
+from after the body[^rfc9112], but only to a client that looks for it.
 
 A buffering hop sees the failure before it sends anything, so it can still
 answer honestly. For example, when a proxy receives a response with an invalid
@@ -172,14 +174,15 @@ answer honestly. For example, when a proxy receives a response with an invalid
 
 - **Reverse proxies.** NGINX buffers both ways by default. With
   `proxy_request_buffering on`, it reads the client's whole request body before
-  it contacts the upstream. With `proxy_buffering on`, it reads the response
-  into memory buffers and a temporary file of up to 1,024 MB. Only with
-  buffering off does it pass the response on "immediately as it is
+  it contacts the upstream. With `proxy_buffering on`, it reads the response as
+  soon as possible into memory buffers and a temporary file of up to 1,024 MB.
+  It can start to send full buffers before it has the whole response. But only
+  with buffering off does it pass the response on "immediately as it is
   received"[^nginx-proxy]. It refuses request bodies over 1 MB by
   default[^nginx-core].
 - **Proxy filters.** Envoy's buffer filter holds a request until it is complete.
-  This spares an application partial requests and slow networks. The filter also
-  adds a missing `Content-Length`[^envoy-buffer].
+  This spares an application partial requests and high network latency. By
+  default, the filter also adds a missing `Content-Length`[^envoy-buffer].
 - **Frameworks.** A body parser that turns the request into one object reads all
   of it first. Express's JSON parser caps that at 100 KB by default and answers
   `413` above it[^body-parser].
@@ -319,7 +322,7 @@ limit.
 ```mermaid
 sequenceDiagram
     accTitle: An export fails mid-stream
-    accDescr: The service sends 200 and streams lines. The database fails at 60 percent, so the service resets the stream. The client keeps the complete lines and resumes after the last order it has.
+    accDescr: The service sends 200 and streams lines. The database fails at 60 percent, so the service closes the connection. The client keeps the complete lines and resumes after the last order it has.
     participant C as Client
     participant S as Service
     participant D as Database
@@ -328,7 +331,7 @@ sequenceDiagram
     D-->>S: rows
     S-->>C: one line per order
     D--xS: failover at 60%
-    S--xC: stream reset, no final chunk
+    S--xC: connection closed, no final chunk
     C->>S: GET /exports/orders?after=last-id
 ```
 
@@ -358,9 +361,9 @@ Memory per request then stays flat, and the first byte goes out at once. I'll
 make sure that no proxy on the path buffers it. I'll use a line-delimited
 format, so a client can tell a truncated download from a complete one."
 
-**Then name the cost you are accepting:** after the `200`, a failure can only
-cut the response short. Also, a slow client holds server resources for the whole
-transfer.
+**Then name the cost you are accepting:** after the `200`, a failure can no
+longer change the status, so it cuts the response short. Also, a slow client
+holds server resources for the whole transfer.
 
 **Expect these follow-ups:**
 
@@ -384,8 +387,8 @@ after 5 s.
 <summary>Why can a streaming server not report a failure halfway through with a 500?</summary>
 
 The status goes out before the body. Once the server sends part of the body, it
-can only close the connection or reset the stream. The client must notice the
-missing final chunk or `END_STREAM`.
+cannot change that status, so it closes the connection or resets the stream. The
+client must notice the missing final chunk or `END_STREAM`.
 
 </details>
 

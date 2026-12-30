@@ -379,10 +379,10 @@ decides whether the test speaks HTTP/2.
     --- PASS: TestStream/http/2 (0.03s)
 ```
 
-That's forty seconds of silence and small talk. The second line found the bug
-that chapter 17 describes, where a quiet stream died over HTTP/2. We would not
-have opened a real connection, twice, and listened to it for twenty seconds on
-every build.
+That's forty seconds of silence and small talk. The last line found the bug that
+chapter 17 describes, where a quiet stream died over HTTP/2. We would not have
+opened a real connection, twice, and listened to it for twenty seconds on every
+build.
 
 ### Nobody stays behind
 
@@ -557,7 +557,8 @@ The courier app is a web page. In JavaScript, arithmetic with `undefined` gives
 `NaN`, "not a number", and a template string prints it without a second thought.
 Go's `strconv.ParseFloat` knows the word too, and returns the real
 thing.[^parsefloat] And `NaN` has a property that defeats the check above: every
-comparison with it is false. It isn't below -90, and it isn't above 90 either.
+comparison with it is false, except `!=`. It isn't below -90, and it isn't above
+90 either.
 
 The test had the right sentence. `math.Abs(p.Lat) <= 90` is false for `NaN`, so
 the property would have caught it at once. The input never came up in 8.3
@@ -702,7 +703,7 @@ From the first seed, 1.8 million inputs found nothing. From the second, two were
 enough.
 
 The code and the property are the same in both. What differs is how far the
-fuzzer walks. It changes a number by adding or subtracting at most 100, and
+fuzzer walks. It changes an integer by adding or subtracting at most 100, and
 after five changes it goes back to an input from its corpus.[^mutator] From 500
 it can reach zero and no further. From 5 it is below zero in one step. The
 numbers are a detail of Go 1.27, and the advice will last. Use small seeds, near
@@ -751,7 +752,8 @@ fuzz: elapsed: 20s, execs: 4063054 (190246/sec), new interesting: 1 ...
 PASS
 ```
 
-Four million bills, and every one added up. Ines told Nadia exactly that, and
+Four million tries, and every bill that `Allocate` accepted added up. It refuses
+negative ratios, and the test skips those. Ines told Nadia exactly that, and
 added that it isn't a proof. For that you have to read the code, which hands out
 the spare cents in a loop that ends when none are left. The fuzzer is there for
 the day that somebody improves the loop.
@@ -769,9 +771,9 @@ always true. These come up again and again:
 - The new, clever function gives the same answer as the old, slow one.
 
 Skip it for anything slow, random, or dependent on what ran before. The target
-is called up to a hundred thousand times a second, by several processes, in no
-particular order. Its arguments can only be strings, byte slices, booleans, and
-numbers.[^fuzz] If your input is a struct, build it from those.
+can be called more than a hundred thousand times a second, by several processes,
+in no particular order. Its arguments can only be strings, byte slices,
+booleans, and numbers.[^fuzz] If your input is a struct, build it from those.
 
 If `execs` stands still at `0/sec` for a while, nothing is broken. The fuzzer is
 making an interesting input smaller, and by default it may spend a minute on
@@ -978,9 +980,9 @@ four digits and full confidence.
 
 ### The loop is part of the measurement
 
-For years benchmarks were written as `for range b.N`, and a compiler that sees a
-result nobody uses may throw the work away. Here is what a courier earns for a
-trip, `250 + (meters*18+50)/100`, measured with both loops:
+For years benchmarks were written as a loop up to `b.N`, and a compiler that
+sees a result nobody uses may throw the work away. Here is what a courier earns
+for a trip, `250 + (meters*18+50)/100`, measured with both loops:
 
 ```text
 Fee/loop=N/arg=variable-4                0.2271n ± 3%
@@ -1036,9 +1038,9 @@ Some of this belongs in CI and some doesn't. For Dispatch it looks like this:
 | Every night            | `go test -fuzz`, five minutes each | New crashers            |
 | Before we say "faster" | Old and new in turns, by hand      | Wishful thinking        |
 
-The race detector runs on every push. It costs five to ten times the memory and
-two to twenty times the time,[^race] and it only sees code that runs. That's the
-reason to have it on in all tests and not in a special few. Tests in bubbles
+The race detector runs on every push. It can cost five to ten times the memory
+and two to twenty times the time,[^race] and it only sees code that runs. That's
+the reason to have it on in all tests and not in a special few. Tests in bubbles
 make this bearable. They spend their time on work, and there's no sleep to
 multiply. Leave `-race` off for benchmarks.
 

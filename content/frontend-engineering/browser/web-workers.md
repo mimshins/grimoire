@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [performance, concurrency, web]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [web worker, worker thread (browser)]
 terms:
   Dedicated worker: "#a-second-thread-without-the-page"
@@ -122,7 +122,7 @@ these as a scale and measure your own data.
 
 A _transferable object_ can be moved to the other thread instead of copied. You
 list it in a second argument. The sender loses access at once, and the receiver
-gets the same underlying resource[^transfer].
+takes over the underlying resource[^transfer].
 
 ```ts
 const bytes = new Uint8Array(8 * 1024 * 1024);
@@ -137,10 +137,11 @@ objects is not transferable. To move it, you first encode it as bytes, and that
 encoding costs time too.
 
 A 2011 article on Chrome's developer site sent a 32 MB byte buffer to a worker
-and back, on a Core 2 Duo laptop. In Firefox, the fastest browser at copying in
-that test, the round trip took 302 ms with a copy and 6.6 ms with a
-transfer[^xfer]. Do not reuse these numbers today. The difference in kind
-remains, because a copy touches every byte and a transfer does not.
+and back, on a Core 2 Duo laptop. Firefox was the fastest browser at copying in
+that test, and its round trip took 302 ms. With a transfer the same test took
+6.6 ms, but the article does not say in which browser[^xfer]. Do not reuse these
+numbers today. The difference in kind remains, because a copy touches every byte
+and a transfer does not.
 
 #### Shared memory
 
@@ -162,7 +163,8 @@ break payment popups, embedded widgets and third-party images, so plan for
 that[^coi]. Check `crossOriginIsolated` in code before you create the buffer.
 
 As of December 2026, Chromium alone also has a `Document-Isolation-Policy`
-header, from Chrome 137, which isolates one document without that pair[^dip].
+header, which isolates one document without that pair. It came in Chrome 137 on
+desktop and in Chrome 146 on Android[^dip].
 
 Copy, transfer, and shared memory differ in who may use the data afterward.
 After a copy, each side has its own. After a transfer, only the receiver can.
@@ -236,7 +238,7 @@ costs the main thread a little. Nothing in `postMessage` waits for the reader,
 since it queues the message and returns[^html]. A fast producer can therefore
 pile up work on the page, which is the
 [back-pressure](../../system-design/reliability/backpressure.md) problem. You
-can instead transfer a `ReadableStream`, which makes the producing side wait
+can instead transfer a `ReadableStream`, which lets the producing side wait
 until the reader asks for more[^streams]. Transfer of streams works in Chromium
 and Firefox, and in Safari from version 27[^webkit].
 
@@ -267,10 +269,10 @@ onmessage = async ({ data }) => {
 };
 ```
 
-After five nested timers, browsers stretch each zero timeout to 4 ms[^html], so
-make the slices long enough that the pauses do not dominate. An `AbortSignal` is
-not among the types that clone or transfer[^clone] [^transfer], so the code
-sends its own message.
+Past five levels of nested timers, the standard stretches each zero timeout to 4
+ms[^html], so make the slices long enough that the pauses do not dominate. An
+`AbortSignal` is not among the types that clone or transfer[^clone] [^transfer],
+so the code sends its own message.
 
 ```mermaid
 sequenceDiagram

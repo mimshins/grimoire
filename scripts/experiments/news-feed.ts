@@ -56,7 +56,9 @@ show(
   `${((100 * largeCopies) / (normalCopies + largeCopies)).toFixed(1)}%`,
 );
 both("list reads, merge at read", reads * FOLLOWEES);
-both("list reads, hybrid without local cache", reads * (1 + LARGE_FOLLOWEES));
+both("lookups, copy on write (feed, followees)", reads * 2);
+both("lookups, hybrid (feed, followees, own)", reads * 3);
+both("extra list reads without local cache", reads * LARGE_FOLLOWEES);
 show("biggest post at fleet rate", `${BIGGEST / FLEET} s`);
 show("threshold post at fleet rate", `${THRESHOLD / FLEET} s`);
 show(

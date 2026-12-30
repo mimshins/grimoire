@@ -16,8 +16,8 @@ entries link to them instead of repeating them.
 
 The list is in reading order. It starts with where records live, then where fast
 and searchable copies live, and where large objects live. After that comes how
-events move and how you process them. It ends with what coordinates and fronts
-the rest.
+events move and how you process them. It ends with what coordinates, fronts, and
+runs the rest.
 
 - [PostgreSQL](./postgresql.md)
 - [DynamoDB](./dynamodb.md)

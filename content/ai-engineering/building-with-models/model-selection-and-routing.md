@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, evaluation]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [model selection, LLM routing]
 terms:
   Cost per successful task: "#cost-per-successful-task"
@@ -231,11 +231,11 @@ those two until extra labeled data was added[^routellm].
 
 Later evaluations are less encouraging:
 
-| Study                                                                         | What it found                                                                                                               |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| RouterBench, 2024[^routerbench]                                               | No simple learned router clearly beat a random mix of good models at the same cost                                          |
-| LLMRouterBench, 2026[^llmrb]                                                  | Top methods gained up to 4% accuracy over the best single model, or cut cost up to 31.7% at equal accuracy. Several did not |
-| "Dynamic LLM Routers are Often Misguided", preprint, October 2026[^misguided] | None of six commercial routers beat a random choice between two well-chosen models at the same cost                         |
+| Study                                                                         | What it found                                                                                                                           |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| RouterBench, 2024[^routerbench]                                               | On its main tasks, no simple learned router clearly beat a random mix of good models at the same cost. On a retrieval dataset, they did |
+| LLMRouterBench, 2026[^llmrb]                                                  | Top methods gained up to 4% accuracy over the best single model, or cut cost up to 31.7% at equal accuracy. Several did not             |
+| "Dynamic LLM Routers are Often Misguided", preprint, October 2026[^misguided] | None of six commercial routers beat a random choice between two well-chosen models at the same cost                                     |
 
 RouterBench and LLMRouterBench also show a large gap between real routers and an
 _oracle_, a router that knows in hindsight which model would succeed. The 2026
@@ -286,8 +286,9 @@ of failure. As of December 2026, OpenRouter's standard plan passes through token
 prices and charges 5.5%, with a minimum fee, when you buy credits by
 card[^openrouter]. For a self-hosted example, take LiteLLM's test on four
 instances with a fake model. It reports added latency of 2 ms at the median and
-13 ms at the 99th percentile. Another test on the same page, with spend tracking
-on, reports 47 ms at the 99th percentile[^litellm-bench]. These are the vendor's
+13 ms at the 99th percentile. Another test on the same page has spend tracking
+on. At 100 requests per second on one instance, it reports 47 ms at the 99th
+percentile. At 200 it reports 651 ms[^litellm-bench]. These are the vendor's
 tests, so measure yours. A gateway also sees every prompt, which puts its logs
 and its operator inside your privacy review.
 
@@ -498,7 +499,7 @@ model's answer and then decides whether to escalate.
 
 [^gemini-terms]:
     Google. "Gemini API Additional Terms of Service." Accessed December 2026.
-    <https://ai.google.dev/gemini-api/terms>
+    <https://aistudio.google.com/docs/terms>
 
 [^litellm-fallback]:
     LiteLLM. "Fallbacks (Provider Failover)." Documentation. Accessed
@@ -514,7 +515,7 @@ model's answer and then decides whether to escalate.
 
 [^gemini]:
     Google. "Gemini models." Gemini API documentation. Accessed December 2026.
-    <https://ai.google.dev/gemini-api/docs/models>
+    <https://aistudio.google.com/docs/models>
 
 [^anthropic-dep]:
     Anthropic. "Model deprecations." Claude Platform documentation. Accessed
@@ -527,4 +528,4 @@ model's answer and then decides whether to escalate.
 
 [^llama]:
     Meta. "Llama 3.3 Community License Agreement." 2024.
-    <https://www.llama.com/llama3_3/license/>
+    <https://dev.meta.ai/llama/llama3_3/license>

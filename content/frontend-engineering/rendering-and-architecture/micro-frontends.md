@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [architecture, deployment, performance, teamwork]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [micro frontend, microfrontends]
 terms:
   Vertical split (frontend): "#split-by-page"
@@ -69,12 +69,13 @@ A team's slice often needs its own server endpoints too. A
 [backend for frontend](../../system-design/core-technologies/api-gateway.md#aggregation-and-backends-for-frontends)
 owned by the same team keeps it from waiting on a shared API.
 
-No study gives a team count at which the split starts to pay. A review published
-in 2021 analyzed 43 sources, gathered up to 2020, on why companies adopted
-micro-frontends and what went wrong. Only 3 of them were peer-reviewed, and the
-rest were articles, talks, and similar material[^peltonen]. Treat any number you
-hear as somebody's experience. The signal you can measure in your own company is
-the wait: how long a finished change sits before it reaches users, and why.
+We found no study that gives a team count at which the split starts to pay. A
+review published in 2021 analyzed 43 sources, gathered up to 2020, on why
+companies adopted micro-frontends and what went wrong. Only 3 of them were
+peer-reviewed, and the rest were articles, talks, and similar
+material[^peltonen]. Treat any number you hear as somebody's experience. The
+signal you can measure in your own company is the wait: how long a finished
+change sits before it reaches users, and why.
 
 Teams can join their parts at three moments. The build can do it, a server can
 do it per request, or the browser can. Publishing each part as a package and
@@ -558,9 +559,11 @@ gone.
     <https://web-platform-dx.github.io/web-features-explorer/features/scoped-custom-element-registries/>
 
 [^mf]:
-    Module Federation. "shared" and "MF 2.0 Stable Release." 2026.
-    <https://module-federation.io/configure/shared.html> and
-    <https://module-federation.io/blog/v2-stable-version.html>
+    Module Federation. "shared," "MF 2.0 Stable Release," and the blog index,
+    which dates that release. 2026.
+    <https://module-federation.io/configure/shared.html>,
+    <https://module-federation.io/blog/v2-stable-version.html>, and
+    <https://module-federation.io/blog/index.html>
 
 [^tailor]:
     Zalando. "Tailor" (README). Accessed December 2026.

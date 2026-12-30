@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [fault-tolerance, availability, concurrency, capacity-planning]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [bulkhead pattern, bulkhead isolation]
 terms:
   Noisy neighbor: "#per-tenant-and-per-priority-bulkheads"
@@ -229,11 +229,11 @@ no per-call threads to partition.
 
 [Little's law](./backpressure.md#queue-time-not-queue-length) says that the
 average number of items in a system equals their arrival rate times their
-average time there: _L_ = λ_W_[^little]. For a partition, the items are calls in
-flight. For example, 200 calls a second that each hold a slot for 0.1 s keep 20
-slots busy on average. Hystrix's rule of thumb uses the peak healthy rate and
-the 99th-percentile latency, plus breathing room. It keeps the pool as small as
-that allows, because the pool is the tool that sheds load when latency
+average time there: _L_ = _λ_ × _W_[^little]. For a partition, the items are
+calls in flight. For example, 200 calls a second that each hold a slot for 0.1 s
+keep 20 slots busy on average. Hystrix's rule of thumb uses the peak healthy
+rate and the 99th-percentile latency, plus breathing room. It keeps the pool as
+small as that allows, because the pool is the tool that sheds load when latency
 rises[^hystrix-config].
 
 If you read the law the other way, a full partition of _L_ slots completes at
@@ -300,8 +300,8 @@ The first two stay hidden until the outage that the walls were built for.
   proxy[^envoy]. See [API gateway](../core-technologies/api-gateway.md).
 - **Amazon Route 53** gives each domain a shuffle shard of four out of 2,048
   virtual name servers. That makes about 730 billion possible shards. AWS
-  assigns them so that no two domains share more than two servers. AWS can move
-  an attacked domain's four to dedicated capacity[^shuffle]. AWS teams have
+  assigns them so that no two domains share more than two servers. AWS can also
+  isolate an attacked customer on dedicated capacity[^shuffle]. AWS teams have
   built services as cells for over a decade[^cells].
 
 ## Worked example
@@ -362,9 +362,9 @@ have every thread that they had.
 **Step 4 — Choose the kind of wall.** Suppose that one thread handoff costs 9
 ms, as Netflix measured at the 99th percentile. That is almost a fifth of a 50
 ms search call. So use a semaphore of 25 permits on the request threads. A hung
-search then blocks at most 25 of them until the timeout. For slower payments and
-recommendations calls, the handoff is noise. There, a thread pool lets the
-request thread walk away from a hung call.
+search then blocks at most 25 of them until the timeout. For the slower payments
+and recommendations calls, the handoff is a smaller share, about 2% and 9%.
+There, a thread pool lets the request thread walk away from a hung call.
 
 **Step 5 — Check the timeout.** The 2 s timeout is what drains the
 recommendations pool. Without it, a hung service would keep all 30 threads

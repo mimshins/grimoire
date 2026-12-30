@@ -5,7 +5,7 @@ summary:
 type: appendix
 status: reviewed
 tags: [postgresql, exercises]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: A
 ---
 
@@ -86,9 +86,10 @@ echo "ready, at scale $scale"
 
 Two details do most of the work. `set -euo pipefail` stops the script at the
 first command that fails, and `ON_ERROR_STOP` makes `psql` count a failed
-statement as a failure. Leave either one out and the script will tell you that
-everything is ready, whatever happened. Test it by changing one row between the
-seed and the check.
+statement as a failure. Our three files set `ON_ERROR_STOP` themselves as well.
+Without the first one, the script would say "ready" at any scale but 1, whatever
+happened. At scale 1 the fingerprints would still catch it. Test them by
+changing one row of `orders` between the seed and the check.
 
 ## Chapter 1: Reading and reasoning about queries
 
@@ -1484,7 +1485,8 @@ shorter, and it needs more attempts.
 9. One generic plan has to be right for every combination of arguments. If `$1`
    is `NULL`, the query must return every user's orders, so the plan can't start
    from an index on `user_id`. The same goes for `$2`. What's left is a
-   sequential scan, 12,510 pages for Bram's eleven orders.
+   sequential scan of the whole table, more than 12,300 pages for Bram's eleven
+   orders.
 
    ```sql
    SET plan_cache_mode = force_generic_plan;
@@ -1537,10 +1539,10 @@ shorter, and it needs more attempts.
     answer, and here there are only twenty.
 
 11. The two tables hold the same rows, and so do the two indexes hold the same
-    column. In the first, one day is on 128 neighboring pages, one BRIN range.
-    In the second, almost every range contains a bit of every day, so all of its
-    2,304 pages qualify. You need `enable_seqscan = off` to see it, because the
-    planner knows better than to use that index.
+    column. In the first, one day fits into a single BRIN range, which is 128
+    neighboring pages. In the second, almost every range contains a bit of every
+    day, so all of its 2,304 pages qualify. You need `enable_seqscan = off` to
+    see it, because the planner knows better than to use that index.
 
     ```sql
     CREATE TEMP TABLE in_order AS
@@ -2202,7 +2204,9 @@ them.
    The `WHERE` clause isn't needed for the result. It lets the index choose the
    dishes, so that Postgres doesn't open 40,000 documents to look for an egg.
 
-4. Read in both sessions first, then write in one and in the other:
+4. Read in both sessions first, then write in one and in the other. We leave out
+   `choices` to keep the lines short. Write back all that you read, or the sizes
+   of the pide are gone too:
 
    ```sql
    SELECT options FROM menu_items WHERE id = 32865;  -- in both
@@ -2447,7 +2451,7 @@ that Postgres stays with the first kind. You can see what it avoids by setting
      FOR UPDATE SKIP LOCKED
    )
    UPDATE jobs AS j
-   SET attempts = attempts + 1, run_at = now() + interval '5 minutes'
+   SET attempts = attempts + 1, run_at = now() + interval '10 minutes'
    FROM next
    WHERE j.id = next.id
    RETURNING j.id, j.payload, j.attempts;
@@ -3097,9 +3101,12 @@ rule has to hold again from the first answer after it is back.
    transaction keeps the snapshot of its first statement, and you're back where
    you started.
 
-   The better fix has no lock:
+   The better fix has no lock. Delete the refunds of the experiment first,
+   because the index can't be built while there are two:
 
    ```sql
+   DELETE FROM payments WHERE order_id = 999963 AND kind = 'refund';
+
    CREATE UNIQUE INDEX payments_one_refund_idx ON payments (order_id)
    WHERE kind = 'refund' AND status = 'succeeded';
 
@@ -3247,8 +3254,8 @@ CREATE TABLE payout_log (
 );
 ```
 
-An identity column isn't commit order in general, as chapter 8 will show. Here
-it's good enough, because `Guard` holds the lease row until the commit. So no
+An identity column isn't commit order in general, as chapter 8 showed. Here it's
+good enough, because `Guard` holds the lease row until the commit. So no
 transaction with token 8 can begin to write before the last one with token 7 is
 over. This query must return nothing:
 
@@ -3664,7 +3671,7 @@ also news.
    		}
    	}
    }
-   http.HandleFunc("GET /refunds", list)
+   http.HandleFunc("GET /lookup", list)
    ```
 
    The step looks first, and asks only if there is nothing to find:
@@ -3672,7 +3679,7 @@ also news.
    ```go
    func (o Outside) refund(ctx context.Context, key string,
    	dish Dish) (string, error) {
-   	url := fmt.Sprintf("%s/refunds?order=%d&line=%d",
+   	url := fmt.Sprintf("%s/lookup?order=%d&line=%d",
    		o.URL, dish.OrderID, dish.LineNo)
    	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
    	if err != nil {
@@ -3695,6 +3702,10 @@ also news.
    	return o.post(ctx, "/refunds", key, dish)
    }
    ```
+
+   The path isn't `/refunds`, because `crash.sh` kills the worker at its first
+   request to a path with that name. That would now be the lookup, before any
+   money has moved.
 
    Run `flow/crash.sh -forget-keys` with it. The row "after the refund, not
    logged" is back at one refund, although the provider ignores keys. What stays
@@ -4405,9 +4416,9 @@ If an order has no job there, look in `jobs_dead`. The query under "Observe it"
 reads both. Our runs left between one and four orders without a courier. Order
 999992 was always among them. Its restaurant is in the far northwest corner, and
 nobody was within five kilometers on either bank. So crossing the river doesn't
-help it, and a wider radius would. The killed worker may hold a job or two. They
-come back when the lease of 30 seconds ends. By then positions are getting old,
-so move them to now once more if you're slow.
+help it, and a wider radius would. The killed worker may hold up to four jobs.
+They come back when the lease of 30 seconds ends. By then positions are getting
+old, so move them to now once more if you're slow.
 
 To allow the crossing, give `AssignNearest` the attempt number from the job, and
 soften one condition:
@@ -4702,7 +4713,8 @@ Then check three things:
   `EXCEPT` in both directions. No row may come back, and `has_route` turns
   false.
 - `EXPLAIN` of the query inside `courier_route`, with the two moments written
-  out, shows one partition, or only the default one once the week is gone.
+  out, shows one partition, or only the default one once the week is gone. A
+  Monday shows two, because in UTC it begins on Sunday evening.
 - Insert a position for Emil on 5 November and one on 31 October, and roll up.
   The first changes its hour and shows up in both functions. The second goes to
   the default partition, where `courier_route` doesn't look, and the hour in the
@@ -4931,9 +4943,9 @@ until the next payment.
 4. A slot holds back the log of the whole server, whatever its reader is
    interested in. Orders and courier positions were written all week, and the
    slot kept all of it because nobody told Postgres that the reader was done.
-5. Which role signed in. Postgres checked that itself. `actor` is a text that
-   the application supplied, so it's as trustworthy as the application, and as
-   whoever can run SQL through it.
+5. Which role signed in. Where the server asks for a password, Postgres has
+   checked that itself. `actor` is a text that the application supplied, so it's
+   as trustworthy as the application, and as whoever can run SQL through it.
 
 ### Exercises
 
@@ -5575,7 +5587,7 @@ one after the other, and see that something turns red each time.
    {"error":"bad request: unknown cursor"}
    ```
 
-   With the extra `x` it's no longer valid base64. The cursor comes from
+   With the extra `x` it no longer decodes to valid JSON. The cursor comes from
    outside, so it is checked like any other input.
 
 3. A view, a grant, and a route:
@@ -5800,10 +5812,11 @@ and expect SQLSTATE `42501`.
    run "SELECT pg_size_pretty(pg_current_wal_lsn() - '$before'::pg_lsn)"
    ```
 
-   We got 29 MB. That's 250 GB a day and 3.5 TB for two weeks, for 50 orders a
-   second around the clock. The real platform gets 25 in its best minute. Much
-   of the 29 MB was also full page copies, which are paid once for each page
-   after a checkpoint, and a part of it is the script removing its orders again.
+   We got 29 MB in about ten seconds. That's roughly 250 GB a day and 3.5 TB for
+   two weeks, for 50 orders a second around the clock. The real platform gets 25
+   in its best minute. Much of the 29 MB was also full page copies, which are
+   paid once for each page after a checkpoint, and a part of it is the script
+   removing its orders again.
 
 2. The wiki's rule gives 16 × 2, plus one for the disks, so about 33 working
    connections. We'd give the API a pool of 24 and the workers one of 8, as two
@@ -6012,13 +6025,14 @@ and expect SQLSTATE `42501`.
    The new server is young, and its transaction numbers are lower than those in
    the offset. Everything it writes looks old. Nothing complains, which is the
    nasty part. Set the numbers from the old server to 0, and let `id` alone
-   decide among those rows:
+   decide among those rows. The first event of the new server is 119766, so the
+   old ones are below it:
 
    ```sql
    BEGIN;
-   UPDATE events SET xid = '0'
-   WHERE id <= (SELECT id FROM consumer_offsets WHERE consumer = 'statistics');
-   UPDATE consumer_offsets SET xid = '0';
+   UPDATE events SET xid = '0' WHERE id < 119766;
+   UPDATE consumer_offsets
+   SET xid = '0', id = (SELECT max(id) FROM events WHERE id < 119766);
    COMMIT;
    ```
 
@@ -6093,6 +6107,8 @@ docker compose exec restored psql -U delivery \
 
 docker compose exec restored psql -U delivery \
   -c "SELECT pg_wal_replay_resume()"
+until [ "$(docker compose exec -T restored psql -U delivery -Atc \
+  "SELECT pg_is_in_recovery()")" = f ]; do sleep 1; done
 docker compose exec restored psql -U delivery \
   -c "SELECT setval(pg_get_serial_sequence('orders', 'id'), $old_max + 1000)"
 ```
@@ -6298,7 +6314,7 @@ The consumer moves its bookmark only when the whole batch works, so one bad
 event holds up every message behind it. `daily-sales` doesn't read this topic
 and never noticed. The quick way out is to repair the event, or to delete it if
 it's nonsense like ours. Never move the bookmark to the end, because then you'd
-throw away 213 good messages to be rid of a bad one.
+throw away 213 good events to be rid of a bad one.
 
 So that it can't happen again, `notify` gives up on an event that it can't read,
 and says so:

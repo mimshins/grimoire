@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [security, http, api]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [same-origin policy, browser security model]
 terms:
   Origin (web): "#the-same-origin-policy"
@@ -105,9 +105,10 @@ cookie or the answer, and does not need to, because the write already happened.
 
 This is _cross-site request forgery_ (CSRF), an attack through the user's own
 browser. A hostile page makes it send a request to a site where the user is
-logged in. The browser adds the session cookie by itself, so the server cannot
-tell this request from a real one[^owasp]. The attacker can do whatever that
-user is allowed to do, such as change an email address or move money[^owasp].
+logged in. The browser adds the session cookie by itself, so an unprotected
+server cannot tell this request from a real one[^owasp]. The attacker can do
+whatever that user is allowed to do, such as change an email address or move
+money[^owasp].
 
 The attacker needs three things to line up:
 
@@ -239,13 +240,15 @@ address bar. Embedded widgets and tracking depend on them. As of December 2026:
   user choice and is retiring most of its Privacy Sandbox replacement
   technologies[^psb]. Incognito mode blocks them[^mdn3p].
 - **Safari** has blocked them by default since 2020. An embedded frame must ask
-  for access through the Storage Access API[^webkit].
+  for its ordinary cookies through the Storage Access API[^webkit].
 - **Firefox** gives each top-level site its own separate cookie jar for
   them[^mdn3p].
 
-So a design that needs a cookie inside a cross-site frame or `fetch` breaks for
-part of your users. These privacy rules can change, so do not count them as your
-CSRF defense.
+So a design that needs an ordinary cookie inside a cross-site frame or `fetch`
+breaks for part of your users. Chrome 114, Firefox 141, Safari 26.2, and later
+versions accept a cookie marked `Partitioned` there[^bcd]. The browser keeps a
+separate copy of it for each top-level site[^mdn3p]. These privacy rules can
+change, so do not count them as your CSRF defense.
 
 ### CORS
 
@@ -407,7 +410,7 @@ headers let a page refuse that company:
   with a `Cross-Origin-Resource-Policy` header (CORP) that covers your origin.
   For images and scripts it can also agree through CORS, if the element asks
   with the `crossorigin` attribute[^iso]. Every framed page must send a COEP
-  header of its own, and a cross-origin one needs CORP too[^html].
+  header of its own[^html], and a cross-origin one needs CORP too[^fetch].
 
 A page served over HTTPS with both headers is _cross-origin isolated_, which a
 script can check in `crossOriginIsolated`[^html]. In return the browser gives it
@@ -449,7 +452,7 @@ You can also remove the first condition of the attack. A token that your code
 puts into the `Authorization` header is not attached by the browser on its own,
 so a foreign page cannot forge it. The price is that your JavaScript must hold
 the token, where injected script can reach it. A
-[backend for frontend](./oauth-and-openid-connect.md#flows-for-other-clients)
+[backend for frontend](./oauth-and-openid-connect.md#where-a-browser-app-keeps-its-tokens)
 keeps tokens on the server and uses a cookie, which brings CSRF defense back.
 
 ## Worked example
@@ -475,8 +478,9 @@ keeps scripts from reading it. `Lax` stops cross-site forms and fetches, and
 still sends the cookie from the application, which is same-site. The application
 calls `fetch` with `credentials: "include"`.
 
-**Step 3 — Share reads with one origin.** The API answers requests from the
-application, and no others, with these headers, on preflights too:
+**Step 3 — Share reads with one origin.** The API sends the first two headers
+only to requests from the application, on preflights too. It sends
+`Vary: Origin` on every answer:
 
 ```http
 Access-Control-Allow-Origin: https://app.shop.example
@@ -620,7 +624,10 @@ for every website, with the user's cookie attached.
     The Chromium Projects. "SameSite Frequently Asked Questions (FAQ)." Accessed
     December 2026. <https://www.chromium.org/updates/same-site/faq/> The limit
     is `kLaxAllowUnsafeMaxAge` in
-    <https://github.com/chromium/chromium/blob/main/net/cookies/cookie_constants.cc>
+    <https://github.com/chromium/chromium/blob/main/net/cookies/cookie_constants.cc>.
+    The switch that ends the exception,
+    `kSameSiteDefaultChecksMethodRigorously`, is off by default in
+    <https://github.com/chromium/chromium/blob/main/net/base/features.cc>
 
 [^lna]:
     Google. "New permission prompt for Local Network Access." Chrome for

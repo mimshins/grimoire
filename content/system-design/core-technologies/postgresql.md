@@ -6,7 +6,7 @@ summary:
 type: technology
 status: reviewed
 tags: [databases, transactions, storage-engines, sql]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 covers: PostgreSQL 18
 aliases: [Postgres]
 terms:
@@ -124,7 +124,8 @@ still see it[^pg-src]. Those are the **held** slots in the figure.
 Try it there: open a snapshot, then update row A four times. The snapshot reads
 version 1, and new readers get version 5. Nobody needs versions 2 to 4, yet
 vacuum keeps them too. The cutoff is a single number, and all four old versions
-died after it. That is why one idle session can bloat a busy table.
+died after it. That is why one session left idle inside a transaction can bloat
+a busy table.
 
 For old rows that expire by age, it is cheaper to
 [drop a partition](../data-and-storage/table-partitioning.md#dropping-old-data).
@@ -233,9 +234,9 @@ table[^pg-ha]. The trade-offs are in
   are [sharding](../core-concepts/sharding.md) or a store that partitions by
   design.
 - **Connections are processes.** `max_connections` caps them, and the server
-  sizes shared memory from it[^pg-config]. The answer is _connection pooling_. A
-  pooler such as PgBouncer lends a server connection to a client for one
-  transaction, which breaks session state such as `SET` and
+  sizes shared memory from it[^pg-config]. The answer is _connection pooling_.
+  In transaction mode, a pooler such as PgBouncer lends a server connection to a
+  client for one transaction, which breaks session state such as `SET` and
   `LISTEN`[^pgbouncer]. A client that sends `SET` may get another connection for
   its next transaction, and its setting is not there.
 - **Table bloat.** _Bloat_ is space held by dead versions or freed and not yet

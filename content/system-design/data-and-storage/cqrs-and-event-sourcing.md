@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [databases, data-modeling, consistency, streams]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [CQRS, event sourcing, command query responsibility segregation]
 terms:
   Command-query separation: "#cqrs-separate-models-for-writes-and-reads"
@@ -155,8 +155,8 @@ A command handler loads the stream, folds it, and checks the rule ("the balance
 covers the withdrawal"). Then it appends the new events _with the version it
 read_. If another writer appended in between, the store refuses the append, and
 the handler reloads and decides again[^young-cqrs][^azure-es]. KurrentDB, a
-purpose-built event store, exposes this as an expected stream revision on every
-append and throws when the stream is not in that state[^kurrent]. It is
+purpose-built event store, lets each append carry an expected stream revision
+and throws when the stream is not in that state[^kurrent]. It is
 [compare-and-set](../concurrency-and-transactions/atomic-operations.md#compare-and-set)
 applied to the end of a stream.
 
@@ -167,10 +167,12 @@ the stream is now at 7, so the store refuses. Its handler reloads, finds 90, and
 refuses the withdrawal. Without the version, both appends would succeed and the
 account would be 110 below zero.
 
-The rule holds only inside one stream. One append does not protect an invariant
-that spans two aggregates, such as a transfer between accounts. If the process
-dies after the withdrawal from one and before the deposit into the other, the
-money is in neither. So a transfer needs a process across them.
+The rule holds only inside one stream. An append to one stream does not protect
+an invariant that spans two aggregates, such as a transfer between accounts. If
+the process dies after the withdrawal from one and before the deposit into the
+other, the money is in neither. So a transfer usually needs a process across
+them. Some stores offer another way. Since version 25.1, KurrentDB can append to
+several streams in one atomic transaction[^kurrent].
 
 ### Snapshots
 
@@ -220,7 +222,7 @@ not a substitute for the event store[^azure-es].
 | History         | A complete audit trail, state at any past point    | Every event ever written must stay readable forever                                                                          |
 | Reads           | Views shaped per screen, scaled apart from writes  | Views lag the writes, so a user can act on a stale answer[^azure-cqrs]                                                       |
 | Current state   | New read models can be built from the full history | No ad hoc query over current state without a projection[^young-cqrs]                                                         |
-| Concurrency     | Append-only writes, conflicts caught per stream    | Rules that span aggregates need a process, not a transaction[^azure-es]                                                      |
+| Concurrency     | Append-only writes, conflicts caught per stream    | Rules that span aggregates usually need a process, not a transaction[^azure-es]                                              |
 | Personal data   | —                                                  | An immutable log conflicts with the duty to [erase personal data](../security/personal-data.md#deleting-for-real)[^azure-es] |
 | Team and change | Business intent recorded, not just results         | A large mental leap[^fowler-cqrs], more to test: projections, replays, versions[^azure-es]                                   |
 
@@ -340,14 +342,17 @@ then you swap it in.
 
 **Step 5 — Plan for erasure.** Names and emails never enter events.
 `CardRegistered` carries a rider identifier that points to a separate table, so
-deleting that row leaves the fare history intact and anonymous.
+deleting that row leaves the fare history intact and without a name. That alone
+does not make it anonymous, because a pattern of trips can
+[still point to a person](../security/personal-data.md#anonymous-is-harder-than-it-looks).
 
 **The result.** You have per-card streams, a snapshot every 500 events, and two
 rebuildable projections. Each tap replays for at most about 25 ms, and you can
 fix every projection bug from the log. Two things are not solved:
 
-- A fare cap shared across a family's cards spans aggregates and needs a
-  [saga](../concurrency-and-transactions/saga.md)-style process.
+- A fare cap shared across a family's cards spans aggregates. It needs a
+  [saga](../concurrency-and-transactions/saga.md)-style process, or a store that
+  can append across streams.
 - Telling the billing service about charges needs published integration events,
   written reliably through a
   [transactional outbox](../concurrency-and-transactions/transactional-outbox.md).

@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [distributed-systems, databases, transactions, concurrency, rate-limiting]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/transactions.md
   - ../concurrency-and-transactions/atomic-operations.md
@@ -371,8 +371,8 @@ seats that others are already holding. Slower, and seats sit idle.
 
 **Slow down when seats run short.** The rate of 14 is a ceiling. Count the free
 seats, and never admit more people than those seats can serve. Otherwise people
-wait their turn and then find an empty map. In the model, this starts after
-about 12 minutes. From then on, new buyers get in as abandoned seats come back.
+wait their turn and then find an empty map. In the model, this starts after 12.5
+minutes. From then on, new buyers get in as abandoned seats come back.
 
 **When is it sold out?** Six in ten buy, so 10,000 orders need 10,000 ÷ 0.6 ≈
 16,700 admitted people. In this worst case, half the hall is sold after 14

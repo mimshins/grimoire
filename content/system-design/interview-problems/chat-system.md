@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [distributed-systems, messaging, queues, partitioning, capacity-planning]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../networking-and-security/realtime-delivery.md
   - ../core-concepts/message-queues.md
@@ -387,8 +387,8 @@ new cursor.
 
 - **Good at:** losing nothing. Offline, reconnecting, a second device, and a
   crashed server are all the same operation: read after the cursor.
-- **Costs:** two logs and two kinds of worker to run, five times the writes, and
-  an extra round trip when a hint arrives.
+- **Costs:** two logs and two kinds of worker to run, five extra writes for an
+  average message, and an extra round trip when a hint arrives.
 - **Breaks when:** groups grow large, because one message becomes one write per
   member. It also depends on keys staying in their partition. See
   [Failure modes](#failure-modes).

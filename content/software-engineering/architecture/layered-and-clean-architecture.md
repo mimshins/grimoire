@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [architecture, dependencies]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [layered architecture, clean architecture, onion architecture]
 terms:
   Dependency inversion: "#dependency-inversion"
@@ -51,7 +51,7 @@ A _layer_ is a group of code with one kind of responsibility. A higher layer
 uses the services of a lower one, never the reverse[^ntier]. The common three
 are[^fowler]:
 
-| Layer        | Does                                          | Hides from the layers above                 |
+| Layer        | Does                                          | Hides from the other layers                 |
 | ------------ | --------------------------------------------- | ------------------------------------------- |
 | Presentation | Handles requests, renders screens or payloads | Protocol, HTML or JSON, the web framework   |
 | Domain logic | Validates and calculates                      | The business rules and their order of steps |
@@ -264,8 +264,9 @@ writes that he rarely hears of anyone actually doing it, and that the narrower
 focus alone justifies layers for him[^fowler].
 
 **Pass-through layers.** A layer that only forwards create, read, update, and
-delete calls adds latency and complexity for nothing[^ntier]. Relax the layering
-for those paths, or do not add the layer.
+delete calls adds complexity for nothing. If it runs on a tier of its own, it
+adds latency too[^ntier]. Relax the layering for those paths, or do not add the
+layer.
 
 **Package by layer or by feature.** Top-level folders named `controllers`,
 `services`, and `repositories` scatter one feature across all of them. Fowler's
@@ -276,9 +277,9 @@ modular monolith. The two choices are independent: the dependency rule applies
 inside a feature folder as well as across the program.
 
 **When plain layers are enough.** Palermo says the onion is not for small
-websites. It is for long-lived business applications with complex
-behavior[^onion1]. As a rule of thumb, invert where there is a rule worth
-testing alone. A screen that shows rows from a table has none.
+websites. It is for long-lived business applications, and for applications with
+complex behavior[^onion1]. As a rule of thumb, invert where there is a rule
+worth testing alone. A screen that shows rows from a table has none.
 
 ## Failure modes
 
@@ -305,7 +306,8 @@ testing alone. A screen that shows rows from a table has none.
   [Dependency injection](../code-design/solid-principles.md#depending-on-abstractions)
   connects them at run time[^msweb].
 - The same guidance notes that the user interface project may still reference
-  Infrastructure to do the wiring[^msweb]. Some module has to know both sides.
+  Infrastructure to do the wiring. A container that loads the types from
+  assemblies removes even that reference[^msweb].
 - In cloud deployments, the N-tier style maps layers onto separately scaled
   groups of machines, and Microsoft suggests it for moving existing applications
   with minimal changes[^ntier].

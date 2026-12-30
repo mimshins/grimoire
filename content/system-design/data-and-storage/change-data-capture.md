@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [databases, streams, replication, messaging]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [CDC]
 terms:
   Logical decoding: "#logical-decoding-and-replication-slots"
@@ -25,8 +25,8 @@ requires:
 - _Change data capture_ (CDC) reads every committed insert, update, and delete
   out of a database. It publishes them in commit order, as a stream of events.
 - The application still writes only to the database. Caches, search indexes, and
-  warehouses derive their data from its log, so a crash cannot leave them
-  holding a write the database never committed.
+  warehouses derive their data from its log. So a crash of the application
+  cannot leave them holding a write the database never committed.
 - Read the log, not the table, because polling an `updated_at` column misses
   deletes and collapses quick successive changes into one.
 - It has costs. You run a connector and a stream, the source keeps its log until
@@ -143,9 +143,9 @@ row either.
 
 **Debezium** is the open-source reference implementation. It is a set of
 connectors that read the logs of PostgreSQL, MySQL, and other databases. They
-publish change events to [Kafka](../core-technologies/kafka.md), one topic per
-table[^debezium-pg]. Its event is a fair model of any CDC event. Here is an
-update, trimmed, as it looks with full before images:
+publish change events to [Kafka](../core-technologies/kafka.md), by default one
+topic per table[^debezium-pg]. Its event is a fair model of any CDC event. Here
+is an update, trimmed, as it looks with full before images:
 
 ```json
 {
@@ -156,7 +156,8 @@ update, trimmed, as it looks with full before images:
 }
 ```
 
-`op` is `c`, `u`, or `d`, or `r` for a row read during a snapshot. `before` and
+`op` is `c`, `u`, or `d` for a row change, or `r` for a row read during a
+snapshot. Two rarer codes mark a truncate and a logical message. `before` and
 `after` are the row's images, and a delete has a `null` after. `source` names
 the table, the transaction id, and the position in the log. In PostgreSQL that
 position is the _log sequence number_ (LSN), which is also the connector's
@@ -239,8 +240,8 @@ says `paid` until the second event arrives. With 110 stored, it skips both.
 
 ### Schema changes in the stream
 
-MySQL writes schema changes (DDL) into the binlog. Debezium parses them and
-keeps a schema history so it can interpret old events after a
+MySQL writes schema changes (DDL) into the binlog. Debezium parses them and, by
+default, keeps a schema history so it can interpret old events after a
 restart[^debezium-mysql]. PostgreSQL's logical decoding carries no DDL, so the
 connector notices a changed table and refreshes its metadata[^debezium-pg].
 Either way the event shape changes under the consumers. They should ignore
@@ -293,9 +294,9 @@ compatibility in mind[^outbox-blog].
 
 ## In practice
 
-- **Debezium** runs inside Kafka Connect, records its offset (for PostgreSQL,
-  the LSN) in a Kafka topic, and resumes from it on restart. It follows a delete
-  with a tombstone so a
+- **Debezium** can run inside Kafka Connect. There it records its offset (for
+  PostgreSQL, the LSN) in a Kafka topic, and resumes from it on restart. It
+  follows a delete with a tombstone so a
   [compacted topic](../core-technologies/kafka.md#retention-and-compaction) can
   drop the key entirely[^debezium-pg].
 - **Netflix's DBLog** captures changes from transaction logs and was in use by
@@ -330,7 +331,8 @@ document[^debezium-pg].
 order's changes stay in order on one partition. The indexer upserts by id and
 stores each document's last applied LSN. A connector restart can resend events.
 Every repeated event then has an LSN at or below the stored one, so the indexer
-skips it.
+skips it. The indexer also keeps the LSN of a deleted order. Otherwise a replay
+could bring the order back until its delete arrives again.
 
 **Step 4 — Bound the stall.** A stalled slot retains 5 MB/s × 3,600 s = 18 GB
 per hour. Without a cap, 250 GB fills in 250 ÷ 18 ≈ 13.9 hours, which is one

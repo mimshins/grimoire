@@ -213,8 +213,8 @@ order each time, so rows that secretly depend on each other get found out.
 
 ## Tests side by side
 
-Tests in one package run one after another, and those of different packages run
-at the same time.[^gotest] A test that calls `t.Parallel()` first agrees to
+Tests in one package run one after another, and those of different packages can
+run at the same time.[^gotest] A test that calls `t.Parallel()` first agrees to
 share. We wrote three tests that only sleep, two of them parallel, and ran them
 with `-v`:
 
@@ -232,7 +232,8 @@ with `-v`:
 ```
 
 A parallel test stops at `t.Parallel()` and waits until every sequential test is
-done. Only then do the parallel ones go, all together:
+done. Only then do the parallel ones go, together, up to the limit of the flag
+`-parallel`. By default that is `GOMAXPROCS`.[^gotest]
 
 ```text A parallel test pauses until the sequential tests are done
             time >
@@ -332,8 +333,8 @@ Environment and working directory belong to the whole process. That's why
 logger := slog.New(slog.NewTextHandler(t.Output(), nil))
 ```
 
-When the test passes you see nothing. When it fails, the log of that test, and
-of no other, stands above the error:
+When the test passes, you see nothing unless you asked for `-v`. When it fails,
+the log of that test, and of no other, stands above the error:
 
 ```text
 --- FAIL: TestLogs (0.00s)
@@ -342,8 +343,8 @@ of no other, stands above the error:
 ```
 
 Write a screenshot or other file to `t.ArtifactDir()` if CI needs to keep it.
-With `go test -artifacts`, the log says where to find it after the
-run.[^testing]
+With `go test -artifacts` it is still there after the run,[^testing] and with
+`-v` as well, the log says where.[^artifacts]
 
 ## What exactly is different?
 
@@ -875,13 +876,13 @@ argue about how a message is written, and that counts for something in a team of
 twenty.
 
 What do you give up? `assert.Equal` compares with
-`reflect.DeepEqual`.[^testify-equal] We loaded the soup with a ready time in
-Amsterdam instead of UTC, the same moment. go-cmp was content. testify failed,
-with a diff of thirty lines about the inside of a time zone. The order of the
-arguments matters, and if you swap them, the failure lies to you about which
-value was expected. And `assert` goes on after a failure while `require` stops.
-Use `assert.NoError` where you meant `require.NoError`, and the next line may
-crash on a nil pointer, on top of the error you wanted to see.
+`reflect.DeepEqual`.[^testify-equal] We loaded the soup with a ready time in CET
+instead of UTC, the same moment. go-cmp was content. testify failed, with a diff
+of thirty lines about the inside of a time zone. The order of the arguments
+matters, and if you swap them, the failure lies to you about which value was
+expected. And `assert` goes on after a failure while `require` stops. Use
+`assert.NoError` where you meant `require.NoError`, and the next line may crash
+on a nil pointer, on top of the error you wanted to see.
 
 Its linter, testifylint, finds many of these mistakes, and the project itself
 recommends it.[^testify] `suite`, with its setup methods, doesn't support
@@ -945,7 +946,7 @@ accepted `courierId` too.
 
 The other side is less pretty. We can't test an order handler without a
 database, because `API` holds the concrete `*Store`. Nobody noticed in December,
-when the orders moved into Postgres. That's one reason for
+when the offers moved into Postgres. That's one reason for
 [chapter 24](./architecture.md).
 
 ## A test that needs a database
@@ -1007,7 +1008,7 @@ see whether a test complains.
 ### One database per test
 
 Emptying the tables between tests would be simpler than a schema for each. But
-`go test ./...` runs the tests of several packages at the same time,[^gotest]
+`go test ./...` can run the tests of several packages at the same time,[^gotest]
 and one would empty the tables of the other. A test stores the soup, a test in
 another package empties `orders`, and the first test reads its soup back and
 finds nothing. Its code is right, and on the next run it may pass.
@@ -1384,6 +1385,11 @@ Solutions are in [appendix A](./solutions.md). The code is in
     The Go Authors, [_testing_](https://pkg.go.dev/testing), methods `FailNow`,
     `Context`, `Cleanup`, and `Parallel`, Go 1.27 documentation.
 
+[^artifacts]:
+    The Go Authors, function `makeArtifactDir` in
+    [`testing.go`](https://github.com/golang/go/blob/go1.27.5/src/testing/testing.go),
+    Go 1.27.5 source, 2026.
+
 [^gotest]:
     The Go Authors, [_go command_](https://pkg.go.dev/cmd/go#hdr-Test_packages),
     sections "Test packages" and "Testing flags", Go 1.27 documentation.
@@ -1414,8 +1420,10 @@ Solutions are in [appendix A](./solutions.md). The code is in
 
 [^mockery]:
     Landon Clipp and contributors,
-    [_mockery_](https://vektra.github.io/mockery/latest/template/), page
-    "Templates", read on 30 December 2026.
+    [_mockery_](https://vektra.github.io/mockery/latest/template/), pages
+    "Templates" and
+    [Configuration](https://vektra.github.io/mockery/latest/configuration/),
+    read on 30 December 2026.
 
 [^moq]:
     Mat Ryer and contributors,

@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [latency, performance, fault-tolerance, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [hedged requests, hedging, backup requests]
 terms:
   Hedged request: "#hedged-requests"
@@ -25,9 +25,9 @@ requires:
 - A **hedged request** is a copy of a request that you send to a second replica
   once the first copy is late. The caller takes whichever answer comes first and
   cancels the other.
-- It works because most slowness is an episode on one machine, such as a pause,
-  a queue, or a compaction. It is not a property of the request, so the second
-  replica is usually fast.
+- It works because slowness is often an episode on one machine, such as a pause,
+  a queue, or a compaction. It is often not a property of the request, so the
+  second replica is usually fast.
 - **Wait before hedging.** Sending the copy only after the p95 limits the extra
   load to about 5% and still cuts the p99 sharply. A delay below the median
   duplicates most requests.
@@ -51,8 +51,8 @@ A [timeout](./timeouts-and-retries.md#timeouts) and a retry help little. The
 retry starts only when the timer fires, so a slow request pays the whole timeout
 first. Sending every request to two replicas makes slow answers rare, but it
 doubles the load. Hedging sits between the two. A Google benchmark read 1,000
-keys spread over 100 servers. In it, hedging after 10 ms cost 2% more requests
-and cut the p99.9 from 1,800 ms to 74 ms[^tail].
+keys spread over 100 servers. In it, hedging after 10 ms cost 2% more requests.
+It cut the p99.9 for reading all 1,000 values from 1,800 ms to 74 ms[^tail].
 
 ## How it works
 
@@ -355,9 +355,9 @@ episodes, for example behind one overloaded switch. Then the p99 would stay at
 254.7 ms. And if the store cannot cancel a read in flight, each hedge is a full
 read. The 5.3% already assumes that.
 
-**Step 4 — Survive a brownout.** Suppose every read becomes three times slower.
-At the same arrival rate, the replicas are 90% busy, and 96.1% of reads pass the
-fixed 25 ms delay. Unchecked, hedges would ask for 176.5% of capacity. A budget
+**Step 4 — Survive a brownout.** Suppose every read's service time triples. At
+the same arrival rate, the replicas are 90% busy, and 98.6% of reads pass the
+fixed 25 ms delay. Unchecked, hedges would ask for 178.8% of capacity. A budget
 that allows hedges on at most 10% of reads holds it to 99.0%, which is saturated
 but bounded. The dependency's own
 [load shedding](./rate-limiting.md#load-shedding) does the rest.

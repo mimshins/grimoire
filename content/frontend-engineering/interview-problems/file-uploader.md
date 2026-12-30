@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [frontend, browser, storage, fault-tolerance, performance]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../../system-design/core-technologies/amazon-s3.md
   - ../browser/web-workers.md
@@ -285,8 +285,8 @@ and checksums._
    build URLs differently, so test that yours refuses a changed part.
 6. For each success the page saves the part number, ETag, and checksum.
 7. When all parts are done, the page sends that list, and the server completes
-   the upload with every part's checksum[^mpu]. It then checks the size and
-   content of the finished object and marks the row ready.
+   the upload with every part's ETag[^mpu] and checksum[^part]. It then checks
+   the size and content of the finished object and marks the row ready.
 
 **What the page asks the server for,** and what it keeps for each file:
 
@@ -318,8 +318,8 @@ refused:
 
 ```ts
 async function sendPart(part: Part, tries = 0): Promise<string> {
-  const url = await api.signPart(part.uploadId, part.number, part.sha256);
   try {
+    const url = await api.signPart(part.uploadId, part.number, part.sha256);
     return await put(url, part); // XHR: resolves with ETag, obeys part.signal
   } catch (error) {
     if (tries === 5 || part.signal.aborted) throw error;
@@ -425,10 +425,11 @@ handed to the network[^xhr]. The server has not confirmed them. A retry makes
 that number fall back.
 
 So count a part as saved when S3 answers, and show that total as the progress.
-Each part is under 0.2% of a 5 GB file. At 1 MB a second the total moves only
-every half minute, so also show the bytes in flight, marked "sending". After the
-last part, show "Finishing" until the server confirms completion, rather than a
-full bar that hangs.
+Each part is under 0.2% of a 5 GB file. At 1 MB a second, four parts that start
+together also finish together, so the total can stand still for half a minute.
+So also show the bytes in flight, marked "sending". After the last part, show
+"Finishing" until the server confirms completion, rather than a full bar that
+hangs.
 
 `fetch` can stream a request body in all major engines since December
 2026[^streams]. It does not replace XHR here. A streamed body over HTTP/1.x is a
@@ -538,6 +539,11 @@ page then starts a new upload instead of mixing two versions.
     Amazon Web Services. "Uploading and copying objects using multipart upload
     in Amazon S3." Amazon S3 User Guide. Accessed December 2026.
     <https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html>
+
+[^part]:
+    Amazon Web Services. "CompletedPart." Amazon S3 API Reference. Accessed
+    December 2026.
+    <https://docs.aws.amazon.com/AmazonS3/latest/API/API_CompletedPart.html>
 
 [^limits]:
     Amazon Web Services. "Amazon S3 multipart upload limits." Amazon S3 User

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [LLM sampling]
 terms:
   Logit: "#from-logits-to-probabilities"
@@ -96,9 +96,9 @@ fit for long, open text, because the model can enter a loop. A repeated phrase
 raises the probability of repeating it again, so greedy tends to stay in
 it[^holtzman].
 
-Holtzman and colleagues measured this on story continuations of up to 200
-tokens, with a 2019 model called GPT-2. They counted a text as looping when it
-ended in the same phrase three or more times[^holtzman]:
+Holtzman and colleagues measured this on continuations of web text, up to 200
+tokens long, with a 2019 model called GPT-2. They counted a text as looping when
+it ended in the same phrase three or more times[^holtzman]:
 
 | How the token was picked | Texts ending in a loop |
 | ------------------------ | ---------------------: |
@@ -199,9 +199,9 @@ favorite.
 The 2025 paper that introduced it reports better quality and variety than top-p,
 especially at high temperatures, on Mistral and Llama 3 models[^minp]. A second
 group re-analyzed that evidence and concluded that it does not support the
-claim. Their critique was peer reviewed and presented at NeurIPS in December
-2026[^critique]. Treat min-p as one more filter to test on your own task, not as
-a proven upgrade.
+claim. Their critique was peer reviewed and accepted for presentation at NeurIPS
+in December 2026[^critique]. Treat min-p as one more filter to test on your own
+task, not as a proven upgrade.
 
 Related settings called _frequency_, _presence_, and _repetition penalties_
 lower the score of tokens that already appeared[^vllmparams]. They fight loops,
@@ -255,11 +255,12 @@ on who else was asking at that moment[^tml].
 
 People often blame parallel hardware finishing in a random order. The same study
 looked at the model's forward pass, the computation from tokens to logits. It
-found no such step there, so the same batch gives the same result. With routines
-rewritten to ignore batch size, all 1,000 answers were identical[^tml]. The cost
-was speed. In a separate test with a smaller model, Qwen3-8B, a server took 42
-seconds for 1,000 requests instead of 26[^tml]. That is about 60% longer, which
-a test suite may accept and a busy chat service may not.
+found that this pass usually has no such step, so the same batch gives the same
+result. With routines rewritten to ignore batch size, all 1,000 answers were
+identical[^tml]. The cost was speed. In a separate test with a smaller model,
+Qwen3-8B, a server took 42 seconds for 1,000 requests instead of 26[^tml]. That
+is about 60% longer, which a test suite may accept and a busy chat service may
+not.
 
 Other causes exist:
 
@@ -277,9 +278,10 @@ Other causes exist:
 
 A _seed_ is the starting number of the random generator that sampling uses. The
 same seed gives the same random draws, but it cannot repair logits that differ.
-OpenAI's Chat Completions API calls its `seed` a beta, best-effort feature
-without a determinism guarantee. Its `system_fingerprint` field identifies the
-backend configuration, so a new value warns you that the system
+OpenAI's Chat Completions API marks its `seed` as deprecated, as of
+December 2026. It calls the feature beta and best effort, without a determinism
+guarantee. The `system_fingerprint` field, also deprecated, identifies the
+backend configuration. A new value warns you that the system
 changed[^openairef]. The same fingerprint is not a promise of the same answer.
 Google also calls its seed best effort[^gemparams], and Anthropic's compatible
 layer ignores `seed`[^anthcompat].
@@ -443,7 +445,7 @@ provider can change the system.
 [^critique]:
     Schaeffer, Kazdan, Denisov-Blanch. "Min-p, Max Exaggeration: A Critical
     Analysis of Min-p Sampling in Language Models." Transactions on Machine
-    Learning Research, presented at NeurIPS 2026. Preprint:
+    Learning Research, accepted for presentation at NeurIPS 2026. Preprint:
     <https://arxiv.org/pdf/2506.13681>. Acceptance:
     <https://blog.neurips.cc/2026/11/04/mlrc-2026-announcing-the-accepted-papers>
 

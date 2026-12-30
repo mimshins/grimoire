@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [clocks, ordering, causality, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [logical clocks, clock synchronization, event ordering]
 terms:
   Wall clock: "#two-clocks-on-every-machine"
@@ -82,7 +82,8 @@ An operating system offers two kinds of clock[^clock-gettime].
   jump when an operator or a synchronization service corrects it.
 - The _monotonic clock_ (`CLOCK_MONOTONIC`) counts from an unspecified point in
   the past, which on Linux is the boot. Jumps of the system time do not touch
-  it, and consecutive readings never go backwards.
+  it, and consecutive readings never go backwards. On Linux it does not count
+  the time that the system is suspended.
 
 Measure every duration on the monotonic clock, for example a timeout, a retry
 delay, or a latency. If somebody sets the wall clock back by 200 ms during a 50
@@ -112,8 +113,9 @@ notice, because it learns only the total of 80 ms.
 What NTP offers, in its own words, is a "potential accuracy" of tens of
 microseconds on fast local networks[^rfc5905]. What it does not offer:
 
-- **A bound.** The clock API returns one number, with no notion of how wrong it
-  may be[^spanner].
+- **A bound that your program sees.** The standard clock API returns one number,
+  with no notion of how wrong it may be[^spanner]. NTP does estimate a maximum
+  error[^rfc5905], but a plain clock reading does not include it.
 - **A wall clock that only moves forward.** NTP corrects an offset under the 125
   ms step threshold gradually. It _steps_ a larger one that lasts, which means
   that it sets the clock outright, possibly backwards[^rfc5905].
@@ -237,8 +239,8 @@ is lost as before.
 Spanner takes the other road and makes the physical clock state its own error.
 Its _TrueTime_ API returns an interval, `[earliest, latest]`, that is guaranteed
 to contain the true time. The half-width ε rests on GPS receivers and atomic
-clocks in every datacenter. In production it moves between about 1 and 7
-ms[^spanner].
+clocks in every datacenter. In Google's production in 2012, it moved between
+about 1 and 7 ms[^spanner].
 
 Once you have a bound, you can wait it out. Spanner gives a transaction a commit
 timestamp _s_ no earlier than `latest`. Then it withholds the result until _s_

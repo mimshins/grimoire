@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [prompting, prompt design]
 terms:
   System prompt: "#the-system-prompt-and-roles"
@@ -173,8 +173,8 @@ advice differs by vendor, as of December 2026:
   tags so they are not read as instructions[^claude].
 - Google recommends always including examples, and warns that too many can make
   the model copy them too closely[^gemini].
-- OpenAI suggests trying its reasoning models with none first, and adding some
-  for complex output requirements[^oareason].
+- OpenAI suggests starting its reasoning models with none, and adding a few if
+  the output misses a requirement[^oareasonnow].
 
 Examples mislead in three ways that a 2021 study measured on GPT-2 and GPT-3:
 
@@ -232,12 +232,14 @@ purpose[^claude].
 
 For
 [reasoning models](../model-foundations/reasoning-models.md#chain-of-thought),
-OpenAI's guide to its o-series models advises against "think step by
-step"[^oareason]. Anthropic reports that a general "think thoroughly" often
-works better on Claude than a hand-written plan[^claude]. Google says
-written-out reasoning steps are generally unnecessary on Gemini 3 and 4, though
-"think very hard" can help at the cost of more tokens[^gemini]. To change how
-long a model thinks, look for a
+OpenAI's guide to its o-series models, which its address now redirects away from
+and which an archived copy of 21 December 2026 still shows, advised against
+"think step by step"[^oareason]. The current guide says to let the model choose
+the intermediate steps[^oareasonnow]. Anthropic reports that a general "think
+thoroughly" often works better on Claude than a hand-written plan[^claude].
+Google says written-out reasoning steps are generally unnecessary on Gemini 3
+and 4, though "think very hard" can help at the cost of more tokens[^gemini]. To
+change how long a model thinks, look for a
 [reasoning effort](../model-foundations/reasoning-models.md#effort-and-budget)
 setting first.
 
@@ -486,9 +488,13 @@ accuracy.
     <https://developers.openai.com/api/docs/guides/prompt-engineering>
 
 [^oareason]:
-    OpenAI. "Reasoning best practices." API documentation. Accessed
+    OpenAI. "Reasoning best practices." API documentation, archived 21
     December 2026.
-    <https://developers.openai.com/api/docs/guides/reasoning-best-practices>
+    <https://web.archive.org/web/20261221144233/https://developers.openai.com/api/docs/guides/reasoning-best-practices>
+
+[^oareasonnow]:
+    OpenAI. "Reasoning models." API documentation. Accessed December 2026.
+    <https://developers.openai.com/api/docs/guides/reasoning>
 
 [^gemini]:
     Google. "Prompt design strategies." Gemini API documentation. Accessed

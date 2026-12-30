@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [routing, performance, accessibility, caching]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [single-page app routing, SPA routing]
 terms:
   Single-page application: "#a-page-change-without-a-page-load"
@@ -171,8 +171,9 @@ script change the list without loading anything:
 
 - `history.pushState(state, "", url)` adds an entry and makes it current.
 - `history.replaceState(state, "", url)` overwrites the current entry.
-- The `popstate` event tells you that the user moved through the list. Your own
-  `pushState` and `replaceState` calls do not fire it[^popstate].
+- The `popstate` event tells you that the user, or a call such as
+  `history.back()`, moved through the list. Your own `pushState` and
+  `replaceState` calls do not fire it[^popstate].
 
 A router built on this API therefore needs two paths, one for its own calls and
 one for `popstate`. Choose between push and replace by asking what Back should
@@ -249,9 +250,10 @@ and Forward[^navguide].
 
 **Unsaved work.** A router can intercept its own navigations and ask first. It
 cannot do that for closing the tab or typing a new address. For those, add a
-`beforeunload` listener, which makes the browser show its own generic dialog. It
-needs the user to have interacted with the page, and it is unreliable on
-phones[^unload]. So add it only while there are unsaved changes, and also
+`beforeunload` listener that calls `preventDefault()`. The browser then shows
+its own generic dialog. It needs the user to have interacted with the page, and
+it is unreliable on phones[^unload]. Safari on iOS does not support it at
+all[^support]. So add it only while there are unsaved changes, and also
 [save a draft](./forms.md#long-forms-and-drafts).
 
 Back is harder to block. The HTML standard lets `preventDefault()` cancel a Back
@@ -299,9 +301,9 @@ and drops the oldest. It also skips speculation under Save-Data, under energy
 saver on a low battery, and when memory is short[^prerender].
 
 Exclude links that change something, such as `/logout`, because a guessed
-request reaches your server like a real one. It carries a
-`Sec-Purpose: prefetch` header, so the server can tell. Prerendering also runs
-scripts, so analytics must wait until the user actually sees the
+request reaches your server like a real one. It carries a `Sec-Purpose` header,
+`prefetch` or `prefetch;prerender`, so the server can tell. Prerendering also
+runs scripts, so analytics must wait until the user actually sees the
 page[^prerender].
 
 ### Nested routes
@@ -451,9 +453,9 @@ once, when the list is idle.
 
 **Step 4 — Handle the move.** Show a skeleton and pass the abort signal to the
 fetch. Then set the title and move focus to the product's heading. Restore the
-list's scroll on Back. That needs the list data still in a
-[cache](./server-state.md#the-query-cache), or the list renders short and the
-position is lost.
+list's scroll on Back. For that, keep the list data in a
+[cache](./server-state.md#the-query-cache), because a list that is still loading
+is too short for the old position.
 
 **Step 5 — Protect the review.** While the form has text, ask before an in-app
 navigation and add `beforeunload`. Save the draft too, because a phone can
@@ -558,8 +560,8 @@ Whether something keeps it out of the back/forward cache: an `unload` listener,
 
 [^support]:
     MDN. "browser-compat-data", version 8.1.14, December 2026, entries for
-    `Navigation`, `NavigationPrecommitController`, `speculationrules` and
-    `@view-transition`.
+    `NavigateEvent`, `NavigationPrecommitController`, `beforeunload`,
+    `speculationrules` and `@view-transition`.
     <https://unpkg.com/@mdn/browser-compat-data@8.1.14/data.json>
 
 [^popstate]:

@@ -18,7 +18,7 @@ The entries are in reading order. They start with how a caller waits and tries
 again, and how it stops trying. Then they cover how a service protects itself
 from its callers, and how crowds of requests form. The last ones show how to
 keep the slowest requests from deciding the response time, and how to survive
-the loss of a whole region.
+the loss of a whole region or of the data.
 
 - [Timeouts, Retries, and Jitter](./timeouts-and-retries.md)
 - [Circuit Breaker](./circuit-breaker.md)

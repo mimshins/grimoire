@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [networking, protocols, latency, load-balancing]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 terms:
   TCP: "#tcp-and-udp"
   Head-of-line blocking: "#tcp-and-udp"
@@ -96,7 +96,7 @@ costs.
 | ----------- | -------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Internet    | IP       | Carries a packet from one host to another, with no guarantee: it may be lost, duplicated, or reordered[^hosts]. | Nothing to set up.                                           |
 | Transport   | TCP      | A reliable, in-order stream of bytes[^tcp].                                                                     | One round trip to open. One lost packet delays what follows. |
-| Transport   | UDP      | Ports and a checksum on top of IP, and nothing else[^udp].                                                      | Nothing to set up, and nothing guaranteed.                   |
+| Transport   | UDP      | Ports and a checksum on top of IP, and little else[^udp].                                                       | Nothing to set up, and nothing guaranteed.                   |
 | Transport   | QUIC     | Many reliable streams, each in order on its own, with TLS 1.3 built in. It runs on UDP[^quic].                  | One round trip to open, encryption included.                 |
 | Security    | TLS      | Protection against eavesdropping, tampering, and forgery[^tls13].                                               | One or two round trips to open.                              |
 | Application | HTTP     | Requests and responses.                                                                                         | One round trip per request.                                  |
@@ -207,8 +207,8 @@ server[^quic-apply].
 
 QUIC also cannot be the only way in. Studies have found that between 3% and 5%
 of networks block all UDP traffic. An application on QUIC therefore needs
-another transport to fall back to, and for HTTP that is TLS over
-TCP[^quic-apply].
+another transport to fall back to, or it fails on those networks. For HTTP, the
+fallback is TLS over TCP[^quic-apply].
 
 ### Counting round trips
 
@@ -283,8 +283,10 @@ TCP retransmits it[^http3].
 
 **HTTP/3** replaces TCP and TLS with [QUIC](#quic), and gives each request its
 own stream[^http3]. So a lost packet holds back only the requests whose data it
-carried[^quic]. The client also gets the rest of what QUIC offers: one handshake
-instead of two, and a connection that survives a change of network.
+carried[^quic]. Header compression can still make one stream wait for another,
+and the sender has some control over how much[^http3]. The client also gets the
+rest of what QUIC offers: one handshake instead of two, and a connection that
+can survive a change of network.
 
 An app asks for a map image and an order's status on one connection. The network
 loses a packet that carries part of the map. The next packet carries the whole
@@ -323,8 +325,8 @@ sequenceDiagram
     R-->>C: address
 ```
 
-_Figure: A cold lookup costs the resolver a round trip per referral. The next
-client to ask within the TTL gets the cached answer in one._
+_Figure: A cold lookup costs the resolver a round trip per server it asks. The
+next client to ask within the TTL gets the cached answer in one._
 
 Count the pairs of arrows. The first client waits for its own round trip to the
 resolver, and also for the resolver's three round trips to the other servers.
@@ -414,7 +416,9 @@ name[^docker-net]. The exception is containers that share a network, as a
 **A development database is open to everyone.** `docker run -p 5432:5432`
 publishes the port on all addresses of the host, so other machines may be able
 to reach it[^docker-ports]. Put the loopback address in front,
-`-p 127.0.0.1:5432:5432`, and only the host can connect[^docker-ports].
+`-p 127.0.0.1:5432:5432`, and only the host can connect[^docker-ports]. Before
+Docker 28.0.0, machines on the same network segment could still reach such a
+port[^docker-ports].
 
 > [!TIP]
 > Listen on `127.0.0.1` unless someone else has to connect. In a container,
@@ -473,7 +477,8 @@ not ask for. Two standard ways keep a connection open instead.
   stream, and the connection can carry other requests beside it[^websocket-h2].
 - **Server-sent events (SSE)** is an ordinary HTTP response that does not end.
   The server keeps writing events to it. It is one-way, and the browser
-  reconnects by itself, telling the server the last event it saw[^sse].
+  reconnects by itself. If the server gave its events IDs, the browser sends
+  back the last one it saw[^sse].
 
 Use SSE when only the server talks, and WebSocket when both sides do. Either
 way, each client now holds a connection, and usually some state, on one
@@ -487,15 +492,15 @@ Every lever in this entry trades latency against something else. Check the first
 row before any other, because a reused connection costs one round trip on any
 stack. Nothing else in the table saves as much.
 
-| Choice                                | You gain                                                               | You pay                                                                                                                               |
-| ------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Reuse connections (keep-alive, pools) | The handshake is paid once, and the connection is past its slow start. | Idle connections hold server resources[^http11], and stay attached to one backend.                                                    |
-| TLS 1.3 early data                    | One round trip less on a resumed connection[^tls13].                   | The request can be replayed, so only safe requests qualify[^early-data].                                                              |
-| HTTP/2 instead of HTTP/1.1            | Many requests on one connection, compressed headers[^http2].           | All requests share one TCP connection's fate: a loss stalls them together[^http3].                                                    |
-| HTTP/3 instead of HTTP/2              | A one-round-trip handshake and streams that fail independently[^quic]. | Some networks block UDP, so the TCP path must stay[^http3]. Google's pre-standard QUIC cost more CPU than TLS over TCP[^quic-deploy]. |
-| Layer 7 balancer instead of layer 4   | Per-request balancing and routing on request contents[^grpc-lb].       | More processing and latency per request[^grpc-lb], and a place where traffic is decrypted.                                            |
-| Short DNS TTL                         | Address changes reach clients quickly.                                 | More lookups, each one a delay before a new connection[^dns].                                                                         |
-| WebSocket instead of SSE              | Both sides can send[^websocket].                                       | The protocol is a handshake and message framing[^websocket]. You write the reconnecting and catching up that SSE has built in[^sse].  |
+| Choice                                | You gain                                                               | You pay                                                                                                                                    |
+| ------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Reuse connections (keep-alive, pools) | The handshake is paid once, and the connection is past its slow start. | Idle connections hold server resources[^http11], and stay attached to one backend.                                                         |
+| TLS 1.3 early data                    | One round trip less on a resumed connection[^tls13].                   | The request can be replayed, so only safe requests qualify[^early-data].                                                                   |
+| HTTP/2 instead of HTTP/1.1            | Many requests on one connection, compressed headers[^http2].           | All requests share one TCP connection's fate: a loss stalls them together[^http3].                                                         |
+| HTTP/3 instead of HTTP/2              | A one-round-trip handshake and streams that fail independently[^quic]. | Some networks block UDP, so the TCP path must stay[^http3]. Google's pre-standard QUIC cost more CPU than TLS over TCP[^quic-deploy].      |
+| Layer 7 balancer instead of layer 4   | Per-request balancing and routing on request contents[^grpc-lb].       | More processing and latency per request[^grpc-lb], and a place where traffic is decrypted.                                                 |
+| Short DNS TTL                         | Address changes reach clients quickly.                                 | More lookups, each one a delay before a new connection[^dns].                                                                              |
+| WebSocket instead of SSE              | Both sides can send[^websocket].                                       | The protocol is a handshake and message framing[^websocket]. You write the reconnecting and the last-event ID that SSE has built in[^sse]. |
 
 Two neighbors are out of scope here. [Caching](./caching.md) covers caching
 responses, and using a [CDN](../networking-and-security/cdn.md) to do it near
@@ -798,8 +803,8 @@ The phone's address changes. TCP identifies a connection by the addresses and
 ports of both ends, so the old connection is lost. The client has to open a new
 one. QUIC identifies the connection by an ID, so the client continues on the new
 path. The packets must still reach the server that holds the connection. A load
-balancer that chooses by address and port may send them elsewhere, so it has to
-route by the connection ID.
+balancer that chooses by address and port may send them elsewhere. One solution
+is to route by the connection ID.
 
 </details>
 

@@ -57,20 +57,20 @@ goroutine to stderr. It also ends the program, so make it the last thing you do.
 
 ### A program that won't build, or a test you can't trust
 
-| What you see                                    | Look at                                              | It's often                                                                                                       |
-| ----------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| It builds here and fails in CI                  | The command under this table, in a fresh clone       | A `go.work`, or a `replace` with a directory ([11](./modules-and-versions.md#back-to-friday))                    |
-| `go.mod requires go >= 1.27.5`                  | `go version`, and `GOTOOLCHAIN`                      | An older Go that may not fetch a newer one ([11](./modules-and-versions.md#which-go-is-running))                 |
-| `missing go.sum entry`                          | `go mod tidy -diff`                                  | A `go.mod` edited by hand, or a `replace` that went ([11](./modules-and-versions.md#back-to-friday))             |
-| `checksum mismatch`                             | Who published that version, and when                 | A tag that was moved. Leave `go.sum` alone until you know ([11](./modules-and-versions.md#what-gosum-remembers)) |
-| `undefined`, and you're looking right at it     | `go list -f '{{.IgnoredGoFiles}}'`                   | A file called `something_linux.go` ([7](./packages-and-layout.md#the-file-that-wasnt-there))                     |
-| `import cycle not allowed`                      | The message, from top to bottom                      | Two packages that are really one ([7](./packages-and-layout.md#three-ways-out-of-a-cycle))                       |
-| `method Add has pointer receiver`               | The value you passed                                 | A missing `&` ([3](./structs-methods-interfaces.md#what-an-interface-can-hold))                                  |
-| `all goroutines are asleep`                     | The brackets after `goroutine 1`                     | A channel that nobody closes, or nobody reads ([8](./goroutines-channels-select.md#all-goroutines-are-asleep))   |
-| Green, and it says `(cached)`                   | `-count=1`                                           | A test whose database changed ([21](./testing.md#passed-an-hour-ago))                                            |
-| One run in eighty fails                         | `-race -count=1000`, `-shuffle=on`, `-cpu 1,4`       | An order that nobody promised ([21](./testing.md#one-in-eighty))                                                 |
-| A `synctest` test hangs                         | `-timeout 5s`, then the goroutines without `durable` | A mutex or a real connection in the bubble ([22](./fuzzing-benchmarks-synctest.md#what-moves-the-clock))         |
-| Something changed when you raised the `go` line | `go list -f '{{.DefaultGODEBUG}}'` with the old line | Old behavior that ended ([11](./modules-and-versions.md#old-behavior-on-request))                                |
+| What you see                                    | Look at                                              | It's often                                                                                                                     |
+| ----------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| It builds here and fails in CI                  | The command under this table, in a fresh clone       | A `go.work`, or a `replace` with a directory ([11](./modules-and-versions.md#back-to-friday))                                  |
+| `go.mod requires go >= 1.27.5`                  | `go version`, and `GOTOOLCHAIN`                      | An older Go that may not fetch a newer one ([11](./modules-and-versions.md#which-go-is-running))                               |
+| `missing go.sum entry`                          | `go mod tidy -diff`                                  | A `go.mod` edited by hand, or a `replace` that went ([11](./modules-and-versions.md#back-to-friday))                           |
+| `checksum mismatch`                             | Who published that version, and when                 | A tag that was moved, or an attack. Leave `go.sum` alone until you know ([11](./modules-and-versions.md#what-gosum-remembers)) |
+| `undefined`, and you're looking right at it     | `go list -f '{{.IgnoredGoFiles}}'`                   | A file called `something_linux.go` ([7](./packages-and-layout.md#the-file-that-wasnt-there))                                   |
+| `import cycle not allowed`                      | The message, from top to bottom                      | Two packages that are really one ([7](./packages-and-layout.md#three-ways-out-of-a-cycle))                                     |
+| `method Add has pointer receiver`               | The value you passed                                 | A missing `&` ([3](./structs-methods-interfaces.md#what-an-interface-can-hold))                                                |
+| `all goroutines are asleep`                     | The brackets after `goroutine 1`                     | A channel that nobody closes, or nobody reads ([8](./goroutines-channels-select.md#all-goroutines-are-asleep))                 |
+| Green, and it says `(cached)`                   | `-count=1`                                           | A test whose database changed ([21](./testing.md#passed-an-hour-ago))                                                          |
+| One run in eighty fails                         | `-race -count=1000`, `-shuffle=on`, `-cpu 1,4`       | An order that nobody promised ([21](./testing.md#one-in-eighty))                                                               |
+| A `synctest` test hangs                         | `-timeout 5s`, then the goroutines without `durable` | A mutex or a real connection in the bubble ([22](./fuzzing-benchmarks-synctest.md#what-moves-the-clock))                       |
+| Something changed when you raised the `go` line | `go list -f '{{.DefaultGODEBUG}}'` with the old line | Old behavior that ended ([11](./modules-and-versions.md#old-behavior-on-request))                                              |
 
 ```sh
 GOTOOLCHAIN=local GOENV=off GOWORK=off GOFLAGS= go build ./...
@@ -299,7 +299,7 @@ says otherwise.
 
 | Command                                                | What it does                                                                                                                             |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `go run ./cmd/dispatchd`                               | Builds it, runs it, and leaves no file behind                                                                                            |
+| `go run ./cmd/dispatchd`                               | Builds it, runs it, and leaves no file in your directory                                                                                 |
 | `go build -o bin/ ./...`                               | Builds everything, and puts the programs in `bin/`                                                                                       |
 | `go install example.com/tool@v1.2.3`                   | Installs a program, and leaves your `go.mod` alone                                                                                       |
 | `GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build ./...` | Builds for another machine, without C. `go tool dist list` names them all ([14](./releasing-programs.md#colleagues-who-dont))            |
@@ -329,18 +329,18 @@ If a file named `default.pgo` lies beside `main`, `go build` uses it
 
 ### Changing
 
-| Command                                       | What it does                                                                                                                  |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `go get example.com/geo@v1.5.1`               | Moves to that version, and to what it needs. `@none` removes it                                                               |
-| `go get -u=patch ./...`                       | Takes the bug fixes. Plain `-u` takes everything newer ([12](./living-with-dependencies.md#upgrade-on-purpose))               |
-| `go get go@1.27.5 toolchain@none`             | Raises the `go` line                                                                                                          |
-| `go get -tool example.com/gen@v0.4.0`         | Notes down a tool, and `go tool gen` runs it (Go 1.24)                                                                        |
-| `go mod tidy`                                 | Makes `go.mod` agree with your imports. `-diff` only looks (Go 1.23)                                                          |
-| `go mod verify`                               | Checks that nobody has changed the cached modules since the download                                                          |
-| `go mod vendor`                               | Copies the dependencies into the repository ([12](./living-with-dependencies.md#carry-the-source-only-if-you-need-it))        |
-| `go mod edit -replace=example.com/geo=../geo` | Edits `go.mod` from a script                                                                                                  |
-| `go work init . ../geo`                       | Builds with your copy of `geo`. `GOWORK=off` looks away from it ([12](./living-with-dependencies.md#two-checkouts-one-build)) |
-| `go env -w GOPRIVATE=git.example.com`         | Remembers a setting. `-u` forgets it ([12](./living-with-dependencies.md#where-does-go-send-the-name))                        |
+| Command                                       | What it does                                                                                                                                 |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `go get example.com/geo@v1.5.1`               | Moves to that version, and to what it needs. `@none` removes it                                                                              |
+| `go get -u=patch ./...`                       | Takes patch releases, and whatever those require. Plain `-u` takes everything newer ([12](./living-with-dependencies.md#upgrade-on-purpose)) |
+| `go get go@1.27.5 toolchain@none`             | Raises the `go` line                                                                                                                         |
+| `go get -tool example.com/gen@v0.4.0`         | Notes down a tool, and `go tool gen` runs it (Go 1.24)                                                                                       |
+| `go mod tidy`                                 | Makes `go.mod` agree with your imports. `-diff` only looks (Go 1.23)                                                                         |
+| `go mod verify`                               | Checks that nobody has changed the cached modules since the download                                                                         |
+| `go mod vendor`                               | Copies the dependencies into the repository ([12](./living-with-dependencies.md#carry-the-source-only-if-you-need-it))                       |
+| `go mod edit -replace=example.com/geo=../geo` | Edits `go.mod` from a script                                                                                                                 |
+| `go work init . ../geo`                       | Builds with your copy of `geo`. `GOWORK=off` looks away from it ([12](./living-with-dependencies.md#two-checkouts-one-build))                |
+| `go env -w GOPRIVATE=git.example.com`         | Remembers a setting. `-u` forgets it ([12](./living-with-dependencies.md#where-does-go-send-the-name))                                       |
 
 ### Checking
 
@@ -515,16 +515,16 @@ Serve them on a port of their own that only you can reach, such as
 | Who holds the others up?       | `mutex`, after `runtime.SetMutexProfileFraction(100)`             |
 | What happened, in which order? | `trace?seconds=2`                                                 |
 
-| Command                                                       | What it shows                                             |
-| ------------------------------------------------------------- | --------------------------------------------------------- |
-| `go tool pprof -top cpu.pprof`                                | Which functions do the work                               |
-| `go tool pprof -top -cum cpu.pprof`                           | Which functions lead there                                |
-| `go tool pprof -list compute cpu.pprof`                       | One function, line by line                                |
-| `go tool pprof -http=localhost:8080 cpu.pprof`                | The flame graph, in a browser                             |
-| `go tool pprof -sample_index=alloc_objects -top allocs.pprof` | Who allocates most often, where the default is most bytes |
-| `go tool pprof -top -diff_base old.pprof new.pprof`           | What has grown                                            |
-| `go tool trace trace.out`                                     | The timeline, in a browser                                |
-| `go tool trace -pprof=sync trace.out > sync.pprof`            | Who waited for whom, as a profile                         |
+| Command                                                       | What it shows                                                |
+| ------------------------------------------------------------- | ------------------------------------------------------------ |
+| `go tool pprof -top cpu.pprof`                                | Which functions do the work                                  |
+| `go tool pprof -top -cum cpu.pprof`                           | Which functions lead there                                   |
+| `go tool pprof -list compute cpu.pprof`                       | One function, line by line                                   |
+| `go tool pprof -http=localhost:8080 cpu.pprof`                | The flame graph, in a browser                                |
+| `go tool pprof -sample_index=alloc_objects -top allocs.pprof` | Who allocates most often, where the default is most bytes    |
+| `go tool pprof -top -diff_base old.pprof new.pprof`           | What has grown                                               |
+| `go tool trace trace.out`                                     | The timeline, in a browser                                   |
+| `go tool trace -pprof=sync trace.out > sync.pprof`            | Where goroutines waited for channels and locks, as a profile |
 
 Read `Total samples` before anything else. If a request took two seconds and the
 samples add up to a tenth of one, it was waiting. A CPU profile can't tell you

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [replication, consistency, concurrency, distributed-systems]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [CRDT, conflict-free replicated data type, conflict resolution]
 terms:
   Concurrent write: "#when-two-copies-change-at-once"
@@ -172,8 +172,8 @@ so a designer has to pick what concurrency means[^shapiro]. A _2P-Set_
 (two-phase set) keeps a set of added and a set of removed elements, so a removed
 element can never return[^shapiro]. An _OR-Set_ (observed-remove set) gives
 every add a unique tag. A remove deletes only the tags that its replica knows,
-so an add made concurrently survives. This policy is called
-_add-wins_[^shapiro]. The code below is a state-based form of it, so removed
+so an add made concurrently survives[^shapiro]. This policy is called
+_add-wins_[^overview]. The code below is a state-based form of it, so removed
 tags stay in a set of their own.
 
 ```ts
@@ -296,9 +296,10 @@ two peers, replicas need a CRDT or an OT algorithm built for that
 case[^egwalker].
 
 Do not write your own sequence algorithm for a product. Most algorithms in the
-Fugue survey interleave in some case, including Yjs when one person's edits span
-two devices[^fugue]. Use a maintained library, and test it with your own editing
-patterns.
+Fugue survey interleave in some case. Yjs does it only when insertions run
+backward across several replicas, as when one person switches devices and types
+in front of the earlier text[^fugue]. Use a maintained library, and test it with
+your own editing patterns.
 
 ### What a merge cannot promise
 

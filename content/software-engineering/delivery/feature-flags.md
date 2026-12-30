@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [deployment, availability, testing]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [feature toggles, feature toggle, feature flag]
 terms:
   Release flag: "#four-kinds-of-flag"
@@ -140,7 +140,9 @@ only its own answers._
 
 A remote call for every server request would add network delay and make the flag
 service a part of your request path. So local evaluation is the usual choice on
-servers. It also keeps user data inside your application[^unleash-arch].
+servers. It can also keep user data inside your application, as Unleash's
+backend SDKs do[^unleash-arch]. LaunchDarkly's SDKs also report the context to
+the service, except for the attributes that you mark as private[^ld-sdk].
 
 The price is a short delay. The arrow from the flag service to the server SDK
 works in the background, and no request waits for it. With a poll every 15
@@ -397,8 +399,8 @@ answer quickly, or without a developer.
 
 **OpenFeature** separates your code from the vendor. Your code calls one API,
 and a _provider_ plugin connects it to the flag system behind[^openfeature].
-Version 0.9.0 of its specification arrived in July 2026, and SDKs were still
-catching up as of August 2026[^of-update]. A common API does not move your
+Version 0.9.0 of its specification arrived in July 2026[^of-spec], and SDKs were
+still catching up as of August 2026[^of-update]. A common API does not move your
 rules, and it does not make two systems bucket users alike.
 
 ## Failure modes
@@ -550,7 +552,7 @@ advance. Each extra look gives chance another opportunity to cross the line.
     <https://docs.getunleash.io/get-started/unleash-overview>
 
 [^unleash-sdks]:
-    Unleash. "Unleash SDKs." Unleash documentation. Accessed December 2026.
+    Unleash. "SDK overview." Unleash documentation. Accessed December 2026.
     <https://docs.getunleash.io/sdks>
 
 [^ld-eval]:
@@ -566,6 +568,10 @@ advance. Each extra look gives chance another opportunity to cross the line.
     Norris, J. "OpenFeature Mid-2026 Update: Platform-Native Feature Flags, a
     New TC Member, and Spec v0.9.0." OpenFeature blog, 2026.
     <https://openfeature.dev/blog/openfeature-mid-2026-update/>
+
+[^of-spec]:
+    OpenFeature. "Specification v0.9.0." GitHub release, 29 July 2026.
+    <https://github.com/open-feature/spec/releases/tag/v0.9.0>
 
 [^baggage]:
     W3C. "Propagation format for distributed context: Baggage." W3C Candidate

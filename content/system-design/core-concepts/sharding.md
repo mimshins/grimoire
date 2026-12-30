@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [partitioning, sharding, databases, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [partitioning, horizontal partitioning]
 terms:
   Shard key: "#choosing-a-shard-key"
@@ -125,7 +125,7 @@ available, and never wrong.
 | --------- | ----------------------------- | ---------------------- | ----------------------------------------- | ----------------- |
 | Range     | Comparing against boundaries  | One or a few shards    | Where keys cluster, and moving boundaries | The boundaries    |
 | Hash      | Computing a hash              | Every shard            | No key value being too big                | Almost none       |
-| Directory | Looking the key up in a table | Every shard            | Whoever maintains the table               | One entry per key |
+| Directory | Looking the key up in a table | Up to every shard      | Whoever maintains the table               | One entry per key |
 
 The schemes combine. A common hybrid hashes the key to one of many logical
 shards and keeps a small directory from logical shard to machine. For details,
@@ -256,11 +256,12 @@ updates it in the same local write. It answers "rows where status = failed" only
 for its own shard, so the query fans out.
 
 A _global index_ is one index over all shards, itself split by the indexed
-column. A read is then one lookup followed by one shard. But the index entry now
-usually lives on a different shard than the row, so every write touches two
-shards. Vitess's lookup tables are global indexes, and its documentation says
-plainly that maintaining them amounts to a distributed
-transaction[^vitess-vindex].
+column. A read for one row is then one lookup followed by one shard. But the
+index entry now usually lives on a different shard than the row. So a write that
+changes the entry usually touches two shards. Vitess's lookup tables are global
+indexes. Its documentation says that maintaining them essentially results in a
+distributed transaction. Its consistent lookup type replaces two-phase commit
+with careful locking and ordering[^vitess-vindex].
 
 DynamoDB offers both kinds and makes the trade visible. A local secondary index
 must share the table's partition key, and you can read it with strong
@@ -279,7 +280,7 @@ independently. Then a query that needs all of 16 shards is slow about 15% of the
 time, against 1% for one shard
 ([Tail Latency](../reliability/tail-latency.md#fan-out-amplifies-the-tail)). And
 because each such query loads every shard, adding shards does not add capacity
-for it[^mongo-key].
+for it[^figma].
 
 ### Rebalancing and resharding
 
@@ -445,7 +446,7 @@ down its keys, not all of them.
   idle[^mongo-key].
 - **Scatter-gather creep.** Each new feature that queries without the shard key
   adds load to every shard at once. Latency follows the slowest shard, and
-  adding shards does not make these queries any cheaper[^mongo-key].
+  adding shards does not make these queries any cheaper[^figma].
 - **Stale routing.** A router with an old map sends a write to a shard that has
   given the key away. The shard must refuse or redirect, as Redis nodes do, not
   accept[^redis]. If the old owner accepts a write, the client sees it
@@ -557,10 +558,12 @@ without scattering every tenant._
 - _Lookups by order id alone._ A payment callback carries an order id and no
   tenant, so it would scatter to 16 shards. So put the tenant into the public
   order identifier, so the router can read the shard key out of it. The
-  alternative, a global index from order id to tenant, adds a second shard to
-  every order write.
-- _Uniqueness._ Order numbers are unique per tenant, which each shard can
-  enforce. A number unique across all tenants could not be.
+  alternative, a global index from order id to tenant, usually adds a second
+  shard to the write of every new order.
+- _Uniqueness._ Order numbers are unique per tenant. A shard can enforce that
+  for each tenant it holds whole. The split tenant needs one counter that hands
+  out its numbers, because neither of its shards sees the other's rows. No shard
+  can enforce a number that is unique across all tenants.
 - _Stale directory._ When a tenant moves, the old shard must refuse a router
   that still holds the old table.
 
@@ -569,9 +572,10 @@ without scattering every tenant._
 - Yesterday's revenue across all tenants is a scatter-gather over every shard by
   design. It belongs in a separate analytics store fed from the shards.
 - The largest tenant keeps growing, and two shards become three. The compound
-  key makes that a routine split, but it is still work.
-- Moving an order between two tenants spans two shards and needs a
-  [cross-shard transaction](./transactions.md#across-databases).
+  key allows that, but the change from `% 2` to `% 3` moves about two thirds of
+  that tenant's orders.
+- Moving an order between two tenants usually spans two shards, and then it
+  needs a [cross-shard transaction](./transactions.md#across-databases).
 - Each of the 16 shards can still lose its machine, and
   [replication](./replication.md) is a separate decision.
 
@@ -591,8 +595,9 @@ I'll hash tenants into a few thousand logical shards mapped onto the physical
 nodes, so I can add nodes by moving logical shards instead of rehashing."
 
 **Then name the cost you are accepting.** Queries that are not scoped to the key
-become scatter-gather. Cross-shard transactions and unique constraints are gone,
-and one very large tenant can make a hot shard.
+become scatter-gather. Transactions across shards need a commit protocol, and
+unique constraints must include the key. One very large tenant can make a hot
+shard.
 
 **Expect these follow-ups:**
 
@@ -639,10 +644,10 @@ different machine and almost all the data moves.
 <details>
 <summary>What does a global secondary index buy over a local one, and what does it cost?</summary>
 
-A read by the indexed column becomes one index lookup and one shard instead of a
-query to every shard. The cost is on writes, because the index entry usually
-lives on a different shard than the row. So each write is either a distributed
-transaction or an index that lags behind the data.
+A read of one row by the indexed column becomes one index lookup and one shard
+instead of a query to every shard. The cost is on writes, because the index
+entry usually lives on a different shard than the row. So a write that changes
+the entry must coordinate two shards, or the index lags behind the data.
 
 </details>
 

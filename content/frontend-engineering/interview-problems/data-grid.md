@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [frontend, performance, accessibility, caching, security]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../web-performance/list-virtualization.md
   - ../accessibility-and-languages/semantic-html-and-aria.md
@@ -91,7 +91,7 @@ _Decides:_ the screen needs less than 0.001% of the table.
 
 **Can one scrolling box be that tall?** 1,000,000 rows × 32 pixels is 32 million
 pixels. Browsers store positions in fixed-size numbers. In their source code,
-the ceiling comes to about 17.9 million pixels in Firefox, and 33.5 million in
+the ceiling comes to about 17.9 million pixels in Firefox, and 33.6 million in
 Chromium (Chrome's engine) and WebKit (Safari's)[^engines]. Chrome 159 counted
 screen pixels in a test, so its ceiling fell to 11.2 million page pixels at
 three screen pixels to each[^ceiling]. Zoom raises that ratio.
@@ -383,8 +383,8 @@ Each unsaved edit keeps the new value, the old value, and the row version. On a
 
 - It still holds the old value, so someone changed **other columns**. Send the
   edit again with the new version.
-- It holds your new value, so an earlier save worked and its answer was lost.
-  Mark the edit saved.
+- It holds your new value. Either an earlier save worked and its answer was
+  lost, or somebody else made the same change[^rfc9110]. Mark the edit saved.
 - It holds anything else. Show both values and let the user choose.
 
 This is
@@ -480,14 +480,15 @@ value keeps the editor open. Header cells take focus too, so that Enter sorts
 and a menu button offers resize, hide, and pin. Copy, paste, and undo use the
 usual system shortcuts.
 
-Put `aria-multiselectable` on the grid, `aria-selected` on selected cells,
-`aria-readonly` on cells that cannot be edited, and `aria-sort` on the sorted
-header[^apg]. Mark a failed cell with `aria-invalid` and link its message with
-`aria-describedby`. Placeholder cells must take focus, or a jump to unloaded
-rows drops it.
+Put `aria-multiselectable` on the grid[^aria], `aria-selected` on selected
+cells, `aria-readonly` on cells that cannot be edited, and `aria-sort` on the
+sorted header[^apg]. Mark a failed cell with `aria-invalid` and link its message
+with `aria-describedby`. Placeholder cells must take focus, or a jump to
+unloaded rows drops it.
 
-Ctrl+End must reach the last row of the **view**, not the last row that happens
-to exist in the page[^apg]. So set the active position first, scroll, render,
+In this design, Ctrl+End reaches the last row of the **view**. The pattern guide
+also lets it stop at the last row that exists in the page[^apg], which here
+would be a row in the middle. So set the active position first, scroll, render,
 and then call `focus()`. Keep the focused row rendered even when it scrolls
 away, or focus falls back to the page.
 

@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [code-design, refactoring, maintenance]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [tech debt, code quality debt]
 terms:
   Interest (technical debt): "#principal-and-interest"
@@ -165,11 +165,10 @@ A large codebase has more weak spots than any team can fix. Because interest is
 charged per change, the version history is the first place to look. It records
 which files change often, which is called _churn_.
 
-A _hotspot_ is a file where high churn meets code that is hard to work in. Adam
-Tornhill promotes the idea, and so does CodeScene, the company where he
-works[^codered]. CodeScene sells an analysis tool. Its documentation says that
-the tool ranks problems by how the team works with the code, because some debt
-is neither urgent nor important[^hotspots].
+On this page, a _hotspot_ is a file where high churn meets code that is hard to
+work in. CodeScene, a company that sells an analysis tool, uses the word for the
+files where most development time goes. Its tool then looks for poor code among
+them, because some debt may be neither urgent nor impactful[^hotspots].
 
 A first version needs only Git and file length, a crude stand-in for complexity.
 Feed this function the output of
@@ -194,8 +193,8 @@ only orders your reading list, so ask the people who work in the top files what
 slows them. Leave out
 [lock files](../../system-design/security/software-supply-chain.md#pinning-and-updating)
 and generated files, which can rank high although nobody edits them by hand. A
-renamed file also starts again from zero here, because `--no-renames` counts its
-old name separately.
+renamed file also starts again from zero here, because Git lists its earlier
+changes under the old name.
 
 #### What the studies support
 
@@ -206,7 +205,7 @@ old name separately.
   counts.
 - **Low scores go with slower work.** A 2022 study covered 39 company codebases
   and 30,737 files. Files that CodeScene's "Code Health" score rated worst had
-  about 15 times more defects per file than healthy ones. Resolving an issue
+  about 15 times as many defects per file as healthy ones. Resolving an issue
   took 124% longer on average[^codered].
 
 ```chart
@@ -288,7 +287,7 @@ inside features. Prefer to replace a system piece by piece, as in a
 [strangler fig migration](../architecture/strangler-fig.md), because each piece
 delivers value even if the work stops.
 
-Some debt should stay. Code that will be deleted next quarter has no future
+Some debt should stay. Code that will be deleted next quarter has little future
 interest. Google's authors say plainly that zero debt is not the goal[^google].
 
 ### Explaining it to others
@@ -397,8 +396,8 @@ guide:
     the first stays full."
 ```
 
-_Figure: The same 80 hours save almost ten times more when they go to code that
-changes._
+_Figure: The same 80 hours save almost ten times as much when they go to code
+that changes._
 
 The best set is checkout and pricing. It saves 156 hours a year, so it pays back
 in a little over six months. Sorting by changes picks checkout and search, which

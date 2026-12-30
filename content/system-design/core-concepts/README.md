@@ -13,9 +13,10 @@ problems all assume them, so they come first.
 ## Entries
 
 Read the entries in order. The first ones cover how machines talk and how you
-shape and find data. The next ones cover how you spread data across machines and
-what that spreading costs. The last ones cover how services hand work to each
-other and the numbers to size it all with.
+shape, find, and cache data. The next ones cover how you spread data across
+machines, what that spreading costs, and how to change data safely. The last
+ones cover how services hand work to each other and the numbers to size it all
+with.
 
 - [Networking Essentials](./networking-essentials.md)
 - [API Design](./api-design.md)

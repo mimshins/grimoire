@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, analytics, replication]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 17
 terms:
   row store: "#rows-and-columns"
@@ -95,7 +95,7 @@ reports: 6
 The median checkout became thirteen times slower, and one in twenty took more
 than half a second. Those are the middle runs of three. Every time in this
 chapter comes from Postgres 18.7 in Docker on an Apple M4 Pro, held to one
-processor core. With more cores, the hat gets smaller.
+processor core and 1.5 GB of memory. With more cores, the hat gets smaller.
 
 A warehouse would end the hats. You copy the orders to BigQuery or Snowflake
 every night and point Leyla there. It works, and it's also a pipeline to look
@@ -385,9 +385,9 @@ FROM pg_replication_slots;
 ```
 
 The replica is gone and its slot is still here. The slot keeps the log that the
-replica would need, without limit unless you set
-`max_slot_wal_keep_size`.[^repl-config] And because feedback was on, it also
-keeps an `xmin`, and vacuum may not remove any row that was deleted
+replica would need, without limit unless you set `max_slot_wal_keep_size` or
+`idle_replication_slot_timeout`.[^repl-config] And because feedback was on, it
+also keeps an `xmin`, and vacuum may not remove any row that was deleted
 since.[^slots] You'd have bloat and a filling disk, on behalf of nobody.
 
 ```sql
@@ -810,8 +810,9 @@ seconds in Postgres and 1.1 in DuckDB.
 
 Before you commit to it:
 
-- It's under the MIT license, supports Postgres 14 to 19, and needs
-  `shared_preload_libraries`.[^duck-readme] Ask your hosting provider first.
+- It's under the MIT license and supports Postgres 14 to 19.[^duck-readme] It
+  has to be in `shared_preload_libraries`.[^duck-compile] Ask your hosting
+  provider first.
 - `numeric` values outside DuckDB's range of 38 digits are an error, or lose
   precision if you allow the conversion.[^duck-settings] Compare your totals
   with plain Postgres once.
@@ -1117,6 +1118,11 @@ You're done when all of this is true:
     [_pg_duckdb_](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/README.md),
     README, version 1.2.3, 2026.
 
+[^duck-compile]:
+    pg_duckdb contributors,
+    [_Compilation_](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/docs/compilation.md),
+    version 1.2.3, 2026.
+
 [^duck-settings]:
     pg_duckdb contributors,
     [_Settings_](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/docs/settings.md),
@@ -1138,7 +1144,7 @@ You're done when all of this is true:
     version 1.2.3, 2026.
 
 [^motherduck]:
-    Jacob Matson,
+    Jacob Matson and Jelte Fennema-Nio,
     [_Announcing Pg_duckdb Version 1.0_](https://motherduck.com/blog/pg-duckdb-release/),
     MotherDuck, 2025. Written for version 1.0 by a company that sells a service
     around DuckDB.

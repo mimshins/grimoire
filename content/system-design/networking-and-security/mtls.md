@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [security, networking, zero-trust]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [mutual TLS]
 terms:
   Zero trust: "#why-it-matters"
@@ -109,7 +109,8 @@ name: mtls-handshake
 alt:
   A TLS 1.3 message ladder between an orders service and a payments service.
   Mutual mode adds a certificate request and the client's certificate, and each
-  injected fault stops the handshake at a different check with its own alert.
+  injected fault stops the handshake at one of the server's checks with an
+  alert.
 guide:
   - "**Each arrow** is one handshake message, top to bottom. Braces mean the
     message is encrypted."
@@ -124,8 +125,9 @@ guide:
     every fault go unnoticed."
 ```
 
-_Figure: mTLS adds three messages and four server-side checks. Each
-misconfiguration fails at a different check, with its own alert. Without mTLS,
+_Figure: mTLS adds three messages and four server-side checks. An untrusted CA,
+wrong dates, and an unlisted SAN each fail at their own check, with their own
+alert. An expired certificate and a slow clock look the same. Without mTLS,
 nothing catches any of them._
 
 Choose the fault **server clock 1 h slow**. The caller's certificate is valid

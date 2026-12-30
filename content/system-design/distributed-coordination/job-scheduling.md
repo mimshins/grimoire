@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [distributed-systems, coordination, queues, idempotency]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [job scheduler, background jobs, cron]
 terms:
   Delayed job: "#finding-due-jobs"
@@ -272,18 +272,20 @@ offers `Allow` (the default), `Forbid`, which skips the new run, and
 cancel the old run, or allow both[^temporal].
 
 An hourly job starts at 09:00 and needs 80 minutes. Under `Allow`, two runs work
-at once from 10:00 to 10:20. Under `Forbid`, the 10:00 run is skipped. Under
-`Replace`, the 10:00 run stops the first after 60 minutes. If every run needs
-80, none ever finishes. These policies express what the scheduler intends, but
-they are not a lock. Kubernetes says that it can still create two Jobs, or none,
-for one scheduled time[^k8s].
+at once from 10:00 to 10:20. Under `Forbid`, the 10:00 run is skipped. In
+Kubernetes that skipped run counts as missed. So without a starting deadline it
+can still start late, when the first run ends[^k8s]. Under `Replace`, the 10:00
+run stops the first after 60 minutes. If every run needs 80, none ever finishes.
+These policies express what the scheduler intends, but they are not a lock.
+Kubernetes says that it can still create two Jobs, or none, for one scheduled
+time[^k8s].
 
-**Time zones.** Take "02:30 every day" in a zone with daylight saving time. On
-one day a year that time does not exist, and on another day it occurs twice.
-Temporal's calendar schedules then skip the run and run it twice[^temporal]. The
-cronie daemon instead runs a skipped fixed-time job at once and avoids the
-repeat[^cron8]. Schedule in UTC unless the job really follows people's clocks,
-and if it does, test both days.
+**Time zones.** Take "02:30 every day" in Berlin, which has daylight saving
+time. On one day a year that time does not exist, and on another day it occurs
+twice. Temporal's calendar schedules then skip the run and run it
+twice[^temporal]. The cronie daemon instead runs a skipped fixed-time job at
+once and avoids the repeat[^cron8]. Schedule in UTC unless the job really
+follows people's clocks, and if it does, test both days.
 
 ### Priorities and the midnight spike
 

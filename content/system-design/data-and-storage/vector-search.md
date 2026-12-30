@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [databases, indexing, search, performance]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [approximate nearest neighbor search, ANN search]
 terms:
   HNSW: "#hnsw"
@@ -92,8 +92,8 @@ A [B-tree](../core-concepts/database-indexing.md#the-b-tree) cannot cut this
 down. It sorts by one key, and no single ordering keeps neighbors in hundreds of
 dimensions next to each other. Trees that split space, such as k-d trees, do
 prune in a few dimensions. In high dimensions they end up no better than
-scanning everything[^pq]. Tree and hash methods generally stop scaling above
-about 10 dimensions[^faiss]. So the usual answer is to give up the guarantee.
+scanning everything[^pq]. Tree and hash methods do not scale well above 10
+dimensions[^faiss]. So the usual answer is to give up the guarantee.
 _Approximate nearest neighbor_ (ANN) search looks at a small part of the data,
 and in exchange it accepts that it will miss some true neighbors[^faiss].
 
@@ -240,8 +240,9 @@ In pgvector, exact results come from the same query with index scans turned off
 in the transaction[^pgvector].
 
 Curves do not transfer between datasets. In the ANN-Benchmarks study, HNSW was
-fastest on standard datasets. Yet on one constructed dataset, no tested HNSW
-setting passed 0.86 recall, while a tree-based method did well[^annb].
+fastest on a standard set of word embeddings. Yet on one constructed dataset, no
+tested HNSW setting passed 0.86 recall, while a tree-based method did
+well[^annb].
 
 ### Filtering
 
@@ -263,11 +264,11 @@ saw them.
 Engines work around it, so learn what yours does:
 
 - **pgvector 1.0** turns on _iterative index scans_ for HNSW by default. It
-  keeps scanning until it has enough rows or hits `hnsw.max_scan_tuples` (20,000
-  by default)[^pgvector]. For selective conditions, its documentation suggests
-  one of three things[^pgvector]. Use an ordinary index on the filter column
-  with exact search, partial indexes for a few fixed values, or partitioning for
-  many.
+  keeps scanning until it has enough rows, hits `hnsw.max_scan_tuples` (20,000
+  by default), or uses up its memory allowance[^pgvector]. So a page can still
+  come up short. For selective conditions, its documentation suggests one of
+  three things[^pgvector]. Use an ordinary index on the filter column with exact
+  search, partial indexes for a few fixed values, or partitioning for many.
 - **Elasticsearch** pre-filters when the filter is inside the `knn` clause, and
   post-filters when it sits beside it. It falls back to brute force in a segment
   where the filter matches few documents[^es-filter].
@@ -318,11 +319,11 @@ what is left.
 
 The other choice is where the index lives, and mechanism decides it:
 
-| Option                                                             | What you get                                                                                                                                                                               | What you take on                                                                                                                                                                                      |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [PostgreSQL](../core-technologies/postgresql.md) with pgvector 1.0 | Vectors in the same rows and transactions as the data, SQL filters and joins, replication through the write-ahead log. HNSW and IVFFlat, `vector` indexable to 2,000 dimensions[^pgvector] | Index work competes with the primary's memory and CPU. Sharding is your job[^pgvector]                                                                                                                |
-| [Elasticsearch](../core-technologies/elasticsearch.md) 9           | Keyword, filter, and kNN in one query, RRF built in, quantization by default[^es-dense][^es-rrf]                                                                                           | A second copy to keep in sync. With HNSW, one graph per segment, so a query searches every segment, and merging matters[^es-tune]. Enterprise licenses default to a disk-based index instead[^es-bbq] |
-| A dedicated vector store, such as Qdrant 1.21                      | Filter-aware graph links and query planning by filter selectivity[^qdrant]                                                                                                                 | Another system to run, and the same sync problem                                                                                                                                                      |
+| Option                                                             | What you get                                                                                                                                                                               | What you take on                                                                                                                                                                                                 |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [PostgreSQL](../core-technologies/postgresql.md) with pgvector 1.0 | Vectors in the same rows and transactions as the data, SQL filters and joins, replication through the write-ahead log. HNSW and IVFFlat, `vector` indexable to 2,000 dimensions[^pgvector] | Index work competes with the primary's memory and CPU. Sharding is your job[^pgvector]                                                                                                                           |
+| [Elasticsearch](../core-technologies/elasticsearch.md) 9           | Keyword, filter, and kNN in one query, RRF built in, quantization by default[^es-dense][^es-rrf]                                                                                           | A second copy to keep in sync. With HNSW, one graph per segment, so a query searches every segment, and merging matters[^es-tune]. Since 9.4, Enterprise licenses default to a disk-based index instead[^es-bbq] |
+| A dedicated vector store, such as Qdrant 1.21                      | Filter-aware graph links and query planning by filter selectivity[^qdrant]                                                                                                                 | Another system to run, and the same sync problem                                                                                                                                                                 |
 
 A second store gets its data from the system of record, usually by
 [change data capture](./change-data-capture.md), and it lags behind. A deleted
@@ -358,10 +359,17 @@ passages. These are givens of the exercise, not measurements of a real system.
 multiply-adds over 15.36 GB. At 50 queries per second that is 768 GB of vectors
 read every second. It needs an index.
 
-**Step 2 — Price the index.** HNSW with `M` = 16 on floats is about 5,000,000 ×
-(3,072 + 151) bytes = 16.1 GB, nearly all of it vectors. So shrink the vectors
-and leave the links alone. pgvector's `halfvec` uses 2 bytes per
-dimension[^pgvector], which gives 5,000,000 × (1,536 + 151) ≈ 8.4 GB.
+**Step 2 — Price the index.** By the formula above, HNSW with `M` = 16 on floats
+takes 5,000,000 × (3,072 + 151) bytes = 16.1 GB, nearly all of it vectors, and
+that is a lower bound too (page packing below). So shrink the vectors and leave
+the links alone. pgvector's `halfvec` uses 2 bytes per dimension[^pgvector],
+which gives 5,000,000 × (1,536 + 151) ≈ 8.4 GB.
+
+That is a lower bound. pgvector keeps a vector and its links together on one 8
+kB page if they fit[^pgvector-src]. With headers, an entry here takes about 1.8
+kB, so a page holds four. Plan for 5,000,000 ÷ 4 × 8,192 bytes ≈ 10.2 GB. The
+same rule puts only two float entries (about 3.4 kB each) on a page, or about
+20.5 GB.
 
 **Step 3 — Stay in PostgreSQL.** The data, the tenant column, and the
 transactions are already there, so you need no sync pipeline. Index unit-length
@@ -498,6 +506,10 @@ item and switch the query model and index together.
 [^pgvector]:
     pgvector contributors. "pgvector." Project README, version 1.0.
     <https://github.com/pgvector/pgvector>
+
+[^pgvector-src]:
+    pgvector contributors. `src/hnswbuild.c` and `src/hnsw.h`. pgvector source,
+    version 1.0.0. <https://github.com/pgvector/pgvector/tree/v1.0.0/src>
 
 [^es-knn]:
     Elastic. "kNN search in Elasticsearch."

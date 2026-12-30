@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [agentic loop]
 terms:
   ReAct: "#reason-act-observe"
@@ -50,8 +50,8 @@ The model keeps no memory between calls. The loop holds a list of _messages_
 (the task, each reply, each tool result) and sends the whole list every
 time[^codex]. Some APIs can store the history for you, but earlier input is
 still billed on every call[^oastate]. One model reply plus the tools it asked
-for is a _turn_. Codex's documentation uses the word for the whole exchange that
-ends in a final answer[^codex].
+for is a _turn_. OpenAI's post on Codex uses the word for the whole exchange
+that ends in a final answer[^codex].
 
 ```mermaid
 flowchart TD
@@ -196,8 +196,9 @@ Give each model and tool call its own
 [timeout](../../system-design/reliability/timeouts-and-retries.md#timeouts) as
 well. Claude's Agent SDK has no turn or money limit unless you set one. It
 compares spend with the money cap after each response, so the run can pass the
-cap by about one response[^claudeloop]. The OpenAI Agents SDK allows 10 turns by
-default and raises an exception at the limit[^oarun].
+cap by about one response. Subagents that are still running can add
+more[^claudeloop]. The OpenAI Agents SDK allows 10 turns by default and raises
+an exception at the limit[^oarun].
 
 Decide what a stopped run returns: partial work, the reason, and the saved
 messages. Tools may already have acted even though the agent never said
@@ -381,13 +382,13 @@ summarizing old turns cuts the growth and breaks the cached prefix once. See the
 
 ### Your loop or an SDK
 
-| Concern          | Your own loop     | Claude Agent SDK[^claudeloop]                  | OpenAI Agents SDK[^oarun]                |
-| ---------------- | ----------------- | ---------------------------------------------- | ---------------------------------------- |
-| Loop and results | You write it      | Built in                                       | Built in                                 |
-| Default limits   | Whatever you code | None on turns or money                         | 10 turns                                 |
-| At the limit     | Your return value | An error result with cost and session ID       | An exception, or your handler's fallback |
-| Tools            | Yours             | Built-in file, shell and web tools, plus yours | Yours and hosted tools                   |
-| Approval         | You write it      | Permission modes, hooks and a callback         | Pauses with `interruptions`[^oahitl]     |
+| Concern          | Your own loop     | Claude Agent SDK[^claudeloop]                                                            | OpenAI Agents SDK[^oarun]                |
+| ---------------- | ----------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Loop and results | You write it      | Built in                                                                                 | Built in                                 |
+| Default limits   | Whatever you code | None on turns or money                                                                   | 10 turns                                 |
+| At the limit     | Your return value | An error result with cost and session ID, then an exception if `query()` was single-shot | An exception, or your handler's fallback |
+| Tools            | Yours             | Built-in file, shell and web tools, plus yours                                           | Yours and hosted tools                   |
+| Approval         | You write it      | Permission modes, hooks and a callback                                                   | Pauses with `interruptions`[^oahitl]     |
 
 An SDK saves the tedious parts, and in exchange its defaults become your
 behavior. Write your own loop when you need control over every message. The
@@ -434,8 +435,8 @@ wants no run to cost more than a few tens of cents.
 **What this did not solve.** Limits bound the damage and say nothing about
 whether the fix is right. That takes a
 [check outside the model](../agentic-coding/verification-loops.md), such as the
-test itself. The result is a run that ends on its own, on a repeat or at about
-25 cents.
+test itself. The result is a run that ends on its own, on a repeat, at 25 turns
+or at about 25 cents.
 
 ## In an interview
 

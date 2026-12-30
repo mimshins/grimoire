@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [transactions, distributed-systems, databases, consensus]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [atomic commitment, global transaction]
 terms:
   Two-phase commit: "#two-phase-commit"
@@ -113,7 +113,7 @@ textbook term is its _uncertainty period_[^bhg]. It cannot abort, because the
 coordinator may already have logged commit. If shard A then undid its debit on
 its own, shard B would still add the 40. A participant cannot commit either,
 because another participant may have voted against it. It also keeps every lock
-it took, so rows it wrote stay blocked for other transactions[^pg-prepare].
+it took, so rows it wrote stay blocked for other writers[^pg-prepare].
 
 Suppose the coordinator fails after everyone voted yes. Then nobody alive knows
 the outcome, and the participants wait until someone repairs it[^gray-lamport].
@@ -154,15 +154,17 @@ asking helps, because P2 knows that the answer can only be abort.
 
 ### Three-phase commit
 
-Three-phase commit adds a round between the vote and the commit. Once all votes
-are yes, the coordinator sends _pre-commit_ and waits for every participant to
-acknowledge it. Only then does it send commit. Survivors who find that none of
-them got past voting can safely abort without the coordinator[^bhg].
+Three-phase commit adds a round trip between the vote and the commit. Once all
+votes are yes, the coordinator sends _pre-commit_ and waits for every
+participant to acknowledge it. Only then does it send commit. Survivors who find
+that none of them got past voting can safely abort without the
+coordinator[^bhg].
 
-The price is an extra round, and an assumption that a silent process has crashed
-rather than been cut off. Under a network partition the basic protocol can reach
-inconsistent decisions. Its 1987 textbook treatment noted that nobody used it in
-practice, because the cases in which 2PC blocks are rare enough[^bhg].
+The price is that extra round trip, and an assumption that a silent process has
+crashed rather than been cut off. Under a network partition the basic protocol
+can reach inconsistent decisions. Its 1987 textbook treatment noted that nobody
+used it in practice, because the cases in which 2PC blocks are rare
+enough[^bhg].
 
 ### Replicated coordinators
 
@@ -205,9 +207,10 @@ Databases expose the participant side as a _prepared transaction_:
 
 ## Trade-offs
 
-- **Round trips.** Committing takes four message delays and 3N − 1 messages for
-  N participants, plus durable writes at the participants and the
-  coordinator[^gray-lamport].
+- **Round trips.** Committing takes three message delays (request, vote,
+  decision) and 3N messages for N participants[^bhg]. Gray and Lamport count
+  four delays and 3N − 1 messages, because one participant starts their version.
+  Add the durable writes at the participants and the coordinator[^gray-lamport].
 - **Locks held across the network.** A prepared participant keeps its locks
   until the decision arrives[^pg-prepare]. Lock hold time therefore grows from
   one local commit to a prepare round, a logged decision, and a commit round.
@@ -316,7 +319,7 @@ Transfers to that one merchant serialize on its row, so their ceiling drops from
 about 1000 / 3 ≈ 333 per second to 1000 / 9 ≈ 111.
 
 **Step 3 — Place the decision log.** If you put it on a third database, a
-transfer needs three machines up: 0.9995³ ≈ 99.85%. That is about 65 minutes a
+transfer needs three databases up: 0.9995³ ≈ 99.85%. That is about 65 minutes a
 month without cross-shard transfers (0.15% of 43,200 minutes), against 21.6
 minutes for a single database. If you keep `decisions` on shard A, in its own
 local transaction, you cut that to 0.9995² ≈ 99.90%, about 43 minutes.
@@ -411,10 +414,10 @@ only if one had heard the decision or had not voted.
 <details>
 <summary>How does running 2PC between consensus groups, as Spanner does, change the failure picture?</summary>
 
-The coordinator is a replicated group, not a machine. The group writes its
-prepare and commit records through consensus. If it loses the leader, it elects
-another that already has the log, so the in-doubt window lasts an election
-instead of a repair.
+The coordinator is a replicated group, not a machine. The group writes the
+commit record through consensus, as the other groups do with their prepare
+records. If it loses the leader, it elects another that already has the log, so
+the in-doubt window lasts an election instead of a repair.
 
 </details>
 

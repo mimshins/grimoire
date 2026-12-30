@@ -45,7 +45,9 @@ export function loads({
   return { misses, leader, replica, busiest: Math.max(leader, replica), stale };
 }
 
-const pct = (work: number) => `${Math.round((work / CAPACITY) * 1000) / 10}%`;
+/** Percent of capacity, to one decimal. Divides once, so 50.25 rounds up. */
+const percent = (work: number) => Math.round(work / (CAPACITY / 1000)) / 10;
+const pct = (work: number) => `${percent(work)}%`;
 const n = (value: number) => Math.round(value).toLocaleString("en-US");
 
 const READS = 60_000;
@@ -97,7 +99,7 @@ const counts = [0, 1, 2, 3, 4, 6, 8];
 for (const writes of [1_500, 3_500]) {
   const values = counts.map(replicas => {
     const r = loads({ reads: READS, writes, replicas, hit: 0.85 });
-    return Math.round((r.busiest / CAPACITY) * 1000) / 10;
+    return percent(r.busiest);
   });
   console.log(`  writes ${n(writes)}/s: [${values.join(", ")}]`);
 }

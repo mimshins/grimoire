@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [architecture, distributed-systems]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [monolith, monolithic architecture]
 terms:
   Module boundary: "#module-boundaries"
@@ -46,7 +46,8 @@ monolith. Seemingly innocuous changes set off cascades of unrelated test
 failures, because unrelated domains had become tightly coupled[^shopify]. Foote
 and Yoder named the end state the _Big Ball of Mud_. It is a haphazardly
 structured system that grew by repeated expedient repair. Distant parts share
-information so freely that nearly all of it becomes global or duplicated[^mud].
+information, often so freely that nearly all the important information becomes
+global or duplicated[^mud].
 
 The tempting fix is to split the system into services. That adds a network, and
 a poorly designed API is still poorly designed behind one[^packwerk]. A modular
@@ -234,17 +235,20 @@ never goes out. Use the synchronous form only when both changes must succeed or
 fail together.
 
 Spring Modulith's registry records the event in the original transaction and
-marks the record complete when the listener succeeds[^modulith-ev]. This is a
+marks the record complete when the listener succeeds[^modulith-ev]. This is the
+idea of a
 [transactional outbox](../../system-design/concurrency-and-transactions/transactional-outbox.md)
-without a broker. A redone listener may run twice, so make it
+without a broker. The registry does not retry a failed listener by default. You
+resubmit the incomplete events, or enable their republication on
+restart[^modulith-ev]. A redone listener may run twice, so make it
 [idempotent](../../system-design/core-concepts/api-design.md#retries-and-idempotency-keys).
 
 ## Trade-offs
 
 A modular monolith buys most of the design benefit of separate services without
-the network. It does not buy independent deployment, independent scaling, or
-fault isolation[^fowler-ms]. [Microservices](./microservices.md) compares the
-two in full.
+the network. It does not buy independent deployment or independent
+scaling[^fowler-ms]. It does not isolate faults either, because all modules
+share one process. [Microservices](./microservices.md) compares the two in full.
 
 **Scaling.** Run more replicas, and keep session state out of the process. Each
 replica carries every module, so one hot module scales the whole[^fowler-ms].
@@ -327,9 +331,11 @@ not change when someone later edits the order, so the copy is correct, not
 merely convenient.
 
 **Step 3 — Turn the side effect around.** Orders publishes `OrderPlaced` with a
-recorded, after-commit delivery, and notifications listens. A mail outage now
-delays a message instead of failing an order. The handler records the order ID,
-so a redelivery sends nothing twice.
+recorded, after-commit delivery, and notifications listens. A job resubmits the
+events that are not complete. A mail outage now delays a message instead of
+failing an order. The handler records the order ID, so a redelivery skips a
+message that was already sent. A crash between sending and recording can still
+send it twice.
 
 **Step 4 — Lock it in.** Each module gets a schema. An architecture test rejects
 cycles and references to internal packages. You freeze the existing violations,

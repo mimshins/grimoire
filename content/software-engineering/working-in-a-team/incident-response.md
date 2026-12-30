@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [operations, availability, fault-tolerance]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [incident management, on-call]
 terms:
   Incident severity: "#declaring-an-incident"
@@ -42,8 +42,7 @@ requires:
 A page, which is an urgent alert to one person, reports that a data center
 stopped serving. The on-call engineer starts to debug. While she reads logs, a
 second data center fails, a manager asks for an estimate, and a colleague pushes
-an untested fix without telling anyone. The servers restart with the fix and
-die.
+a quick fix without telling her. The servers restart with the fix and die.
 
 This is the opening story of the incident chapter in Google's book on site
 reliability engineering[^managing]. Everyone works in good faith, and the
@@ -121,7 +120,7 @@ at all[^pagerduty], because someone deep in a log stops watching the rest.
 Replay the opening story with these jobs filled. The manager's question goes to
 the communications lead, so the engineer keeps reading logs. News of the second
 data center goes to the commander, who is free to act on it. The colleague
-brings the untested fix to the operations lead, who can refuse it.
+brings the quick fix to the operations lead, who can refuse it.
 
 One person may hold several of these in a small incident. The separation matters
 most for changes, so in Google's model only the operations team modifies the
@@ -301,7 +300,7 @@ one[^managing]. So rehearse it:
   outage, and the players say what they would check or do[^wheel].
 - **Game day.** A planned exercise that breaks or simulates breaking a real
   system, with responders in their roles. Google runs a yearly disaster drill,
-  and PagerDuty injects failures on Fridays with a trainee as
+  and PagerDuty injects failures on Fridays, typically with a trainee as
   commander[^oncall][^wb-ir].
 - **Chaos engineering.** Experiments that inject failures to test a stated
   expectation. You pick a measurable _steady state_, such as the error rate, and
@@ -540,15 +539,18 @@ users feel, and group alerts so that one fault pages once.
     <https://sre.google/sre-book/accelerating-sre-on-call/>
 
 [^troubleshooting]:
-    Google. "Effective Troubleshooting." Site Reliability Engineering, chapter
-    12, O'Reilly, 2016. <https://sre.google/sre-book/effective-troubleshooting/>
+    Jones, C. "Effective Troubleshooting." Site Reliability Engineering, chapter
+    12, Google, O'Reilly, 2016.
+    <https://sre.google/sre-book/effective-troubleshooting/>
 
 [^wb-ir]:
-    Google. "Incident Response." The Site Reliability Workbook, chapter 9,
-    O'Reilly, 2018. <https://sre.google/workbook/incident-response/>
+    Mace, Oertel, Thorne, Chakrabarti, with Ma and Yang. "Incident Response."
+    The Site Reliability Workbook, chapter 9, Google, O'Reilly, 2018.
+    <https://sre.google/workbook/incident-response/>
 
 [^wb-oncall]:
-    Google. "On-Call." The Site Reliability Workbook, chapter 8, O'Reilly, 2018.
+    Cook, Smollett, Spadaccini, Donnelly, Ma, Plasky, with Thorne and Yang.
+    "On-Call." The Site Reliability Workbook, chapter 8, Google, O'Reilly, 2018.
     <https://sre.google/workbook/on-call/>
 
 [^wb-pm]:

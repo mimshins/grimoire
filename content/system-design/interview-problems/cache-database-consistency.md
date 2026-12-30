@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [caching, databases, distributed-systems]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/caching.md
 ---
@@ -306,7 +306,7 @@ to solution 2. Alert on its delay.
 | Fresh within 1 s, healthy | No: 50 s or more   | Yes                  | Yes                    |
 | Writer dies after commit  | No different       | Up to 602 s          | Pipeline delay         |
 | Within 15 min on failure  | Yes                | Yes                  | Yes                    |
-| Database under 1,000 /s   | Only if TTL ≥ 50 s | Yes: about 154 /s    | Yes: about 154 /s      |
+| Database within 1,000 /s  | Only if TTL ≥ 50 s | Yes: about 154 /s    | Yes: about 154 /s      |
 | Writers outside the app   | Covered            | Missed until expiry  | Covered                |
 | Extra to run              | Nothing            | A script and deletes | Connector, invalidator |
 

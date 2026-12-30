@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, css]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [CSS cascade, cascade and inheritance]
 terms:
   Cascade origin: "#which-rule-wins"
@@ -106,9 +106,9 @@ for normal declarations and the inner one wins for important ones[^c6]. So a
 component ships defaults the page can override, and keeps `!important` for what
 the page must not change.
 
-**3. Style attribute.** A declaration in an element's `style` attribute beats
-any rule of the same importance that reaches the element through a
-selector[^c6].
+**3. Style attribute.** When origin, importance, and context tie, a declaration
+in an element's `style` attribute beats any rule that reaches the element
+through a selector[^c6].
 
 **4 to 6. Layers, specificity, and scope proximity.** See [Layers](#layers),
 [Specificity](#specificity), and [Scope and nesting](#scope-and-nesting).
@@ -359,7 +359,7 @@ You can control conflicts in several ways, and each has a price.
 | Layers                         | Rank set once, selectors stay short  | Unlayered rules beat everything, and `!important` flips       |
 | `@scope`                       | Styles stay in one subtree           | Newer support, and inheritance still leaks                    |
 | `!important`                   | Beats normal declarations at once    | Only a stronger `!important` or a transition beats it         |
-| `style` attribute              | Beats all normal selector rules      | It holds declarations only, so no `:hover` or `@media`[^attr] |
+| `style` attribute              | Beats the page's normal rules        | It holds declarations only, so no `:hover` or `@media`[^attr] |
 
 Layers and specificity answer different questions. A layer says which _source_
 should win, such as your components over a library. Specificity says which

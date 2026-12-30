@@ -52,7 +52,7 @@ const DRIVEN: Record<string, Driven> = {
   remote: {
     name: "remote API",
     file: "adapters/ledger.ts",
-    wire: "GET /cards/GC-7\nPUT /cards/GC-7  If-Match: 1",
+    wire: 'GET /cards/GC-7\nPUT /cards/GC-7  If-Match: "1"',
     make: "new LedgerGiftCards(url)",
   },
 };

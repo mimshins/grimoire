@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, performance, memory, debugging]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [frontend memory leak, JavaScript memory leak]
 terms:
   Retaining path: "#what-keeps-an-object-alive"
@@ -563,11 +563,12 @@ grows in step with the number of rounds follow the action.
     <https://unpkg.com/@mdn/browser-compat-data@8.1.14/data.json>
 
 [^webkit]:
-    WebKit Bugzilla, "Bug 279637: WebKit crashes when visiting heavy page,"
-    report and comment 2. 2024. <https://bugs.webkit.org/show_bug.cgi?id=279637>
+    WebKit Bugzilla, "Bug 279637: [iOS 18.1 Beta] WebKit crashes when visiting
+    heavy page," report and comment 2. 2024.
+    <https://bugs.webkit.org/show_bug.cgi?id=279637>
 
 [^crash]:
     MDN, "CrashReport." Accessed December 2026.
     <https://developer.mozilla.org/en-US/docs/Web/API/CrashReport> Also Chrome
-    for Developers, "Reporting API."
+    for Developers, "Monitor your web application with the Reporting API."
     <https://developer.chrome.com/docs/capabilities/web-apis/reporting-api>

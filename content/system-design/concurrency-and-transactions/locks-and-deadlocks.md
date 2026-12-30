@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [transactions, concurrency, databases, locking, deadlocks]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [database locks, deadlock]
 terms:
   Shared and exclusive locks: "#shared-and-exclusive-locks"
@@ -55,11 +55,10 @@ Engine facts are from the PostgreSQL 18 and MySQL 8.4 (InnoDB) manuals.
 
 ### Shared and exclusive locks
 
-A _lock_ is an entry in the engine's lock table: this transaction holds this
-item in this mode. A _shared_ (S) lock lets its holder read the item, an
-_exclusive_ (X) lock lets it change the item. Only S with S is compatible. The
-engine grants a compatible request at once, and any other request
-waits[^mysql-lock].
+A _lock_ is a record that the engine keeps: this transaction holds this item in
+this mode. A _shared_ (S) lock lets its holder read the item, an _exclusive_ (X)
+lock lets it change the item. Only S with S is compatible. The engine grants a
+compatible request at once, and any other request waits[^mysql-lock].
 
 Plain reads stay out of it. PostgreSQL's row locks block only writers and
 lockers of the same row, never a query[^pg-lock]. InnoDB's plain `SELECT` reads
@@ -95,10 +94,12 @@ A write takes its locks itself, but a read takes one only when you ask. Both
 engines have `SELECT … FOR UPDATE` and
 `SELECT … FOR SHARE`[^pg-lock][^mysql-reads]. `FOR UPDATE` locks the rows as an
 `UPDATE` would, so use it when application code sits between the read and the
-write. `FOR SHARE` admits other sharers and blocks writers. Never use it on a
-row you will then update. Two transactions that hold the shared lock each wait
-for the other before they can upgrade, which is a deadlock on one
-row[^mysql-reads].
+write. In PostgreSQL it is a little stronger than the lock of an `UPDATE` that
+leaves the key columns alone[^pg-lock].
+
+`FOR SHARE` admits other sharers and blocks writers. Never use it on a row you
+will then update. Two transactions that hold the shared lock each wait for the
+other before they can upgrade, which is a deadlock on one row[^mysql-reads].
 
 Two options change what a conflict does[^pg-select][^mysql-reads]. `NOWAIT`
 fails with an error instead of waiting. `SKIP LOCKED` leaves out the rows it
@@ -145,7 +146,7 @@ than the predicate:
   takes only the record lock[^mysql-locks-set]. At read committed, gap locks are
   off except for foreign-key and duplicate-key checks[^mysql-lock].
 
-PostgreSQL has no range locks. A locking read locks exactly the rows it
+PostgreSQL has no range locks. A locking read locks the rows it
 returns[^pg-select]. A row lock blocks only writers and lockers of that
 row[^pg-lock], so a new matching row goes in. Its
 [serializable level](./serializability.md#serializable-snapshot-isolation)
@@ -293,7 +294,9 @@ so the engine has nothing to break and the waiting goes on.
   `SHOW ENGINE INNODB STATUS`[^mysql-lock].
 - **A schema change that stops a table.** In PostgreSQL an `ALTER TABLE` that
   needs `ACCESS EXCLUSIVE` waits without limit behind any transaction using the
-  table[^pg-lock]. Give the migration a `lock_timeout`[^pg-client].
+  table[^pg-lock]. Every later query on the table conflicts with that request,
+  so it queues behind the waiting `ALTER TABLE`[^pg-info]. Give the migration a
+  `lock_timeout`[^pg-client].
 
 ## In practice
 
@@ -364,9 +367,9 @@ and fails fast. It retries a deadlock victim, up to three times.
 only grows. That takes a different data model, not a lock setting.
 
 **The result.** The fix has three parts: a unique index instead of a gap lock, a
-one-second lock wait, and a retry for deadlock victims. The cart deadlock cannot
-form, and a stuck lock holder costs a tenth of the checkouts instead of all of
-them.
+one-second lock wait, and a retry for deadlock victims. The gap-lock deadlock
+cannot form, and a stuck lock holder costs a tenth of the checkouts instead of
+all of them.
 
 ## In an interview
 
@@ -405,7 +408,7 @@ The engine aborts one. Take the strongest lock first: read with `FOR UPDATE`.
 InnoDB locks the gap in the index where the row would be. Any insert into that
 gap waits, for that key or a neighboring one. A second transaction that runs the
 same `SELECT` does not wait, because gap locks do not conflict. PostgreSQL would
-lock nothing.
+lock no row and no gap.
 
 </details>
 
@@ -459,6 +462,11 @@ must not use it, because skipped rows are simply missing from the result.
     PostgreSQL Global Development Group. "Client Connection Defaults."
     PostgreSQL 18 Documentation, section 19.11.
     <https://www.postgresql.org/docs/18/runtime-config-client.html>
+
+[^pg-info]:
+    PostgreSQL Global Development Group. "System Information Functions and
+    Operators: pg_blocking_pids." PostgreSQL 18 Documentation.
+    <https://www.postgresql.org/docs/18/functions-info.html>
 
 [^mysql-lock]:
     Oracle. "InnoDB Locking." MySQL 8.4 Reference Manual, section 17.7.1.

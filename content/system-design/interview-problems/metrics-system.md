@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [observability, monitoring, time-series, distributed-systems]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../operations/observability.md
 ---
@@ -132,7 +132,8 @@ The figure opens on a server that starts failing at minute 2 and dies at
 minute 5. The alert waits one minute and pages at 3:00. At 5:00 it resolves,
 which is the moment when things got worse. Add the no data rule, and that one
 pages at 6:00. Now remove it and keep the alert firing for 5 minutes instead.
-The false resolve is gone, but nothing says that the server is dead.
+The false resolve only moves to 10:00, just past the edge of the figure. Nothing
+says that the server is dead.
 
 A firing rule is still not a notification. Suppose a network switch fails and
 500 servers become unreachable at once. Sending 500 messages hides the one fact

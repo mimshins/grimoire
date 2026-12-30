@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [security, api, http]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [OAuth 2.0, OAuth, OpenID Connect, OIDC]
 terms:
   Resource owner: "#lending-access-without-a-password"
@@ -40,9 +40,9 @@ requires:
   an **ID token** that tells the app who the user is.
 - An **access token** is permission to call an API. It is not proof of who is
   holding it, so never treat "I have a token" as a login.
-- Use the **authorization code flow with PKCE** for every app with a user. The
-  server must compare redirect addresses exactly. These two rules stop different
-  attacks, and you need both.
+- Use the **authorization code flow with PKCE** for every app that can open a
+  browser for its user. The server must compare redirect addresses exactly.
+  These two rules stop different attacks, and you need both.
 - In a browser app with data that matters, keep tokens on your own server (a
   _backend for frontend_). Injected script can take any token the page can
   reach.
@@ -119,8 +119,8 @@ sequenceDiagram
     A->>S: refresh, later
 ```
 
-_Figure: Only the code crosses the browser. The verifier and the tokens travel
-on the app's direct connection to the server._
+_Figure: The code crosses the browser, but the verifier and the tokens do not.
+They travel on the app's direct connection to the server._
 
 Ben orders prints, and the app in the figure is the print shop. When he
 approves, the code comes back through his browser, where a log or the history
@@ -160,7 +160,8 @@ up, or a signed
 [JWT](../networking-and-security/authentication-and-authorization.md#sessions-and-self-contained-tokens).
 For the JWT form, RFC 9068 tells the API to check the following[^at-jwt]:
 
-- The header `typ` is `at+jwt`, so an ID token cannot pass as an access token.
+- The header `typ` is `at+jwt` or `application/at+jwt`, so an ID token cannot
+  pass as an access token.
 - `iss` is exactly the expected server, and `aud` (the _audience_) names this
   API.
 - The signature verifies with that server's key, `alg` is not `none`, and the
@@ -271,9 +272,10 @@ patterns such as `https://*.example/*`. Then a mistake in the pattern, or a
 forgotten subdomain that someone else can claim, sends the code to the attacker.
 RFC 9700 requires exact string comparison, with one exception for the port
 number in a native app's `localhost` address[^bcp]. An _open redirector_ is a
-page that forwards to any address given in its URL. It defeats the rule in a
-similar way, so do not have one[^bcp]. Exact matching does nothing for a code
-that leaks by another route, such as a log or the browser history[^bcp].
+page that forwards to any address given in its URL. An attacker can use one to
+get past even a narrow pattern, so do not have one[^bcp]. Exact matching does
+nothing for a code that leaks by another route, such as a log or the browser
+history[^bcp].
 
 **A forged response.** In _cross-site request forgery_
 ([CSRF](./cross-origin-requests.md#cross-site-request-forgery)), the attacker
@@ -439,9 +441,10 @@ token then cannot place an order.
 
 **Step 3 — Protect the refresh tokens.** The frame and the mobile app are public
 clients, so their refresh tokens rotate on every use or are bound with
-DPoP[^bcp]. With rotation, a copied token and the real one eventually collide,
-and the server revokes the grant[^bcp]. Rotation detects theft only when both
-copies are used, so also expire a token after a period without use[^bcp].
+DPoP[^bcp]. With rotation, a copied token and the real one collide when both are
+used. The server then revokes the active refresh token, and the customer has to
+approve the app again[^bcp]. A copy that nobody else uses stays undetected, so
+also expire a token after a period without use[^bcp].
 
 **Step 4 — Validate.** Every API checks `typ`, `iss`, `aud`, signature, and
 expiry[^at-jwt], then the scope, then that the order belongs to the token's

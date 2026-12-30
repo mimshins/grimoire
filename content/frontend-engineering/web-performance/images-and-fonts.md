@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, performance, http, caching]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [responsive images, web fonts]
 terms:
   srcset: "#pixels-you-do-not-need"
@@ -37,7 +37,7 @@ requires:
 - Pick the format by content, and reserve the space with `width` and `height` so
   that nothing jumps.
 - A web font can hide text or swap it. `font-display` picks which, and metric
-  overrides on a fallback font make the swap nearly invisible.
+  overrides on a fallback font make the swap move the page less.
 - Send only the characters a page uses, from your own origin or a font service
   whose privacy terms you accept.
 
@@ -225,8 +225,8 @@ A _placeholder_ fills the box meanwhile: a flat color, or a tiny blurred copy of
 the picture. It is not free. An inline placeholder adds bytes to the HTML, which
 loads before the image does. Chrome also ignores very plain placeholders when it
 picks the
-[largest element it painted](./core-web-vitals.md#loading)[^compat-lcp] so a
-blur cannot make that metric look better.
+[largest element it painted](./core-web-vitals.md#loading)[^compat-lcp]. So a
+very plain blur does not make that metric look better.
 
 Decoding takes processor time. `decoding="async"` asks the browser to show other
 content without waiting, but the image appears no sooner[^html]. To swap an
@@ -341,8 +341,8 @@ advice.
 #### Icons
 
 An _icon font_ draws icons as letters of a font. In 2016 GitHub replaced its
-icon font with SVG. It listed poor rendering of small icons, a flash while the
-font loaded, broken boxes for readers who override fonts, and weaker
+icon font with SVG. It listed poor rendering on 1x displays, a flash while the
+font loaded, empty squares for readers who override fonts, and weaker
 [text alternatives](../accessibility-and-languages/semantic-html-and-aria.md#alternative-text-by-purpose)[^octicons].
 Use SVG. Mark a decorative icon `aria-hidden="true"`, and give an icon-only
 button a name.
@@ -463,7 +463,7 @@ preload only the subset that the first screen needs.
 **What this did not solve.** A very long grid still needs
 [list virtualization](./list-virtualization.md), and the letter widths in step 6
 are estimates, so measure real text. In one sentence, the phone fetches and
-decodes about a tenth as much, and the text holds still.
+decodes about a tenth as much, and the font swap moves the page less.
 
 ## In an interview
 
@@ -548,8 +548,8 @@ a limit, anyone can generate unlimited work.
     <https://github.com/cloudinary/ssimulacra2>
 
 [^gif]:
-    Google, "Replace animated GIFs with video", web.dev, updated 2018.
-    <https://web.dev/articles/replace-gifs-with-videos>
+    Google, "Replace animated GIFs with video for faster page loads", web.dev,
+    updated 2018. <https://web.dev/articles/replace-gifs-with-videos>
 
 [^compat-lcp]:
     Google, "Largest Contentful Paint (LCP)", web.dev. Accessed December 2026.

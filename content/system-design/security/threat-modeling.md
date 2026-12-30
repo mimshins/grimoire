@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [security, design]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [threat model, threat modelling]
 terms:
   Attack surface: "#four-questions"
@@ -184,9 +184,10 @@ earlier practice[^scandariato]. Their reports were mostly correct, with 19 to
 24% of the listed threats wrong. They were far from complete, though, because
 they missed 64 to 69% of the threats. In the first two years of the study, each
 valid threat cost about 33 minutes of one person's time to identify. A third
-group, on a more complex system, was slower[^scandariato]. Students are weak
-evidence about an experienced team. The safe reading is that a finished STRIDE
-table is not proof of safety.
+group, on a more complex system, was slower, but that difference was not
+statistically significant[^scandariato]. Students are weak evidence about an
+experienced team. The safe reading is that a finished STRIDE table is not proof
+of safety.
 
 An **attack tree** works from the other end. Bruce Schneier described it in
 1999: the attacker's goal is the root, and the ways to reach it are the
@@ -572,8 +573,8 @@ record remains.
     Accessed December 2026.
 
 [^s3post]:
-    Amazon Web Services. "POST Policy." Amazon S3 API Reference.
-    <https://docs.aws.amazon.com/AmazonS3/latest/API/sigv4-HTTPPOSTConstructPolicy.html>
+    Amazon Web Services. "POST Policy." Amazon S3 Developer Guide.
+    <https://docs.aws.amazon.com/AmazonS3/latest/developerguide/sigv4-HTTPPOSTConstructPolicy.html>
     Accessed December 2026.
 
 [^gcs]:

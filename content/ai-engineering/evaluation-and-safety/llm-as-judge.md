@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, evaluation]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [LLM judge, model-graded evaluation]
 terms:
   Pairwise comparison: "#scores-or-pairs"
@@ -26,8 +26,8 @@ requires:
   with examples, room to reason first, and a way to answer "unknown".
 - Judges have measured biases toward position, length, style, fake authority and
   sometimes their own text. Newer models lose some of them and keep others.
-- Check a judge against human labels, **class by class**. Raw agreement looks
-  high even for a judge that passes everything.
+- Check a judge against human labels, **class by class**. When most outputs are
+  good, raw agreement looks high even for a judge that passes everything.
 - A judge with known error rates still reports a wrong pass rate. You can
   correct it, and the labelled examples decide how sure you can be.
 
@@ -160,9 +160,9 @@ range narrowed to 42–52%, and agreement with human rankings rose[^dubois].
 and colleagues tested GPT-4, GPT-3.5 and Llama 2 in 2024. All three favored
 their own summaries, and tuning a model to recognize its own text better made it
 prefer that text more[^panickssery]. A 2026 study used rubrics that code could
-verify, on models of 2025 and 2026. Some judges were more than 50% likelier to
-wrongly pass a failed criterion when the output was their own. A group of judges
-reduced the effect without removing it[^pombal].
+verify, on models of 2025. Some judges were more than 50% likelier to wrongly
+pass a failed criterion when the output was their own. A group of judges reduced
+the effect without removing it[^pombal].
 
 A 2026 preprint compared answers that two other judges had scored as about
 equal. It tested 20 models, on 100 tasks. Eight favored their own answer, nine
@@ -295,9 +295,10 @@ prize.
   could work on others, including GPT-3.5. In their 2024 tests, direct scoring
   was far easier to attack than pairwise comparison[^raina].
 - Yang and colleagues edited only style, keeping the meaning, and learned which
-  edits a judge rewards. On judges of 2025, their attack succeeded more than 65%
-  of the time and added 1 to 2 points on a 9-point scale. Removing the effect of
-  length and headers from the scores did not stop it[^yang].
+  edits a judge rewards. On five judges, among them o3-mini and Gemini 2.5
+  Flash, their attack succeeded more than 65% of the time. It added 1 to 2
+  points on a 9-point scale. Removing the effect of length and headers from the
+  scores did not stop it[^yang].
 
 Telling the judge to ignore instructions in the answer, as in the prompt above,
 is cheap but no guarantee. Sometimes the author gains from a high grade, as in a

@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [agents, llm, speech, latency]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [voice assistant, speech agent, realtime voice]
 terms:
   Turn latency: "#a-budget-of-milliseconds"
@@ -189,9 +189,9 @@ connections are common.
   all the audio behind it
   [wait](../../system-design/core-concepts/networking-essentials.md#tcp-and-udp).
 - **A telephone line** reaches your agent through a gateway, often using SIP,
-  the protocol internet phone systems use to set up calls. The classic telephone
-  encoding, G.711, takes only 8,000 samples a second[^tau], which removes detail
-  that a transcriber could use.
+  the protocol internet phone systems use to set up calls[^sip]. The classic
+  telephone encoding, G.711, takes only 8,000 samples a second[^tau], which
+  removes detail that a transcriber could use.
 
 Use WebRTC from a browser or app. OpenAI's guide recommends it over WebSocket
 for client devices because it copes better with uncertain networks[^oaconv]. A
@@ -245,9 +245,12 @@ Providers handle this differently. As of December 2026, OpenAI's Realtime API
 trims unplayed audio by itself on WebRTC and phone connections. On a WebSocket
 your client must report how many milliseconds were heard. The trimmed audio
 loses its transcript, because the model cannot align the two exactly[^oaconv].
-Google's Live API keeps in the history only what it already sent, and discards
-pending function calls[^gemini]. Sent audio may still be waiting in your buffer,
-so check what your history holds.
+On its turn-based models, Google's Live API keeps in the history only what it
+already sent[^gemini]. Sent audio may still be waiting in your buffer, so check
+what your history holds. A pending function call may also keep running. With
+Gemini Live 1 over the `BidiGenerateContent` API, Google reports a call as
+cancelled only if you declared the function as blocking. That is not the
+default[^geminitools].
 
 In a cascade you do the cut yourself. Note when playback stopped at the speaker,
 and keep the words that had ended by then, if your synthesis step reports word
@@ -262,11 +265,11 @@ that stops for each of them never finishes a sentence.
 A lookup that is invisible in a chat is a silence on a call. A _filler_ is a
 short phrase such as "let me check that", spoken while the work runs.
 
-The evidence that it helps is narrow. In a study of 54 university students
+The evidence that it helps is narrow. In a study of 54 university participants
 talking to characters in virtual reality, delays of 4 and 6.5 seconds felt
 shorter with natural fillers. The fillers combined a phrase with a gesture, and
-they did not reliably improve the broader ratings of the agent[^maslych].
-Indicators such as spinners and tones did not help[^maslych]. That study had no
+they did not reliably improve the broader ratings of the agent[^maslych]. A
+spinner with a sound made no significant difference[^maslych]. That study had no
 telephone callers, so treat the result as a reason to test.
 
 Rules that follow:
@@ -276,8 +279,8 @@ Rules that follow:
   keep it honest. "I'm checking" is fine. "Done" is not, until the tool has
   returned.
 - Keep listening while the tool runs. Full-duplex designs do the backend work
-  while the conversation continues[^oavoice]. Turn-based APIs may offer
-  asynchronous calls, so check.
+  while the conversation continues[^oavoice][^geminitools]. Turn-based APIs may
+  offer asynchronous calls, so check.
 - Assume an interruption can arrive after a write has started. Cancelling speech
   does not undo a booking, so give writes an
   [idempotency key](../../system-design/core-concepts/api-design.md#retries-and-idempotency-keys)
@@ -333,21 +336,21 @@ exists.
   so that people are told they are interacting with an AI system, unless that is
   obvious. This has applied since 2 August 2026[^aiact], and the amendments of
   July 2026 did not move that date[^omnibus].
-- **Recording.** California makes it an offense to record a confidential
-  communication without the consent of all parties. A separate section covers
-  calls on mobile and cordless phones, whether or not they are
+- **Recording.** California makes it an offense to intentionally record a
+  confidential communication without the consent of all parties. A separate
+  section covers calls on mobile and cordless phones, whether or not they are
   confidential[^cal].
 - **Calling out.** The US Federal Communications Commission ruled in 2024 that
-  AI-generated voices count as "artificial" voices under its robocall law. Such
-  calls need the called person's prior consent, apart from emergencies and
-  exemptions[^fcc].
+  AI-generated voices count as "artificial" voices under the US robocall law.
+  Such calls need the called person's prior express consent, apart from
+  emergencies and exemptions[^fcc].
 
 Store audio and transcripts only as long as you need them, and make sure you can
 [delete them](../../system-design/security/personal-data.md#deleting-for-real).
 
 ### Judging calls
 
-A transcript alone cannot show a bad call, because it loses the silences and the
+A transcript alone can hide a bad call, because it loses the silences and the
 talking over. Score two things separately[^oavoice].
 
 - **The outcome.** Was the right appointment saved? Check the final state of
@@ -370,9 +373,9 @@ voice services reached 31 to 51% with clean audio and 26 to 38% with realistic
 audio[^tau].
 
 Those numbers aged fast. By October 2026 the authors' leaderboard listed newer
-services from OpenAI and xAI. With realistic audio, each scored 76 to 84% on all
-three task sets[^taulb]. The simulated caller had changed for one of them, so
-the comparison is not exact. Run your own tests.
+services from OpenAI and xAI. With realistic audio, each scored 76 to 84% on
+every one of the paper's three task sets[^taulb]. The simulated caller had
+changed for one of them, so the comparison is not exact. Run your own tests.
 
 ## Trade-offs
 
@@ -530,7 +533,7 @@ by the fields your actions depend on.
     December 2026.
 
 [^oaconv]:
-    OpenAI. "Managing conversations." Realtime API documentation.
+    OpenAI. "Realtime conversations." Realtime API documentation.
     <https://developers.openai.com/api/docs/guides/realtime-conversations>
     Accessed December 2026.
 
@@ -540,14 +543,25 @@ by the fields your actions depend on.
     December 2026.
 
 [^flux]:
-    Deepgram. "End-of-turn detection parameters." Flux documentation.
-    <https://developers.deepgram.com/docs/flux/configuration> Accessed
+    Deepgram. "End-of-turn detection parameters" and "Getting started with Flux
+    STT." Flux documentation.
+    <https://developers.deepgram.com/docs/flux/configuration>
+    <https://developers.deepgram.com/docs/flux/quickstart> Accessed
     December 2026.
 
 [^gemini]:
     Google. "Live API capabilities guide." Gemini API documentation.
-    <https://ai.google.dev/gemini-api/docs/live-api/capabilities> Accessed
+    <https://aistudio.google.com/docs/live-api/capabilities> Accessed
     December 2026.
+
+[^geminitools]:
+    Google. "Tool use with Live API", asynchronous function calling. Gemini API
+    documentation. <https://aistudio.google.com/docs/live-api/tools> Accessed
+    December 2026.
+
+[^sip]:
+    Rosenberg et al. "SIP: Session Initiation Protocol." RFC 3261, 2002.
+    <https://www.rfc-editor.org/rfc/rfc3261>
 
 [^rfc8835]:
     Alvestrand. "Transports for WebRTC." RFC 8835, 2021.
@@ -568,9 +582,9 @@ by the fields your actions depend on.
     <https://arxiv.org/abs/2603.13686>
 
 [^taulb]:
-    Sierra. "τ-bench leaderboard", voice submissions of September and
-    October 2026. <https://taubench.com/leaderboard?benchmark=voice> Accessed
-    December 2026.
+    Sierra. "τ³-Voice Leaderboard", English view: GPT-Live 1 (standard,
+    September 2026) and Grok Voice 3.0 (custom, October 2026).
+    <https://taubench.com/leaderboard?benchmark=voice> Accessed December 2026.
 
 [^aiact]:
     European Union. "Regulation (EU) 2024/1689 (Artificial Intelligence Act)",

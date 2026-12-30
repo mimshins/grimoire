@@ -6,7 +6,7 @@ summary:
 type: open
 status: reviewed
 tags: [postgresql, architecture, docker]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 0
 terms:
   dual write: "#one-order-seven-systems"
@@ -129,14 +129,14 @@ wish it had a better story. We will see that for ourselves in
 
 Every one of those chapters compares three ways of doing the job. The first is
 as small as it can be, the second is one you could run in production, and the
-third uses an extension or a library. Each chapter ends by saying when you
-should stop and buy the dedicated tool.
+third uses an extension, a library, or a Postgres instance of its own. Each
+chapter ends by saying when you should stop and buy the dedicated tool.
 
 Read Parts I and II in order. They teach the SQL and the internals that
 everything afterwards leans on, and a queue table makes a lot more sense once
-you know what vacuum does to it. Part III you can read by need. Part IV puts the
-pieces back together, first on one instance and then on several, because "all
-you need is Postgres" was never a promise that you need only one.
+you know what vacuum does to it. Part III you can read by need. Part IV shows
+when one instance should become several, because "all you need is Postgres" was
+never a promise that you need only one. Then it puts the pieces back together.
 
 ## When this advice does not apply
 
@@ -224,10 +224,14 @@ docker compose exec db psql -U delivery -q -f /code/seed.sql
 ```
 
 If something else already uses port 5432, set another one first, with
-`export PG_PORT=5433`. The seed took 45 seconds on an Apple M4 Pro and leaves
-you with a database of 928 MB. If that is too much, add `-v scale=0.1` after
-`-q` for a tenth of the orders. The queries still work at that size, but the
-ids, the numbers, and some of the query plans will differ from the printed ones.
+`export PG_PORT=5433`. The Go programs look for the database in `DATABASE_URL`,
+so set that too:
+`export DATABASE_URL=postgres://delivery:delivery@127.0.0.1:5433/delivery`.
+
+The seed took 45 seconds on an Apple M4 Pro and leaves you with a database of
+928 MB. If that is too much, add `-v scale=0.1` after `-q` for a tenth of the
+orders. The queries still work at that size, but the ids, the numbers, and some
+of the query plans will differ from the printed ones.
 
 The tables live in a schema named `delivery`, and the user has the same name.
 That is on purpose. When you write a bare `orders`, Postgres looks for it in
@@ -300,7 +304,7 @@ outside has to happen, the function writes down that it should happen, and
 ## The delivery platform
 
 Everything in this book happens on one invented platform. It has customers,
-restaurants with menus, couriers on bikes, and the orders that connect them. Its
+restaurants with menus, couriers, and the orders that connect them. Its
 incidents are invented as well.
 
 ```mermaid
@@ -381,8 +385,7 @@ WHERE o.id = 999963;
 ```
 
 We will meet Bram's order again. By the last chapter it will have passed through
-a queue, a workflow, an event log, a cache, and a search index, all of them
-tables.
+a queue, a workflow, and an event log, all of them tables.
 
 The rest of the data is random, but it is the same random data for everyone. The
 script calls `setseed` first, and after that `random()` returns the same series
@@ -409,7 +412,7 @@ docker compose exec db psql -U delivery -q -f /code/check.sql
 ```
 
 The script counts the rows, recomputes a million totals from their items, and
-ends with two fingerprints over the largest tables:
+ends with two fingerprints, over `orders` and `courier_positions`:
 
 ```text
  orders_with_a_wrong_total

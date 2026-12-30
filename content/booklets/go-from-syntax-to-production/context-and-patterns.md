@@ -325,12 +325,15 @@ defer cancel()
 same thing, because a timeout is turned into a deadline right away. That matters
 when calls are nested. The recap has ten seconds in total and each month has
 four. If the first months have used up eight, the next one gets two. A context
-never lives longer than its parent, whatever you ask for.[^context]
+with a timeout never lives longer than its parent, whatever you ask
+for.[^context]
 
 `defer cancel()` looks pointless next to a timeout that will fire anyway. But
-until the time is up, the parent holds on to the child, and the timer keeps
-running. A handler that finishes in 20 milliseconds and never calls `cancel`
-leaves four seconds of that behind, for each request. `go vet` knows:
+until the time is up or the parent ends, the parent holds on to the child, and
+the timer keeps running. A handler gets away with it, because its request's
+context ends when it returns. A worker runs for days. If it reads a month in 20
+milliseconds and never calls `cancel`, each read leaves almost four seconds of
+that behind. `go vet` finds the missing call:
 
 ```text
 patterns/broken/lostcancel/main.go:13:7: the cancel function returned by

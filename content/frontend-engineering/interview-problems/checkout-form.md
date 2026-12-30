@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [frontend, forms, idempotency, accessibility, security]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../components-and-state/forms.md
   - ../../system-design/core-concepts/api-design.md
@@ -226,7 +226,7 @@ gets the same cookie. The browser needs this API:
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `GET /checkout`                               | Saved fields, quote, attempt key, and payment state: none, at the bank (with its address), confirming or paid            |
 | `POST /checkout/{step}`                       | `303` to the next page, or this page with errors. With script, JSON with status `422`                                    |
-| `POST /checkout/order` with `Idempotency-Key` | `201` placed, `202` with a bank address, `402` declined, `412` quote changed, with the new quote, `409` still processing |
+| `POST /checkout/order` with `Idempotency-Key` | `201` placed, `202` with a bank address, `402` declined, `422` quote changed, with the new quote, `409` still processing |
 
 Each step is a normal page with a title, a heading and "Step 2 of 4". The
 browser handles back, forward and focus, and the draft fills the fields again.
@@ -263,7 +263,7 @@ async function placeOrder(key: string, version: number): Promise<Outcome> {
     if (response.status === 202)
       return { name: "bank", ...(await response.json()) };
     if (response.status === 402) return { name: "declined" };
-    if (response.status === 412) return { name: "changed" };
+    if (response.status === 422) return { name: "changed" };
   } catch {
     // offline, timed out or cut off
   }
@@ -531,8 +531,9 @@ instead.
 <summary>A buyer's phone switches to the bank's app and the browser discards your tab. What does each solution lose?</summary>
 
 Solution 1 loses nothing that matters, because the order was saved before the
-redirect. Solution 2 is the same. Solution 3 loses any section whose background
-save had not finished, so it must finish saving before it starts a payment.
+redirect. Solution 2 is the same. Solution 3 would lose any section whose
+background save had not finished. That is why it confirms every save before it
+starts a payment.
 
 </details>
 

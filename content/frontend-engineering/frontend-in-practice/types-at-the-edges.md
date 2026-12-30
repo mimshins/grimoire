@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, typescript, validation, api]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [runtime validation, TypeScript boundaries]
 terms:
   Type erasure: "#types-disappear"
@@ -80,9 +80,9 @@ place, which may list only known members[^compat].
 
 As of December 2026, the compiler itself is a native program. TypeScript 7.0,
 from July, is a port to Go that Microsoft reports as 8 to 12 times faster on
-full builds. It turns `strict` checking on by default and type-checks as version
-6 did, with erasure unchanged[^ts7]. Version 7.1, from 17 December, added the
-programmatic API that 7.0 lacked[^ts7][^ts71].
+full builds. Like version 6, it turns `strict` checking on by default, and it is
+made to type-check the same way[^ts7]. Version 7.1, from 17 December, still
+strips the types, and added the programmatic API that 7.0 lacked[^ts7][^ts71].
 
 ### Where untyped data comes in
 
@@ -273,10 +273,10 @@ deployed. No run-time code tests either one.
 
 **End-to-end inference** skips the file. With tRPC 11, where both sides are
 TypeScript, the client uses the server router's type, and TypeScript infers each
-result from what the procedure returns[^trpc]. A procedure declares an input
-validator, which runs on each call. An output validator is optional, for example
-for data from a source you do not trust[^trpc]. The client still trusts that the
-running server was built from those types.
+result from what the procedure returns[^trpc]. A procedure can declare an input
+validator, which then runs on each call. It can also declare an output
+validator, for example for data from a source you do not trust[^trpc]. The
+client still trusts that the running server was built from those types.
 
 ### Making wrong states hard to write
 
@@ -309,9 +309,9 @@ function label(load: Load): string {
 
 `never` is the type with no values, and nothing else can be assigned to
 it[^narrowing]. When every case is handled, nothing is left for `load` in
-`default`, so the line compiles. Add a fourth status and it stops compiling.
-This _exhaustive check_ covers your types only. A new status from the network
-still reaches `default`, so the parser has to reject it or map it.
+`default`, so the line compiles. Add a third status and it stops compiling. This
+_exhaustive check_ covers your types only. A new status from the network still
+reaches `default`, so the parser has to reject it or map it.
 
 Structural typing treats every string alike, so `cancelOrder(user.id)` compiles
 although it should get an order id. A _branded type_ adds a compile-time marker:
@@ -580,8 +580,10 @@ current. That the running server is the version the schema came from.
     <https://github.com/openapi-ts/openapi-typescript/issues/2874>
 
 [^trpc]:
-    tRPC. "Input & Output Validators." tRPC 11 documentation. Accessed
-    December 2026. <https://trpc.io/docs/server/validators>
+    tRPC. "Input & Output Validators" and "Set up a tRPC Client." tRPC 11
+    documentation. Accessed December 2026.
+    <https://trpc.io/docs/server/validators> and
+    <https://trpc.io/docs/client/vanilla/setup>
 
 [^gao]:
     Gao, Z., Bird, C., Barr, E. T. "To Type or Not to Type: Quantifying

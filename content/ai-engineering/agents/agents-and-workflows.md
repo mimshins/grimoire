@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [llm, agents]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [AI agent, agentic workflow]
 terms:
   Prompt chaining: "#prompt-chaining"
@@ -277,8 +277,8 @@ A check also has limits. In a 2026 study of its own product, the company Leni
 tested spreadsheet tasks with Claude Opus 4.6. It reports that its verifier, a
 small separate model, flagged 8 of the 40 wrong results it checked. The check
 and repair loop added 1.5 percentage points. Prompts and surrounding code added
-9.5 points over a public score for the bare model, which Leni did not rerun.
-Nobody has independently replicated the study[^leni].
+9.5 points over a public score for the bare model, which Leni did not rerun. The
+paper itself says that the work has not been independently replicated[^leni].
 
 ### Frameworks
 
@@ -479,7 +479,7 @@ colleagues saw with models of 2023[^huang]. Measure it on your own model.
 
 [^anthropic]:
     Erik S. and Barry Zhang. "Building Effective Agents." Anthropic, 2024.
-    <https://www.anthropic.com/engineering/building-effective-agents>
+    <https://www.anthropic.com/research/building-effective-agents>
 
 [^claudeworkflows]:
     Anthropic. "Orchestrate subagents at scale with dynamic workflows." Claude

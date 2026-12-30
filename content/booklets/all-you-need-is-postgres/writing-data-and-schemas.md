@@ -6,7 +6,7 @@ summary:
 type: chapter
 status: reviewed
 tags: [postgresql, transactions, data-modeling, schema-migrations]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 3
 terms:
   ON CONFLICT: "#the-same-review-sent-twice"
@@ -193,9 +193,9 @@ RETURNING r.id, old.rating AS was, new.rating AS is_now;
 ```
 
 `EXCLUDED` is the row that didn't get in. `old` and `new` arrived in version 18
-and work for every kind of write.[^returning] After a plain insert, `old` is all
-nulls, so you also learn which of the two happened. One of them always does,
-however many sessions try at once.[^insert]
+and work for every kind of write.[^pg18][^returning] After a plain insert, `old`
+is all nulls, so you also learn which of the two happened. One of them always
+does, however many sessions try at once.[^insert]
 
 If you now insert a review for another order, its id jumps by several. Each
 attempt took a number from the sequence before it met the conflict, and
@@ -247,9 +247,9 @@ COPY 5
 
 By default, a single bad value fails the whole file. `ON_ERROR ignore` skips the
 row and tells you about it, and `REJECT_LIMIT`, new in 18, still fails the load
-when too many rows are bad.[^copy] Always set a limit. A file with every price
-in the wrong format is also a file, and without a limit it loads "successfully"
-with no rows.
+when too many rows are bad.[^pg18][^copy] Always set a limit. A file with every
+price in the wrong format is also a file, and without a limit it loads
+"successfully" with no rows.
 
 This `COPY` reads a file on the database server. That works here because the
 book's directory is mounted there and our user is a superuser. On a managed
@@ -356,8 +356,9 @@ move.
 
 So why would anyone use `SendBatch`? Because the statements in a batch can
 differ. A refund changes the order, adds a payment, and leaves a job that tells
-the customer. That's three tables, and a batch makes it one trip. `CopyFrom`
-fills one table and does nothing else.
+the customer. That's three tables, and a batch makes it one trip, once pgx has
+prepared the statements on that connection. `CopyFrom` fills one table and does
+nothing else.
 
 It also can't say `ON CONFLICT`. The phone may lose its signal halfway and send
 everything again, and then a single row we already have makes the whole copy
@@ -537,8 +538,8 @@ CREATE TABLE menu_prices (
 
 `tstzrange` is a stretch of time in one column. `WITHOUT OVERLAPS` is new in 18
 and makes the key a _temporal constraint_. One dish may have many rows, as long
-as no two of them share a moment.[^temporal] Ask for the history, and for one
-day in it:
+as no two of them share a moment.[^pg18][^temporal] Ask for the history, and for
+one day in it:
 
 ```sql
 SELECT price, lower(valid_during)::date AS from_day,
@@ -632,11 +633,11 @@ ROLLBACK;
 ```
 
 Adding it to a million rows was instant, because nothing was written. Since 18
-the default kind is virtual, computed whenever you read it.[^generated] Add
-`STORED` and the value is written with the row, so adding the column rewrites
-the table. You need that kind for an index. We tried one on a virtual column,
-and 18 refused. [Chapter 13](./full-text-search.md) uses a stored one for
-search.
+the default kind is virtual, computed whenever you read it.[^pg18][^generated]
+Add `STORED` and the value is written with the row, so adding the column
+rewrites the table. You need that kind for an index. We tried one on a virtual
+column, and 18 refused. [Chapter 13](./full-text-search.md) uses a stored one
+for search.
 
 Both kinds see only their own row, through functions that always give the same
 answer for the same input.[^generated] So nothing can have a generated `age`.
@@ -750,8 +751,8 @@ UPDATE reservations SET party_size = party_size + 1 WHERE id = 1;
 An `UPDATE` that finds its row locked waits, and at this level it then works on
 the newest version. The higher levels give the second session the error from
 above instead.[^isolation] When the decision is too complicated for SQL, read
-the row with `SELECT … FOR UPDATE`, so that the other session waits before it
-reads.
+the row with `SELECT … FOR UPDATE` in both sessions, so that the second one
+waits before it reads.
 
 ### A rule about many rows
 
@@ -1011,7 +1012,7 @@ ALTER TABLE orders DROP CONSTRAINT orders_total_covers_fee;
 The first step applies the rule to new writes and reads nothing. The second
 reads the million old rows under a lock that lets others read and write. Commit
 in between, or you hold the strong lock through the scan after all. This works
-for checks, foreign keys, and since 18 also for `NOT NULL`.[^alter]
+for checks, foreign keys, and since 18 also for `NOT NULL`.[^pg18][^alter]
 
 #### An index without the lock
 
@@ -1190,8 +1191,8 @@ One confirmation again, and the last column shows what it took. Thirteen of the
 Now read the last line. Twenty guests asked for twenty _different_ tables, and
 nobody was in anyone's way. It still took 46 tries. Without the constraint
 there's no index to help, so Postgres reads the whole table to look for one
-reservation. A transaction that has read the whole table conflicts with everyone
-who writes to it.[^isolation]
+reservation. A transaction that has read the whole table conflicts with every
+other serializable transaction that writes to it.[^isolation]
 
 These numbers move around a lot. On a busy machine we needed 84 tries, and eight
 guests got an error for a free table, because `InTx` gives up after five
@@ -1208,7 +1209,7 @@ the next one, when the Petrovs ask for 19:30:
 ```text Two parties at table 4: Petrov from 19:30 to 21:30, Silva from 20:00 to 22:00
              19:00     19:30     20:00     20:30     21:00     21:30     22:00
                │         │         │         │         │         │         │
-  Petrov       │         ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓         │
+  Petrov       │         ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓          │
   Silva        │         │         ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
                │         │         │         │         │         │         │
 ```
@@ -1304,12 +1305,12 @@ exist. Ask it for table 400, and it'll happily confirm.
 ## Trade-offs and failure modes
 
 Every rule is work at write time. We loaded the same 100,000 reservations into
-five tables, each with one kind of constraint, using
+five tables, one with no constraint and four with one kind each, using
 [`constraint-cost.sql`](./code/writing/constraint-cost.sql):
 
 ```chart
 type: bar
-title: Time to insert 100,000 rows with one constraint
+title: Time to insert 100,000 rows with one kind of constraint
 subtitle: Median of three runs, one INSERT … SELECT in random order
 unit: " ms"
 labels: ["No constraint", "CHECK", "UNIQUE", "FOREIGN KEY", "EXCLUDE"]

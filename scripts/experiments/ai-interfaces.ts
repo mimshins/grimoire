@@ -29,7 +29,7 @@ const cases: [string, Case][] = [
   ["draft only", base],
   ["sources and differences", { ...base, check: 1.5, noticed: 0.8 }],
   ["skimming", { ...base, check: 0.5, noticed: 0.2 }],
-  ["skimming, error costs 600", { ...base, missCost: 600 }],
+  ["draft only, error costs 600", { ...base, missCost: 600 }],
 ];
 
 const round = (value: number) => Math.round(value * 100) / 100;

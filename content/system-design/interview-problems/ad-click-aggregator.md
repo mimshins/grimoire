@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [distributed-systems, streams, stream-processing, messaging, idempotency]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../data-and-storage/stream-processing.md
   - ../core-concepts/message-queues.md
@@ -151,7 +151,7 @@ different machines handle.
    visitor's device clock may be hours wrong.
 4. It appends the record to Kafka and waits until the copies have it. In Kafka a
    message is _committed_ once every in-sync copy has applied it, and waiting
-   for that takes on the order of 10 ms[^kafka].
+   for that can take on the order of 10 ms[^kafka].
 5. It answers **302**, a response that means "go to this other address for now",
    and the browser loads the advertiser's page.
 
@@ -179,8 +179,8 @@ broken log costs a delay in the numbers, not a lost visitor._
 
 Why wait for the log? A server that answers first and crashes before logging
 loses a click. The advertiser received that visitor and will never pay for it.
-The server gives up after 100 ms, ten times the usual wait, and saves the click
-to disk. You lose such clicks only if that disk dies, but they arrive late, and
+The server gives up after 100 ms, ten times that wait, and saves the click to
+disk. You lose such clicks only if that disk dies, but they arrive late, and
 every solution must handle that. A hash of the impression ID picks the
 partition, which spreads even a very popular ad evenly.
 
@@ -211,10 +211,11 @@ disagree with it._
 
 **A dashboard request** asks for one ad over one day. The store finds that ad's
 rows, groups them by minute, and counts _distinct impression IDs_ rather than
-rows. A click loaded twice, or clicked twice, still counts once. It is not
-enough to count rows and hope that something removed the duplicates earlier.
-ClickHouse can replace rows with equal keys in the background, but you cannot
-plan when. So it does not guarantee that no duplicates remain[^ch-replace].
+rows. A click loaded twice, or repeated within its minute, still counts once. It
+is not enough to count rows and hope that something removed the duplicates
+earlier. ClickHouse can replace rows with equal keys in the background, but you
+cannot plan when. So it does not guarantee that no duplicates
+remain[^ch-replace].
 
 **A late click** needs nothing special. The loader inserts it when it arrives,
 under the time it happened, and the next query includes it.
@@ -223,8 +224,10 @@ under the time it happened, and the next query includes it.
 For the last day that query reads 1 billion rows. So compute it once every few
 seconds and serve the stored answer to everyone.
 
-**The bill** is the same count over one day. It runs three days later and
-excludes impressions that the fraud detector marked.
+**The bill** is a similar count over one day, run three days later. It counts an
+impression only on the day of its first click, so a double click across midnight
+is billed once. It leaves out clicks marked not billable, and impressions that
+the fraud detector marked.
 
 - **Good at:** simplicity and correctness. There is no state to lose, late data
   takes care of itself, and a new question needs only a new query.
@@ -285,11 +288,12 @@ the job writes each window's running total **every 10 seconds**, long before the
 window is final. One billing team at Google had serious trouble when stragglers
 held their watermark back[^dataflow].
 
-**Late clicks.** Flink drops a click behind the watermark unless the window has
-an _allowed lateness_. This is extra time during which a late event reopens the
-window and emits a corrected total[^flink-windows]. We allow one hour. The job
-sends anything later to a separate "too late" output, so that click is counted
-somewhere and not silently lost.
+**Late clicks.** Flink drops a click if the watermark has already passed the end
+of its window, unless the window has an _allowed lateness_. This is extra time
+during which a late event reopens the window and emits a corrected
+total[^flink-windows]. We allow one hour. The job sends anything later to a
+separate "too late" output, so that click is counted somewhere and not silently
+lost.
 
 Follow one click on ad 42, stamped 12:00:20. What happens to it depends on when
 it reaches the job:

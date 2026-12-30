@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [api, http, pagination, idempotency, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 terms:
   REST: "#three-styles-of-contract"
   gRPC: "#three-styles-of-contract"
@@ -43,10 +43,9 @@ terms:
 
 The owners of a service can rewrite its internal code whenever they like. They
 cannot do that with the interface it exposes, because other people write code
-against it. An API is a contract that you cannot change without the cooperation
-of everyone who depends on it[^stripe-versioning]. Callers come to depend on
-behavior as well as on names and types, including behavior nobody
-documented[^aip180].
+against it. An API is a contract that you cannot change without considerable
+cooperation and effort[^stripe-versioning]. Callers come to depend on behavior
+as well as on names and types, including behavior nobody documented[^aip180].
 
 Three things go wrong at this boundary, and none of them is a bug in anyone's
 code:
@@ -79,8 +78,8 @@ and change it by exchanging representations of it through one uniform interface.
 Every request carries all the information needed to understand it, so the server
 keeps no session between calls[^fielding]. In everyday use "REST" means this
 resource-oriented core: named resources, a few standard methods, and stateless
-requests. Google's API guidance describes these principles as common to recent
-public HTTP APIs[^aip121].
+requests. Google's API guidance has similar principles, and says that most of
+them are common to recent public HTTP APIs[^aip121].
 
 **RPC** makes the unit a _procedure_. In gRPC, a service is a list of methods
 with typed request and response messages. By default you write them in Protocol
@@ -147,9 +146,10 @@ everything between the client and the server, which is why they matter:
   state, software that was told it could not hurt anything will trigger that
   change.
 - A client can repeat an idempotent request automatically when the connection
-  fails before it reads the response. It should not repeat a non-idempotent one,
-  and a [proxy](../core-technologies/api-gateway.md#gateway-balancer-proxy-mesh)
-  must never do so[^rfc9110].
+  fails before it reads the response. It should not repeat a non-idempotent one
+  unless it knows that the repeat is safe. A
+  [proxy](../core-technologies/api-gateway.md#gateway-balancer-proxy-mesh) must
+  never do so[^rfc9110].
 - Idempotent describes the intended effect, not the response[^rfc9110]. A second
   `DELETE` may answer "not found", but the resource is gone either way.
 
@@ -218,7 +218,8 @@ guide:
   - "**`again`** marks a row already delivered that now sits in the next page,
     so it is about to arrive twice. **`read ×2`** means it has."
   - "**`missed`**, with a dashed mark, is a row that slid above the offset
-    client's position before it was read. It will never be sent."
+    client's position before it was read. It will not be sent, unless an insert
+    pushes it back down."
   - "Try this: fetch one page, insert a row, and fetch again. The offset client
     gets id 7 twice. Reset, fetch one page, delete the top row, and fetch again.
     It never gets id 6. The cursor column never shows `again` or `missed`."
@@ -286,7 +287,9 @@ Four details decide whether the key protects anything:
   key with no order or an order with no key[^aws-idempotency]. In the first
   case, the server has seen the key, so it does not run the retry, and the order
   never exists. In the second, the retry creates the order again. The atomic
-  step is a database transaction: see [Transactions](./transactions.md).
+  step is a database transaction: see [Transactions](./transactions.md). Until
+  it commits, a second request cannot see the key. To answer `409`, the server
+  also needs a lock on the key that the second request can test.
 - **Same key, different request.** A key that arrives with a different payload
   is a client bug, not a retry. Reject it rather than guess which request the
   client meant[^aws-idempotency].
@@ -369,7 +372,7 @@ column is this handbook's reading of them.
 
 **A machine-readable type** says which problem it is. The standard shape is
 _problem details_, a JSON object served as `application/problem+json`[^rfc9457].
-It has:
+Its main members are:
 
 - a `type` URI that identifies the kind of problem
 - a `title` that stays the same for that type
@@ -460,7 +463,8 @@ id.
   server treats it as a new request[^stripe-idempotency].
 - **Retry storms.** A struggling service answers slowly, every client retries at
   once, and the extra load keeps it down after the original cause is gone.
-  Backoff and jitter on the client break the loop[^aws-retries].
+  Backoff, jitter, and a limit on retries at the client reduce that
+  load[^aws-retries].
 - **An unstable cursor.** A sort key that is not unique, or that changes (such
   as "last updated"), lets rows cross the cursor while a client uses it. The
   client skips or repeats them exactly as with an offset.
@@ -475,17 +479,18 @@ id.
 
 ## In practice
 
-- **Stripe** accepts an idempotency key on every `POST`. In its v1 API it saves
+- **Stripe** accepts an idempotency key on every `POST` in its v1 API. It saves
   the status code and body of the first request made with a key, including a
-  `500`. It returns that result to every retry. It rejects a retry whose
-  parameters differ from the original. It may remove keys once they are at least
-  24 hours old[^stripe-idempotency].
+  `500`, and returns that result to every retry. It saves nothing when the
+  parameters fail validation or a concurrent request conflicts. It rejects a
+  retry whose parameters differ from the original. It removes keys after they
+  are at least 24 hours old[^stripe-idempotency].
 - **Stripe's versioning**, as described in 2017, had kept every version since
   2011 working through almost a hundred backwards-incompatible changes. It did
   this by keeping one current code path and transforming responses backwards,
   one version at a time[^stripe-versioning].
-- **Slack** moved its APIs from offset paging to cursors once lists designed for
-  hundreds of records were returning hundreds of thousands[^slack-pagination].
+- **Slack** added cursor paging to its APIs once lists designed for hundreds of
+  records were returning hundreds of thousands[^slack-pagination].
 - **AWS** puts a caller-supplied request token into its API contracts. EC2's
   `RunInstances` takes one, and the AWS SDK and CLI generate it automatically
   and reuse it when they retry[^aws-idempotency].

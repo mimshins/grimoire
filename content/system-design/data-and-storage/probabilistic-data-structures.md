@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [hashing, storage-engines, streams, data-structures]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [probabilistic data structures, sketches]
 terms:
   Bloom filter: "#bloom-filters"
@@ -256,11 +256,11 @@ stream.
 - **LSM storage engines** keep a filter per sorted file, so a point read skips
   files that cannot hold the key
   ([LSM trees](./storage-engines.md#writing-in-order)). RocksDB embeds one in
-  each SST file[^rocksdb]. Cassandra builds one per SSTable, defaults
-  `bloom_filter_fp_chance` to 0.01 (0.1 under leveled compaction), and writes it
-  with the file. So a new setting reaches old files only when Cassandra rewrites
-  them[^cassandra]. [Cassandra](../core-technologies/cassandra.md) shows the
-  read path.
+  each SST file once you set a filter policy[^rocksdb]. Cassandra builds one per
+  SSTable, defaults `bloom_filter_fp_chance` to 0.01 (0.1 under leveled
+  compaction), and writes it with the file. So a new setting reaches old files
+  only when Cassandra rewrites them[^cassandra].
+  [Cassandra](../core-technologies/cassandra.md) shows the read path.
 - **[CDN](../networking-and-security/cdn.md) caches** use Bloom filters to skip
   "one-hit wonders". In one Akamai cluster, 74% of about 400 million objects
   were requested only once in two days. On about 47 production servers, the
@@ -299,10 +299,11 @@ overhead. That is eight times the budget.
 6.64, rounded to 7). That fits, with room to spare.
 
 **Step 3 — Decide what each answer does.** "Definitely not" delivers the link at
-once. That is safe, because there are no false negatives and so no listed URL
-ever passes. A "possibly" goes to the reputation service, which has the exact
-list. At 1%, about 200 of the 20,000 clean links a second make that trip for
-nothing, which is the price of the memory you save.
+once. That is safe if each new listing also goes into every server's filter.
+There are no false negatives, so a URL in the filter never passes. A "possibly"
+goes to the reputation service, which has the exact list. At 1%, about 200 of
+the 20,000 clean links a second make that trip for nothing, which is the price
+of the memory you save.
 
 **Step 4 — Check growth.** The list grows, but the filter does not. Keeping the
 same 57.1 MiB and _k_ = 7, the rate is 3.9% after 6 months, 9.6% after 12, and
@@ -341,11 +342,12 @@ million distinct links (a given). The 0.81% standard error is then ±3.2 million
 on two days in three and ±6.5 million on 19 days in 20.
 
 **The result.** Each server has a 57 MiB filter, rebuilt as the list grows. It
-passes 99% of clean links with no network call and never passes a listed one. 12
-KB per server counts the day's distinct links within about 1%. Two things stay
-unsolved. A malicious URL not yet on the list passes untouched, so the list's
-freshness decides protection. And "how many links did both regions share?" is an
-intersection, which the sketches answer poorly.
+passes 99% of clean links with no network call and never passes a URL it holds.
+12 KB per server counts the day's distinct links with a 0.81% standard error.
+Two things stay unsolved. A malicious URL that is not yet on the list, or not
+yet in the filter, passes untouched. So the freshness of both decides
+protection. And "how many links did both regions share?" is an intersection,
+which the sketches answer poorly.
 
 ## In an interview
 
@@ -359,8 +361,8 @@ check and a 'maybe' still goes to the source of truth."
 
 **Then name the cost you are accepting:** a fixed share of wasted checks, no
 deletes, and a filter to rebuild as the set grows. For counting, say
-"HyperLogLog, 12 KB per counter, under 1% error, mergeable across shards — but
-not for exact or intersection counts."
+"HyperLogLog, 12 KB per counter, under 1% standard error, mergeable across
+shards — but not for exact or intersection counts."
 
 **Expect these follow-ups:**
 
@@ -419,8 +421,8 @@ twice.
   filter per SSTable.
 - [Redis](../core-technologies/redis.md) — HyperLogLog as a built-in type,
   beside the exact sets it replaces.
-- [Caching](../core-concepts/caching.md) — admission and eviction, where
-  one-hit-wonder filtering fits.
+- [Caching](../core-concepts/caching.md) — eviction, and why keys that are read
+  only once hurt it.
 - [Hashing, encoding, and encryption](../networking-and-security/hashing-encoding-encryption.md)
   — the hash functions both structures depend on.
 - [Stream processing](./stream-processing.md) — where sketches count and rank

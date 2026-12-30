@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [availability, fault-tolerance, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [circuit breaker pattern, circuit breaking]
 terms:
   Cascading failure: "#why-it-matters"
@@ -207,9 +207,9 @@ Envoy has two mechanisms with breaker-like names. **Circuit breaking** caps
 connections, pending requests, and retries per upstream cluster, with 1,024
 connections by default. It is a concurrency limit, and the
 [API gateway](../core-technologies/api-gateway.md#limits-and-failure-modes)
-entry covers it[^envoy-cb]. **_Outlier detection_** is the state machine. It
-ejects a failing host for a while and returns it automatically, which is a form
-of passive
+entry covers it[^envoy-cb]. **_Outlier detection_** is the one close to the
+state machine. It ejects a failing host for a while and returns it
+automatically, without half-open probes. It is a form of passive
 [health checking](../operations/health-checks.md#trade-offs)[^envoy-outlier]. To
 tell them apart, ask what each one counts. Circuit breaking counts what is open
 or pending now, and outlier detection counts how past calls ended.
@@ -286,8 +286,8 @@ no open state to wait out, because the share sent rises as soon as accepts do.
 ## In practice
 
 - **Resilience4j** defaults to a count window of 100 calls and a minimum of 100.
-  It also adds a forced-open state that rejects every call until you reset
-  it[^resilience4j].
+  It also adds a forced-open state that rejects every call until you reset the
+  breaker or change its state[^resilience4j].
 - **Envoy outlier detection** ejects a host after 5 consecutive 5xx by default.
   The ejection lasts 30 s times the host's number of ejections in a row, capped
   at 300 s. It ejects at most 10% of a cluster's hosts[^envoy-outlier-config].
@@ -313,8 +313,8 @@ payments is healthy.
 recommendations. Its settings are a window of the last 50 calls, a minimum of
 50, a 50% threshold, 10 s open, and 5 probes. The breaker records a failure only
 when its timeout fires. So the first failure lands at 1 s, and the breaker trips
-at 1.096 s. By then 250 calls are already waiting, so the breaker alone does not
-save the pool.
+at 1.096 s. By then 250 calls would be waiting, more than the pool has threads,
+so the breaker alone does not save it.
 
 **Step 3 — Shorten the timeout so the breaker can act.** Recommendations answers
 within 80 ms almost always, so a 250 ms timeout leaves room. To choose that
@@ -330,7 +330,8 @@ is 88 threads, inside the pool, and the breaker trips at 0.346 s.
 | 250 ms timeout, breaker          |                 63 |                             232 |                     58 |
 
 Numbers from `scripts/experiments/circuit-breaker.ts`, which simulates the
-settings above at one call every 4 ms.
+settings above at one call every 4 ms. It counts recommendation calls only, and
+it does not stop at 200 threads.
 
 **Step 4 — Decide the fallback.** Render the page without the recommendations
 panel, or with a short list compiled into checkout. Do not choose "ask the

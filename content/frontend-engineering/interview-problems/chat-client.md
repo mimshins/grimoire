@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [frontend, offline, caching, accessibility, security]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../../system-design/networking-and-security/realtime-delivery.md
   - ../components-and-state/server-state.md
@@ -205,11 +205,11 @@ connection.
 - **Costs:** delay or load. With 200,000 tabs, asking every 5 seconds is 40,000
   requests a second and a mean wait of 2.5 seconds[^script]. Typing signs do not
   fit, because they are stale by the next poll.
-- **Breaks when:** the one-second target applies. Meeting it needs a request
-  about every second, which is 200,000 a second, mostly to hear nothing. A
-  browser may also slow timers in a hidden tab. Chromium can run them only once
-  a minute after five minutes[^throttle], so background notifications arrive
-  late.
+- **Breaks when:** the one-second target applies. Meeting it needs more than one
+  request a second from each tab. That is over 200,000 a second, mostly to hear
+  nothing. A browser may also slow timers in a hidden tab. Chromium can run them
+  only once a minute after five minutes[^throttle], so background notifications
+  arrive late.
 
 ### Solution 2 — A live connection and a cache in memory
 
@@ -362,16 +362,16 @@ memory.
 
 ## Comparison
 
-| Requirement                 | 1. Polling          | 2. Live connection      | 3. Local database            |
-| --------------------------- | ------------------- | ----------------------- | ---------------------------- |
-| New message within 1 second | Only at 200,000 r/s | Yes                     | Yes                          |
-| Nothing typed is lost       | Outbox              | Outbox                  | Outbox                       |
-| Typing signs                | No                  | Yes                     | Yes                          |
-| Reading with no network     | No                  | No                      | Yes                          |
-| First paint after a reload  | Waits for server    | Waits for server        | From disk                    |
-| Server connections          | None held           | One per tab, 200,000    | One per browser, 100,000     |
-| Private data on the disk    | Unsent and drafts   | Unsent and drafts       | Weeks of messages            |
-| Code to build and keep      | Little              | Gaps, heartbeats, retry | Plus schema, sync, one owner |
+| Requirement                 | 1. Polling             | 2. Live connection      | 3. Local database            |
+| --------------------------- | ---------------------- | ----------------------- | ---------------------------- |
+| New message within 1 second | Only above 200,000 r/s | Yes                     | Yes                          |
+| Nothing typed is lost       | Outbox                 | Outbox                  | Outbox                       |
+| Typing signs                | No                     | Yes                     | Yes                          |
+| Reading with no network     | No                     | No                      | Yes                          |
+| First paint after a reload  | Waits for server       | Waits for server        | From disk                    |
+| Server connections          | None held              | One per tab, 200,000    | One per browser, 100,000     |
+| Private data on the disk    | Unsent and drafts      | Unsent and drafts       | Weeks of messages            |
+| Code to build and keep      | Little                 | Gaps, heartbeats, retry | Plus schema, sync, one owner |
 
 ## Recommendation
 

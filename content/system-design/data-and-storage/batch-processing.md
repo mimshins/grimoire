@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [batch-processing, distributed-systems, fault-tolerance, partitioning]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [batch job, batch jobs]
 terms:
   MapReduce: "#mapreduce"
@@ -167,7 +167,8 @@ A batch engine does not repair a failure. It repeats work. When a MapReduce
 worker dies, its in-progress tasks go back to the queue. So do its _completed_
 map tasks, because their output was on its disk. Completed reduce tasks stay
 done, because their output is in the global file system[^mapreduce]. Killing 200
-of 1,746 workers during a 1 TB sort made the job only 5% slower[^mapreduce].
+of 1,746 worker processes during a 1 TB sort made the job only 5%
+slower[^mapreduce].
 
 This is correct under two conditions:
 
@@ -238,9 +239,11 @@ have four ways to deal with it:
 - **Salting.** Add a random number from 1 to _N_ to each row on the skewed side.
   Copy the other side _N_ times (once per number), and join on key plus number.
   The hot key spreads over up to _N_ tasks, but you pay by shuffling _N_ copies
-  of one side. Google's Data Fusion guidance is _N_ of 20 or less[^datafusion].
-  With _N_ = 10, 7 million AMS sales split into AMS-1 to AMS-10, about 700,000
-  each. In return, every row of the city table is sent ten times.
+  of one side. Google's Data Fusion guidance is _N_ of 20 or less in most
+  situations. It allows salting for inner and left outer joins, but not for full
+  outer joins[^datafusion]. With _N_ = 10, 7 million AMS sales split into AMS-1
+  to AMS-10, about 700,000 each. In return, every row of the city table is sent
+  ten times.
 - **Let the engine split it.** Spark's adaptive execution splits a sort-merge
   join partition that is more than five times the median size (and over a byte
   threshold)[^spark-tuning].
@@ -361,16 +364,17 @@ its own.
 
 **Step 2 — Check the skew.** Spread evenly, each reduce task would get 1.2
 billion ÷ 100 = 12 million records: 6 minutes. But the largest customer's 360
-million records all go to one task: 180 minutes. The other 99 tasks share 840
-million, about 8.5 million each, and finish in about 4 minutes. The job takes
-three hours, nearly all of it one task.
+million records all go to one task, and they alone take 180 minutes. The other
+840 million spread over all 100 tasks, about 8.4 million each. So the other 99
+tasks finish in about 4 minutes. The job takes about three hours, nearly all of
+it one task.
 
 **Step 3 — Combine before the shuffle.** A sum is commutative and associative,
 so each map task sums per customer before it sends. That is at most one record
 per customer per map task, 50,000 × 1,000 = 50 million in all. Each reduce task
 gets about 500,000, which takes 15 seconds. The largest customer arrives as at
 most 1,000 partial sums. You would need salting only if reduce needed every row,
-for example to count distinct devices per customer.
+for example to join each event to a dataset too large to broadcast.
 
 **Step 4 — Publish atomically, re-run late days.** The job writes
 `usage/day=2026-11-18/` under a staging prefix and swaps it into the catalog in

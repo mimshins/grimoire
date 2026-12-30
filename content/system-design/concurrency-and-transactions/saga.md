@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [transactions, distributed-systems, messaging, consistency]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [saga, sagas]
 terms:
   Compensating transaction: "#compensation-is-not-rollback"
@@ -99,11 +99,11 @@ order. Now fail at delivery. The card is already charged, so the saga sends
 ### Compensation is not rollback
 
 A compensating transaction undoes a step _from a semantic point of view_. It
-does not return the database to its earlier state[^sagas]. The paper's example
-is an airline seat. To cancel the reservation, the compensation subtracts one.
-It does not write back the old seat count, because other transactions may have
-changed the count in between. Nobody tells those who read the reservation that
-it was undone[^sagas].
+does not necessarily return the database to its earlier state[^sagas]. The
+paper's example is an airline seat. To cancel the reservation, the compensation
+subtracts one. It does not write back the old seat count, because other
+transactions may have changed the count in between. Nobody tells those who read
+the reservation that it was undone[^sagas].
 
 With 7 seats reserved, one saga makes it 8 and a second one makes it 9. The
 first then fails. Writing back 7 would erase the second customer's seat, and
@@ -232,20 +232,20 @@ _Figure: Past the pivot there is no path back to compensating. The only way out
 is forward._
 
 _Durable execution_ engines keep this record for you. Temporal stores an Event
-History for each workflow execution and, after a failure, resumes it from the
-last recorded event[^temporal]. AWS Step Functions Standard workflows run for up
-to a year and keep their history for 90 days after they finish. They run each
-state once unless you configure a retry[^stepfunctions]. Both are orchestration
-with the bookkeeping built in.
+History for each workflow execution and, after a failure, replays it to resume
+where the run left off[^temporal]. AWS Step Functions Standard workflows run for
+up to a year and keep their history for up to 90 days after they finish. They
+run each state once unless you configure a retry[^stepfunctions]. Both are
+orchestration with the bookkeeping built in.
 
 ## Trade-offs
 
 - **Against two-phase commit.** No participant holds locks while waiting for the
-  others, so a slow or dead service stalls nobody[^sagas]. The price is that you
-  write compensations by hand. You also handle anomalies with countermeasures
-  that need careful analysis[^richardson]. One question separates the two: may
-  one service commit before the others agree? Under a saga it may, and others
-  can see the half-done work.
+  others, so a slow or dead service leaves no rows locked elsewhere[^sagas]. The
+  price is that you write compensations by hand. You also handle anomalies with
+  countermeasures that need careful analysis[^richardson]. One question
+  separates the two: may one service commit before the others agree? Under a
+  saga it may, and others can see the half-done work.
 - **Against one database.** If the steps can share a database, a local
   transaction is simpler and isolated. A saga is the cost of a service boundary,
   so draw boundaries that few operations cross.
@@ -275,14 +275,15 @@ with the bookkeeping built in.
   erases what another saga did in between. That is why the paper's seat example
   subtracts[^sagas]. Both sagas still finish, so no stuck saga points to the
   wrong count. Use relative or conditional updates.
-- **Cyclic event chains.** In choreography, services consume each other's
-  events, so a chain can loop back on itself[^azure-saga].
+- **Cyclic dependencies.** In choreography, services consume each other's
+  events, so two services can end up depending on each other[^azure-saga].
 
 ## In practice
 
-- **The original setting** was one database. The paper's example is batch work,
-  such as computing interest on every account. It cuts that work into short
-  transactions so that it does not hold resources for its whole run[^sagas].
+- **The original setting** was one database. One of the paper's examples is
+  batch work, such as computing interest on every account. It cuts that work
+  into short transactions so that it does not hold resources for its whole
+  run[^sagas].
 - **Microservice checkouts** create the order as `PENDING` and approve or reject
   it when the saga ends. Either events or an orchestrator in the order service
   drive this[^richardson].

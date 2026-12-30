@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [api, availability, distributed-systems, caching]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../reliability/rate-limiting.md
 ---
@@ -437,11 +437,11 @@ log in until the store returns.
 
 ### A store failover forgets recent charges
 
-Redis copies writes to a standby **replica** without waiting, so recent ones can
-be lost when the replica takes over[^cluster]. The customer then gets those
-tokens back. A bucket never holds more than its burst, so the extra is at most
-about 200 general requests. That breaks the 10% rule for a moment. Accept it,
-and do not use the store as the billing record.
+By default, Redis copies writes to a standby **replica** without waiting, so
+recent ones can be lost when the replica takes over[^cluster]. The customer then
+gets those tokens back. A bucket never holds more than its burst, so the extra
+is at most about 200 general requests. That breaks the 10% rule for a moment.
+Accept it, and do not use the store as the billing record.
 
 ### One customer floods you
 
@@ -472,8 +472,8 @@ everyone fast, so:
 
 A refused request gets status **429 Too Many Requests**. It may carry
 `Retry-After`, the wait before trying again[^rfc6585], as whole seconds or a
-date[^rfc9110]. The next token is 10 ms away, but the header cannot say less
-than a second.
+date[^rfc9110]. The next token is 10 ms away, but the header counts whole
+seconds, so round up to 1.
 
 An IETF draft defines more fields, so a client can slow down before it is
 refused. The two used here are below, and a third, `RateLimit-Partition`, says

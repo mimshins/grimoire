@@ -6,7 +6,7 @@ summary:
 type: problem
 status: reviewed
 tags: [messaging, idempotency, transactions, distributed-systems]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../core-concepts/message-queues.md
   - ../core-concepts/transactions.md
@@ -250,12 +250,13 @@ database.
 
 ### Solution 3 — Let the broker's transactions cover the work
 
-[Kafka](../core-technologies/kafka.md) is a broker that stores messages in an
-ordered, append-only file called a _topic_. A consumer records how far it read
-as a number, the _offset_, and committing the offset is its ack. Kafka can write
-output records and that offset in **one Kafka transaction**, so both appear or
-neither does[^kafka]. Here the output is a new record, "order 7 earned 50
-points".
+[Kafka](../core-technologies/kafka.md) is a broker that stores messages in named
+streams called _topics_. Each topic is split into _partitions_, and each
+partition is an ordered, append-only log. A consumer records how far it read in
+a partition as a number, the _offset_, and committing the offset is its ack.
+Kafka can write output records and that offset in **one Kafka transaction**, so
+both appear or neither does[^kafka]. Here the output is a new record, "order 7
+earned 50 points".
 
 **Handling a message:**
 
@@ -264,11 +265,12 @@ points".
    the transaction.
 3. It commits.
 
-A crash before the commit leaves a transaction that never commits. The restarted
-consumer registers with Kafka under the same name, its _transactional id_. That
-makes Kafka abort the old transaction, and the consumer reads from the old
-offset[^kafka]. Readers configured as `read_committed`, a setting that shows
-only committed records, never see the aborted record[^kafka].
+A crash before the commit leaves a transaction that never commits. After the
+restart, the program's _producer_, the part that writes, registers with Kafka
+under the same name, its _transactional id_. That makes Kafka abort the old
+transaction, and the consumer reads from the old offset[^kafka]. Readers
+configured as `read_committed`, a setting that shows only committed records,
+never see the aborted record[^kafka].
 
 [Flink](../core-technologies/flink.md), a stream computing engine, gets there by
 saving _checkpoints_, snapshots of its totals and read position, and rewinding

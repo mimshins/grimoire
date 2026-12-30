@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [accessibility, frontend, html]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [accessibility, a11y, WAI-ARIA]
 terms:
   Accessibility tree: "#what-assistive-technology-receives"
@@ -52,8 +52,8 @@ hearing aids, so it does not count screen reader users.
 
 WebAIM, a nonprofit accessibility group, surveyed screen reader users in July
 and August 2026. Of 1,780 responses, 94.8% used a screen reader because of a
-disability. Among those with a disability, blindness (83.2%) and low vision
-(18.0%) were the most common[^survey]. The sample was not controlled and may not
+disability. Blindness (83.2% of all respondents) and low vision (18.0%) were the
+most common disabilities[^survey]. The sample was not controlled and may not
 represent all screen reader users[^survey].
 
 Test tools and
@@ -195,8 +195,8 @@ guide:
     handled, but focus never arrives, so they cannot run."
 ```
 
-_Figure: A div needs three additions and a name to reach what `<button>` gives
-you with one word._
+_Figure: A div needs three additions to fill the rows that `<button>` fills with
+one word. With only an icon inside, both still need a name._
 
 Tick only `role="button"` and `aria-label`, and the table shows a role and the
 name "Delete file". The Tab, Enter, and Space rows still have a cross. So a

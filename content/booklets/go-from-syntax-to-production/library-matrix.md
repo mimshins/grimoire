@@ -21,8 +21,7 @@ for it. Under each table are the facts about the libraries, for the day when you
 have to defend one of them in a review.
 
 Three rows carry a star. Their chapters stop at the problem and name no library,
-so the pick is ours, from the documentation. We haven't built anything with
-those three.
+so the pick is ours, and we made it from the documentation.
 
 ## How to read the facts
 
@@ -39,7 +38,9 @@ rest ages more slowly.
   empty program, and `go list -m all` showed 15 modules. Six of them put code
   into the build. The library itself counts in both. You ship the first number.
   The second one can still raise your versions, as
-  [chapter 12](./living-with-dependencies.md) shows.
+  [chapter 12](./living-with-dependencies.md) shows. We counted on macOS. A
+  build for Linux changes three first numbers: client_golang has 9,
+  testcontainers-go 42, and modernc.org/sqlite 8.
 - **Go** is the `go` line of the library, the oldest version it accepts. Since
   Go 1.21 an older one refuses, or fetches a newer Go first.[^toolchain]
 
@@ -101,7 +102,7 @@ a pool and an interface, and no driver.
 | --------------------- | -------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------- | ---------------------------------------- |
 | Postgres              | `database/sql`, with the driver from pgx     | You know that it will only ever be Postgres                        | **pgx** directly, with its own pool                              | [18](./databases.md)                     |
 | Less typing per query | Your own SQL, and a scan function            | The scan functions bore you                                        | **sqlc**, and give it a database to check against                | [18](./databases.md)                     |
-| Migrations            | Numbered scripts in the binary, and 55 lines | You need `CREATE INDEX CONCURRENTLY`, or somebody edits an old one | **goose**, with its lock switched on. tern if it's only Postgres | [18](./databases.md)                     |
+| Migrations            | Numbered scripts in the binary, and 56 lines | You need `CREATE INDEX CONCURRENTLY`, or somebody edits an old one | **goose**, with its lock switched on. tern if it's only Postgres | [18](./databases.md)                     |
 | SQLite                | Nothing. There's no driver in the box        | The first day                                                      | **modernc.org/sqlite**. go-sqlite3 needs cgo                     | [28](./reflection-codegen-unsafe-cgo.md) |
 
 The others in the list have a place too. sqlx is a small step if you like
@@ -133,7 +134,7 @@ pgx driver, and ent with its SQL packages. GORM needs a driver on top.
 | ---------------------------- | ---------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------- |
 | A command line               | `flag`, and a table of commands                      | The commands outgrow the table, or somebody wants the tab key | **cobra**. kong if you like a struct, urfave/cli if most is in the environment | [19](./command-line-and-config.md) |
 | To know if a person is there | Nothing. The usual recipe is wrong about `/dev/null` | You print colors or ask "are you sure?"                       | **x/term**                                                                     | [19](./command-line-and-config.md) |
-| Settings                     | `os.LookupEnv`, and about 75 lines                   | It bores you. At thirty settings it will                      | **caarlos0/env**, with a `Validate` of your own                                | [19](./command-line-and-config.md) |
+| Settings                     | `os.Getenv`, and about 75 lines                      | It bores you. At thirty settings it will                      | **caarlos0/env**, with a `Validate` of your own                                | [19](./command-line-and-config.md) |
 | Settings from many places    | A flag beats the environment, which beats a file     | You really have files and layers                              | **koanf**. Not viper in a new program                                          | [19](./command-line-and-config.md) |
 | A settings file              | JSON, with unknown names refused                     | People write it by hand and want comments                     | **BurntSushi/toml**. go.yaml.in/yaml if they live in YAML                      | [19](./command-line-and-config.md) |
 
@@ -150,8 +151,8 @@ pgx driver, and ent with its SQL packages. GORM needs a driver on top.
 | [go.yaml.in/yaml](https://pkg.go.dev/go.yaml.in/yaml/v4) v4.0.0         | 4 Nov 2026, active                | Apache-2.0   | 1 of 1   | 1.18 |
 
 koanf comes with one more module for each kind of source that you load. And
-viper is only just "active". The commit in December was a new README, and the
-one before it is from October 2025.
+viper is only just "active". December brought a new README and an update of one
+dependency. The commit before those is from October 2025.
 
 ## Settings that fit the container
 

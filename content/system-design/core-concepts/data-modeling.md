@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [data-modeling, databases, schema-design]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 terms:
   Data model relationships: "#entities-relationships-and-keys"
   Normalization: "#the-relational-model-and-normalization"
@@ -21,8 +21,8 @@ terms:
 ## TL;DR
 
 - A data model decides which facts you store, where, and how they refer to each
-  other. That shape sets what every read and write costs, and it is the hardest
-  part of a system to change later.
+  other. That shape sets what every read and write costs, and it is one of the
+  hardest parts of a system to change later.
 - **Normalize** (store each fact once and refer to it by key), and a change
   touches one row. Reads pay with joins.
 - **Denormalize** (copy or embed what you read together), and a read is one
@@ -363,7 +363,7 @@ Where the schema lives decides what a change involves:
   written.
 
 Either way, the safe changes are additive. Protocol Buffers states the rule for
-encoded records[^protobuf]:
+records in its binary format[^protobuf]:
 
 - Adding a field is safe in both directions, because new code can parse old
   records and old code ignores a field it does not know.
@@ -415,7 +415,7 @@ Before copying a fact by hand, ask who else could keep the copy:
   [materialized view](../data-and-storage/read-scaling.md#materialized-views-and-precomputed-aggregates)**
   is the stored result of a query. It is often much faster to read than the
   query is to run, and it is only as current as its last refresh[^pg-matview].
-- **A cache** is a copy outside the database that expires instead of being
+- **A cache** is a copy outside the database that can expire instead of being
   updated. See [Caching](./caching.md).
 
 > [!TIP]
@@ -482,7 +482,7 @@ system. Four access patterns matter:
 | 4   | A shop changes its display name                                      | Shop id     | 20 per day |
 
 The job: choose a shape that keeps the two reads cheap, and know what it costs.
-Every count below is records touched, from
+Every count below is records touched, without index entries, from
 `scripts/experiments/data-modeling.ts`.
 
 **Step 1 — Name the entities and normalize.** Customer, shop, product, order,
@@ -516,6 +516,8 @@ record it adds. Copy the name.
 | **Whole workload, per second** | **6,737**  | **5,791**       | **3,024**             |
 
 The last row weights each pattern by its rate, using the unrounded means.
+Placing an order also reads each product for its price. That cost is the same in
+every shape, so the table leaves it out.
 
 ```figure
 name: copy-break-even
@@ -556,9 +558,10 @@ the median 212, and the largest 57,022. Renaming that shop is 57,022 writes. As
 one burst it competes with every reader. Throttled to 500 writes per second
 (another given), it takes 1.9 minutes, and for that long some orders show the
 old name. For a display name that is acceptable. So the shop row is the source
-of truth, and you write it first. A background job then rewrites the copies by
-shop id, throttled and safe to run again. A field that must never be wrong, such
-as the account that receives a shop's payments, would be referenced, not copied.
+of truth, and you write it first. A background job then finds the copies through
+an index on shop id and rewrites them. The job is throttled and safe to run
+again. A field that must never be wrong, such as the account that receives a
+shop's payments, would be referenced, not copied.
 
 **Step 5 — Plan the change itself.** The 600,000 existing orders have no
 `shop_name`.
@@ -677,7 +680,7 @@ and still reads and writes the old name.
   all-or-nothing, which a fan-out is not.
 - [Sharding](./sharding.md) — the key chosen for the access patterns also
   decides how the data splits across machines.
-- [Caching](./caching.md) — the other place to keep a copy: one that expires
+- [Caching](./caching.md) — the other place to keep a copy: one that can expire
   instead of being updated.
 - [API Design](./api-design.md) — the same compatibility rules, applied to the
   shapes that cross the network.

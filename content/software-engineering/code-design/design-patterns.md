@@ -302,7 +302,8 @@ without a single `if`. It also stays silent, so throw there if Lea should hear
 about it.
 
 State and Strategy look alike, since both hand work to a swappable object. The
-difference is who swaps it. A caller chooses a strategy, while the states choose
+difference lies in who swaps it. A caller chooses a strategy. The State pattern
+does not fix who picks the next state, and in this example the states return
 their own successor.
 
 The other common answer in TypeScript is a type that lists the states, for
@@ -317,11 +318,11 @@ more often than new operations.
 In a 1996 talk, Peter Norvig compared the book's patterns with their form in the
 languages Lisp and Dylan. He found that 16 of the 23 had a qualitatively simpler
 implementation there than in C++, for at least some uses[^norvig]. He credits
-language features. With functions as values, he says, Strategy and Command need
-no separate classes. With classes as values, factories need no parallel
-hierarchy[^norvig]. Decorator and Singleton are not among his 16, and he did not
-study today's languages. The right column below is this entry's reading of the
-same idea.
+language features. With functions as values, he says, Strategy needs no separate
+classes, and Command also gets simpler. With classes as values, factories need
+no parallel hierarchy[^norvig]. Decorator and Singleton are not among his 16,
+and he did not study today's languages. The right column below is this entry's
+reading of the same idea.
 
 | Pattern   | Often enough in a modern language                    |
 | --------- | ---------------------------------------------------- |

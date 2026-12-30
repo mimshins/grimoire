@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [browser, performance, frontend, accessibility]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [windowing, virtual scrolling, list virtualization]
 terms:
   DOM size: "#what-ten-thousand-rows-cost"
@@ -24,7 +24,7 @@ requires:
 
 - Every element on a page costs memory and can cost
   [style and layout](../browser/layout-paint-composite.md#three-kinds-of-work)
-  time. A long list is the usual way to get too many of them.
+  time. A long list is a common way to get too many of them.
 - _Virtualization_ keeps elements only for the rows on screen, plus a few spare
   ones called _overscan_. An empty spacer gives the scrollbar its full length.
 - Rows of unequal height need estimates, measurements, a fast way to add up
@@ -100,8 +100,9 @@ to 52 exist. That is 31 rows of 20,000. Scroll 36 pixels further, and row 22
 goes while row 53 arrives. The other 30 stay as they are.
 
 _Overscan_ is the extra rows rendered beyond each edge of the viewport. It is
-needed because scrolling and your script run on different threads. In Chromium,
-a _compositor thread_ scrolls what is already drawn without waiting for the
+needed because scrolling and your script can run on different threads. In
+Chromium, a _compositor thread_ can scroll what is already drawn without waiting
+for the
 [main thread](../browser/tasks-microtasks-frames.md#one-thread-for-everything),
 where scripts run[^rng]. If the main thread is busy, the screen can move past
 the last rendered row and show a _blank flash_.
@@ -144,7 +145,7 @@ Change 10,000 rows to 100,000 there. The spacer grows from 320,000 to 3,200,000
 px, and the DOM still holds 12.
 
 One limit is easy to miss. Browsers store positions in fixed-size numbers, so a
-box cannot be arbitrarily tall. Their source code puts the ceiling near 33.5
+box cannot be arbitrarily tall. Their source code puts the ceiling near 33.6
 million pixels in Chromium and WebKit, and near 17.9 million in Gecko, the
 engine of Firefox[^engines].
 
@@ -366,10 +367,10 @@ The evidence is thinner than the advice. One lab experiment had 16 participants,
 all university students, try four designs on a prototype site. Task times and
 errors did not differ in a statistically significant way. Preferences did. For
 browsing without a goal, they recommended infinite scroll most. For finding a
-specific item, they recommended "Load more" most and infinite scroll
-least[^sharma]. Nielsen Norman Group, a usability consultancy, advises against
-infinite scroll for finding or comparing items. It names lost places, an
-unreachable footer and trouble for keyboard users[^nng].
+specific item, they recommended "Load more" most, with plain pagination close
+behind, and infinite scroll least[^sharma]. Nielsen Norman Group, a usability
+consultancy, advises against infinite scroll for finding or comparing items. It
+names lost places, an unreachable footer and trouble for keyboard users[^nng].
 
 Infinite scroll has also become a regulatory question. In December 2026 the
 European Commission fined TikTok €1.91 billion under the Digital Services Act
@@ -414,7 +415,8 @@ tickets, so a server-side search and pages of 100 rows solve the real task with
 view to follow a sequence of events.
 
 **Step 3 — Try the CSS rule.** `content-visibility: auto` keeps find in page,
-but the filter change still creates all 160,000 elements. It is not enough here.
+but opening the log or clearing a filter still creates all 160,000 elements. It
+is not enough here.
 
 **Step 4 — Window it.** Rows are one line with a fixed 36 pixels. At a scroll
 position of 360,000 pixels, rows 10,000 to 10,019 are in view. With an overscan
@@ -433,8 +435,8 @@ be shortened, nine rows cover it, for 38 rows in the DOM[^script].
 
 **What this did not solve.** All 20,000 records are still in memory, and loading
 them takes time. The browser's own find still misses rows, so the search field
-has to be easy to discover. In one sentence: windowing holds the DOM at 240
-elements, and every browser feature it removes has to be rebuilt or declared
+has to be easy to discover. In one sentence: windowing holds the DOM at about
+240 elements, and every browser feature it removes has to be rebuilt or declared
 missing.
 
 ## In an interview
@@ -502,8 +504,8 @@ can be suppressed when rows are repositioned.
 [^chrome]:
     Jeremy Wagner. "How large DOM sizes affect interactivity, and what you can
     do about it." web.dev, 2023.
-    <https://web.dev/articles/dom-size-and-interactivity>. Connor Clark. "DOM
-    size." Chrome for Developers, 2025.
+    <https://web.dev/articles/dom-size-and-interactivity>. Connor Clark.
+    "Optimize DOM size." Chrome for Developers, 2025.
     <https://developer.chrome.com/docs/performance/insights/dom-size>
 
 [^rng]:

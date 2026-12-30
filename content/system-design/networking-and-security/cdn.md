@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [caching, networking, latency, http, performance]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [CDN, content delivery network]
 terms:
   Edge server: "#edges-and-the-origin"
@@ -169,15 +169,17 @@ instead. Akamai reports origin offload in the high 90s percent this way, even
 for very large libraries. The origin also keeps connections to a few dozen
 parents instead of hundreds or thousands of edges[^akamai].
 
-An _origin shield_ is one layer that every request to the origin passes through.
-The shield consolidates requests for an object it lacks, so as few as one
-reaches the origin[^cf-shield]. That is
+An _origin shield_ is one more cache layer in front of the origin, which the
+other caches fetch through. In CloudFront, requests made in the origin's own
+Region bypass it. The shield consolidates requests for an object it lacks, so as
+few as one reaches the origin[^cf-shield]. That is
 [request coalescing](../reliability/cache-stampede.md#coalescing-inside-one-process),
 done by the CDN. The price is a hop on every miss, which is short if the shield
 sits near the origin. You also lose a little hit ratio. A copy from the shield
-carries an `Age`, the time since the origin produced it[^rfc9111], so it expires
-at the edge when the shield's copy does. If an edge fetches a 60 s object when
-the shield's copy is 50 s old, it can reuse it for only 10 s.
+carries an `Age`, the time since the origin produced or last validated
+it[^rfc9111]. So it expires at the edge when the shield's copy does. If an edge
+fetches a 60 s object when the shield's copy is 50 s old, it can reuse it for
+only 10 s.
 
 ### Purging and versioned names
 
@@ -209,18 +211,19 @@ counts the round trips saved.
 
 _Edge compute_ runs your code at the edge. Cloudflare Workers runs it in V8
 isolates. A request that reaches any Cloudflare data center invokes the handler
-there. An isolate starts around a hundred times faster than a Node process in a
-container[^workers]. It suits small logic on each request, such as redirects,
+there. An isolate can start around a hundred times faster than a Node process in
+a container[^workers]. It suits small logic on each request, such as redirects,
 header rewrites, or picking a variant. Anything that needs the origin's data
 still pays the trip.
 
 ### Security at the edge
 
-An anycast network spreads a botnet's traffic over all its data centers instead
-of onto one machine[^cf-anycast]. In 2009 Akamai absorbed more than 200 Gbps
-aimed at U.S. government sites, which stayed online[^akamai]. A web application
-firewall at the edge filters requests by rules on IP address, path, headers, and
-body before they reach the origin[^cf-waf].
+An anycast network spreads a distributed botnet's traffic over its data centers
+instead of onto one machine[^cf-anycast]. In 2009 Akamai absorbed more than 200
+Gbps aimed at U.S. government sites, and the ones it delivered stayed
+online[^akamai]. A web application firewall at the edge filters requests by
+rules on IP address, path, headers, and body before they reach the
+origin[^cf-waf].
 
 ## Trade-offs
 
@@ -294,12 +297,12 @@ and the origin sees 7.6 per second. Asia's mean round trip falls to 29.5 ms.
 Oceania, with the thinnest traffic, hits only 84.7% of the time. Its mean is
 45.7 ms, which is still about a fifth of 215.
 
-**Step 3 — Fix the cache key.** Marketing links add `?utm_campaign=` with 20
-values. If the key keeps them, they cut the hit ratio to 58.9% and send 49.3
-requests per second to the origin, for identical bytes. So strip the parameter
-at the edge. The cart badge in the header is the other trap. Fetch it in a
-separate call marked `Cache-Control: private`, so that the cached page is the
-same for everyone.
+**Step 3 — Fix the cache key.** Suppose every request carries a `?utm_campaign=`
+from a marketing link, with one of 20 values. If the key keeps them, they cut
+the hit ratio to 58.9% and send 49.3 requests per second to the origin, for
+identical bytes. So strip the parameter at the edge. The cart badge in the
+header is the other trap. Fetch it in a separate call marked
+`Cache-Control: private`, so that the cached page is the same for everyone.
 
 **Step 4 — Decide freshness.** A 600 s TTL would lift the hit ratio to 99.3%,
 with prices up to ten minutes stale. Keep pages at 60 s, tag each with a

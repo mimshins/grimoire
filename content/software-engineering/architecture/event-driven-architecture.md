@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [architecture, distributed-systems, messaging]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 aliases: [EDA, event-driven]
 terms:
   Event notification: "#event-notification"
@@ -163,11 +163,12 @@ go[^aws-guide].
 
 ### Event contracts
 
-The schema of an event and the meaning of its fields are the only
+The schema of an event and the meaning of its fields are the
 [coupling](../code-design/coupling-and-cohesion.md#kinds-of-coupling) between a
-producer and its consumers. So the producer owns both and runs the process for
-changing them. An _event contract_ is that agreement written where a machine can
-check it.
+producer and its consumers. A thin event adds the API that consumers call back.
+The producer owns the schema and its meaning, and runs the process for changing
+them[^aws-blog]. An _event contract_ is that agreement written where a machine
+can check it.
 
 Consumers deploy on their own schedules, and old events may still sit in the
 broker. So a change has two directions to survive. A _schema registry_ stores
@@ -183,7 +184,8 @@ To tell the first two apart, ask which is newer, the reader or the data. The
 order team adds an optional `giftNote`. If the warehouse upgrades first, it
 reads yesterday's events, which have no note. That is the backward case. If
 email still has the old schema when the first note arrives, that is the forward
-case.
+case. Forward alone does not cover old events. So consumers upgrade only when no
+event with the old schema is left to read[^confluent].
 
 Confluent's registry defaults to backward, so that a consumer can rewind to the
 start of a topic. Plain modes compare only with the previous version, and the
@@ -223,8 +225,9 @@ So make the flow observable from the start:
   often serves).
 - Carry
   [trace context](../../system-design/operations/observability.md#correlation-trace-ids-and-exemplars)
-  inside the event. CloudEvents has a `traceparent` extension that holds the
-  trace that started the flow, across any number of hops[^ce-trace].
+  inside the event. CloudEvents has a `traceparent` extension for this. It holds
+  the trace in which that event was first sent, however many hops the event
+  takes[^ce-trace].
 - Keep one list, in the registry or a catalog, of who publishes and who
   subscribes to each type.
 - Alert on the business outcome, not only on services: orders placed an hour ago
@@ -478,8 +481,8 @@ What decides it is what travels, not the broker, which delivers in both cases.
     <https://d1.awsstatic.com/psc-digital/2022/gc-300/event-driven-architectures-aws-guide/Event-Driven-Architectures-AWS-Guide.pdf>
 
 [^aws-blog]:
-    Amazon Web Services. "Best practices for implementing event-driven
-    architectures in your organization." AWS Architecture Blog.
+    Emanuele Levi. "Best practices for implementing event-driven architectures
+    in your organization." AWS Architecture Blog, 2023.
     <https://aws.amazon.com/blogs/architecture/best-practices-for-implementing-event-driven-architectures-in-your-organization>
 
 [^cloudevents]:

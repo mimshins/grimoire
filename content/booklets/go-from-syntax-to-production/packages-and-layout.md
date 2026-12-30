@@ -111,7 +111,7 @@ gives you, and its name is the sign on the door.
 
 "Utils" is a poor sign. Nothing you could write is clearly out of place behind
 it. Sameer Ajmani, writing for the Go team, warns that such packages collect
-dependencies over time, and make builds slower than they need to be.[^names]
+dependencies over time, and can make builds slower than they need to be.[^names]
 Every package that wants one small function gets the whole collection, and
 whatever the collection imports.
 
@@ -505,12 +505,12 @@ If the code compiles everywhere and only behaves differently, skip all this and
 write `if runtime.GOOS == "windows"`. The compiler then checks both branches,
 wherever you are.
 
-Any other word in a constraint is a tag that you switch on with `-tags`. The
-wrong code in this book is behind `//go:build broken`.
-[Chapter 21](./testing.md) hides tests that need a database behind
-`integration`. Mind what this does to your tools. `go vet`, the linters, and
-your editor see one combination of tags at a time. Whatever is behind another
-one rots unless something in CI checks it:
+Go sets a few more words itself, such as `cgo` and `go1.27`.[^constraints] Any
+other word in a constraint is a tag that you switch on with `-tags`. The wrong
+code in this book is behind `//go:build broken`. [Chapter 21](./testing.md)
+hides tests that need a database behind `integration`. Mind what this does to
+your tools. `go vet`, the linters, and your editor see one combination of tags
+at a time. Whatever is behind another one rots unless something in CI checks it:
 
 ```sh
 $ GOOS=windows go vet ./layout/pause
@@ -882,7 +882,7 @@ issues:
 
 Each of the eight additions stands for a decision this book has made, so that
 nobody has to repeat it in a review. `exhaustive` looks only at an ordinary
-`switch` unless you ask for more.[^gl-reference] We want the type switches of
+`switch` unless you ask for more.[^gl-settings] We want the type switches of
 [chapter 3](./structs-methods-interfaces.md) checked as well, so we ask. The
 last block needs explaining. By default golangci-lint shows at most 50 findings
 per linter, three with the same text, and one per line of code.[^gl-reference]
@@ -919,7 +919,7 @@ findings/roster.go:49:2: SA4006: this value of err is never used (staticcheck)
 ```
 
 The paths are relative to the configuration file. The body that isn't closed is
-in a third function, which waits for a server to come up. It leaks a connection
+in another function, which waits for a server to come up. It leaks a connection
 for every answer, and a server that is still starting may give a good many.
 
 Not all seven are bugs. The `Fprintln` writes to a `bufio.Writer`, which
@@ -952,7 +952,7 @@ board/board.go:47:2: ineffectual assignment to rows (ineffassign)
 * ineffassign: 1
 ```
 
-The second is the one Tomasz would have met. When an order is withdrawn, its row
+The second is the one Tomasz would have met. When an offer is withdrawn, its row
 has no color and no word, and on a dark screen that looks like no row at all.
 The first keeps the old JSON package out. The last is a line we've all written.
 Nothing reads `rows` after it, so the garbage collector could have had them
@@ -1358,6 +1358,11 @@ Solutions are in [appendix A](./solutions.md).
     golangci-lint,
     [_Configuration File_](https://golangci-lint.run/docs/configuration/file/),
     documentation for v2.16.0, 2026.
+
+[^gl-settings]:
+    golangci-lint,
+    [_Settings_](https://golangci-lint.run/docs/linters/configuration/), page on
+    linters, entry `exhaustive`, documentation for v2.16.0, 2026.
 
 [^bufio]:
     The Go Authors, [_Package bufio_](https://pkg.go.dev/bufio#Writer), type

@@ -6,7 +6,7 @@ summary:
 type: role
 status: reviewed
 tags: [postgresql, audit-log, change-data-capture, triggers]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: 18
 terms:
   audit log: "#how-it-works"
@@ -465,9 +465,10 @@ ERROR:  must be owner of table menu_items
 ```
 
 The price changed and the entry is there, with `menu_service` in the `db_user`
-column. That column and `actor` deserve different amounts of trust. Once the
-role has a password, Postgres checks the first one for every connection. The
-second is what the application told us, and an attacker who can run SQL as
+column. That column and `actor` deserve different amounts of trust. Where the
+server asks for a password, Postgres has checked the first one for every
+connection. (Our container asks for none when `psql` runs inside it.) The second
+is what the application told us, and an attacker who can run SQL as
 `menu_service` can claim to be Selma. Keep both, and when they disagree, believe
 the first.
 
@@ -947,8 +948,8 @@ FROM pg_replication_slots;
 ```
 
 Alert on `keeps`, and on any `wal_status` other than `reserved` or `extended`.
-For a lost slot `keeps` is empty, so an alert on that alone would go quiet at
-the moment you lose data.
+For a slot that was lost to the size limit, `keeps` is empty. An alert on that
+alone would go quiet at the moment you lose data.
 
 `unread_for` tells you that nobody calls. It can't tell you that a reader calls
 and fails every time, because each look at the slot resets it. Only `keeps`

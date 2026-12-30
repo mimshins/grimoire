@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [testing]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [testing strategy, test levels, automated testing]
 terms:
   Regression test: "#what-a-test-tells-you"
@@ -43,12 +43,13 @@ exactly 50 euros pays for shipping.
 Every change can break something that worked yesterday. A person can click
 through the application after each change, but that is slow and people skip
 steps. _Automated tests_ are programs that run your code and compare what
-happens with what should happen, so a machine repeats the checking for free.
+happens with what should happen, so a machine repeats the checking.
 
-The checking is free and the tests are not. Each one has to be written, run and
-updated. A test can also be _flaky_, which means it passes and fails on the same
-code. Google's engineers report that tests begin to lose value as flakiness
-approaches 1% of runs, because people stop trusting failures[^size].
+The repeating is automatic, but the tests are not free. Each one has to be
+written, run and updated. A test can also be _flaky_, which means it passes and
+fails on the same code. Google's engineers report that tests begin to lose value
+as flakiness approaches 1% of runs, because people stop trusting
+failures[^size].
 
 So the useful question is which tests to have. A suite of many browser tests can
 take an hour and fail at random. A suite that only checks single functions can
@@ -120,16 +121,16 @@ Size and scope usually grow together, but they are separate choices. Scope asks
 how much code is checked, and size asks what the test may use. A test can cross
 many parts of your code and stay small, if the database and the provider are
 in-memory stand-ins. A test of one query is medium if it needs a real database
-server. Google prefers the smallest size that can test a given piece of
-behavior, whatever its scope, because speed and repeatability depend mostly on
-size[^size].
+server on the same machine. Google prefers the smallest size that can test a
+given piece of behavior, whatever its scope, because speed and repeatability
+depend mostly on size[^size].
 
 Small has a price, because a stand-in can be wrong. The person who writes a
 _mock_, a scripted stand-in, may misunderstand the real service. The real
 service can also change later while the mock stays the same[^large]. Some faults
 also live outside the code, in configuration. Google reported in 2020 that
 configuration changes were the main cause of its major outages, and unit tests
-cannot check them[^large]. Larger tests exist to be closer to the real
+alone cannot check them[^large]. Larger tests exist to be closer to the real
 system[^large].
 
 ### The pyramid and its critics
@@ -329,7 +330,8 @@ and cures.
 **The situation.** You own a checkout service with the parts in the first
 diagram. Orders of 50 euros or more ship free. You want a suite that runs on
 every change. The ten bugs, test counts, run times and false-failure rates below
-are givens of the exercise, not measurements.
+are givens of the exercise, not measurements. Assume that the tests run one
+after another and fail independently.
 
 | Level       | Few, many | Time per test | Fails a correct change, per test |
 | ----------- | --------- | ------------- | -------------------------------- |
@@ -414,8 +416,8 @@ system fails. Large tests catch that, but they are slow and flaky more often.
 - **What coverage do you require?** Use it to find gaps, and give evidence that
   a percentage is a weak target[^coverage].
 - **Do you practice TDD?** Say what you do and why. Mention that industrial case
-  studies saw fewer defects[^nagappan], while controlled studies of test order
-  saw little difference[^santos][^fucci].
+  studies saw fewer defects[^nagappan], while studies of test order on small
+  tasks saw little difference[^santos][^fucci].
 - **How do you test code that has no tests?** First write
   [tests that record what it does today](../code-design/refactoring.md#code-without-tests),
   then change it in small steps.
@@ -423,10 +425,11 @@ system fails. Large tests catch that, but they are slow and flaky more often.
 ## Self-check
 
 <details>
-<summary>A test runs one function, but that function reads from a real database server. What are its scope and size?</summary>
+<summary>A test runs one function, but that function reads from a real database server on the same machine. What are its scope and size?</summary>
 
 Its scope is narrow and its size is medium. It checks little code, but it needs
-a second process and makes blocking calls.
+a second process and makes blocking calls. With the server on another machine,
+the test is large.
 
 </details>
 

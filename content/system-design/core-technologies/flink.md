@@ -6,7 +6,7 @@ summary:
 type: technology
 status: reviewed
 tags: [streams, stream-processing, fault-tolerance, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 covers: Apache Flink 2.4
 aliases: [Apache Flink]
 terms:
@@ -46,12 +46,12 @@ it already counted the event in its hands. This is the
 [at-least-once problem](../core-concepts/message-queues.md#delivery-guarantees).
 
 Flink fills that gap. It runs a program as a parallel dataflow and manages its
-state. It promises that the state always looks as if Flink applied every input
-record exactly once, however often machines
-fail[^carbone-bulletin][^flink-stateful]. It sits between a replayable log, such
-as [Kafka](./kafka.md), and the stores or topics that receive its results.
-[Batch](../data-and-storage/batch-processing.md) input runs on the same engine,
-as a stream that ends[^flink-stateful].
+state. Its promise needs checkpoints switched on and an input it can replay. The
+state then looks as if Flink applied every input record exactly once, however
+often machines fail[^carbone-bulletin][^flink-stateful]. It sits between a
+replayable log, such as [Kafka](./kafka.md), and the stores or topics that
+receive its results. [Batch](../data-and-storage/batch-processing.md) input runs
+on the same engine, as a stream that ends[^flink-stateful].
 
 ## How it works
 
@@ -121,9 +121,9 @@ job[^flink-stateful].
    of it belong to checkpoint _n_, and records behind it belong to the next.
 3. An operator that received barrier _n_ on all its inputs snapshots its state
    and forwards the barrier. It stores the snapshot in the background.
-4. When every sink sees barrier _n_, the checkpoint is complete. It holds a
-   position per source and a snapshot per operator, all for the same instant of
-   the input.
+4. When every sink has seen barrier _n_ and every snapshot is stored, the
+   checkpoint is complete. It holds a position per source and a snapshot per
+   operator, all for the same instant of the input.
 
 An operator with several inputs must _align_ them. That includes every subtask
 after a `keyBy`, which all the upstream subtasks feed. Once barrier _n_ arrives
@@ -191,8 +191,8 @@ outside.
 ### Savepoints
 
 A _savepoint_ is a checkpoint a person asks for. Flink does not delete it when
-newer checkpoints complete. It is the supported way to stop a job and start a
-changed one, with new code, a new Flink version, or a new
+newer checkpoints complete. You use it to stop a job and start a changed one,
+with new code, a new Flink version, or a new
 parallelism[^flink-stateful][^flink-savepoints]. Savepoints are always aligned.
 By default they use a canonical format that favors compatibility across
 versions, schemas, and backends over speed[^flink-stateful][^flink-savepoints].
@@ -251,9 +251,10 @@ log. See [Backpressure](../reliability/backpressure.md#credits-demand-and-pull).
 - **Key skew.** All records of one key go to one subtask[^carbone-vldb], so a
   hot key is a hot subtask and more parallelism does not help. This is the
   [hot-shard problem](../core-concepts/sharding.md#hot-shards-and-skew).
-- **Late events are dropped.** Allowed lateness defaults to zero. Flink discards
-  anything later unless the job routes it to a side output[^flink-windows]. The
-  job looks healthy, and its counts are too low.
+- **Late events are dropped.** Allowed lateness defaults to zero. Once the
+  watermark passes a window's end plus that allowance, Flink discards the
+  window's later events. Only a side output keeps them[^flink-windows]. The job
+  looks healthy, and its counts are too low.
 - **Sinks leak the replay.** Appends to a sink that is neither idempotent nor
   transactional repeat after every recovery[^carbone-vldb]. A long checkpoint
   plus a slow restart can leave a Kafka transaction open past Kafka's
@@ -363,8 +364,10 @@ events to a side output and audit them. The rule itself has a gap: three
 payments at 12:00:50 and three at 12:01:10 fall in two windows, so no alert
 fires. Overlapping
 [sliding windows](../data-and-storage/stream-processing.md#windows) can catch
-such a burst, at the price of more state. The 30-second watermark delay is a
-floor on detection time that only better-ordered input removes. The block itself
+such a burst, at the price of more state. By default a window fires only when
+the watermark passes its end, so the 30-second delay adds to every detection. A
+custom trigger that fires on the sixth payment removes that
+wait[^flink-windows]. It is safe because the count only grows. The block itself
 also happens in another system, and it is safe only because it is idempotent.
 
 **The result.** One job runs at parallelism 32 with about 360 MB of heap state,

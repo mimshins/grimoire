@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 
 // Claude Sonnet 5.6 and gpt-6.2-sol list the same four rates, per million tokens.
+// Above 272,000 input tokens, gpt-6.2-sol charges the whole request at its long rates.
 const price = { input: 2, write: 2.5, read: 0.1, output: 10 };
 // AWS Fargate, Linux/x86, US East: per vCPU-second and per GB-second.
 const machinePerSecond = 4 * 0.000011244 + 8 * 0.000001235; // 4 vCPU, 8 GB
@@ -98,6 +99,20 @@ console.log(
   "after min",
   Math.round((n * turnSeconds) / 60),
 );
+// The same runaway task on gpt-6.2-sol, request by request.
+const longFrom = 272_000;
+let spent = 0;
+let solTurn = 0;
+while (spent < 5) {
+  const total = start + growth * solTurn;
+  const written = solTurn === 0 ? start : growth;
+  const long = total > longFrom;
+  const prompt = written * price.write + (total - written) * price.read;
+  spent +=
+    (prompt * (long ? 2 : 1) + output * price.output * (long ? 1.5 : 1)) / 1e6;
+  solTurn++;
+}
+console.log("$5 cap hit on gpt-6.2-sol at turn", solTurn);
 console.log(
   "rewrite of the final context after a resume $",
   ((task.written * price.write) / 1e6).toFixed(2),

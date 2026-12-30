@@ -28,10 +28,10 @@ under I. Where several chapters are named, the first one owns the word.
   [Chapter 3](./structs-methods-interfaces.md#what-an-interface-can-hold).
 - **aggregate**: Objects that have to be consistent as a whole at every commit.
   [Chapter 24](./architecture.md#how-much-domain-driven-design).
-- **allocation**: Taking memory from the heap, or splitting an amount so that
-  the parts add up exactly.
-  [Chapter 26](./inside-go.md#a-pointer-isnt-an-allocation),
-  [chapter 13](./publishing-a-library.md#three-people-split-a-bill).
+- **allocation**: Splitting an amount so that the parts add up exactly, or
+  taking memory from the heap.
+  [Chapter 13](./publishing-a-library.md#three-people-split-a-bill),
+  [chapter 26](./inside-go.md#a-pointer-isnt-an-allocation).
 - **allocation profile**: Counts what was allocated, whether it still lives or
   not.
   [Chapter 27](./profiling-and-performance.md#many-small-strings-and-where-we-stopped).
@@ -78,8 +78,9 @@ under I. Where several chapters are named, the first one owns the word.
   [Chapter 22](./fuzzing-benchmarks-synctest.md#forty-five-seconds-in-no-time).
 - **buffered channel**: A channel with room for a fixed number of values.
   [Chapter 8](./goroutines-channels-select.md#how-big-should-the-buffer-be).
-- **`bufio.Scanner`**: Reads a file line by line, and stops for good at a line
-  over 64 KB. [Chapter 15](./files-and-streams.md#the-notes-stop-at-1912).
+- **`bufio.Scanner`**: Reads a file line by line. Unless you give it a larger
+  buffer, it stops for good at a line over 64 KB.
+  [Chapter 15](./files-and-streams.md#the-notes-stop-at-1912).
 - **build constraint, build tag**: The file name ending or `//go:build` line
   that decides whether a file is compiled.
   [Chapter 7](./packages-and-layout.md#the-file-that-wasnt-there),
@@ -215,8 +216,8 @@ under I. Where several chapters are named, the first one owns the word.
 - **Deprecated**: The word that starts a comment telling users to move.
   [Chapter 13](./publishing-a-library.md#telling-people-to-leave).
 - **dictionary**: A table that tells shared generic code about the real type.
-  [Chapter 5](./generics.md#what-the-compiler-makes-of-it),
-  [chapter 26](./inside-go.md#a-type-parameter-can-carry-a-method-address).
+  [Chapter 26](./inside-go.md#a-type-parameter-can-carry-a-method-address),
+  [chapter 5](./generics.md#what-the-compiler-makes-of-it).
 - **digest**: The hash that names one exact image, where a tag can move.
   [Chapter 29](./building-shipping-running.md#what-stands-in-production).
 - **distroless**: Base images without a shell or a package manager.

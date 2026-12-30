@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [databases, analytics, storage]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [data lake, lakehouse, data lakehouse]
 terms:
   Data lake: "#files-instead-of-tables"
@@ -189,8 +189,8 @@ and the formats get it in two places:
   existing key[^s3-conditional]. Delta Lake 4.5 for Spark (December 2026) uses
   it when the S3 client library supports it. Older setups that write from
   several clusters coordinate through a DynamoDB table[^delta-storage]. Every
-  writer must cooperate, because a plain upload still
-  overwrites[^s3-conditional].
+  writer must cooperate, because a plain upload still overwrites, unless a
+  bucket policy enforces the condition[^s3-conditional].
 - **In a catalog.** A _catalog_ is a service that maps table names to their
   current state. Iceberg commits by asking it to swap the pointer from the old
   metadata file to the new one[^iceberg]. Delta Lake's catalog-managed tables
@@ -283,7 +283,8 @@ database.
 
 - Iceberg expires snapshots, then deletes files that no remaining snapshot
   needs[^iceberg-maintenance]. A named _tag_ or _branch_ keeps its snapshot
-  retained, until the name itself passes an age limit if you set one[^iceberg].
+  retained. If you set an age limit for the name, it lasts until the snapshot is
+  older than that limit[^iceberg].
 - Delta Lake runs `VACUUM`, which is not automatic. It deletes data files that
   are older than the retention period, 7 days by default, and no longer in the
   table. Time travel past that point is lost[^delta-vacuum].

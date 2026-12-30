@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [code-design, fault-tolerance, api]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [error handling strategy, exception handling]
 terms:
   Expected error: "#bugs-and-expected-failures"

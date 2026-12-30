@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [availability, fault-tolerance, overload, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 aliases: [herd effect, thundering herd problem]
 terms:
   Synchronized clients: "#synchronized-clients"
@@ -44,10 +44,11 @@ but squeezes the time. Suppose 36,000 devices each sync once an hour. On average
 that is 10 syncs a second. But if each one syncs when its clock reaches the
 hour, the first second of the hour can bring all 36,000.
 
-Engineers at Amazon studied clients that send a request once a minute from many
-servers. They found that the requests lined up in the first few seconds of each
-minute, or just after midnight for daily jobs. Once the clients jittered those
-workloads, the same work needed less server capacity[^abl-retries]. Aggregated
+Engineers at Amazon found that clients often send requests at a regular
+interval, such as once a minute. When a client has many servers, those requests
+can line up in the first few seconds of a minute, or just after midnight for
+daily jobs. Once the clients jittered those workloads, the same work needed less
+server capacity[^abl-retries]. Aggregated
 [metrics](../operations/observability.md#metrics) often hide such
 spikes[^abl-retries], so a per-minute dashboard shows a calm service. Google's
 [distributed cron](../distributed-coordination/job-scheduling.md#triggers) names
@@ -84,8 +85,8 @@ Linux offers two fixes, one per part of the herd:
 
 - **`EPOLLEXCLUSIVE`** (Linux 4.5) changes the reaction. When several epoll
   instances attach to the same file with this flag, one or more of them receive
-  the event instead of all. The manual names thundering herds as its
-  purpose[^epoll-ctl].
+  the event instead of all. The manual calls it useful against thundering herds
+  in certain scenarios[^epoll-ctl].
 - **`SO_REUSEPORT`** (Linux 3.9) removes the shared resource. Each thread binds
   its own listening socket to the same port[^socket], and the kernel spreads
   incoming connections evenly across them. Before that, with threads sharing one
@@ -232,11 +233,12 @@ Each fix below removes one part of the herd:
   fresh deployment, they all get the same share, so slow start does
   little[^envoy-slow-start].
 - **Waking one can mean waking the same one.** The first `EPOLLEXCLUSIVE` patch
-  kept waking the process at the head of the wait queue. Its author added a
-  round-robin flag to rotate the work[^lwn-epoll].
+  kept waking the process at the head of the wait queue. Its author proposed a
+  second, round-robin flag to rotate the work[^lwn-epoll], but today's manual
+  lists no such flag[^epoll-ctl].
 - **Over-provisioning is the alternative:** size for the herd instead of the
   average. It is the SRE book's first strategy for a cache-dependent
-  service[^sre-cascading], and the most expensive.
+  service[^sre-cascading], but you pay for the spare capacity all the time.
 
 ## Failure modes
 

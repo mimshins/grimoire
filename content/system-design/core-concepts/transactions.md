@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [transactions, isolation, concurrency, databases, distributed-systems]
-last-verified: 2026-11-19
+last-verified: 2026-12-30
 terms:
   ACID: "#acid-letter-by-letter"
   Dirty read: "#anomalies"
@@ -63,8 +63,11 @@ UPDATE accounts SET balance = balance + 100 WHERE id = 'B';
 COMMIT;
 ```
 
-Everything between `BEGIN` and `COMMIT` is one unit. `ROLLBACK`, a crash, or an
-error before the commit leaves both balances as they were.
+Everything between `BEGIN` and `COMMIT` is one unit. A `ROLLBACK` or a crash
+before the commit leaves both balances as they were. An error in one statement
+may not. After most errors, InnoDB undoes only the statement that
+failed[^mysql-error]. So when a statement fails, the application sends
+`ROLLBACK`.
 
 ## How it works
 
@@ -98,7 +101,7 @@ different mechanism.
 
 Full isolation costs performance, so databases let a transaction run at a weaker
 _isolation level_ instead[^mysql-iso]. The _anomalies_ a weaker level lets
-through define it. An anomaly is a specific way in which two interleaved
+through define it. An anomaly is a specific way in which interleaved
 transactions produce a result that no one-at-a-time order could.
 
 | Anomaly             | What happens                                                                                                                                                                     |
@@ -140,8 +143,8 @@ guide:
     statement, and gray statements have not run yet."
   - "**Waits** means a statement is blocked on a row lock. **Aborted** means
     the engine ended that transaction and discarded its writes."
-  - "**The right table is the data.** Committed is what a new transaction would
-    read. The columns beside it are what T1 and T2 would read right now. An
+  - "**The right table is the data.** Committed is the last committed value of
+    the row. The columns beside it are what T1 and T2 would read right now. An
     asterisk marks a transaction's own uncommitted write, and a dash a row that
     does not exist."
   - "**The square beside the outcome** is red for an anomaly, amber when a
@@ -166,9 +169,9 @@ the engine aborts T2 at that point, and a second run reads 110 and writes 130.
 The SQL standard names four levels and defines them by which of three anomalies
 each one forbids: dirty read, non-repeatable read and
 phantom[^berenson][^pg-iso]. In 1995 Berenson and his co-authors showed that
-this definition leaves out several anomalies, and a level that was by then
-common. Lost update and write skew are two of them. They drew a fuller
-table[^berenson]:
+this definition leaves out several anomalies, such as lost update and write
+skew. It also leaves out a level that some products already offered, snapshot
+isolation. They drew a fuller table[^berenson]:
 
 | Level                   | Dirty read | Non-repeatable read | Phantom   | Lost update | Write skew |
 | ----------------------- | ---------- | ------------------- | --------- | ----------- | ---------- |
@@ -191,10 +194,11 @@ definition. Three things follow from the rest.
   called _first committer wins_. The level shows none of the standard's three
   anomalies in their strict reading, and still permits write skew[^berenson].
 - **Repeatable read and snapshot isolation are not ordered.** Each allows
-  something the other forbids. The "sometimes" is one case. A snapshot never
-  shows a transaction a new row halfway through. But two transactions can each
-  check a condition over a set of rows and then insert a row the other's check
-  did not see[^berenson].
+  something the other forbids. Repeatable read with locks can show a transaction
+  a new row halfway through, and a snapshot never does. Snapshot isolation
+  permits write skew, and the read locks prevent it. The "sometimes" is a
+  phantom that both let through. Two transactions each check a condition over a
+  set of rows, then insert a row the other's check did not see[^berenson].
 
 ### What real databases do
 
@@ -202,12 +206,12 @@ The standard sets a floor: a level must prevent at least its listed anomalies
 and may prevent more[^pg-iso]. Engines use that freedom differently, so the same
 name buys different guarantees.
 
-|                      | PostgreSQL                                                                                                                                          | MySQL (InnoDB)                                                                                                                                                                     |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Default**          | Read committed[^pg-iso]                                                                                                                             | Repeatable read[^mysql-iso]                                                                                                                                                        |
-| **Read uncommitted** | Behaves as read committed, with no dirty reads[^pg-iso]                                                                                             | Dirty reads allowed[^mysql-iso]                                                                                                                                                    |
-| **Repeatable read**  | Snapshot isolation. No phantoms, but write skew remains. A write to a row that changed since the snapshot fails with a serialization error[^pg-iso] | Plain `SELECT`s read one snapshot. Locking reads, `UPDATE`, and `DELETE` work on the latest committed rows and lock the index records or ranges they scan[^mysql-iso][^mysql-read] |
-| **Serializable**     | Snapshot isolation plus tracking of read/write dependencies. It aborts instead of blocking[^pg-iso]                                                 | Repeatable read with every plain `SELECT` turned into a shared-lock read, when autocommit is off[^mysql-iso]                                                                       |
+|                      | PostgreSQL                                                                                                                                                                     | MySQL (InnoDB)                                                                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Default**          | Read committed[^pg-iso]                                                                                                                                                        | Repeatable read[^mysql-iso]                                                                                                                                                        |
+| **Read uncommitted** | Behaves as read committed, with no dirty reads[^pg-iso]                                                                                                                        | Dirty reads allowed[^mysql-iso]                                                                                                                                                    |
+| **Repeatable read**  | Snapshot isolation. A repeated query returns the same rows, but write skew remains. A write to a row that changed since the snapshot fails with a serialization error[^pg-iso] | Plain `SELECT`s read one snapshot. Locking reads, `UPDATE`, and `DELETE` work on the latest committed rows and lock the index records or ranges they scan[^mysql-iso][^mysql-read] |
+| **Serializable**     | Snapshot isolation plus tracking of read/write dependencies. The tracking adds aborts, not blocking[^pg-iso]                                                                   | Repeatable read with every plain `SELECT` turned into a shared-lock read, when autocommit is off[^mysql-iso]                                                                       |
 
 The repeatable-read row is the one that bites. In InnoDB the snapshot applies to
 `SELECT` statements, not to `UPDATE` or `DELETE`. Those two can change rows that
@@ -229,10 +233,10 @@ request then waits[^berenson]. Under
 a transaction locks everything it reads or writes, and after it releases one
 lock it takes no new one. That discipline is what guarantees
 serializability[^berenson]. The weaker levels are the same scheme with shorter
-read locks. Read committed releases a read lock as soon as the read ends, while
-every level holds write locks to the end[^berenson]. To stop phantoms, you need
-a lock on a _condition_ rather than on rows, so that it covers rows that do not
-exist yet[^berenson]. InnoDB does this with
+read locks, or none. Read committed releases a read lock as soon as the read
+ends, while every level holds write locks to the end[^berenson]. To stop
+phantoms, you need a lock on a _condition_ rather than on rows, so that it
+covers rows that do not exist yet[^berenson]. InnoDB does this with
 [next-key locks](../concurrency-and-transactions/locks-and-deadlocks.md#index-range-locks):
 a lock on an index record plus the gap before it[^mysql-lock]. How those indexes
 are built is in [Database indexing](./database-indexing.md).
@@ -241,10 +245,10 @@ are built is in [Database indexing](./database-indexing.md).
 [several versions of a row](../core-technologies/postgresql.md#heap-pages-and-tuple-versions)[^berenson],
 and a reader gets a snapshot: the versions committed at one point in time.
 Readers and writers then do not block each other[^pg-mvcc]. A fresh snapshot for
-every statement gives read committed. One snapshot for the whole transaction
-gives snapshot isolation[^pg-iso]. Writers still lock rows, so a second
-transaction that updates the same row waits for the first to commit or roll
-back[^pg-iso].
+every statement gives read committed. Snapshot isolation takes one snapshot for
+the whole transaction. It also aborts a write to a row that changed since that
+snapshot[^pg-iso]. Writers still lock rows, so a second transaction that updates
+the same row waits for the first to commit or roll back[^pg-iso].
 
 **Optimistic concurrency control.** Instead of waiting, a transaction runs
 against private copies, and the engine validates its reads and writes when it
@@ -252,8 +256,8 @@ finishes. If validation fails, the transaction is thrown away and run again. The
 bet is that conflicts are rare[^kung].
 [PostgreSQL's serializable level](../concurrency-and-transactions/serializability.md#serializable-snapshot-isolation)
 is in this spirit. It adds no blocking to snapshot isolation. It watches for
-combinations of reads and writes that no serial order could produce, and aborts
-a transaction when it finds one[^pg-iso].
+combinations of reads and writes that could lead to a result no serial order
+gives, and aborts a transaction when it finds one[^pg-iso].
 
 ### Deadlocks
 
@@ -302,11 +306,12 @@ may be old, and replaying the log repairs them. Between "on disk" and
 promises nothing about that answer. A client that simply sends the transfer
 again may move the money twice.
 
-The log also records how to undo each change. That is how the engine rolls back
-a transaction that aborts, or that was in flight during a crash[^gray81]. One
-flush can carry the commits of many concurrent transactions[^pg-wal]. The log
-protects against a crash, not against losing the disk it lives on. Surviving
-that is the job of [replication](./replication.md).
+A log can also record how to undo each change. The engine then uses it to roll
+back a transaction that aborts, or that was in flight during a crash[^gray81].
+An engine that keeps old row versions can mark the new versions as aborted
+instead[^gray81]. One flush can carry the commits of many concurrent
+transactions[^pg-wal]. The log protects against a crash, not against losing the
+disk it lives on. Surviving that is the job of [replication](./replication.md).
 
 ### Across databases
 
@@ -318,24 +323,26 @@ data decides which operations end up crossing shards (see
 
 [Two-phase commit](../concurrency-and-transactions/distributed-transactions.md#two-phase-commit)
 keeps atomicity with a coordinator that collects every participant's vote. But
-if the coordinator fails, a participant that voted yes can only wait, with its
-locks held[^gray-lamport]. Replicating the decision with consensus removes that
-single point of failure[^gray-lamport]. A
+suppose the coordinator fails after every vote is yes, before anyone hears the
+decision. Then the participants can only wait[^gray-lamport], with their locks
+held[^pg-prepare]. Replicating the decision with consensus removes that single
+point of failure[^gray-lamport]. A
 [saga](../concurrency-and-transactions/saga.md) gives up the single transaction
-instead. It is a sequence of local transactions, each with a compensating
-action, and no isolation between them[^sagas].
+instead. It is a sequence of local transactions, with a compensating action for
+each step that it may have to undo. Other transactions can see its partial
+results[^sagas].
 
 ## Trade-offs
 
 You pay for isolation in one of three currencies: waiting, aborting, or the
 engineer's attention.
 
-| Choice                                 | You get                                                                  | You pay                                                                                                                         |
-| -------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Read committed                         | No dirty reads, and readers and writers are rarely in each other's way   | Lost updates and write skew are yours to find and prevent, one code path at a time[^berenson]                                   |
-| Read committed plus explicit row locks | The specific conflict you locked cannot happen                           | Waits, deadlocks, and a missed lock is a silent bug[^pg-iso][^pg-lock]                                                          |
-| Snapshot isolation                     | A stable view for the whole transaction, with no lost updates[^berenson] | Write skew remains[^berenson]. In PostgreSQL, conflicting writers abort and must retry[^pg-iso]                                 |
-| Serializable                           | Code that is correct alone is correct under concurrency[^pg-iso]         | Aborts and retries under contention, plus the cost of tracking reads[^pg-iso] — or, with locks, more waiting and more deadlocks |
+| Choice                                 | You get                                                                                                   | You pay                                                                                                                         |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Read committed                         | No dirty reads, and readers and writers are rarely in each other's way                                    | Lost updates and write skew are yours to find and prevent, one code path at a time[^berenson]                                   |
+| Read committed plus explicit row locks | The specific conflict you locked cannot happen                                                            | Waits, deadlocks, and a missed lock is a silent bug[^pg-iso][^pg-lock]                                                          |
+| Snapshot isolation                     | A stable view for the whole transaction, with no lost updates[^berenson]                                  | Write skew remains[^berenson]. In PostgreSQL, conflicting writers abort and must retry[^pg-iso]                                 |
+| Serializable                           | Code that is correct alone is correct under concurrency, if every transaction runs at this level[^pg-iso] | Aborts and retries under contention, plus the cost of tracking reads[^pg-iso] — or, with locks, more waiting and more deadlocks |
 
 **Pessimistic or optimistic.** Locking makes the second transaction wait, while
 optimistic schemes let it run and abort it at the end. Optimism is cheap when
@@ -355,9 +362,10 @@ lives in one row or one partition. That is a [data modeling](./data-modeling.md)
 decision.
 
 **Across services.** Two-phase commit keeps all-or-nothing and holds locks until
-the decision, so one dead coordinator can stall its participants[^gray-lamport].
-A saga never blocks that way, but exposes its intermediate states and needs a
-compensating action for every step[^sagas].
+the decision[^pg-prepare], so one dead coordinator can stall its
+participants[^gray-lamport]. A saga never blocks that way, but exposes its
+intermediate states and needs a compensating action for every step that it may
+have to undo[^sagas].
 
 > [!IMPORTANT]
 > The database can abort a transaction, so it must be safe to run the
@@ -385,8 +393,8 @@ compensating action for every step[^sagas].
   [wait until the transaction commits](../concurrency-and-transactions/transactional-outbox.md)[^gray81].
 - **Long transactions.** A transaction waiting for a lock waits for as long as
   the holder stays open. So if you leave a transaction open across user input or
-  a slow call, you stall everyone who needs its rows[^pg-lock]. Long
-  transactions also touch more rows, which makes deadlocks and aborts more
+  a slow call, you stall everyone who has to change its rows[^pg-lock]. Many
+  long transactions also touch many rows, which makes deadlocks and aborts more
   likely[^sagas].
 - **Participants left in doubt.** A coordinator that dies after the prepare
   phase leaves participants unable to decide[^gray-lamport], with their locks
@@ -490,8 +498,8 @@ an ordinary one. The second order waits (in 68 of its 70 orderings, now that
 each transaction has four statements), then counts 4 and refuses. The choice
 here is the lock. One code path checks the limit, and a wait is cheaper than a
 retry when the customer clicked twice. A system with many such rules in many
-code paths should prefer serializable. There, correctness does not depend on
-finding every one[^pg-iso].
+code paths should prefer serializable, for every transaction that touches the
+data. There, correctness does not depend on finding every one[^pg-iso].
 
 **Step 5 — Check a failure: deadlock.** An exchange moves a seat from event A to
 event B and updates both rows. Two exchanges in opposite directions lock the
@@ -508,6 +516,7 @@ every other buyer of that event. So the purchase becomes a short saga[^sagas]:
 - Reserve the seat with an expiry time.
 - Charge the card.
 - Confirm, or release the seat if the charge fails or the reservation expires.
+- Refund the card if the charge succeeds after the seat was released.
 
 A retried request must not charge twice, which is the idempotency key's job (see
 [API design](./api-design.md)).
@@ -590,8 +599,9 @@ the name.
 <details>
 <summary>In two-phase commit, the coordinator crashes after every participant has voted yes. What can a participant do?</summary>
 
-Only wait. By voting yes it gave up the right to abort on its own. It cannot
-commit either, because it does not know what the coordinator decided. It stays
+Only wait, unless another participant already heard the decision and can pass it
+on. By voting yes it gave up the right to abort on its own. It cannot commit
+either, because it does not know what the coordinator decided. It stays
 prepared, holding its locks, until the coordinator recovers. That is the
 blocking problem. It is why systems that cannot afford the stall replicate the
 coordinator's decision by consensus.
@@ -680,6 +690,11 @@ message. The retry would repeat it.
 [^mysql-lock]:
     Oracle. "InnoDB Locking." MySQL 8.4 Reference Manual, section 17.7.1.
     <https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/innodb-locking.html>
+
+[^mysql-error]:
+    Oracle. "InnoDB Error Handling." MySQL 8.4 Reference Manual, section
+    17.20.5.
+    <https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/innodb-error-handling.html>
 
 [^kung]:
     Kung, Robinson. "On Optimistic Methods for Concurrency Control." ACM

@@ -602,7 +602,7 @@ function, `DecodeEvent[T any](e Event)`. The method does nothing that the
 function couldn't. It is easier to find, because an editor offers it when you
 type the dot.
 
-That is the entire argument for generic methods, and it's a decent one. A module
+That is the main argument for generic methods, and it's a decent one. A module
 whose `go` line is older doesn't get them:
 
 ```text
@@ -700,9 +700,10 @@ it. Write the loop.
 
 ## A constraint that mentions itself
 
-`time.Time` has no `<`, but it has a method `Compare`. So does `netip.Addr` (Go
-1.18),[^netip] and so might your own types. To accept them all, the constraint
-has to say "a type that can compare itself with another of the same type":
+`time.Time` has no `<`, but it has a method `Compare` (Go 1.20).[^time-compare]
+So does `netip.Addr` (Go 1.18),[^netip] and so might your own types. To accept
+them all, the constraint has to say "a type that can compare itself with another
+of the same type":
 
 ```go
 // Comparer is a type whose values can be put in order.
@@ -1252,7 +1253,8 @@ Solutions are in [appendix A](./solutions.md).
 
 [^go127]:
     The Go Authors, [_Go 1.27 Release Notes_](https://go.dev/doc/go1.27),
-    section "Changes to the language", 2026, and Nicholas Husin,
+    sections "Changes to the language" and "New encoding/json/v2 and
+    encoding/json/jsontext packages", 2026, and Nicholas Husin,
     [_Go 1.27 is released_](https://go.dev/blog/go1.27), The Go Blog, 2026.
 
 [^issue]:
@@ -1294,13 +1296,20 @@ Solutions are in [appendix A](./solutions.md).
     [`time/time.go`](https://github.com/golang/go/blob/go1.27.5/src/time/time.go),
     comment on type `Time`, Go 1.27.5.
 
+[^time-compare]:
+    The Go Authors, [_Go 1.20 Release Notes_](https://go.dev/doc/go1.20),
+    section "Minor changes to the library", entry "time", 2023.
+
 [^netip]:
     The Go Authors, [_Go 1.18 Release Notes_](https://go.dev/doc/go1.18),
     section "New net/netip package", 2022.
 
 [^rand-v2]:
-    The Go Authors, [_Go 1.22 Release Notes_](https://go.dev/doc/go1.22),
-    section "New math/rand/v2 package", 2024.
+    The Go Authors,
+    [`math/rand/v2/rand.go`](https://github.com/golang/go/blob/go1.27.5/src/math/rand/v2/rand.go),
+    type `intType`, Go 1.27.5, and
+    [_Go 1.22 Release Notes_](https://go.dev/doc/go1.22), section "New
+    math/rand/v2 package", 2024.
 
 [^blog-when]:
     Ian Lance Taylor,

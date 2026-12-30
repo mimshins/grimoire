@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [frontend, css, animation, accessibility, performance]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [CSS animation, web animation]
 terms:
   Easing function: "#transitions-and-keyframes"
@@ -418,7 +418,8 @@ mind halfway.
   after it ends. Call `commitStyles()` to write the result, then
   `cancel()`[^waapi].
 - **Duplicate transition names.** A list template gives every card the same
-  `view-transition-name`, and the transition silently does not happen[^mdn].
+  `view-transition-name`, and the transition is skipped. The user sees a plain
+  change, and the only sign is the rejected `ready` promise[^mdn].
 - **Animating what is gone.** A framework removes an element before your exit
   animation starts. The animation has to run before the removal, so the removal
   must wait for it.

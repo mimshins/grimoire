@@ -6,9 +6,10 @@ import assert from "node:assert/strict";
  * Run: `node scripts/experiments/file-sync.ts`
  *
  * How many bytes must be uploaded after a small edit to a large file, with
- * fixed-size blocks and with content-defined chunks. Scaled down: a 64 MiB file
- * and 64 KiB blocks stand for a 4 GiB file and 4 MiB blocks, so read the
- * results in blocks, not in bytes.
+ * fixed-size blocks and with content-defined chunks. Scaled down 64 times: a
+ * 16 MiB file, 64 KiB blocks, and a 64-byte overwrite stand for a 1 GiB file,
+ * 4 MiB blocks, and a 4 KiB overwrite. So read the results in blocks, not in
+ * bytes. Each trial starts the file at another offset of the random data.
  *
  * Content-defined chunking: a gear rolling hash (as in FastCDC), a boundary
  * where the hash falls under a threshold, at least 1/4 and at most 4 times the
@@ -16,11 +17,12 @@ import assert from "node:assert/strict";
  */
 import { createHash } from "node:crypto";
 
-const SIZE = 64 * 1024 * 1024;
+const SIZE = 16 * 1024 * 1024;
 const TARGET = 64 * 1024;
 const MIN = TARGET / 4;
 const MAX = TARGET * 4;
-const TRIALS = 40;
+const TRIALS = 200;
+const OVERWRITE = 64;
 
 let state = 0x9e3779b9;
 const random = () => {
@@ -31,7 +33,9 @@ const random = () => {
 };
 
 const gear = Uint32Array.from({ length: 256 }, random);
-const file = Buffer.from(Uint32Array.from({ length: SIZE / 4 }, random).buffer);
+const source = Buffer.from(
+  Uint32Array.from({ length: SIZE / 4 }, random).buffer,
+);
 
 /** Finds the end offset of every chunk. */
 type Cut = (data: Buffer) => number[];
@@ -83,46 +87,54 @@ function upload(known: Set<string>, after: Buffer, cut: Cut) {
 
 const fresh = (length: number) =>
   Buffer.from(Array.from({ length }, () => random() & 255));
-const insert = (at: number, bytes: Buffer) =>
+const insert = (file: Buffer, at: number, bytes: Buffer) =>
   Buffer.concat([file.subarray(0, at), bytes, file.subarray(at)]);
-const overwrite = (at: number, bytes: Buffer) => {
+const overwrite = (file: Buffer, at: number, bytes: Buffer) => {
   const copy = Buffer.from(file);
   bytes.copy(copy, at);
   return copy;
 };
-const anywhere = () => random() % (SIZE - 1024);
+const anywhere = () => random() % (SIZE - OVERWRITE);
 
-const edits: [string, () => Buffer, number][] = [
+const edits: [string, (file: Buffer) => Buffer][] = [
   [
-    "overwrite 1 KiB in place",
-    () => overwrite(anywhere(), fresh(1024)),
-    TRIALS,
+    `overwrite ${OVERWRITE} bytes in place`,
+    file => overwrite(file, anywhere(), fresh(OVERWRITE)),
   ],
-  ["append 1 KiB", () => insert(SIZE, fresh(1024)), 1],
-  ["insert 1 byte at the start", () => insert(0, fresh(1)), 1],
-  ["insert 1 byte anywhere", () => insert(anywhere(), fresh(1)), TRIALS],
+  [`append ${OVERWRITE} bytes`, file => insert(file, SIZE, fresh(OVERWRITE))],
+  ["insert 1 byte at the start", file => insert(file, 0, fresh(1))],
+  ["insert 1 byte anywhere", file => insert(file, anywhere(), fresh(1))],
 ];
 
 for (const [name, cut] of [
   ["fixed", fixed],
   ["content-defined", contentDefined],
 ] as const) {
-  const before = chunks(file, cut);
-  const known = new Set(before.map(chunk => chunk.id));
-  console.log(
-    `\n${name}: ${before.length} chunks, mean ${(SIZE / before.length / 1024).toFixed(1)} KiB`,
-  );
-  assert.equal(upload(known, file, cut).count, 0);
-  for (const [label, edit, trials] of edits) {
-    let count = 0;
-    let bytes = 0;
-    for (let i = 0; i < trials; i++) {
-      const result = upload(known, edit(), cut);
-      count += result.count;
-      bytes += result.bytes;
+  let pieces = 0;
+  const totals = edits.map(() => ({ count: 0, bytes: 0 }));
+  for (let i = 0; i < TRIALS; i++) {
+    const from = random() % SIZE;
+    const file = Buffer.concat([
+      source.subarray(from),
+      source.subarray(0, from),
+    ]);
+    const before = chunks(file, cut);
+    const known = new Set(before.map(chunk => chunk.id));
+    pieces += before.length;
+    if (i === 0) assert.equal(upload(known, file, cut).count, 0);
+    for (const [index, [, edit]] of edits.entries()) {
+      const result = upload(known, edit(file), cut);
+      totals[index].count += result.count;
+      totals[index].bytes += result.bytes;
     }
+  }
+  console.log(
+    `\n${name}: ${(pieces / TRIALS).toFixed(0)} chunks, mean ${((SIZE * TRIALS) / pieces / 1024).toFixed(1)} KiB`,
+  );
+  for (const [index, [label]] of edits.entries()) {
+    const { count, bytes } = totals[index];
     console.log(
-      `  ${label}: ${(count / trials).toFixed(2)} chunks, ${(bytes / trials / TARGET).toFixed(2)} target sizes to upload`,
+      `  ${label}: ${(count / TRIALS).toFixed(2)} chunks, ${(bytes / TRIALS / TARGET).toFixed(2)} target sizes to upload`,
     );
   }
 }

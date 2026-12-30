@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [frontend, accessibility, caching, latency, components]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 requires:
   - ../browser/tasks-microtasks-frames.md
   - ../components-and-state/server-state.md
@@ -183,7 +183,7 @@ to screen readers, connect the parts[^apg]:
 <input
   id="q"
   name="q"
-  type="search"
+  type="text"
   role="combobox"
   aria-expanded="true"
   aria-controls="hints"
@@ -197,6 +197,9 @@ to screen readers, connect the parts[^apg]:
 </ul>
 <p role="status">2 suggestions</p>
 ```
+
+The input is `type="text"`, because the standard for ARIA in HTML does not allow
+the `combobox` role on `type="search"`[^html-aria].
 
 The important choice is that **focus never leaves the input**. _Focus_ is the
 one element that receives key presses. The arrow keys move a highlight, and
@@ -371,11 +374,10 @@ Otherwise Enter would choose a suggestion when the reader meant to accept a
 word. The `229` test covers browsers that end composition just before that key
 event[^keydown]. See [Events in the DOM](../browser/dom-events.md).
 
-On a phone, `type="search"` with `enterkeyhint="search"` asks for a search label
-on the Enter key[^html-input]. For product codes or names,
-`autocapitalize="none"` and `autocorrect="off"` stop the keyboard from rewriting
-them. `autocorrect` has worked in all major browsers only since September
-2026[^autocorrect].
+On a phone, `enterkeyhint="search"` asks for a search label on the Enter
+key[^html-input]. For product codes or names, `autocapitalize="none"` and
+`autocorrect="off"` stop the keyboard from rewriting them. `autocorrect` has
+worked in all major browsers only since September 2026[^autocorrect].
 
 The on-screen keyboard can cover half the list. By default it may shrink only
 the _visual viewport_, the part of the page you can see, while the layout stays
@@ -420,8 +422,9 @@ browser holds the **20,000 most popular** and asks the server for the rest.
    second thread, downloads the index file and prepares it. The main thread,
    which draws the page, stays free and sends the worker each new text.
 2. At `ca`, a _binary search_ halves the sorted array until it finds the first
-   match, about 16 steps for 60,000 entries. It then reads the neighbors that
-   also start with `ca` and keeps the 8 most popular.
+   match. With three words an item, that is about 16 steps for 60,000 entries.
+   It then reads the neighbors that also start with `ca` and keeps the 8 most
+   popular.
 3. The box draws them with no timer and no request.
 4. If fewer than 8 match, or the index has not arrived, the box asks the server
    as in Solution 2. It adds the items not yet shown below the local ones.
@@ -554,7 +557,7 @@ others can read it, and it stays on a shared computer. The server path with a
 
 [^datalist]:
     WHATWG. "HTML Standard: The datalist element and the list attribute."
-    <https://html.spec.whatwg.org/multipage/form-elements.html#the-datalist-element>
+    <https://html.spec.whatwg.org/multipage/input.html#the-list-attribute>
     Accessed December 2026.
 
 [^mdn-datalist]:
@@ -572,6 +575,10 @@ others can read it, and it stays on a shared computer. The server path with a
 [^apg]:
     W3C WAI. "Combobox Pattern." ARIA Authoring Practices Guide. Accessed
     December 2026. <https://www.w3.org/WAI/ARIA/apg/patterns/combobox/>
+
+[^html-aria]:
+    W3C. "ARIA in HTML." W3C Recommendation, 2026.
+    <https://www.w3.org/TR/html-aria/>
 
 [^focus]:
     MDN. "HTMLElement: focus() method." Accessed December 2026.

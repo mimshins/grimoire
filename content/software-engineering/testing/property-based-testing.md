@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [testing, fuzzing]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [property-based testing, generative testing]
 terms:
   Property (testing): "#from-examples-to-properties"
@@ -191,8 +191,9 @@ must not crash or hang. It suits code that reads bytes from strangers, such as
 parsers, image decoders, and protocol handlers, because there a crash can be a
 security hole.
 
-Some errors, such as reading past the end of an array, do not always crash. So
-fuzzers often run with _sanitizers_, added checks that report them[^klees].
+Some errors, such as reading past the end of an array, do not always
+crash[^klees]. So fuzzers can run with _sanitizers_, added checks that report
+such errors[^klees][^ossfuzz].
 
 Purely random bytes rarely get past the first format check. **Coverage-guided
 fuzzing** fixes this with feedback. The program is usually compiled so that it
@@ -235,9 +236,8 @@ AFL++ offers a compile option that splits such comparisons into one-byte
 steps[^laf].
 
 OSS-Fuzz is Google's service that fuzzes open-source projects all the time, with
-AFL++, libFuzzer, and other engines. As of May 2025, it reported helping to find
-and fix over 13,000 vulnerabilities and 50,000 bugs across 1,000
-projects[^ossfuzz].
+AFL++, libFuzzer, and Honggfuzz. As of May 2025, it reported helping to find and
+fix over 13,000 vulnerabilities and 50,000 bugs across 1,000 projects[^ossfuzz].
 
 Fuzzing and property-based testing are close relatives. Give a fuzzer your own
 assertion, and it checks a property. Hypothesis also lets an external
@@ -266,7 +266,7 @@ with itself[^fcmodel]. For ShardStore, a storage node in Amazon S3, engineers
 used models such as a hash table in place of the on-disk index[^shard]. Random
 operation sequences included reboots and disk errors. The paper lists 16 issues
 stopped before production. Property tests caught the ten that concerned results
-and crash recovery, and a concurrency checker caught the rest[^shard].
+and crash recovery, and concurrency checkers caught the rest[^shard].
 
 ### Deterministic simulation
 
@@ -295,10 +295,11 @@ Hypothesis[^ravi]. In 40 of them it planted small changes, called _mutants_, 100
 per project, and counted which tests noticed. An average property test caught
 about 50 times as many mutants as an average unit test[^ravi]. Read that with
 care. The projects had 350 property tests and 21,222 unit tests. Together the
-unit tests caught more: 85% of all the mutants that any test caught, against 34%
-for the property tests. The study also only observed existing projects, so it
-cannot show that the technique caused the difference. A mutant is also not a
-real bug.
+unit tests caught more: 1,365 of the 1,610 caught mutants, or 85%. The property
+tests caught 467, or 29%, and some mutants were caught by both. The paper prints
+34.2% there, which is 467 divided by 1,365. The study also only observed
+existing projects, so it cannot show that the technique caused the difference. A
+mutant is also not a real bug.
 
 **What people report.** Researchers held 30 interviews with experienced users at
 Jane Street, a finance company that uses property tests heavily[^goldstein].
@@ -316,9 +317,9 @@ example-based tests where only a person can state the expected result.
 
 - **A generator that never reaches the bug.** The test passes for months.
   Inspect the generated values, and measure
-  [code coverage](./testing-strategy.md#how-much-is-enough). The ShardStore team
-  missed a bug because every test set a cache so large that the cache-miss path
-  never ran[^shard].
+  [code coverage](./testing-strategy.md#how-much-is-enough). ShardStore's
+  property tests missed a bug in a cache-miss path, because every test set a
+  very large cache. A manual code review found it[^shard].
 - **A weak property.** "It does not throw" passes for a function that returns
   nothing useful. Break the code on purpose and check that the property fails.
 - **Too many discarded inputs.** A strict filter leaves few, small cases.
@@ -544,12 +545,12 @@ control, such as time, shared state, or thread order.
     <https://drops.dagstuhl.de/storage/00lipics/lipics-vol166-ecoop2020/LIPIcs.ECOOP.2020.13/LIPIcs.ECOOP.2020.13.pdf>
 
 [^hypapi]:
-    Hypothesis. "API Reference." Version 6.178.0 documentation. Accessed
+    Hypothesis. "API Reference." Version 6.184.1 documentation. Accessed
     December 2026.
     <https://hypothesis.readthedocs.io/en/latest/reference/api.html>
 
 [^hypreplay]:
-    Hypothesis. "Replaying failed tests." Version 6.178.0 documentation.
+    Hypothesis. "Replaying failed tests." Version 6.184.1 documentation.
     Accessed December 2026.
     <https://hypothesis.readthedocs.io/en/latest/tutorial/replaying-failures.html>
 

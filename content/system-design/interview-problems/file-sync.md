@@ -7,7 +7,7 @@ summary:
 type: problem
 status: reviewed
 tags: [distributed-systems, hashing, consistency, capacity-planning]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../core-technologies/amazon-s3.md
 ---
@@ -358,18 +358,19 @@ on to the end. All 8 blocks are new. In the other lane the first chunk grows by
 one character, and its boundary still falls after `qui`. The other 7 chunks are
 the ones the server already has.
 
-A script cuts a random 64 MiB file both ways and counts what must be uploaded
-after each edit[^sim]. It uses 64 KiB pieces so that it runs in seconds. Read in
-pieces of 4 MiB and applied to the 1 GiB file, the averages are:
+A script cuts random files both ways and counts what must be uploaded after each
+edit[^sim]. To run quickly, it shrinks everything 64 times: 16 MiB files, 64 KiB
+pieces, and a 64-byte overwrite. Scaled back to the 1 GiB file and 4 MiB pieces,
+the averages of 200 trials are:
 
 | Edit                       | Fixed blocks | Content chunks |
 | -------------------------- | ------------ | -------------- |
-| Overwrite 1 KiB in place   | 4.3 MiB      | 5.4 MiB        |
-| Insert 1 byte at the start | 1 GiB        | 2.8 MiB        |
-| Insert 1 byte anywhere     | 0.57 GiB     | 5.8 MiB        |
+| Overwrite 4 KiB in place   | 4.0 MiB      | 6.4 MiB        |
+| Insert 1 byte at the start | 1 GiB        | 3.9 MiB        |
+| Insert 1 byte anywhere     | 0.53 GiB     | 6.2 MiB        |
 
-Fixed blocks win slightly on overwrites, because a change is likelier to land in
-a large chunk than a small one. Content chunks remove the cliff.
+Fixed blocks win on overwrites, because a change is likelier to land in a large
+chunk than a small one. Content chunks remove the cliff.
 
 **Saving the 1 GiB file, with a few bytes inserted:**
 
@@ -385,7 +386,7 @@ a large chunk than a small one. Content chunks remove the cliff.
 The server, index, privacy, and cleanup are those of Solution 2.
 
 - **Good at:** any local edit, including insertion and removal. Over 30 days our
-  file keeps about 1 GiB + 300 × 5.8 MiB ≈ 2.7 GiB.
+  file keeps about 1 GiB + 300 × 6.2 MiB ≈ 2.8 GiB.
 - **Costs:** more client code and processor time. Every device and every app
   version must cut identically, or identical files stop matching.
 - **Breaks when:** a save rewrites the whole file, as re-compressing or
@@ -396,9 +397,9 @@ The server, index, privacy, and cleanup are those of Solution 2.
 
 | Requirement                  | 1. Whole files              | 2. Fixed blocks          | 3. Content chunks        |
 | ---------------------------- | --------------------------- | ------------------------ | ------------------------ |
-| Small overwrite in 1 GiB     | 1 GiB, 14 min               | about 4 MiB, 3 s         | about 5 MiB, 5 s         |
-| Small insertion at the start | 1 GiB                       | 1 GiB                    | about 3 MiB              |
-| 30 days of small overwrites  | 300 GiB                     | about 2.2 GiB            | about 2.6 GiB            |
+| Small overwrite in 1 GiB     | 1 GiB, 14 min               | about 4 MiB, 3 s         | about 6 MiB, 5 s         |
+| Small insertion at the start | 1 GiB                       | 1 GiB                    | about 4 MiB              |
+| 30 days of small overwrites  | 300 GiB                     | about 2.2 GiB            | about 2.9 GiB            |
 | Resume a broken upload       | Yes, with a saved ID        | Yes, ask what is missing | Yes, ask what is missing |
 | Lose an edit, reveal files   | Neither                     | Neither                  | Neither                  |
 | To build and run             | Objects and lifecycle rules | Block index, cleanup     | The same, plus chunking  |
@@ -530,7 +531,7 @@ only leave unused bytes, which a job cleans up later.
 
 [^rsync]:
     Tridgell, Mackerras. "The rsync algorithm." Technical report, Australian
-    National University, 1998. <https://rsync.samba.org/tech_report/node2.html>
+    National University, 1996. <https://rsync.samba.org/tech_report/node2.html>
 
 [^harnik]:
     Harnik, Pinkas, Shulman-Peleg. "Side Channels in Cloud Services:

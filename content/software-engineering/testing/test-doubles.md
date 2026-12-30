@@ -6,7 +6,7 @@ summary:
 type: concept
 status: reviewed
 tags: [testing, architecture]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [mocks and stubs, mocking]
 terms:
   System under test: "#why-a-test-needs-a-stand-in"

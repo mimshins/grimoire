@@ -17,7 +17,7 @@ The entries are in reading order. They start with whether you need an agent, and
 with the loop itself. The next three cover what goes in the model's context, how
 to shrink it, and what to keep between sessions. The rest cover the software
 around the model, how tools and skills plug in, and work that needs many agents
-or many hours.
+or many hours. The last two are about agents that use a screen or a voice.
 
 - [Agents and Workflows](./agents-and-workflows.md)
 - [The Agent Loop](./agent-loop.md)
