@@ -351,7 +351,7 @@ sequenceDiagram
     W->>P: charge card
     Note over E: no lock held
     P-->>W: paid or declined
-    W->>E: lock, confirm, unlock
+    W->>E: lock, confirm or release, unlock
 ```
 
 _Figure: The worker holds the lock for two short in-memory updates and never

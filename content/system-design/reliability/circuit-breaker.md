@@ -82,8 +82,8 @@ stateDiagram-v2
     HalfOpen --> Open: probes fail
 ```
 
-_Figure: The breaker never closes on a timer alone. It leaves the open state
-only by testing the dependency with real calls._
+_Figure: The breaker never closes on a timer alone. The timer only lets it test
+the dependency with real calls, and their outcome closes it._
 
 ### The trip condition
 

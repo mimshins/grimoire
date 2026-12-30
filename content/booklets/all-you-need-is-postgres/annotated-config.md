@@ -40,8 +40,9 @@ SELECT sourcefile, sourceline, name, setting, error
 FROM pg_file_settings WHERE error IS NOT NULL;
 ```
 
-The first list has the settings that wait for a restart, and the second has the
-lines that Postgres couldn't use.[^views]
+The first list has the settings that wait for a restart, still with their old
+values. The second has the lines that Postgres couldn't use.[^views] Before the
+restart, the waiting ones are in there too, as `setting could not be applied`.
 
 ## For every instance
 

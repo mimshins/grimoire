@@ -516,7 +516,8 @@ runs, how long it takes and how often it fails wrongly.
 [^rafique]:
     Yahya Rafique and Vojislav B. Mišić. "The Effects of Test-Driven Development
     on External Quality and Productivity: A Meta-Analysis." IEEE Transactions on
-    Software Engineering 39(6), 2013. <https://doi.org/10.1109/TSE.2012.28>
+    Software Engineering 39(6), 2013 (abstract).
+    <https://doi.org/10.1109/TSE.2012.28>
 
 [^santos]:
     Adrian Santos, Sira Vegas, Oscar Dieste and others. "A Family of Experiments

@@ -1222,8 +1222,9 @@ same day, expect 24 zeros and two empty results.
     ANALYZE reservations;
     ```
 
-    Run the first transaction again. This time the locks are on two pages of the
-    index, and only inserts that touch those pages conflict with yours.
+    Run the first transaction again. This time the locks are on one or two pages
+    of the index, depending on the reservations you had before. Only inserts
+    that touch those pages conflict with yours.
 
     That explains the retries. Twenty guests who read the whole table all
     conflict with each other, although they want different tables. Postgres lets
@@ -1394,7 +1395,7 @@ shorter, and it needs more attempts.
    ```
 
 3. Move the seven days to the other side. The condition on `placed_at` turns
-   from a `Filter` into an `Index Cond`, and 307 pages become 16. The last
+   from a `Filter` into an `Index Cond`, and 302 pages become 11. The last
    condition compares two columns, so no index of ours helps with it. It doesn't
    need to, since only a handful of rows are left to check.
 
@@ -1407,8 +1408,9 @@ shorter, and it needs more attempts.
 
 4. The join makes 195,525 rows, one per order, and `DISTINCT` then throws away
    all but 77,261. We asked whether an order exists, so say that. Both versions
-   read about 13,550 pages. What's gone is the step that collects and removes
-   the copies, with the 6 MB of memory it used.
+   read about 13,350 pages. What's gone is the step at the end that removes the
+   copies, with the 6 MB of memory it used. Depending on its last sample, the
+   planner may still collect the user ids before the join, in 4 MB.
 
    ```sql
    SELECT u.id, u.email
@@ -1684,7 +1686,7 @@ the chapter has used all four indexes already.
    moment. The standby has the whole log on its disk. It still has to apply 50
    MB of it before it can take writes, which is a matter of seconds.
 
-6. The sum is 4.15 against 8.16. Give the board about 400 rows and the
+6. The sum is 4.15 against 8.16. Give the board about 430 rows and the
    sequential scan costs more than the index, which hardly gets dearer as the
    table grows. Or set `random_page_cost` to 1.1, and the index wins at 172 rows
    already:
@@ -1742,15 +1744,15 @@ the chapter has used all four indexes already.
    WHERE n_tup_upd > 0;
    ```
 
-3. Without the index the board ends at 40 kB. With it we got 5 MB in one run and
-   10 MB in another, and 1.6 MB of index for 172 rows. No update can be HOT now,
-   so every version needs its own index entries, and pruning can't remove the
-   line pointers those lead to. The pages fill up with them until autovacuum
-   comes by, and how often it did explains the two results. In one of the runs
-   the primary key stayed at 16 kB, although it got just as many new entries.
-   Postgres can tell that the same `order_id` keeps coming back, and clears out
-   the old entries before it splits a leaf. In the index on `eta` every entry
-   has a new value, so there is nothing to recognize.
+3. Without the index the board ends at 40 kB. With it we got 4752 kB, and 1640
+   kB of index for 172 rows. No update can be HOT now, so every version needs
+   its own index entries, and pruning can't remove the line pointers those lead
+   to. The pages fill up with them until autovacuum comes by. The primary key
+   stayed at 16 kB, although it got just as many new entries. Postgres can tell
+   that the same `order_id` keeps coming back, and clears out the old entries
+   before it splits a leaf. In the index on `eta` every entry has a new value,
+   so there is nothing to recognize. If you see 10 MB with the index and without
+   it, the standby still sends its feedback, and nothing could be pruned.
 
    ```sql
    \i /code/internals/setup.sql
@@ -1804,8 +1806,8 @@ the chapter has used all four indexes already.
    second. The page copies after the checkpoint are there, but spread over a
    thousand updates of the same page they hardly show. The single `UPDATE` of
    all rows wrote 270 bytes per row, more than twice as much, although it has
-   only one commit record. Its new versions didn't fit on their pages, so each
-   one also needed a new index entry.
+   only one commit record. Most of its new versions didn't fit on their pages,
+   and each of those also needed a new index entry.
 
    ```sql
    \i /code/internals/setup.sql
@@ -2406,7 +2408,8 @@ that Postgres stays with the first kind. You can see what it avoids by setting
    ORDER BY priority DESC, run_at LIMIT 1 FOR UPDATE SKIP LOCKED;
    ```
 
-   If it is already past eight where you are, use `tomorrow 20:00`.
+   Postgres reads `today 20:00` in the session's time zone, which is UTC in the
+   container. If it's already past eight there, use `tomorrow 20:00`.
 
 2. Insert `send_receipt` with priority 0 and then `assign_courier` with
    priority 10. The first claim returns `assign_courier`, although it came
@@ -2870,6 +2873,8 @@ offset of its own and stays where it is.
              2000
    ```
 
+   If it says 0, ask again in a second, because the counters arrive late.
+
    The time is a fact about the refresh and not about a restaurant, so store it
    once. Let the job that refreshes the view write it to a table with one row,
    in the same transaction, and join that row into the page. If you use chapter
@@ -3138,9 +3143,11 @@ rule has to hold again from the first answer after it is back.
 
    With `Guard` still removed, freeze A for longer than the lease and let B
    finish. After `SIGCONT`, A works through the rest of its old list, and Carmen
-   ends up with 7.00. Now put `Guard` back and leave the heartbeat out. A is
-   refused at its first write. The heartbeat makes late writes rare, and `Guard`
-   makes them impossible.
+   ends up with 7.00. If B stops making progress, you froze A in the middle of a
+   write and it still holds that row's lock. `Guard`'s `transaction_timeout`
+   would have broken it. Send `SIGCONT` and try again. Now put `Guard` back and
+   leave the heartbeat out. A is refused at its first write. The heartbeat makes
+   late writes rare, and `Guard` makes them impossible.
 
 5. Server A acquires the lease for the first time, gets token 1, and freezes.
    The lease ends. Kofi's job deletes the row. Server B acquires the lease,
@@ -4035,12 +4042,12 @@ misses, run each stored query again and check that it still finds nothing.
    LIMIT 10;
    ```
 
-4. Fewer than ten, and none at all in our build. IVFFlat chooses its centers
-   anew each time, so you may get five. The setting makes the search read one of
-   the 40 lists, and few Indian dishes are in the list nearest to a soup. Drop
-   the setting, and the default reads six lists, which gave us ten results. A
-   search that is farther from everything Indian could still come up short, so
-   the safer way is to let the scan go on:
+4. Usually fewer than ten. IVFFlat chooses its centers anew each time, and four
+   builds gave us none, five, nine, and ten. The setting makes the search read
+   one of the 40 lists, and which Indian dishes are in it is luck. Drop the
+   setting, and the default reads six lists, which gave us ten results. A search
+   that is farther from everything Indian could still come up short, so the
+   safer way is to let the scan go on:
 
    ```sql
    SET ivfflat.iterative_scan = relaxed_order;
@@ -5466,7 +5473,7 @@ because a transaction may begin at the very position where the last one ended.
    ```
 
    A review that names another restaurant than its order is refused by the
-   foreign key. The query read 2,425 pages before and 61 after. The price is a
+   foreign key. The query read 2,425 pages before and 60 after. The price is a
    second unique index on a million orders, and one more column that every
    insert into `reviews` has to fill in. On a running platform, take the slow
    steps from chapter 3 and not this block.
@@ -5613,13 +5620,14 @@ one after the other, and see that something turns red each time.
    ```
 
    The order id and the customer stay out of the JSON, because anyone can call
-   this. The plan is the harder half. For restaurant 1 Postgres sorts all
-   191,808 reviews to find 21 of them, and visits about 6,100 pages. An index on
-   `reviews (created_at DESC)` spares it the sort, but it still looks up the
-   orders of 1,058 reviews, which is 4,443 pages. `reviews` doesn't know its
-   restaurant, so no index can have both the restaurant and the time. If this
-   page is busy, store `restaurant_id` in `reviews` and index
-   `(restaurant_id, created_at DESC, id DESC)`. The view hides that change, too.
+   this. The plan is the harder half. For restaurant 1 Postgres reads all
+   191,808 reviews and the restaurant's 22,308 orders to find 21 reviews, and
+   visits about 12,600 pages. An index on `reviews (created_at DESC)` lets it
+   stop early, but it still looks up the orders of 1,058 reviews, which makes
+   4,443 pages. `reviews` doesn't know its restaurant, so no index can have both
+   the restaurant and the time. If this page is busy, store `restaurant_id` in
+   `reviews` and index `(restaurant_id, created_at DESC, id DESC)`. The view
+   hides that change, too.
 
 4. The order has one dish and two payments, since the first charge failed. The
    join makes two rows, so the dish is listed twice. Build each list in a
@@ -5629,7 +5637,7 @@ one after the other, and see that something turns red each time.
    SELECT o.id, i.items, p.payments
    FROM orders AS o
    CROSS JOIN LATERAL (
-          SELECT coalesce(json_agg(json_build_object(
+     SELECT coalesce(json_agg(json_build_object(
               'dish', dish, 'quantity', quantity)
               ORDER BY line_no), '[]') AS items
      FROM api.order_items WHERE order_id = o.id

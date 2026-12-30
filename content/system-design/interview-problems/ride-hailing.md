@@ -7,7 +7,7 @@ type: problem
 status: reviewed
 tags:
   [distributed-systems, databases, concurrency, partitioning, capacity-planning]
-last-verified: 2026-12-24
+last-verified: 2026-12-30
 requires:
   - ../data-and-storage/geospatial-indexing.md
   - ../concurrency-and-transactions/atomic-operations.md
@@ -104,7 +104,7 @@ a ride gets a position every 4 seconds, so the server pushes 420,000 ÷ 4 ≈
 105,000 messages a second to phones.
 
 **How much memory for positions?** In Redis, a server that keeps data in memory,
-one entry per driver measured 31 bytes with short identifiers
+one entry per driver measured about 30 bytes with short identifiers
 (`scripts/experiments/ride-hailing.ts`). That small size needs version 8.12,
 which stores large sorted sets in a new, compact structure[^redis-812]. Redis
 8.0 took about 96 bytes an entry in a similar test
@@ -332,11 +332,11 @@ as Redis does inside one key[^geoadd].
 
 **Is it fast enough?** A test on a laptop put 50,000 drivers in one key
 (`scripts/experiments/ride-hailing.ts`). One 2 km search for 20 drivers took
-about 0.05 ms, and 50 clients wrote about 265,000 positions a second to one
-Redis server. The largest city needs 12,500 reports a second, two commands each,
-which is a tenth of that. Treat the margin as a best case. The test ran on a
-laptop, and it wrote the same point each time, which costs less than moving a
-driver.
+about 0.06 ms. Then 50 clients moved drivers to random points, about 300,000 a
+second on one Redis server. The largest city needs 12,500 reports a second, two
+commands each, which is less than a tenth of that. Treat the margin as a best
+case, because the clients ran on the same machine and no search ran at the same
+time.
 
 - **Good at:** absorbing the write flood as small in-memory updates, and keeping
   the database at trip speed. That is about six state changes a ride, at peak

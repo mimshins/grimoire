@@ -192,8 +192,9 @@ and asks `pg_stat_io` how often the log was flushed:
 you can group by `userid::regrole` instead.)
 
 There's the graph. In ten seconds the log went to the disk almost 22,000 times,
-and the customers caused about 440 of those. (The flushes are the steady number.
-How much `wal` you see depends on the last checkpoint.)
+and the customers caused about 440 of those. (Each push costs about two flushes,
+so a slower machine sends fewer pushes and shows a smaller number. How much
+`wal` you see depends on the last checkpoint.)
 
 Now look at what the customers felt. We expected to show you here how the queue
 slows down checkout, and it doesn't. We ran it five times each way. Without the
@@ -1124,8 +1125,9 @@ repeats stopped:        9
 orders without courier: 0
 ```
 
-We've run it many times. There were between 5 and 15 repeats, and the last line
-was always zero.
+We've run it many times. There were usually between 5 and 15 repeats. Once, on a
+busy machine, there were 207, because a relay that dies between the copy and the
+delete repeats its whole batch. The last line was always zero.
 
 ### What it buys
 

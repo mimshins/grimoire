@@ -10,10 +10,10 @@
  */
 const UNDO = ["minutes", "days", "weeks", "never"];
 const UNDO_LONG = [
-  "minutes (a flag or a revert)",
-  "days (a code change and a deploy)",
-  "weeks (moving data or callers)",
-  "not possible (published or destroyed)",
+  "takes minutes (a flag or a revert)",
+  "takes days (a code change and a deploy)",
+  "takes weeks (moving data or callers)",
+  "is not possible (published or destroyed)",
 ];
 const TEAMS = ["1", "2–3", "4+"];
 /** Base level for each [undo][teams] cell. */
@@ -138,7 +138,7 @@ class DecisionWeight extends HTMLElement {
       panels.forEach((panel, i) =>
         panel.toggleAttribute("data-on", i === chosen),
       );
-      readout.textContent = `Level ${chosen}, ${LEVELS[chosen].name.toLowerCase()}: undoing takes ${UNDO_LONG[u]}, teams affected: ${TEAMS[t]}, and ${open.checked ? "several designs are sensible" : "one design is obvious"}.`;
+      readout.textContent = `Level ${chosen}, ${LEVELS[chosen].name.toLowerCase()}: undoing ${UNDO_LONG[u]}, teams affected: ${TEAMS[t]}, and ${open.checked ? "several designs are sensible" : "one design is obvious"}.`;
     };
     root.addEventListener("change", render);
     render();

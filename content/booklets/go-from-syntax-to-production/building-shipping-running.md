@@ -605,8 +605,8 @@ differently.
 
 **Memory is a wall.** When the container needs more than its limit, the kernel
 kills it. The program gets no signal it could handle and writes no last words.
-We gave `dispatchd` 64 MB, which is plenty for an idle server, and had eight
-couriers sign in at the same time:
+We gave `dispatchd` 64 MB and no swap, which is plenty for an idle server, and
+had eight couriers sign in at the same time:
 
 ```text
 000 000 000 000 000 000 000 000
@@ -620,6 +620,10 @@ alone is 76 MB. No average on a dashboard shows you this. Ask which request
 needs the most memory and how many of those can run together, and choose the
 limit from that. Ours gets 256 MB, and the same eight couriers were refused for
 their wrong PIN, as they should be.
+
+To see the kill yourself, set `--memory 64m --memory-swap 64m`. With `--memory`
+alone, Docker allowed the container as much swap again. In three of our six runs
+the server then survived.
 
 Then tell Go about it. The garbage collector doesn't know the container's limit
 and may let the heap grow into the wall. `GOMEMLIMIT=230MiB` (Go 1.19) makes it
@@ -739,7 +743,7 @@ group.[^sre-canary] If one request in five fails in the new version, and it gets
 5 percent of the traffic, only one in a hundred fails overall.
 
 ```mermaid
-flowchart LR
+flowchart TD
   accTitle: Canary release
   accDescr: The proxy sends 95 percent of requests to the old version and 5 percent to the new one. The error rate and latency of both are compared, and the result decides if the share of the new version grows or falls to zero.
   C[Couriers] --> P[Proxy]

@@ -163,7 +163,7 @@ _Figure: A rule decides before a command runs and the sandbox decides while it
 runs, until someone approves a way around it._
 
 The same `npm test` takes the "allow" arrow into the sandbox, which blocks the
-connection. A no at the last diamond ends it there, and nothing leaves. A yes
+connection. A no at "Approve a retry?" ends it there, and nothing leaves. A yes
 runs the test again outside the sandbox, and the connection goes through.
 
 Try the limits on the nine actions below. The toy's rules are simpler than any

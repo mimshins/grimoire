@@ -1108,8 +1108,13 @@ WHERE c.relnamespace = 'delivery'::regnamespace
   AND c.relkind IN ('r', 'p', 'v', 'm')
   AND has_any_column_privilege('app', c.oid, 'SELECT')
   AND NOT (c.relrowsecurity AND c.relforcerowsecurity
-           AND EXISTS (SELECT FROM pg_policy AS p WHERE p.polrelid = c.oid));
+           AND EXISTS (SELECT FROM pg_policy AS p
+                       WHERE p.polrelid = c.oid  -- 0 stands for PUBLIC
+                         AND p.polroles && ARRAY[0, 'app'::regrole]::oid[]));
 ```
+
+The condition on `polroles` leaves out the policies of other roles, such as the
+one for `customer_app` in exercise 6. They don't protect anything from `app`.
 
 If you'd like more, give Selma a second restaurant. One login, two kitchens, and
 a switch in the corner of the screen.

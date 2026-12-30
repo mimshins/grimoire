@@ -158,15 +158,15 @@ copied the buyer's name into each order.
 ```figure
 name: denormalized-copies
 alt:
-  Three users and eight orders stored twice, side by side. In the normalized
-  shape a name is in the users table only. In the denormalized shape every order
-  also carries a copy of it. Reading an order marks two rows on the left and one
-  on the right. Renaming a user marks one row on the left, and the user plus
-  each of their orders on the right.
+  Three users and eight orders stored in two shapes. In the normalized shape a
+  name is in the users table only. In the denormalized shape every order also
+  carries a copy of it. Reading an order marks two normalized rows and one
+  denormalized row. Renaming a user marks one normalized row, and in the
+  denormalized shape the user plus each of their orders.
 guide:
-  - "**Each panel** holds the same three users and eight orders. The left stores
-    a user's name once. The right also copies it into every order, as
-    `user_name`."
+  - "**Each panel** holds the same three users and eight orders. The normalized
+    one stores a user's name once. The denormalized one also copies it into
+    every order, as `user_name`."
   - "**R** in front of a row means the last step read it, and **W** means the
     last step wrote it. The outline around the row repeats the tag."
   - "**The two lines under each panel** count rows for the last step, and for
@@ -182,10 +182,10 @@ guide:
 _Figure: The copy turns a two-row read into a one-row read, and a one-row rename
 into one write per order. Try a rename that stops half-way._
 
-Ada is user 1, with five orders. Renaming her writes 1 row on the left and 6 on
-the right: her user row and five copies. Stop that rename half-way, and only two
-copies have the new name. The other three orders still show the old one, and
-reading one of them gives no sign that it is wrong.
+Ada is user 1, with five orders. Renaming her writes 1 normalized row and 6
+denormalized ones: her user row and five copies. Stop that rename half-way, and
+only two copies have the new name. The other three orders still show the old
+one, and reading one of them gives no sign that it is wrong.
 
 Count the rows. With the name stored once, a read touches 2 rows and a rename 1.
 With the name copied, a read touches 1 row and a rename touches 1 + _k_, where
@@ -197,8 +197,8 @@ operations.
 type: line
 title: Records touched per operation, as renames become more common
 subtitle: 1,000 users and 12,000 orders, so a name has 12 copies on average
-labels: ["0%", "2%", "4%", "6%", "8%", "10%", "12%", "14%"]
-xLabel: Share of operations that are renames
+labels: [0, 2, 4, 6, 8, 10, 12, 14]
+xLabel: Renames, % of operations
 yLabel: Records touched
 series:
   - name: Name stored once

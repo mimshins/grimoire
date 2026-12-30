@@ -105,7 +105,7 @@ flowchart TD
     accTitle: Data flow diagram of a file upload feature
     accDescr: A browser sits outside the trust boundary. It asks the API for an upload link and sends the file to the file store. Inside the boundary the API writes a record, and a preview worker reads each file and writes a preview.
     U["User's browser"]
-    subgraph B["Trust boundary: your cloud"]
+    subgraph B["Trust boundary"]
         A("API")
         D[("File records")]
         S[("File store")]

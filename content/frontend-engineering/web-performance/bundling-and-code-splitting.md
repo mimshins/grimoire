@@ -418,8 +418,8 @@ series:
 source: "`scripts/experiments/bundling-and-code-splitting.ts`."
 ```
 
-_Figure: Route splitting helps the common screen most, and the other steps each
-help a different visit._
+_Figure: Route splitting helps the common screen most. The editor and date
+library steps help only a visit that goes on to reports._
 
 **Step 6: hold the line.** A check in CI compresses the built files and fails
 when the dashboard exceeds its limit. The file names are simplified here,

@@ -308,8 +308,9 @@ program at a fair moment. On macOS, too many of those interruptions land in
 short system calls. The Go issue about it has been open since January
 2023.[^mac] The total is about right. The split isn't, for a program that mixes
 computing with many small writes. It gets worse as the computing shrinks. For
-version 3, the Mac gives 83 percent to the writing and doesn't list `math.hypot`
-at all. You'll see in a moment what happened when we replaced that function.
+version 3, the Mac gave 83 percent to the writing in one run and 91 in another.
+`math.hypot` was missing from the first list and had 1 percent in the second.
+You'll see in a moment what happened when we replaced that function.
 
 Take CPU profiles on the system the program runs on. If you must take one on a
 Mac, distrust any line that says `syscall`. And hold every profile against one
@@ -359,8 +360,8 @@ type: line
 title: Time for the statement, by number of deliveries
 subtitle: Without the network, median of three runs
 unit: " ms"
-xLabel: Deliveries, doubling at each step
-labels: ["15,000", "30,000", "60,000", "120,000"]
+xLabel: Thousands of deliveries, doubling at each step
+labels: ["15", "30", "60", "120"]
 series:
   - name: Search the list
     values: [38.2, 131.6, 482.3, 1826]
@@ -465,7 +466,7 @@ return math.Sqrt(north*north + east*east)
 
 That takes 91 nanoseconds on all ten thousand tracks, and it wouldn't have been
 possible on a round earth, so the three days did buy something. The statement is
-down from 0.118 seconds to 0.073, on the Mac whose profile didn't know the
+down from 0.118 seconds to 0.073, on the Mac whose profile hardly knew the
 function. This is version 4. It took five minutes and it's no longer than
 before, which is the only reason she kept it. We were done on Friday.
 
@@ -695,8 +696,8 @@ go build -gcflags=-S ./profiling
 ```text
 (zones.go:72)	CMP	R2, R3
 (zones.go:72)	BHS	236
-(zones.go:72)	LSL	$6, R3, R7
-(zones.go:72)	SUB	R3<<3, R7, R3
+(zones.go:72)	LSL	$6, R3, R5
+(zones.go:72)	SUB	R3<<3, R5, R3
 ```
 
 `R3` is `last` and `R2` is the length. If the index is too high, jump to the
@@ -808,10 +809,12 @@ go build -pgo=ride.pprof -gcflags=example.com/lessons/profiling=-m \
 ```
 
 ```text
+...
 zones.go:112:19: PGO devirtualizing interface call area.Contains to
   (*Zone).Contains
 zones.go:172:6: can inline (*Zone).surrounds
 zones.go:170:6: can inline (*Zone).Contains
+...
 ```
 
 Two things happened. In the profile `area.Contains` ends up in `*Zone`, so the
@@ -899,27 +902,28 @@ The number is in `MiB`. With `230MB` the program doesn't start.
 
 [`hungry`](./code/libs/tuning/hungry/main.go) shows what that's worth. It keeps
 some memory for good and makes four gigabytes of garbage beside it. The
-container has 256 MB, and the last two rows are one run each:
+container has 256 MB, and the times are from a quiet machine:
 
-| Kept    | `GOMEMLIMIT` | Collections | Result                        |
-| ------- | ------------ | ----------- | ----------------------------- |
-| 150 MiB | none         | unknown     | killed, exit code 137, 5 of 5 |
-| 150 MiB | 230 MiB      | 131         | done in 3.3 s, 5 of 5         |
-| 100 MiB | 230 MiB      | 54          | done in 1.6 s                 |
-| 180 MiB | 230 MiB      | unknown     | killed, exit code 137         |
+| Kept    | `GOMEMLIMIT` | Collections | Result                          |
+| ------- | ------------ | ----------- | ------------------------------- |
+| 150 MiB | none         | unknown     | killed, exit code 137, 10 of 10 |
+| 150 MiB | 230 MiB      | 131         | done in 3.3 s, 9 of 10          |
+| 100 MiB | 230 MiB      | 54          | done in 1.6 s, 2 of 2           |
+| 180 MiB | 230 MiB      | unknown     | killed, exit code 137, 4 of 4   |
 
 Without the limit, Go lets the heap double before it collects, and twice 150
-doesn't fit. With it, the collector comes earlier, and the same program lives.
-But compare the second row with the third. It needs more than twice as many
-collections and twice the time for the same garbage. With 150 MiB kept, at most
-80 are left for garbage below the limit. With 100 kept, it's up to 130.
+doesn't fit. With it, the collector comes earlier, and the same program lives,
+nine times out of ten. But compare the second row with the third. It needs more
+than twice as many collections and twice the time for the same garbage. With 150
+MiB kept, at most 80 are left for garbage below the limit. With 100 kept, it's
+up to 130.
 
 The nearer the memory in use comes to the limit, the more often the collector
 runs, for less and less. That's the _death spiral_, and Go refuses to follow it
 to the end. The limit is soft: the collector gets about half of the CPU at most,
-and then the heap grows past the limit.[^gcguide] In one of our five good runs
-the container was filled to the last byte, and in the last row the kernel had
-enough.
+and then the heap grows past the limit.[^gcguide] In one of our nine good runs
+the container was filled to the last byte. In the tenth, on a busy machine, the
+kernel had enough, and in the last row it had enough every time.
 
 So the setting saves a program with too much garbage. One that needs the memory
 needs a larger container. [Chapter 26](./inside-go.md) shows the mechanism.
@@ -1019,7 +1023,8 @@ job at night, in a process that lives on beside others.
 The first is worth setting for every server.[^extern][^maxima] `GODEBUG` has
 another job too: it keeps old behavior after an upgrade. Those defaults follow
 the `go` line, and `go list -f '{{.DefaultGODEBUG}}' ./cmd/dispatchd` prints the
-ones that differ.[^godebug]
+ones that differ.[^godebug] For us it prints nothing, because our `go` line is
+as new as our Go.
 
 ### Do you need the two libraries?
 
@@ -1106,8 +1111,9 @@ func (b *Board) snapshot() map[int]Point {
 }
 ```
 
-A report took 1,286 nanoseconds beside a busy screen, and it takes 90 now. Look
-at what you do under a lock before you split it.
+A report took 1,286 nanoseconds beside a busy screen, and it takes 90 now. The
+first number jumps about, and other runs gave 300 to 900. Look at what you do
+under a lock before you split it.
 
 In a server both profiles are off until you ask, and they cost
 something.[^diagnostics] Turn them on in `main`, and let the runtime sample:

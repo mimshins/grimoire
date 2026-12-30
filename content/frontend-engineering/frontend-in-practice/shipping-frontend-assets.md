@@ -140,8 +140,8 @@ alt:
 guide:
   - "**Each box** is one visitor, and says when that person arrives relative to
     the release."
-  - "**A dashed box** is a visitor whose page breaks. The
-    first line of text says how: a missing file, or code from two builds."
+  - "**A dashed box** is a visitor whose page breaks. The bold line says how: a
+    missing file, or code from two builds."
   - "**Build 1** is the old release and **build 2** is the new one. `main.v1.js`
     stands for a hashed name."
   - "**Upload first** is the order of the two upload steps, and **HTML cache** is

@@ -48,17 +48,21 @@ func Example_clip() {
 	// [Aya Joost Wim Hamza]
 }
 
-func Example_growth() {
-	var s []int
+// The first capacities differ with -race, so the test compares from 32 on.
+func TestGrowth(t *testing.T) {
+	var s, caps []int
 	last := -1
 	for i := range 2000 {
 		s = append(s, i)
 		if cap(s) != last {
 			last = cap(s)
-			fmt.Print(last, " ")
+			caps = append(caps, last)
 		}
 	}
-	// Output: 1 2 4 8 16 32 64 128 256 512 848 1280 1792 2560
+	want := []int{32, 64, 128, 256, 512, 848, 1280, 1792, 2560}
+	if len(caps) < len(want) || !slices.Equal(caps[len(caps)-len(want):], want) {
+		t.Errorf("capacities = %v, want them to end in %v", caps, want)
+	}
 }
 
 func Example_view() {

@@ -122,14 +122,14 @@ alt:
   tokens, and message content can be recorded or not. A wrong year in a tool
   call caused the wrong answer.
 guide:
-  - "**Each row** is a span. The outlined row is the whole run, and the indented
+  - "**Each row** is a span. The first row is the whole run, and the indented
     rows are its model and tool calls."
   - "**Span names** follow the OpenTelemetry pattern with a made-up model name.
     The words in brackets are added for reading."
   - "**bars time** places each bar at its start and makes it as long as it took.
     **bars tokens** makes it as long as the tokens the call used."
-  - "**Press a row** to read that span underneath. The run status is ok
-    everywhere."
+  - "**Press a row** to outline it and read that span underneath. The run status
+    is ok everywhere."
   - "**message content** switches between a trace that keeps only counts and
     timings and one that also keeps what was said."
   - "This run and its numbers are invented to teach how to read a trace."

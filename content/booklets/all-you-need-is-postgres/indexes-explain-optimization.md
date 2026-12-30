@@ -245,7 +245,7 @@ xLabel: Orders fetched, of 1,000,000 (steps are not even)
 yLabel: Pages visited
 series:
   - name: Index scan
-    values: [2471, 5072, 10030, 15174, 20226]
+    values: [2461, 5044, 10030, 15174, 20226]
   - name: Whole table
     values: [12282, 12282, 12282, 12282, 12282]
 highlight: Index scan
@@ -478,7 +478,7 @@ ORDER BY placed_at LIMIT 5;
 ```
 
 It takes 6 pages, down from 12,302, and the index is 16 KB. The full one on
-`status` would be 6.9 MB. Notice that the query doesn't mention `courier_id`,
+`status` would be 6.7 MB. Notice that the query doesn't mention `courier_id`,
 the indexed column. It doesn't need to. The index is a list of the open orders,
 and that list is short enough to read whole. Keyed by courier, it also answers
 "what is this courier carrying?", which is what [chapter 7](./message-queue.md)
@@ -522,7 +522,7 @@ only narrows it down._
 
 Hash is the one people expect more from. Its entries hold a 4-byte hash and not
 the value, so it can be much smaller than a B-tree on long values.[^hash] Our
-emails aren't long enough for that. A fresh hash index on them is 4.1 MB, and a
+emails aren't long enough for that. A fresh hash index on them is 4.0 MB, and a
 fresh B-tree is 3.9 MB. You give up everything except `=`, and on this platform
 it's never been worth it.
 
@@ -1036,8 +1036,9 @@ LEFT JOIN (
 ```
 
 The first runs 4,000 small queries and visits 972,344 pages. The second reads
-the table once, 12,341 pages. For a list of _five_ restaurants it would be the
-other way round, so keep the subqueries when the outer query returns few rows.
+the table once, 12,341 pages. For a list of _five_ ordinary restaurants it would
+be the other way round, so keep the subqueries when they have few rows to read.
+The five busiest restaurants alone would cost them 31,800 pages.
 
 Sometimes the loop isn't in the plan, because it's in your code:
 
@@ -1273,8 +1274,8 @@ func TestHistoryStaysCheap(t *testing.T) {
 ```text
 $ go test -v -run Cheap ./indexes
     history_test.go:54: user 1: 107 pages
-    history_test.go:54: user 14571: 42 pages
---- PASS: TestHistoryStaysCheap (0.05s)
+    history_test.go:54: user 14571: 41 pages
+--- PASS: TestHistoryStaysCheap (0.01s)
 ```
 
 That's 107 pages for Greta, where the table above says 98. A new connection

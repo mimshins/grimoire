@@ -832,7 +832,7 @@ it has the lock. If somebody has a long report running on `courier_positions`,
 the drop waits for the report, and every query that comes after waits behind the
 drop. Tomasz's map goes blank because of a job that hasn't done anything yet. So
 `forget_position_weeks` runs with `lock_timeout = '2s'`. This is what it does
-while another session has a query on the first week open:
+while another session has a query on `courier_positions` open:
 
 ```text
 ERROR:  canceling statement due to lock timeout

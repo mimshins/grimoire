@@ -107,7 +107,9 @@ const styles = `
   .stop { border: 2px dashed var(--series-2); background: none; }
   .run { border: 2px solid var(--series-1); }
   .paint { border-left: 2px solid var(--text); }
-  .axis { display: flex; justify-content: space-between; margin-left: 7rem; color: var(--muted); }
+  .axis { display: grid; grid-template-columns: repeat(3, 1fr); margin-left: 7rem; color: var(--muted); }
+  .axis :nth-child(2) { text-align: center; }
+  .axis :last-child { text-align: right; }
   .readout { margin: 0.9rem 0 0; min-height: 7.5em; color: var(--text); }
   @media print { .controls { display: none; } }
 `;

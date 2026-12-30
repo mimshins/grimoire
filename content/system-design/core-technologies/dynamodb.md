@@ -217,7 +217,7 @@ alt:
   outlined, and a ledger counts items read, items returned, and read units.
 guide:
   - "**Each row** is one item collection: the items that share a partition key,
-    in sort key order. The left grid is the table, keyed by customer. The right
+    in sort key order. The first grid is the table, keyed by customer. The second
     grid is a global index over the same orders, keyed by status."
   - "**An outlined cell** was read. A **filled square** means the item was also
     returned. A **hollow square** means it was read, charged, and discarded."

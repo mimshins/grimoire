@@ -397,7 +397,7 @@ reference says outright that a fixed file system can be a proxy, and that a
  proxy/example.com/money/@v/
  │
  ├── list          v0.1.0                              which versions there are
- ├── v0.1.0.info   {"Version":"v0.1.0","Time": ...}   when it was made
+ ├── v0.1.0.info   {"Version":"v0.1.0","Time": ...}    when it was made
  ├── v0.1.0.mod    module example.com/money ...        its go.mod
  └── v0.1.0.zip    example.com/money@v0.1.0/ ...       its source
 ```
@@ -928,7 +928,7 @@ now. We fix bugs in it until the summer.
 ```text The versions of the two modules, from left to right
  example.com/money
  v0.1.0 ─ v0.2.0 ─ v1.0.0 ─ v1.1.0 ─ v1.1.1 ─ v1.1.2 ─────────── v1.1.3
- as moved breaks   promise  adds     mistake  retracts           deprecates
+ moved    breaks   promise  adds     mistake  retracts           deprecates
                                               v1.1.1             the module
  example.com/money/v2
                                                        v2.0.0 ───────────>

@@ -198,9 +198,10 @@ class SnowflakeIds extends HTMLElement {
     const { clocks, body, readout, tick, back } = this.parts;
     (["A", "B"] as const).forEach((name, i) => {
       const { last } = this.state[name];
-      const memory = last < 0 ? "nothing yet" : `time ${last}`;
+      const memory =
+        last < 0 ? "remembers no id" : `last issued at time ${last}`;
       clocks[i].textContent =
-        `Worker ${name}: clock ${this.clock(name)}, last issued at ${memory}`;
+        `Worker ${name}: clock ${this.clock(name)}, ${memory}`;
     });
     const first = Math.max(0, this.log.length - ROWS);
     body.innerHTML = Array.from({ length: ROWS }, (_, row) => {

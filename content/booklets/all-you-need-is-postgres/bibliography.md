@@ -6,7 +6,7 @@ summary:
 type: appendix
 status: reviewed
 tags: [postgresql, reference]
-last-verified: 2026-12-28
+last-verified: 2026-12-30
 chapter: F
 ---
 

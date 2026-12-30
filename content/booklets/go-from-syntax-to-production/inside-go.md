@@ -100,7 +100,7 @@ its marking competes for the CPU. So read the scheduler's lines from the same
 moment before you acquit anybody.[^extern][^cycle]
 
 With `GOGC=off` there is no `gc` line at all, and the freeze is still there. In
-four such runs it took between 228 and 418 ms.
+seven such runs it took between 179 and 418 ms.
 
 ```text
 SCHED 5173ms: gomaxprocs=2 idleprocs=0 threads=4 spinningthreads=0
@@ -121,8 +121,8 @@ printed.[^sched]
 `schedticks` counts the time slices that each permit has started, and we need it
 in a moment. The rest of the line can wait.[^sched][^proc]
 
-The run above was a mild one. In sixteen more, the slowest answer took between
-178 and 557 ms, and in half of them it took 289 or more. The server also asks
+Your freeze will have another length. In 22 more runs the slowest answer took
+between 144 and 557 ms, and in nine of them 289 or more. The server also asks
 the runtime itself. In the printed run its longest wait for a P was at least 268
 ms. Its longest GC pause was in the bucket that starts at 33 µs.[^metrics]
 
@@ -142,8 +142,8 @@ P. A G waiting in a queue needs neither, and an M can spend time in the kernel
 without a P.[^proc][^gomax]
 
 ```text G, M and P during a CPU burst. M0 runs a G with P0 and M1 runs another with P1. Each P has a different local queue. A shared queue is available to both. An idle M has no P.
-  M0 on a CPU                         M1 on a CPU
-       │                                   │
+  M0 on a CPU                        M1 on a CPU
+       │                                  │
   ┌────┴────────────────────┐        ┌────┴────────────────────┐
   │ P0: running G           │        │ P1: running G           │
   │ next slot │ local:  1 G │        │ next slot │ local: 25 G │

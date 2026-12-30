@@ -158,14 +158,15 @@ for i := range 2000 {
 ```
 
 ```text
-1 2 4 8 16 32 64 128 256 512 848 1280 1792 2560
+4 8 16 32 64 128 256 512 848 1280 1792 2560
 ```
 
 It doubles while the slice is small, and later grows more slowly. The numbers
-belong to Go 1.27 and the size of an `int`. The specification only promises that
-the new array is large enough, so never write code that relies on them. What
-they do show is that in a slice that grew this way, spare room is the normal
-case, and an exactly full one is the exception.
+belong to Go 1.27 and the size of an `int`. The first few also change with
+`-race`, or when the slice outlives the function. The specification only
+promises that the new array is large enough, so never write code that relies on
+them. What they do show is that in a slice that grew this way, spare room is the
+normal case, and an exactly full one is the exception.
 
 ### Three ways out
 
@@ -505,7 +506,7 @@ one byte and `ü` takes two. `len` counts bytes. Indexing and cutting use bytes
 as well:
 
 ```text The bytes of Künefe, with two bytes for the second letter
- index    0      1    2     3      4      5      6
+ index     0      1    2      3      4      5      6
         ┌──────┬───────────┬──────┬──────┬──────┬──────┐
  bytes  │  4b  │  c3   bc  │  6e  │  65  │  66  │  65  │
         └──────┴───────────┴──────┴──────┴──────┴──────┘

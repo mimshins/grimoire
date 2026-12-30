@@ -1615,8 +1615,8 @@ The questions are in [chapter 7](./packages-and-layout.md#self-check).
    To see it fail, put the same test into `offers` and change the two names:
 
    ```text
-   --- FAIL: TestImportsNothingOfOurs (0.04s)
-       imports_test.go:17: offers depends on example.com/lessons/layout/after/...
+   --- FAIL: TestImportsNothingOfOurs (0.03s)
+       imports_test.go:18: offers depends on example.com/lessons/layout/after/...
    ```
 
    Because of `-deps` it also catches an import that arrives through a third
@@ -2856,9 +2856,9 @@ The questions are in [chapter 13](./publishing-a-library.md#self-check).
    Without the comment at the top, the module would no longer be deprecated.
 
 4. The three shares of 5.00 come to 5.01, because each one is rounded without
-   knowing about the others. The error is thrown away, so an overflow turns into
-   a table of zeros. And a negative `n` makes `make` panic. Let `Allocate` do
-   it:
+   knowing about the others. The error is thrown away, so a bill for 0 people
+   gives an empty list, and nobody hears that `MulRate` refused. And a negative
+   `n` makes `make` panic. Let `Allocate` do it:
 
    ```go
    // Split divides total into n parts that differ by at most one cent.
@@ -2929,8 +2929,8 @@ The questions are in [chapter 13](./publishing-a-library.md#self-check).
    Then run the tests with both, `go test ./...` and
    `GOTOOLCHAIN=go1.26.12 go test ./...`. It's a patch release, since the
    package itself didn't change and nobody loses anything. Raising the line
-   again would be a minor one. `money/v2` has the same two test files and takes
-   the same changes.
+   again would be a minor one. `money/v2` takes the same changes and one more.
+   Its `TestCurrencyText` uses the new package too, so let it call `jsonv1`.
 
 6. The file server does the work, and the handler around it prints:
 
@@ -5088,7 +5088,7 @@ The code is in [`lessons/fuzzing`](./code/lessons/fuzzing/doc.go), most of it in
    ```text
    --- FAIL: FuzzAllocate (0.13s)
        --- FAIL: FuzzAllocate (0.00s)
-           fuzz_test.go:31: 0.13 EUR by [86 26 30]: [0.08 EUR 0.03 EUR 0.02 EUR]
+           fuzz_test.go:32: 0.01 EUR by [17 5 75]: [0.01 EUR 0.00 EUR 0.00 EUR]
    ```
 
    To keep it, hand the spare cents to those who lost most by the rounding, the
@@ -5540,10 +5540,11 @@ The questions are in [chapter 24](./architecture.md#self-check).
    of them in `payouts`.
 
 6. With the patch, `TestRepository/one` passed 100 runs out of 100 for us, with
-   and without `-race`. `TestSweepDuringAccept` fails, but that's another test
-   for another promise. A new pool has one open connection, so the first courier
-   is usually done before the others have connected. Let all of them make a
-   harmless call first:
+   and without `-race`. That was with Postgres right on our machine. With a
+   slower one, in a container held to one core, it failed in 21 runs out of 40.
+   `TestSweepDuringAccept` fails, but that's another test for another promise. A
+   new pool has one open connection, so the first courier is often done before
+   the others have connected. Let all of them make a harmless call first:
 
    ```go
    	// Open the connections first. On a new pool the first courier is done

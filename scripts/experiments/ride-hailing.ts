@@ -153,20 +153,33 @@ for (const [riders, drivers] of [
 }
 
 if (process.argv.includes("--redis")) {
-  // 50,000 drivers in a 40 km square around London.
+  // 50,000 drivers in a 40 km square, which is 0.36 degrees at the equator.
+  // redis-benchmark puts a zero-padded integer below -r in __rand_int__, so
+  // __rand_int__e-5 is a coordinate in that square, and each write moves one of
+  // 36,000 existing drivers to a random point in it.
+  const steps = 36_000;
+  const load = (member: string) =>
+    `redis-cli eval "math.randomseed(1) for i=0,${cityDrivers - 1} do redis.call('geoadd','city',math.random()*${steps / 1e5},math.random()*${steps / 1e5},${member}) end return 1" 0 >/dev/null`;
   const shell = `
-redis-server --daemonize yes >/dev/null; sleep 1
-before=$(redis-cli info memory | grep '^used_memory:' | cut -d: -f2 | tr -d '\\r')
-redis-cli eval "math.randomseed(1) for i=1,${cityDrivers} do redis.call('geoadd','city',-0.415+math.random()*0.577,51.32+math.random()*0.36,'driver:'..i) end return 1" 0 >/dev/null
-after=$(redis-cli info memory | grep '^used_memory:' | cut -d: -f2 | tr -d '\\r')
-echo "bytes per driver in one sorted set: $(( (after - before) / ${cityDrivers} ))"
-echo "found within 2 km of the centre: $(redis-cli geosearch city fromlonlat -0.1265 51.5 byradius 2 km | wc -l)"
-redis-benchmark -q -c 1 -n 5000 geosearch city fromlonlat -0.1265 51.5 byradius 2 km asc count 20
-redis-benchmark -q -c 50 -n 200000 -r ${cityDrivers} geoadd city -0.1265 51.5 driver:__rand_int__
+redis-server --save '' --daemonize yes >/dev/null; sleep 1
+used() { redis-cli info memory | grep '^used_memory:' | cut -d: -f2 | tr -d '\\r'; }
+before=$(used)
+${load("'driver:'..i")}
+echo "bytes per driver in one sorted set: $(( ($(used) - before) / ${cityDrivers} ))"
+redis-cli flushall >/dev/null
+${load("string.format('driver:%012d',i)")}
+echo "found within 2 km of the centre: $(redis-cli geosearch city fromlonlat 0.18 0.18 byradius 2 km | wc -l)"
+where() { redis-cli geopos city driver:000000000007 | tr '\\n' ' '; }
+from=$(where)
+for run in 1 2 3; do
+redis-benchmark -q -c 1 -n 5000 geosearch city fromlonlat 0.18 0.18 byradius 2 km asc count 20
+redis-benchmark -q -c 50 -n 500000 -r ${steps} geoadd city __rand_int__e-5 __rand_int__e-5 driver:__rand_int__
+done
+echo "drivers after the writes: $(redis-cli zcard city), one moved from $from to $(where)"
 redis-server --version
 `;
   console.log(
-    execFileSync("docker", ["run", "--rm", "redis:8", "sh", "-c", shell], {
+    execFileSync("docker", ["run", "--rm", "redis:8.12", "sh", "-c", shell], {
       encoding: "utf8",
     }),
   );

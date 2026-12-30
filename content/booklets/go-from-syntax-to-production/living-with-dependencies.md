@@ -223,9 +223,9 @@ old.
 ```mermaid
 flowchart LR
   accTitle: How a delivery note reaches a module that nobody added
-  accDescr: Clean calls bluemonday, which calls the tokenizer in x/net v0.26.0.
-  A[notes.Clean] -->|we wrote this| B[bluemonday Sanitize]
-  B -->|we chose this| C[x/net Tokenizer.Next]
+  accDescr: Clean, which we wrote, calls bluemonday, which we chose. That calls the tokenizer in x/net v0.26.0, which came along with it.
+  A["notes.Clean<br/>we wrote it"] -->|calls| B["bluemonday Sanitize<br/>we chose it"]
+  B -->|calls| C["x/net Tokenizer.Next<br/>came along"]
 ```
 
 _Figure: The bug is in a module that we never import, behind the one we chose._

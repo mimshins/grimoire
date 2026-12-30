@@ -81,8 +81,9 @@ guide:
     and compare the wait with any asynchronous mode. Then fail B as well."
 ```
 
-_Figure: No mode gets all three. With local writes, you lose data when you lose
-the region. To lose none, every write must wait on a second region._
+_Figure: No mode gives both local writes and no loss. With local writes, you
+lose data when you lose the region. To lose none, every write must wait on a
+second region._
 
 The figure opens with a user near C whose write travels 80 ms to the primary in
 A. Fail A, and B takes over with room for only 20% of peak. All three regions
@@ -171,7 +172,7 @@ flowchart TD
     accDescr: A user reaches the nearest region, which looks up the user's home in a directory. If this region is the home, it writes locally. Otherwise it forwards the write to the home region, which replicates asynchronously to the others.
     U["User"] --> E["Nearest region"]
     E --> D{"Is this the home?"}
-    D -->|"yes"| W["Write here"]
+    D -->|"yes"| W["Write at home"]
     D -->|"no"| F["Forward to home"]
     F --> W
     W -.->|"asynchronous"| R["Other regions"]

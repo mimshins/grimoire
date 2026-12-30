@@ -102,8 +102,8 @@ alt:
   minutes and 8 of 100 results are wrong.
 guide:
   - "**The two bars** are minutes per task, drawn to the same scale."
-  - "**Solid green** is checking, and the **empty outline** is redoing wrong
-    drafts that the person noticed."
+  - "In the lower bar, **solid green** is checking, and the **empty outline** is
+    redoing wrong drafts that the person noticed."
   - "**Amber** is paid later for unnoticed errors. A desk stopwatch misses it."
   - "**Each square** is one draft of 100. A thick outline is wrong and noticed,
     and a filled square is wrong and passed on."

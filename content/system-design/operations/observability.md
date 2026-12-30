@@ -355,8 +355,8 @@ sequenceDiagram
     E-->>O: one customer group stands out
 ```
 
-_Figure: Each store answers one question, and trace IDs carry the engineer from
-each to the next._
+_Figure: Each store answers one question. A trace ID leads from the histogram to
+the trace, and the slow endpoint leads from there to the events._
 
 **Step 5 — Name what this did not solve.** You cannot look up a sampled-out
 request, such as a normal checkout that a customer remembers as slow. The event

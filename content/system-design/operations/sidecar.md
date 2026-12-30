@@ -148,7 +148,7 @@ guide:
     starts in 1 s and drains for 5 s. A Job's work takes 10 s."
   - "**A filled square** is a container that is up, an outlined one is starting
     or stopping, a dashed one has exited. A red square and the word FAIL mark a
-    failed call."
+    failed call. A narrow screen shows only the words."
   - "Try **pod start** as a regular container, then as a native sidecar. Then
     **Job completion**, and read the last row."
 ```

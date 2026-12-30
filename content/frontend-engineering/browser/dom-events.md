@@ -139,8 +139,8 @@ guide:
     called them. Each line names `currentTarget` and the phase."
   - "**The target line** shows `event.target`, which stays the same for every
     line of one click."
-  - "**The last line** says what happened to the default action, which for a
-    checkbox is changing its tick."
+  - "**The line under the list** says what happened to the default action, which
+    for a checkbox is changing its tick."
   - "**stopPropagation in** and **preventDefault in** choose one listener that
     makes that call. **capture listeners** turns the three capture listeners on
     or off."

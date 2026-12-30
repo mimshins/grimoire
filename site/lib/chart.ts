@@ -294,7 +294,8 @@ function renderLines(spec: ChartSpec, format: Format, axisFormat: AxisFormat) {
   const every = Math.ceil(count / 8);
   const xAxis = spec.labels
     .map((label, i) =>
-      i % every === 0 || i === count - 1
+      // The last label wins over a regular one that would touch it.
+      i === count - 1 || (i % every === 0 && count - 1 - i > every / 2)
         ? `<span style="--x: ${pct(x(i))}">${escapeHtml(label)}</span>`
         : "",
     )
@@ -325,7 +326,7 @@ function renderLines(spec: ChartSpec, format: Format, axisFormat: AxisFormat) {
  * pipeline adds those so the source can carry links).
  */
 export function renderChartParts(spec: ChartSpec) {
-  const unit = spec.unit ?? "";
+  const unit = spec.unit?.trim() ?? "";
   const format: Format = value => formatValue(value, { unit });
   const axisFormat: AxisFormat = (tick, scale) =>
     formatValue(tick, { unit, useCompact: scale.max >= 10000 });

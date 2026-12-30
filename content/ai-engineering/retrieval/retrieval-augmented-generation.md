@@ -136,7 +136,7 @@ guide:
     entered the prompt on the way."
 ```
 
-_Figure: The second needed passage arrives only after several passages that can
+_Figure: The second needed passage arrives only after two look-alikes that can
 mislead._
 
 At k = 3 the model has the 30-day rule and nothing about opened items. The 15%

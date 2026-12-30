@@ -81,7 +81,7 @@ func run(ctx context.Context) (err error) {
 }
 
 // warmUp opens every connection of the pool. Without it the first guest is done
-// before the second has connected, and nothing races.
+// before the second has connected, and most runs show no race.
 func warmUp(ctx context.Context, pool *pgxpool.Pool) error {
 	var conns []*pgxpool.Conn
 	defer func() {

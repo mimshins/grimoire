@@ -65,7 +65,7 @@ flowchart TD
     Q1{"Need it back?"}
     Q1 -->|yes| Q2{"Keep it secret?"}
     Q2 -->|no| ENC["Encode: Base64"]
-    Q2 -->|yes| CRY["Encrypt: AES-GCM"]
+    Q2 -->|yes| CRY["Encrypt:<br/>AES-GCM"]
     Q1 -->|no| Q3{"A password?"}
     Q3 -->|yes| PW["Argon2id"]
     Q3 -->|no| H["SHA-256, or HMAC against forgery"]
@@ -337,7 +337,7 @@ check[^sp80038d].
 ```mermaid
 sequenceDiagram
     accTitle: Envelope encryption of a stored token
-    accDescr: The service gets a data key and its wrapped copy from the KMS. It encrypts the token with the customer ID as associated data, and stores only the wrapped key and ciphertext. Later it asks the KMS to unwrap the key before decrypting.
+    accDescr: The service gets a data key and its wrapped copy from the KMS. It encrypts the token with the customer ID as associated data, and stores only the wrapped key and ciphertext. Later it reads the row and asks the KMS to unwrap the key before decrypting.
     participant S as Service
     participant K as KMS
     participant D as Database
@@ -345,7 +345,9 @@ sequenceDiagram
     K-->>S: data key + copy wrapped by the KMS key
     S->>D: wrapped key, nonce, ciphertext, tag
     Note over S: discard the plaintext data key
-    S->>K: later — unwrap this data key
+    S->>D: later — read the row
+    D-->>S: wrapped key, nonce, ciphertext, tag
+    S->>K: unwrap this data key
     K-->>S: data key
     S->>S: check tag, then decrypt
 ```

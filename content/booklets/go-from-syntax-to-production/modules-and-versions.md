@@ -613,9 +613,9 @@ example.com/zones v1.1.0 [v1.2.0] (deprecated)
 ```
 
 Square brackets hold the newer version. `go get -u ./...` raises every module
-that your packages use to its latest version. `go get -u=patch ./...` takes only
-the repairs within the minor version you have.[^mod-get] Neither moves you to a
-new major version, since that is another module.
+that your packages use to its latest version. `go get -u=patch ./...` picks
+patch releases, and whatever those require.[^mod-get] Neither moves you to a new
+major version, since that is another module.
 
 ```sh
 $ go get -u=patch ./...
@@ -647,7 +647,7 @@ those packages brings Go code. We took the line out to see what happens:
 
 ```sh
 $ cd ../kiosk
-$ mkdir web && (cd web && npm install --silent flatted)
+$ mkdir web && (cd web && npm install --silent --prefix . flatted)
 $ go mod edit -dropignore=./web/node_modules
 $ go list ./...
 example.com/kiosk
@@ -933,6 +933,7 @@ SECURITY ERROR
 This download does NOT match an earlier download recorded in go.sum.
 The bits may have been replaced on the origin server, or an attacker may
 have intercepted the download attempt.
+...
 ```
 
 The advice you'll find on the internet is to delete `go.sum` and run
@@ -1354,7 +1355,7 @@ from an earlier run. On a fresh machine there is nothing to find.[^mod-verify]
 | Who set this floor?                   | `go mod graph \| grep ' m@'`               |
 | Add, raise, lower, remove             | `go get m@v1.2.3`, `go get m@none`         |
 | Raise everything to the latest        | `go get -u ./...`                          |
-| Take only the repairs                 | `go get -u=patch ./...`                    |
+| Take patch releases                   | `go get -u=patch ./...`                    |
 | Remove a tool                         | `go get -tool m/cmd/x@none`                |
 | Raise `go` to the newest release      | `go get go`                                |
 | Set the Go version                    | `go get go@1.27.5 toolchain@none`          |

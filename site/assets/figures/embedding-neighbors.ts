@@ -94,7 +94,7 @@ const TEMPLATE = `
   <p class="readout" role="status"></p>
   <svg viewBox="0 0 340 260" aria-hidden="true">
     <g class="links"></g>
-    ${DOCS.map((d, i) => `<rect class="dot" x="${x(d.at) - 3}" y="${y(d.at) - 3}" width="6" height="6"/><text x="${x(d.at) + 7}" y="${y(d.at) + 4}">${i + 1}</text>`).join("")}
+    ${DOCS.map((d, i) => `<rect class="dot" x="${x(d.at) - 3}" y="${y(d.at) - 3}" width="6" height="6"/><text x="${x(d.at) + 10}" y="${y(d.at) + 4}">${i + 1}</text>`).join("")}
     <rect class="ring" width="14" height="14"/>
     <path class="cross"/>
     <path class="query"/>

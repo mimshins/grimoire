@@ -69,7 +69,7 @@ needs is different, and it comes as three questions. Is it one courier or all of
 them? Which request was it? And where inside that request did the time go?
 
 ```mermaid
-flowchart LR
+flowchart TD
   accTitle: From a complaint to a cause
   accDescr: A complaint leads to metrics, which show how many requests are slow and on which route. An example from the metrics leads to a trace, which shows the slow step. The trace ID leads to the log lines of that request.
   C[It is slow] --> M[Metrics: how many, which route]
@@ -649,6 +649,9 @@ it knows about it. Without any settings this is what we got, minus the times:
  \"https://localhost:4318/v1/traces\": http: server gave HTTP response to
  HTTPS client"}
 {"level":"INFO","msg":"flushed","what":"traces"}
+{"level":"ERROR","msg":"flush","what":"metrics","error":"failed to upload
+ metrics: Post \"https://localhost:4318/v1/metrics\": http: server gave HTTP
+ response to HTTPS client"}
 ```
 
 Read the second line again too. `Shutdown` returned nil for the traces it had

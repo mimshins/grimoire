@@ -28,7 +28,7 @@ const ROW_H = 36;
 const CAN: Record<string, string> = {
   WORKING: "may still abort on its own",
   PREPARED: "voted yes; waits for the decision and may not decide alone",
-  "IN DOUBT": "cannot commit or abort until the coordinator returns",
+  "IN DOUBT": "cannot decide alone; must learn the decision first",
   COMMITTED: "done; its changes are permanent and its locks are released",
   ABORTED: "done; its changes are undone and its locks are released",
 };

@@ -623,9 +623,10 @@ type Offer struct {
 ```
 
 `Allergens` has no `omitzero`. If a programmer forgets to set it, the key is
-written as `null`, and `options_allergens` turns the document away. `Price` is a
-`json.Number`, which keeps the digits as they are. A `float64` would do for
-drawing the menu, but not for money.
+written as `null`, and `options_allergen_names` turns the document away, as
+`null` isn't contained in the list. `Price` is a `json.Number`, which keeps the
+digits as they are. A `float64` would do for drawing the menu, but not for
+money.
 
 #### Selma's peppers and Ruben's sesame
 

@@ -329,8 +329,8 @@ sequenceDiagram
     P->>C: id, length, CRC
     R->>S: read segment
     R->>C: expected CRC
-    Note over C,R: verify, else read<br/>another replica
-    Note over P,S: scrub every replica every 14 days
+    Note over R: verify, else read<br/>another replica
+    Note over S: scrub every replica<br/>every 14 days
 ```
 
 _Figure: The value is computed once, where the data is born, and every later

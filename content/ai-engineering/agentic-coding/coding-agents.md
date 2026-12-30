@@ -284,9 +284,11 @@ tasks may use it.
 
 - Three trials at Microsoft, Accenture and another large company covered 4,867
   developers with a completion assistant. Pooled, they estimate 26% more
-  completed tasks, measured as pull requests. The standard error is 10.3%, so
-  the true figure could be much lower or higher. Less experienced developers
-  gained more. Some authors work at Microsoft, which sells the tool[^cui].
+  completed tasks, measured as pull requests, for the developers who used it.
+  The standard error is 10.3%, so the true figure could be much lower or higher.
+  Less experienced developers seemed to gain more. In the preprint, that
+  comparison uses Microsoft alone and is not statistically significant. Some
+  authors work at Microsoft, which sells the tool[^cui].
 - METR, a non-profit research group, studied 16 experienced open-source
   developers on 246 real tasks in repositories they knew well. With early-2025
   tools, mainly the Cursor editor with Claude 3.5 and 3.7 Sonnet, tasks took 19%
@@ -336,11 +338,11 @@ adjustment for the human patches they also turned down. The models dated from
 score as "passed the tests".
 
 One guess fits several of these results: gains are larger where the developer
-knows less. Less experienced developers gained more in the completion trials,
-and METR's experts slowed down on code they knew well. It stays a guess, because
-none of these studies assigned familiarity at random. The Microsoft study also
-saw larger lifts for both its newest and its longest-serving engineers. No
-single figure is "the" productivity effect.
+knows less. Less experienced developers seemed to gain more in the completion
+trials, and METR's experts slowed down on code they knew well. It stays a guess,
+because none of these studies assigned familiarity at random. The Microsoft
+study also saw larger lifts for both its newest and its longest-serving
+engineers. No single figure is "the" productivity effect.
 
 ### Choosing a task to hand over
 

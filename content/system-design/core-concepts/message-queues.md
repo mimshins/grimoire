@@ -333,7 +333,7 @@ survives.
 ```chart
 type: line
 title: Messages waiting during a ten-minute sale
-subtitle: Arrivals rise from 50 to 400 per second from minute 5 to minute 15
+subtitle: Arrivals rise from 50 to 400 per second from minute 5 to minute 15. One point every 5 minutes
 unit: k
 labels: [0, 5, 10, 15, 20, 25, 30, 35, 40]
 xLabel: Minute

@@ -1,6 +1,6 @@
 -- Chapter 15: courier locations and delivery zones, with PostGIS.
--- Needs the extensions image. Nothing outside chapter 15 depends on this file,
--- so the core chapters still run on the plain one.
+-- Needs the extensions image. Only the capstone also depends on this file, so
+-- the core chapters still run on the plain one.
 \set ON_ERROR_STOP on
 SET client_min_messages = warning;
 

@@ -361,9 +361,9 @@ guide:
   - "**Each row** is a gateway. A **filled square** was admitted and an
     **outlined square** was refused. **Holds n unused** means leased tokens that
     served nobody."
-  - "**Store calls** counts the trips that requests or gateways made to the
-    shared store. This toy has no refill inside the second and no background
-    refill."
+  - "**Store calls answered** counts the trips to the shared store that got an
+    answer, so it is 0 while the store is down. This toy has no refill inside
+    the second and no background refill."
   - "Choose _1 gateway_ with a count in each gateway, then switch to the shared
     store. Then send traffic to all 4 again, choose leases of size 15, and
     watch a customer within its limit get refused."

@@ -260,9 +260,10 @@ would leave a payment with no task.
 ```mermaid
 flowchart TD
     accTitle: State machine with outbox, webhooks, and reconciliation
-    accDescr: The API writes the payment and an outbox row to the database. A worker reads the outbox and calls the provider. Webhooks and a daily report from the provider flow back into the database.
+    accDescr: The API writes the payment and an outbox row to the database. A worker reads the outbox, calls the provider, and records the answer. Webhooks and a daily report from the provider also flow back into the database.
     A[Shop API] -->|state and task| D[(Database)]
     D -->|outbox| W[Worker]
+    W -->|record answer| D
     W -->|call with key| P[Provider]
     P -->|webhook| H[Webhook handler]
     H -->|move state| D

@@ -139,10 +139,10 @@ alt:
 calls: 10
 slow: 1
 guide:
-  - "**The left histogram** is one backend call. Most calls take about 10 ms,
+  - "**The first histogram** is one backend call. Most calls take about 10 ms,
     and a few (the share you pick) land in the slow rows below the dashed line,
     over 100 ms."
-  - "**The right histogram** is one user request, which waits for the slowest
+  - "**The second histogram** is one user request, which waits for the slowest
     of its N calls. The line under each histogram gives its percentiles."
   - "**The two bars at the bottom** are the share of user requests that hit at
     least one slow call. One is counted over 10,000 simulated requests, and the

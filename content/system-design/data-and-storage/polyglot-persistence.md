@@ -326,8 +326,8 @@ flowchart TD
     A -->|search| E
 ```
 
-_Figure: One store accepts writes, and every other store is fed from its log, so
-you can rebuild each copy from the source._
+_Figure: One store accepts writes. Its log updates the index and clears the
+cache, so you can rebuild each copy from the source._
 
 **Step 4 — Price the rebuild.** Because the index is derived, it needs no backup
 of its own. At 5,000 documents per second, 5,000,000 listings rebuild in 1,000

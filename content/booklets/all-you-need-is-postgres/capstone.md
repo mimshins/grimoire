@@ -313,7 +313,7 @@ sequenceDiagram
   participant R as Reader
   B->>A: order, with a key
   A->>P: order, payment, job, events
-  P-->>B: 999963
+  A-->>B: 999963
   W->>P: take the job
   W->>P: courier, and delete the job
   R->>P: read "delivered", queue a push

@@ -545,7 +545,7 @@ plaintext copy of the data exists elsewhere.
 [^anon]:
     European Data Protection Board, "Guidelines 02/2026 on Anonymisation,"
     version for public consultation, 2026.
-    <https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202602_anonymisation_v1_en_0.pdf>
+    <https://www.edpb.europa.eu/system/files_en?file=2026-09/edpb_guidelines_202602_anonymisation_v1_en_0.pdf>
 
 [^council]:
     Council of the European Union, "Digital Omnibus: Mandate for negotiations

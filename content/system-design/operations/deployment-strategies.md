@@ -151,8 +151,8 @@ guide:
     instances: surge, green environment, or canary."
   - "**The middle meter** is the percent of traffic to the new version, **the
     bottom one** the error rate users see. A **dashed line** marks a rollback."
-  - "Turn on the bug and compare strategies. Then set the canary's rollback to
-    none."
+  - "The bug is on at the start. Compare the strategies, then go back to the
+    canary and set its rollback to none."
 ```
 
 _Figure: With automatic rollback, a canary limits a bad release to a sliver of

@@ -95,8 +95,8 @@ styles.replaceSync(`
   .stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
   h4 { margin: 0 0 0.5rem; font: 600 0.75rem var(--font-mono); color: var(--text); text-transform: uppercase; letter-spacing: 0.06em; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-  li { display: grid; grid-template-rows: auto 3em 3em; padding: 0.5rem 0.6rem; border: 2px solid var(--border); }
-  li.edit { border-color: var(--accent); background: var(--surface-2); }
+  li { display: grid; grid-template-rows: auto 3em 3em; padding: calc(0.5rem + 1px) calc(0.6rem + 1px); border: 1px solid var(--border); }
+  li.edit { padding: 0.5rem 0.6rem; border: 2px solid var(--accent); background: var(--surface-2); }
   b { display: flex; justify-content: space-between; gap: 0.5rem; color: var(--text); font-weight: 600; }
   .state { flex: none; font-weight: 400; color: var(--muted); }
   .edit .state { color: var(--text); font-weight: 700; }

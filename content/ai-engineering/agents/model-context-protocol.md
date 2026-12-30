@@ -501,7 +501,7 @@ The server checks on every call that the caller may use that cart.
     Model Context Protocol. "Key Changes", specification 2026-07-28. 2026.
     <https://modelcontextprotocol.io/specification/2026-07-28/changelog>. The
     current version is named at
-    <https://modelcontextprotocol.io/specification/versioning>.
+    <https://modelcontextprotocol.io/docs/2026-07-28/learn/versioning>.
 
 [^architecture]:
     Model Context Protocol. "Architecture", specification 2026-07-28. 2026.

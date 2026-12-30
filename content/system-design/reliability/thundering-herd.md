@@ -258,7 +258,7 @@ flowchart TD
     C --> D[Server falls over]
     D --> E[All connections dropped]
     E --> A
-    C -->|jitter and a ramp| F[Load stays under capacity]
+    A -->|jitter and a ramp| F[Load stays under capacity]
 ```
 
 _Figure: Unless something breaks the loop, the clients that wait for a recovery

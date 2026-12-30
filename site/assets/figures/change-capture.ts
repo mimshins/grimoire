@@ -177,7 +177,7 @@ class ChangeCapture extends HTMLElement {
       message += ` The log emitted a ${kind} event.`;
       if (this.paused) message += " The paused consumer has not read it.";
     } else if (kind === "delete") {
-      message += " No row is left for a poll to find: the copy keeps a ghost.";
+      message += ` No row is left for a poll to find: the copy ${this.copy.has(id) ? "keeps a ghost" : "never learns of it"}.`;
     } else {
       message += ` Its updated_at is now ${t}; the next poll sees its latest version.`;
     }

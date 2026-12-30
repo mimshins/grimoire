@@ -831,9 +831,10 @@ sweep, not for this.
 The test started eight goroutines that all accepted the same order. But the
 connection pool of a new test has one open connection. The first courier took it
 and was done before the other seven had connected, so there was no race to win.
-A suite can only promise what it manages to provoke. Ines made the eight connect
-first, and without the lock the test now fails ten times out of ten. Exercise 6
-gives you the blind version.
+That depends on the machine. With a slower Postgres, in a container held to one
+core, the same test failed in 21 runs out of 40. A suite can only promise what
+it manages to provoke. Ines made the eight connect first, and without the lock
+the test now fails ten times out of ten. Exercise 6 gives you the blind version.
 
 ## A wall the linter checks
 

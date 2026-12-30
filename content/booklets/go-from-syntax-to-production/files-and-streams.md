@@ -204,18 +204,18 @@ $ go run ./streams/export /tmp/log.csv /tmp/export.csv.gz
 930000 insured minutes, 13 MB of memory
 ```
 
-It varies between 12 and 17, for five nights as for thirty-one. Both versions
-take just under half a second here, and their output is the same to the last
+It is usually between 12 and 17, for five nights as for thirty-one. Both
+versions take about half a second here, and their output is the same to the last
 byte once you unpack it. (Delete `/tmp/log.csv` and `/tmp/export.csv.gz` when
 you've seen enough.)
 
 ```mermaid
-flowchart LR
+flowchart TD
   accTitle: The streaming export
   accDescr: Rows flow from the log file through a CSV reader, a filter for breaks, a CSV writer, and a gzip writer into the export file.
   A[shift log] --> B[csv.Reader]
-  B --> C{break?}
-  C -- no --> D[csv.Writer]
+  B --> C[skip breaks]
+  C --> D[csv.Writer]
   D --> E[gzip.Writer]
   E --> F[export file]
 ```

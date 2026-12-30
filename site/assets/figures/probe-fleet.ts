@@ -157,7 +157,7 @@ const TEMPLATE = `
     <button type="button" data-step="1">+ 5 s</button>
     <label>time <input type="range" data-key="tick" min="0" max="${TICKS - 1}" step="1"><output></output></label>
   </div>
-  <svg viewBox="0 0 346 124" role="img"></svg>
+  <svg viewBox="0 -4 346 128" role="img"></svg>
   <p class="readout" role="status"></p>
   <p class="tally"></p>
   <div class="pods" aria-label="Probe state of each pod at this time"></div>`;

@@ -208,7 +208,8 @@ guide:
   - "**Cast with as** runs real JavaScript on the raw object. **Parse first**
     checks all three fields at step 1."
   - "**A wrong value** (dashed outline) differs from the correct run and throws
-    nothing. **A crash** (solid outline) stops every later step."
+    nothing. **A crash** or **a rejection** (solid outline) stops every later
+    step."
   - "Try `customer` as `null`, then `id` with the wrong type. Count the steps
     between the bad data and the crash."
 ```

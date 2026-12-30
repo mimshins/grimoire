@@ -196,8 +196,8 @@ alt:
 hero: img
 script: defer
 guide:
-  - "**A thin dashed line** is waiting: the browser knows the file, but no bytes
-    of it are arriving."
+  - "**A thin dashed line** is the wait for a file's first bytes. **A gap between
+    two bars** is a pause while a higher-ranked file has the link."
   - "**A full-height bar** is a file that has the link to itself. **A half-height
     bar** shares the link with others."
   - "**The dotted vertical line** is the first layout. It comes 0.3 seconds after
@@ -425,8 +425,8 @@ series:
 source: Simulation, `scripts/experiments/loading-priorities.ts`.
 ```
 
-_Figure: The largest gain came from removing what blocked layout, and a boost
-moves time between the photo and the script._
+_Figure: The largest gain came from removing what blocked layout. The same boost
+makes the paint later before that change, and earlier after it._
 
 **What the hints did not solve.** The page still sends 590 KB, so the photos
 need [smaller formats and sizes](./images-and-fonts.md). If `app.js` must be

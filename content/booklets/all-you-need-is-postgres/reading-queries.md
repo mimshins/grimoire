@@ -346,8 +346,8 @@ rows, and then both sides are wrong.
 
 ### NULL, and the courier who is not courier 7
 
-Courier 7 has 1,614 orders this year, delivered or on their way. So how many
-were not hers? The two answers ought to add up to a million:
+Courier 7 delivered 1,614 orders this year. So how many were not hers? The two
+answers ought to add up to a million:
 
 ```sql
 SELECT count(*) FILTER (WHERE courier_id = 7)  AS hers,
@@ -904,7 +904,10 @@ Look at `loops=20`. Postgres read the whole `payments` table twenty times, over
 200,000 pages, to find twenty payments. For a million orders it would do that a
 million times. An index on `order_id` turns each round into a handful of pages.
 Then this is a perfectly good query for a screen with twenty orders.
-[Chapter 4](./indexes-explain-optimization.md) adds that index.
+[Chapter 4](./indexes-explain-optimization.md) adds that index. (Your plan may
+begin with a `Gather`. The planner estimates from a random sample of the table,
+and on some copies that tips it toward parallel workers. The twenty loops are
+there either way.)
 
 For all the orders of a week, do the work once. Put the subquery in `FROM`,
 where it is called a _derived table_, and join to it:
@@ -1224,7 +1227,7 @@ WHERE o.placed_at >= '2026-11-16' AND o.placed_at < '2026-11-23';
 ```
 
 ```mermaid
-flowchart LR
+flowchart TB
   accTitle: Rows after each step of the report
   accDescr: sold has 20,359 rows. The join to restaurants keeps 20,359. The join to money raises it to 21,580. The join to rated keeps 21,580. GROUP BY returns 6.
   A["sold<br/>20,359"] --> B["restaurants<br/>20,359"]

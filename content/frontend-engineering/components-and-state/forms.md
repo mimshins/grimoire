@@ -188,15 +188,15 @@ address is right before anyone leaves the field. With `ana@example` they differ.
 The second rule speaks on leaving, while the person is still nearby, and the
 third waits for submit.
 
-The research agrees on the problem with checking during typing and differs on
-what to do instead.
+The sources agree that a check can come too early. They differ on when it should
+come.
 
-| Source                                               | What was tested                                              | What it found or advises                                                                                      |
-| ---------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Bargas-Avila et al., 2007, peer-reviewed[^bargas]    | Two studies, 77 and 90 participants                          | Errors shown after the whole form did best. Immediate messages did worst, and people often ignored them       |
-| Wroblewski, 2009, industry study[^wroblewski]        | 22 people, six versions of a sign-up form                    | The best inline version beat submit-only: success up 22%, errors down 22%. Messages during typing were slower |
-| Baymard Institute, 2024, usability testing[^baymard] | Checkout and account forms. The article gives no sample size | Check when the person leaves the field. Remove the error as soon as the value is right                        |
-| GOV.UK Design System[^govuk]                         | Guidance, not a study                                        | Check when the person moves on by submitting. Check earlier only if your research shows it helps              |
+| Source                                               | What was tested                                              | What it found or advises                                                                                                                   |
+| ---------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Bargas-Avila et al., 2007, peer-reviewed[^bargas]    | Two lab studies, 77 and 90 students, artificial input rules  | Errors shown in the form after submit led to fewer repeat errors than errors shown on leaving a field. People often ignored the early ones |
+| Wroblewski, 2009, industry study[^wroblewski]        | 22 people, six versions of a sign-up form                    | The best inline version beat submit-only: success up 22%, errors down 22%. Messages during typing were slower                              |
+| Baymard Institute, 2024, usability testing[^baymard] | Checkout and account forms. The article gives no sample size | Check when the person leaves the field. Remove the error as soon as the value is right                                                     |
+| GOV.UK Design System[^govuk]                         | Guidance, not a study                                        | Check when the person moves on by submitting. Check earlier only if your research shows it helps                                           |
 
 Treat the percentages with care. Only 22 people tested six versions of the form,
 and the figures are for the best version[^wroblewski]. The same study saw that
@@ -556,8 +556,9 @@ the person works and when the page becomes hidden.
 [^bargas]:
     Bargas-Avila, Oberholzer, Schmutz, de Vito, Opwis. "Usable error message
     presentation in the World Wide Web: Do not show errors right away."
-    Interacting with Computers 19(3), 2007 (abstract).
-    <https://doi.org/10.1016/j.intcom.2007.01.003>
+    Interacting with Computers 19(3), 2007.
+    <https://doi.org/10.1016/j.intcom.2007.01.003> Open copy:
+    <https://web.archive.org/web/20231125012636/https://doc.rero.ch/record/296075/files/iwc19-0330.pdf>
 
 [^wroblewski]:
     Wroblewski. "Inline Validation in Web Forms." A List Apart, 2009.

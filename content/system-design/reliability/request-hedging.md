@@ -77,7 +77,7 @@ sequenceDiagram
     C->>A: cancel
 ```
 
-_Figure: The client never abandons the first copy, and the hedge races it._
+_Figure: The client keeps waiting for the first copy while the hedge races it._
 
 Replica A has just begun a pause of 300 ms, the hedge delay is 25 ms, and B
 needs 10 ms. The client has its value after 25 + 10 = 35 ms, instead of more
@@ -118,8 +118,9 @@ name: hedge-delay
 alt:
   Two rows of 200 dots on a logarithmic latency axis, before and after hedging,
   each with p50, p99, and p99.9 markers. With a hedge at the p95, the slow dots
-  past 100 ms move back to about 30 ms for 5.5% extra requests. With correlated
-  slowness, they stay put. Near saturation, the hedges overload the servers.
+  past 100 ms move back to between 35 and 52 ms for 5.5% extra requests. With
+  correlated slowness, they stay put. Near saturation, the hedges overload the
+  servers.
 hedge: p95
 guide:
   - "**Each dot** is one of the same 200 requests, placed by its latency on a

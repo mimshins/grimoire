@@ -1000,8 +1000,10 @@ The handbook has more on
 
 A real database isn't enough by itself. One of our tests sends eight couriers
 after the same order. We took out the row lock in `Accept` that lets only one of
-them win, and the test still passed, forty times in a row.
-[Chapter 24](./architecture.md) finds out why, and repairs it. When a test
+them win, and the test still passed, forty times in a row. That was with
+Postgres right on our machine. With a slower Postgres, in a container held to
+one core, it failed in 32 runs out of 40. So a green run may only mean that the
+couriers never met. [Chapter 24](./architecture.md) repairs that. When a test
 guards something that matters, break the code on purpose. Take the lock out, and
 see whether a test complains.
 
@@ -1201,11 +1203,11 @@ go test -tags broken -run TestPageAll -count=10000 ./testing/flaky
 | Ten thousand runs, with | Failures       |
 | ----------------------- | -------------- |
 | One core                | 0 or 1         |
-| Four cores              | 32 to 142      |
-| Four cores and `-race`  | 3,655 to 5,003 |
+| Four cores              | 0 to 142       |
+| Four cores and `-race`  | 3,655 to 5,024 |
 
 These are the ranges of several rounds. On our machine it was usually one run in
-a hundred or so, and one in eighty on the first day. That's about right for
+a hundred or a few hundred, and one in eighty on the first day. That's right for
 ruining a week. You'll run the test ten times at your desk and call it fine. At
 one failure in a hundred, all ten runs pass nine times out of ten. CI has worse
 luck. With forty tests like that, all of them pass in about 67 builds of a

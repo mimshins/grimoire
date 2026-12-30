@@ -83,7 +83,8 @@ styles.replaceSync(`
   caption { text-align: left; margin-bottom: 0.4rem; }
   th, td { padding: 0.2rem 0.35rem; text-align: left; border: 1px solid transparent; border-bottom-color: var(--border); font-weight: 400; }
   thead th { color: var(--muted); vertical-align: bottom; }
-  td.used { border-color: var(--text); color: var(--text); font-weight: 600; }
+  /* In a collapsed table, a double border wins over the neighbor's solid one. At 1px it is drawn solid. */
+  td.used { border: 1px double var(--text); color: var(--text); font-weight: 600; }
   td.unused { color: var(--muted); }
   .bars { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 2.75rem; gap: 0.35rem 0.6rem; align-items: center; margin: 1rem 0; }
   .track { height: 12px; border: 1px solid var(--border-strong); }

@@ -867,7 +867,8 @@ your tests call `run`, look for this first.
 | Tab completion         | Four shells      | Four shells, if enabled | Not built in     |
 
 With `flag` the program is 1.7 MB. All four were built for a Mac with Apple
-silicon and `-ldflags='-s -w'`, which leaves out what a debugger needs.
+silicon, with `-trimpath` and with `-ldflags='-s -w'`, which leaves out what a
+debugger needs.
 
 Use `flag` for a program with one job, and for a handful of commands that you
 can keep in a table. When you outgrow that, use **cobra**. It writes man pages,
@@ -1055,7 +1056,7 @@ are more places to look. The usual order puts the closest to the keystroke
 first:[^clig]
 
 ```mermaid
-flowchart LR
+flowchart TD
   accTitle: The order in which a setting is looked up
   accDescr: A flag that was typed wins. Otherwise the environment variable is used, then the settings file, then the default in the program.
   A["--timeout"] -->|not typed| B[DISPATCH_TIMEOUT]

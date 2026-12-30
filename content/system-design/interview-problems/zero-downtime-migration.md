@@ -163,19 +163,21 @@ here has arrived".
 ```mermaid
 sequenceDiagram
     accTitle: The switch with replication
-    accDescr: The operator tells the pooler to hold writes and stops writes on the old database. After the new database reaches the old one's last log position, the operator sets the ID counter. The operator then starts reverse replication, sends reads to the new database, and releases the held writes to it.
+    accDescr: The operator tells the pooler to hold writes and stops writes on the old database. After the new database reaches the old one's last log position, the operator sets the ID counter. Reverse replication starts, and the operator tells the pooler to send reads and the held writes to the new database.
+    participant M as Operator
     participant P as Pooler
     participant O as Old database
     participant N as New database
     Note over O,N: lag is near zero
-    P->>P: hold new writes
-    P->>O: revoke write access
+    M->>P: hold new writes
+    M->>O: revoke write access
     O->>N: last changes
-    N-->>P: reached the last LSN
-    P->>N: set the ID counter
+    N-->>M: reached the last LSN
+    M->>N: set the ID counter
     N->>O: start reverse replication
-    P->>N: send reads
-    P->>N: release held writes
+    M->>P: switch reads and writes
+    P->>N: reads
+    P->>N: held writes
 ```
 
 _Figure: Writes wait from the hold to the release. Only one database can be

@@ -24,7 +24,7 @@ Wim's payday. On the way you'll break it four times:
 ```mermaid
 flowchart LR
   accTitle: One order's way through Dispatch, and the four breaks
-  accDescr: The worker sends offers through Postgres, and a courier's phone accepts and sends positions through dispatchd. The customer's browser follows the stream of dispatchd. Break 1 kills a worker, break 2 is a courier answering for another, break 3 locks a table in Postgres, and break 4 restarts dispatchd.
+  accDescr: The worker sends offers through Postgres, and a courier's phone accepts and sends positions through dispatchd. The customer's browser follows the stream of dispatchd. Break 1 runs a second worker and kills the first, break 2 is a courier answering for another, break 3 locks a table in Postgres, and break 4 restarts dispatchd.
   K[Selma's counter] --> P[(Postgres)]
   W["dispatch-worker<br/>break 1: run it twice"] <--> P
   C["Couriers' phones<br/>break 2: someone else's offer"] --> D["dispatchd<br/>break 4: restart"]

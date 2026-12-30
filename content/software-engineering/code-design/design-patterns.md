@@ -7,7 +7,7 @@ summary:
 type: concept
 status: reviewed
 tags: [code-design, architecture]
-last-verified: 2026-12-25
+last-verified: 2026-12-30
 aliases: [design patterns, Gang of Four patterns]
 terms:
   Strategy pattern: "#strategy"
@@ -597,7 +597,7 @@ and two literature reviews found no general or comparable result.
 
 [^zhang]:
     Zhang, Budgen. "What Do We Know about the Effectiveness of Software Design
-    Patterns?" IEEE Transactions on Software Engineering, 2012.
+    Patterns?" IEEE Transactions on Software Engineering, 2012 (abstract).
     <https://doi.org/10.1109/TSE.2011.79>
 
 [^wedyan]:

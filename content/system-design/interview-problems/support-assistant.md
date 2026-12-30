@@ -353,12 +353,13 @@ Solution 2, and the button is still the only way to execute it.
 ```mermaid
 flowchart TD
     accTitle: An agent inside limits
-    accDescr: The model calls tools and reads their results in a loop. Actions only create proposals that the customer confirms, and replies pass through the gates.
+    accDescr: The model calls tools and reads their results in a loop. Actions only create proposals that the customer confirms. A reply is sent only if it passes the gates, and a failed or unsure one goes to a person.
     M[Message] --> L[Model picks a step]
     L <-->|read| T[Search and orders]
     L -->|propose| P[Limits in code]
     P --> B[Customer confirms]
     L -->|reply| G[Gates]
+    G -->|pass| S[Reply sent]
     G -->|fail| H
     L -->|stuck or unsure| H[Handover]
 ```

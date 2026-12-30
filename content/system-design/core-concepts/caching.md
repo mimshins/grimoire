@@ -220,9 +220,9 @@ alt:
   which entry is evicted, and the hit count of all three policies.
 policy: lru
 guide:
-  - "**Each square on the left** is one request, in order, labeled with the key
-    it asks for. A **filled** square was a hit, a **hollow** one a miss, and
-    the **outlined** one is the request just made."
+  - "**Each square in the three rows** is one request, in order, labeled with
+    the key it asks for. A **filled** square was a hit, a **hollow** one a miss,
+    and the **outlined** one is the request just made."
   - "**The table** is the cache, with three entries. For each one it remembers
     the request that last used it, how many times it was used, and the request
     that loaded it. The underlined column is the one the selected policy decides

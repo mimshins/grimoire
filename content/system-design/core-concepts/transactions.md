@@ -155,8 +155,8 @@ guide:
     lost write. Then run write skew at snapshot and at serializable."
 ```
 
-_Figure: The same statements in the same order end in an anomaly, a wait, or an
-abort, and the isolation level decides which._
+_Figure: The same statements in the same order end in an anomaly, an abort, or a
+correct result, and the isolation level decides which._
 
 The figure opens on a lost update at read committed. Both transactions read
 `a = 100`, T1 to add 10 and T2 to add 20. T1 writes 110, and T2 waits for the

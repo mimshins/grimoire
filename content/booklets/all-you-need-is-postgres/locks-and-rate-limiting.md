@@ -65,10 +65,10 @@ flowchart LR
   accTitle: Locks and limits before and after this chapter
   accDescr: Before, the payout job and the API use Redis for a lock and for counters, and Postgres for data. After, both use only Postgres, which holds leases and buckets next to the payouts and orders.
   subgraph Before
-    J1[Payout job] --> R1[(Redis)]
-    A1[API] --> R1
-    J1 --> P1[(Postgres)]
-    A1 --> P1
+    J1[Payout job] -->|lock| R1[(Redis)]
+    A1[API] -->|counters| R1
+    J1 -->|payouts| P1[(Postgres)]
+    A1 -->|orders| P1
   end
   subgraph After
     J2[Payout job] --> P2[(Payouts and leases)]

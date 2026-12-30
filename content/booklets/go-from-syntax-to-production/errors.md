@@ -619,7 +619,7 @@ whether a bad latitude matters, and the code that offers an order does:
 ```mermaid
 flowchart LR
   accTitle: One failure on its way up
-  accDescr: ParsePosition returns an error to locate, which returns it to the offer code. The offer code decides, writes one log line, and goes on with the other couriers.
+  accDescr: ParsePosition returns an error to locate, which returns it to Nearby. Nearby decides, writes one log line, and goes on with the other couriers.
   P[ParsePosition] -->|error| L[locate]
   L -->|error| N[Nearby]
   N --> G[One log line]

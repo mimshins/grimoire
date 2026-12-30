@@ -22,5 +22,7 @@ export default defineConfig({
     // some agent tools require; the formatter would wrap them.
     ".ai/agents/*.md",
     ".ai/skills/*/SKILL.md",
+    // Chapter 14 prints commit hashes and checksums that depend on its bytes.
+    "content/booklets/*/code/lessons/release/lab/CHANGELOG.md",
   ],
 });

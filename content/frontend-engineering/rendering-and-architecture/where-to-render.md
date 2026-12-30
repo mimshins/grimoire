@@ -431,7 +431,8 @@ flowchart TD
     C -- yes --> H[Send cached page]
     C -- no --> R[Render once, store]
     R --> H
-    P[Price change] -- purge --> C
+    P[Price change] -- purge --> X[Stored page removed]
+    X -. next view .-> R
     H --> B[Fetch basket count,<br/>never cached]
 ```
 

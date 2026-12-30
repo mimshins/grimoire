@@ -314,12 +314,12 @@ nodes: 3
 guide:
   - "**Each box** is a logical shard, numbered 00 to 15. The letter and the
     colored square name the node that holds it now."
-  - "**An outlined box** moved to another node in the last step. Everything in
-    it moved together, and nothing in any other box moved."
+  - "**A box with a heavy outline** moved to another node in the last step.
+    Everything in it moved together, and nothing in any other box moved."
   - "**The underlined number** is the logical shard of the example key. It stays
     underlined on the same box whatever you do. Only the letter under it can
     change."
-  - "Add a node and count the outlined boxes: about one in _n_ moves, and the
+  - "Add a node and count the heavy outlines: about one in _n_ moves, and the
     count of shards per node evens out."
 ```
 

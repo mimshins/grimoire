@@ -675,7 +675,7 @@ func (h *hub) empty() bool { return h.live == 0 } // data race
 
 The word "atomic" in that comment is the whole safety system. `empty` forgot it.
 The compiler accepts this, and when we tried them, `go vet` and staticcheck had
-nothing to say either.
+nothing to say about it either.
 
 Uber's `go.uber.org/atomic` solved this years earlier with types that hide the
 number, and Uber's style guide still tells you to use it.[^uber-atomic] The

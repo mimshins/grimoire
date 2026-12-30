@@ -1349,6 +1349,9 @@ ORDER BY relname;
  payments       |     1230
 ```
 
+Yours are much larger if you ran the group commit script, because each of its
+commits used up a number.
+
 By default, at 200 million a vacuum starts for that table even if you've turned
 autovacuum off. If something stops it, the log fills with warnings when 40
 million are left. At 3 million the server refuses to hand out new numbers, and
@@ -1657,8 +1660,18 @@ Answers are in [appendix A](./solutions.md).
 
 ## Exercises
 
-The standby from the worked example can stay up for these. Run
-[setup.sql](./code/internals/setup.sql) whenever you want a fresh board.
+The standby from the worked example can stay up for these, but turn its feedback
+off. It reports its snapshot only every ten seconds, and until the next report
+the primary keeps every row that dies. Your tables would grow for a reason that
+has nothing to do with the exercise.
+
+```sql
+-- standby
+ALTER SYSTEM SET hot_standby_feedback = off;
+SELECT pg_reload_conf();
+```
+
+Run [setup.sql](./code/internals/setup.sql) whenever you want a fresh board.
 
 1. **Easy.** Which of the three tables `orders`, `order_items`, and
    `courier_positions` fits the most rows on a page? Answer from `pg_class`,

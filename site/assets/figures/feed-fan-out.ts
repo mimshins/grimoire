@@ -244,7 +244,7 @@ class FeedFanOut extends HTMLElement {
   render() {
     const { parts, tally, marks, strategy } = this;
     parts.readout.textContent = this.message;
-    parts.tally.textContent = `Your tally under ${STRATEGIES[strategy]}: ${tally.posts} post${tally.posts === 1 ? "" : "s"}, ${tally.reads} read${tally.reads === 1 ? "" : "s"}, ${tally.ops} operations; largest single action ${tally.largest}.`;
+    parts.tally.textContent = `Your tally under ${STRATEGIES[strategy]}: ${tally.posts} post${tally.posts === 1 ? "" : "s"}, ${tally.reads} read${tally.reads === 1 ? "" : "s"}, ${tally.ops} operation${tally.ops === 1 ? "" : "s"}; largest single action ${tally.largest}.`;
     for (const row of parts.rows) {
       const [kind, text] = marks[row.dataset.user!] ?? ["", ""];
       row.querySelector(".mark")!.className = `mark ${kind}`;

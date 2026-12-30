@@ -366,7 +366,7 @@ flowchart TD
     C -->|"better"| D["Run held-out tickets"]
     D --> E["Review and release"]
     E --> F["Collect new failures"]
-    F -->|"add as test cases"| A
+    F -->|"add as test cases"| B
 ```
 
 _Figure: A prompt change is accepted on the cases it fixes and breaks, and

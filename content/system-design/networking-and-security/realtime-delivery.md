@@ -105,12 +105,10 @@ flowchart TD
     accTitle: A gateway tier in front of stateless services
     accDescr: Clients hold connections to gateways through a load balancer. Services append each message to a durable log and publish it to a router, which forwards it to the gateways that hold the recipients.
     C[Clients] --> LB[Load balancer]
-    LB --> G1[Gateway 1]
-    LB --> G2[Gateway 2]
+    LB --> G[Gateways]
     S[Services] --> L[(Durable log)]
     S --> R[Router]
-    R --> G1
-    R --> G2
+    R --> G
 ```
 
 _Figure: Only the gateways hold connections, so everything behind them can stay

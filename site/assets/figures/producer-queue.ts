@@ -2,7 +2,7 @@
  * <gr-producer-queue> — a producer, a queue, and a consumer on a fixed 60-second
  * timeline. The reader sets both rates, the capacity, and the policy when full,
  * and sees the depth, the oldest item's age, the seconds in which items were
- * lost or the producer was held back, and the producer's actual rate.
+ * lost or the producer was held back, and the producer's average rate.
  *
  * Attributes: `producer`, `consumer` (items per second), `capacity` (a number
  * or `unbounded`), `policy` (`block`, `newest`, `oldest`). Contract:
@@ -123,7 +123,7 @@ const CONTROLS: [key: string, text: string, options: Option[]][] = [
 const STATS = Object.entries({
   offered: "offered",
   accepted: "accepted",
-  rate: "producer's actual rate",
+  rate: "producer's average rate",
   lost: "items lost",
   depth: "queue at 60 s",
   age: "oldest item at 60 s",
@@ -262,7 +262,7 @@ class ProducerQueue extends HTMLElement {
         ? `The consumer keeps up with the producer, so the queue never holds more than ${Math.max(...run.depth)} items and nothing is refused. No policy is needed.`
         : {
             none: `Nothing is refused, so the queue grows by ${producer - consumer} items every second. By 60 s it holds ${run.size} items and the oldest has waited ${lastAge} s — and both are still climbing.`,
-            block: `${full} From then on the producer is held to the consumer's pace: ${rate}/s instead of ${producer}/s. Nothing is lost, and the wait stays at ${lastAge} s.`,
+            block: `${full} From then on the producer is held to the consumer's pace: ${consumer}/s instead of ${producer}/s. Nothing is lost, and the wait stays at ${lastAge} s.`,
             newest: `${full} After that each new item that finds no room is refused: ${run.lost} lost. The wait stays flat at ${lastAge} s.`,
             oldest: `${full} After that the oldest items are evicted to make room: ${run.lost} lost, but what stays is the freshest data, ${lastAge} s old at most.`,
           }[policy];

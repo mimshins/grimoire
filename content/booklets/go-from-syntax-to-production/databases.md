@@ -1100,9 +1100,10 @@ the `SELECT` stops the build:
 queries.sql:2:14: column "nmae" does not exist
 ```
 
-It isn't watertight. When we misspelled a column in the `WHERE`, or in a join,
-sqlc generated the code without a word. It caught the `WHERE` only after we had
-given it the address of a migrated database to ask. Do that in CI.
+It isn't watertight. It caught a typo in `zone`, which is compared with a
+parameter. When we misspelled `ended_at` in the `WHERE`, or a column in the
+join, sqlc generated the code without a word. It caught those two only after we
+had given it the address of a migrated database to ask. Do that in CI.
 
 Two things will meet you early. `StartedAt` comes out as a `pgtype.Timestamptz`,
 until an override in `sqlc.yaml` asks for `time.Time`.[^sqlcover] And there is
@@ -1117,7 +1118,7 @@ what it offers.
 **GORM** is the best known, and the closest to what Python and TypeScript
 developers call an ORM. Creating, reading, and changing records takes one line
 each. It also has opinions about zero. Suppose a kitchen has run out of fries.
-The food gets cheaper, and the customer takes back the tip:
+What it sends instead costs more, and the customer takes back the tip:
 
 ```go
 db.Model(&Order{ID: 1048197}).Updates(Order{FoodMinor: 3600, TipMinor: 0})

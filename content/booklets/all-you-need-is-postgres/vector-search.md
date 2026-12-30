@@ -594,7 +594,7 @@ join threw them away. As far as Postgres is concerned, the query is finished.
  distance   ───────────────────────────────────────────────────────────>
  found by the index   │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  40 Indian and Japanese dishes
  pass the filter                            ░░ ░  ░░  ░░░  Mexican dishes
-                      └─ the scan ends here ┘
+                                         └ the scan ends here
 ```
 
 _Figure: The Mexican dishes exist, but they're all farther away than the last

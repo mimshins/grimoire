@@ -125,6 +125,8 @@ class GrowthCrossover extends HTMLElement {
     const root = this.shadowRoot!;
     const n = Math.round(2 ** log);
     const cross = crossing(a, b);
+    const costA = cost(a, n);
+    const costB = cost(b, n);
 
     const grid = [0, 4, 8, 12, 16]
       .map(power => {
@@ -143,8 +145,9 @@ class GrowthCrossover extends HTMLElement {
         const size = 2 ** (1 + (i * (MAX_LOG - 1)) / 76);
         return `${i ? "L" : "M"}${x(size).toFixed(1)} ${y(cost(algorithm, size)).toFixed(1)}`;
       }).join("");
-    const mark = (name: string, algorithm: Algorithm) =>
-      `<rect class="mark" x="${x(n) - 3}" y="${y(cost(algorithm, n)) - 3}" width="6" height="6"/><text x="${x(n) + (n > 1000 ? -10 : 6)}" y="${y(cost(algorithm, n)) + (name === "A" ? -5 : 11)}">${name}</text>`;
+    // The letter of the costlier algorithm goes above, so the two never swap.
+    const mark = (name: string, algorithm: Algorithm, above: boolean) =>
+      `<rect class="mark" x="${x(n) - 3}" y="${y(cost(algorithm, n)) - 3}" width="6" height="6"/><text x="${x(n) + (n > 1000 ? -10 : 6)}" y="${y(cost(algorithm, n)) + (above ? -5 : 11)}">${name}</text>`;
     const ring = cross
       ? `<rect class="cross" x="${x(cross) - 6}" y="${y(cost(a, cross)) - 6}" width="12" height="12"/>`
       : "";
@@ -154,10 +157,7 @@ class GrowthCrossover extends HTMLElement {
       "aria-label",
       `Steps against n for A, ${a.factor} times ${a.growth}, and B, ${b.factor} times ${b.growth}.`,
     );
-    svg.innerHTML = `${grid}${ticks}<path class="line a" d="${path(a)}"/><path class="line b" d="${path(b)}"/><line class="now" x1="${x(n)}" x2="${x(n)}" y1="4" y2="${H - BOTTOM}"/>${ring}${mark("A", a)}${mark("B", b)}`;
-
-    const costA = cost(a, n);
-    const costB = cost(b, n);
+    svg.innerHTML = `${grid}${ticks}<path class="line a" d="${path(a)}"/><path class="line b" d="${path(b)}"/><line class="now" x1="${x(n)}" x2="${x(n)}" y1="4" y2="${H - BOTTOM}"/>${ring}${mark("A", a, costA >= costB)}${mark("B", b, costA < costB)}`;
     const cheaper =
       costA === costB
         ? "Both cost the same here."

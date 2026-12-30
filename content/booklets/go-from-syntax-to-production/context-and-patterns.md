@@ -1164,9 +1164,9 @@ goroutineleak profile: total 100
 ```
 
 There it is, with the file and the line, on the first evening instead of the
-seventeenth. `go tool pprof -list firstAnswer` with the same address prints the
-source, with the count next to the line. It also leaves a copy of the profile in
-`~/pprof`.
+seventeenth. `go tool pprof -list firstAnswer` with the same address, but
+without `?debug=1`, prints the source, with the count next to the line. It also
+leaves a copy of the profile in `~/pprof`.
 
 > [!NOTE]
 > Go 1.28: the first release candidate, 1.28rc1, gave the same results in all
@@ -1178,7 +1178,7 @@ source, with the count next to the line. It also leaves a copy of the profile in
 Then Ines put Joost's phone back into his jacket. In chapter 8 he never
 answered, and his goroutine sat in `ask`, waiting for his reply channel. The
 server keeps that channel in a map, for the day he finds the phone. Again 50
-orders:
+orders, to `/v2/offer`:
 
 ```text
 $ go run ./patterns/leaky Joost
@@ -1195,7 +1195,7 @@ would send into it if he said yes. As long as he might, somebody might still get
 to `accepted`, and nobody can prove that Aya is stuck.
 
 ```mermaid
-flowchart LR
+flowchart TD
   accTitle: How one waiting goroutine hides another
   accDescr: The server reaches Joost's reply channel through its map. The goroutine that waits on it counts as alive. It holds the accepted channel, so the goroutine that is stuck sending on accepted counts as alive too.
   S["server's map"] --> R["Joost's reply channel"]

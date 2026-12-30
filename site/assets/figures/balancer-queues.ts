@@ -128,7 +128,7 @@ function simulate(policy: Policy, failFast: boolean): Result {
     p99: Math.round(ok[Math.min(ok.length - 1, Math.floor(0.99 * ok.length))]),
     errors: tenth(done.filter(r => r.error).length),
     share,
-    slow: Math.round((share[4] + share[5]) * 10) / 10,
+    slow: tenth(done.filter(r => SPEED[r.s] < 1).length),
     depth,
     peak: depth.map(series => Math.max(...series)),
   };

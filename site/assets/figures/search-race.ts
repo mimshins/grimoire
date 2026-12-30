@@ -191,7 +191,7 @@ class SearchRace extends HTMLElement {
       bar.classList.toggle("done", arrived);
       bar.classList.toggle("dropped", dropped);
       row.querySelector<HTMLElement>(".now")!.style.left =
-        `${(now / END) * 99}%`;
+        `calc(${(now / END) * 100}% - 1px)`;
     });
     root.querySelector(".readout")!.textContent = message;
     for (const button of root.querySelectorAll("button")) {

@@ -70,14 +70,14 @@ flowchart LR
   accTitle: The restaurant page before and after this chapter
   accDescr: Before, the page service reads Redis and Postgres, and the menu service must write to both. After, both services use only Postgres, which holds the orders and the cached pages.
   subgraph Before
-    A1[Page service] --> R1[Redis]
-    A1 --> P1[(Postgres)]
-    M1[Menu service] --> P1
-    M1 --> R1
+    A1[Page service] -->|"reads"| R1[Redis]
+    A1 -->|"reads"| P1[(Postgres)]
+    M1[Menu service] -->|"writes"| P1
+    M1 -->|"writes"| R1
   end
   subgraph After
-    A2[Page service] --> P2[(Orders and cached pages)]
-    M2[Menu service] --> P2
+    A2[Page service] -->|"reads"| P2[(Orders and cached pages)]
+    M2[Menu service] -->|"writes"| P2
   end
 ```
 

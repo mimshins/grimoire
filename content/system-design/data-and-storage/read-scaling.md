@@ -358,8 +358,8 @@ series:
 source: Model, `scripts/experiments/read-scaling.ts`.
 ```
 
-_Figure: Each replica helps less than the one before, and the curve flattens at
-the share writes take — 30% at 1,500 writes/s, 70% at 3,500._
+_Figure: After the second, each replica helps less than the one before, and the
+curve flattens at the share writes take — 30% at 1,500 writes/s, 70% at 3,500._
 
 **Step 4 — Check the failures.**
 

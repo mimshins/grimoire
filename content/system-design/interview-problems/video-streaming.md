@@ -353,7 +353,8 @@ flowchart TD
     E --> F[Write manifest, mark ready]
 ```
 
-_Figure: The video takes as long as its slowest chunk, not the sum of them._
+_Figure: With a free worker for every chunk, the video takes as long as its
+slowest chunk, not the sum of them._
 
 A _scheduler_ keeps the graph in a database: which tasks are done, and which are
 now free to start. It puts free tasks on the queue. A worker renews its claim

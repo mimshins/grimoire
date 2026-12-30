@@ -337,8 +337,8 @@ flowchart TB
     R -.-> L2
 ```
 
-_Figure: Writes only ever append and flush. Compaction does the sorting work
-later, and reads have several places to look._
+_Figure: Writes only ever append and flush. Compaction merges the files later,
+and reads have several places to look._
 
 Order 42 is written as `paid`, and a flush puts it in an SSTable. An hour later
 it becomes `returned`. The new value goes into the memtable, and the old file

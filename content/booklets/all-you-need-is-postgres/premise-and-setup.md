@@ -105,8 +105,8 @@ Postgres, and Andrew Pavlo reviewed two decades of databases that set out to
 replace the relational model. Their finding is that SQL kept absorbing the good
 ideas of its challengers, and they expect that to go on.[^goes-around] JSON
 documents and vector indexes are the recent examples. Text search gets a mixed
-review. Its features are on par with the specialists, they find, and they still
-wish it had a better story. We will see that for ourselves in
+review. Its features are generally on par with the specialists, they find, and
+they still wish it had a better story. We will see that for ourselves in
 [chapter 13](./full-text-search.md).
 
 | Part of the stack                 | Often this             | In this book                            | Chapter |
@@ -182,6 +182,9 @@ files are in the book's `code` directory. Start with these four:
 - [`check.sql`](./code/check.sql) proves that your copy matches ours.
 
 ### Start the database
+
+These are the lines of `compose.yaml` that matter here. The file also names the
+project, declares the volume, and has a health check.
 
 ```yaml
 services:

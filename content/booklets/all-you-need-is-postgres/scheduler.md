@@ -988,7 +988,7 @@ Answers are in [appendix A](./solutions.md).
    again.
 6. **Medium.** The commission on 23 November was wrong, and the invoices for
    that day must be written again. Do it in one transaction, without touching
-   the other days, and so that the dashboard shows the run as open until it is
+   the other days, and so that `schedule_runs` shows the run as open until it is
    done.
 7. **Medium.** Every one of the 2,000 restaurants gets a nightly report of its
    own. Insert 2,000 schedules that are spread over the hour after 02:30, so

@@ -519,7 +519,7 @@ that no event mentions.
 ```mermaid
 sequenceDiagram
   accTitle: A refund reaches the rollup
-  accDescr: The payment and its event commit together. The consumer reads the event, computes the whole day from the orders, and replaces the row together with its offset. The same event later gives the same row.
+  accDescr: The refund and its event commit together. The consumer reads the event, computes the whole day from the orders, and replaces the row together with its offset. The same event later gives the same row.
   participant S as Payments
   participant P as Main tables
   participant C as Consumer

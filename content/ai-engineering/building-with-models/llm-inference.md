@@ -361,7 +361,7 @@ rarely at peak. The same five GPUs cost more per token when they wait:
 
 ```chart
 type: bar
-title: Cost per million output tokens for five GPUs
+title: Dollars per million output tokens for five GPUs
 subtitle: Average traffic as a share of the 10 requests per second peak
 labels: ["100%", "50%", "30%", "10%"]
 series:

@@ -857,7 +857,7 @@ Go counts an untracked file as a change. The cure is `/dist/` in your
 `.gitignore`.
 
 ```mermaid
-flowchart LR
+flowchart TB
   accTitle: What one release command does
   accDescr: A tag on a clean commit goes into six builds. The builds become archives, the archives are listed in a checksum file, the checksum file is signed, and everything is published.
   T[Tag on a clean commit] --> B[Six builds]

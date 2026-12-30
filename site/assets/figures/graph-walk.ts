@@ -155,7 +155,11 @@ class GraphWalk extends HTMLElement {
       const [, x1, y1] = NODES[e.from]!;
       const [, x2, y2] = NODES[e.to]!;
       const cls = walked.has([e.from, e.to].toSorted().join()) ? "walked" : "";
-      return `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text class="edge" x="${(x1 + x2) / 2 + (x1 === x2 ? 24 : 0)}" y="${(y1 + y2) / 2 - (x1 === x2 ? 0 : 7)}">${e.label}</text>`;
+      // Every slanted line falls toward its target, so the side it leads to is
+      // clear above the line: move the label there by half its width.
+      const shift =
+        x1 === x2 ? 24 : Math.sign(x2 - x1) * (6 + e.label.length * 2.7);
+      return `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text class="edge" x="${(x1 + x2) / 2 + shift}" y="${(y1 + y2) / 2 - (x1 === x2 ? 0 : 7)}">${e.label}</text>`;
     });
     const boxes = [...used].map(id => {
       const [name, x, y] = NODES[id]!;

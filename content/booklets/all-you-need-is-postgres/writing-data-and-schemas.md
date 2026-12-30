@@ -1131,10 +1131,10 @@ look, then write            12      8      0     20
 Twelve parties have a confirmation for one table. Our connection pool has twelve
 connections, so twelve guests looked before the first one wrote.
 
-Remove the call to `warmUp` in that program, and the same code confirmed exactly
-one guest in each of our runs. The pool then opens its connections one by one,
-and the first guest is finished before the second has connected. This is how the
-original test passed.
+Remove the call to `warmUp` in that program, and the bug mostly hides. In three
+of our four runs the same code confirmed exactly one guest, and in the other one
+three. The pool then has to open its connections first, and one guest is usually
+finished before the next has connected. This is how the original test passed.
 
 ### Step 2: take turns
 

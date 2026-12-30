@@ -64,7 +64,7 @@ const CONTROLS: Control[] = [
 const styles = new CSSStyleSheet();
 styles.replaceSync(`
   :host { display: block; font: 0.75rem/1.5 var(--font-mono); color: var(--text-2); }
-  .controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.5rem 1.25rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); color: var(--text); }
+  .controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 0.5rem 1.25rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); color: var(--text); }
   .controls label { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 4.5rem; gap: 0.5rem; align-items: center; }
   input { width: 100%; margin: 0; accent-color: var(--accent); }
   input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

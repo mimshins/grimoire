@@ -31,13 +31,13 @@ function run(capacity: number) {
   let fullAt = null;
   let emptyAt = null;
   let peakEnd = null;
-  const waitAtMinute = [];
+  const waits = [];
   const total = PEAK.seconds + AFTER.seconds;
   const steps = Math.round(total / STEP);
   for (let i = 0; i <= steps; i++) {
     const t = i * STEP;
-    if (i % Math.round(120 / STEP) === 0) {
-      waitAtMinute.push(Math.round((backlog / DRAIN) * 10) / 10);
+    if (i % Math.round(150 / STEP) === 0) {
+      waits.push(Math.round((backlog / DRAIN) * 10) / 10);
     }
     if (i === steps) break;
     const rate = t < PEAK.seconds ? PEAK.rate : AFTER.rate;
@@ -56,7 +56,7 @@ function run(capacity: number) {
       peakEnd = { backlog, rejected, offered };
     }
   }
-  return { waitAtMinute, fullAt, emptyAt, peakEnd };
+  return { waits, fullAt, emptyAt, peakEnd };
 }
 
 const round = (value: number) => Math.round(value);
@@ -90,6 +90,6 @@ console.log(
   `  rejected per second once full: ${PEAK.rate - DRAIN} of ${PEAK.rate} (${(((PEAK.rate - DRAIN) / PEAK.rate) * 100).toFixed(1)}%)`,
 );
 console.log("");
-console.log("Chart: wait of an event arriving at minute 0, 2, ..., 20 (s)");
-console.log(`  unbounded: [${unbounded.waitAtMinute.join(", ")}]`);
-console.log(`  bounded:   [${bounded.waitAtMinute.join(", ")}]`);
+console.log("Chart: wait of an event arriving at minute 0, 2.5, ..., 20 (s)");
+console.log(`  unbounded: [${unbounded.waits.join(", ")}]`);
+console.log(`  bounded:   [${bounded.waits.join(", ")}]`);

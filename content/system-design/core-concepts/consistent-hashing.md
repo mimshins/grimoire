@@ -94,7 +94,7 @@ guide:
     outlined keys all sit in one arc, the one the new node took over."
   - "**Virtual nodes** give every node eight positions instead of one. The small
     squares on the ring are the extra positions. Watch the arcs, and the counts
-    on the right, even out."
+    in the list, even out."
 ```
 
 _Figure: Add a node and watch what moves. Only the keys between the new node and

@@ -774,12 +774,12 @@ differ.[^blog-when] Two copies are fine. At the third, look whether they are the
 same.
 
 ```mermaid
-flowchart LR
+flowchart TD
   accTitle: Deciding whether to write a type parameter
   accDescr: First look in slices, maps and cmp. If the code differs by type or only calls methods, use an interface. If there are fewer than three uses today, write a plain function. Otherwise use a type parameter.
-  A{"In slices,<br/>maps, cmp?"} -- no --> B{"Same code for<br/>every type?"}
-  B -- yes --> C{"Only calls<br/>methods?"}
-  C -- no --> D{"Three uses<br/>today?"}
+  A["In slices,<br/>maps, cmp?"] -- no --> B["Same code for<br/>every type?"]
+  B -- yes --> C["Only calls<br/>methods?"]
+  C -- no --> D["Three uses<br/>today?"]
   D -- yes --> G["Type parameter"]
   A -- yes --> S["Use it"]
   B -- no --> I["Interface"]

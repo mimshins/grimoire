@@ -133,7 +133,7 @@ guide:
     outlined row is the current step. A cell names the state and, below it,
     whether that process still holds its locks."
   - "**PREPARED** (amber outline) has voted yes and waits. **IN DOUBT** (red
-    outline) is prepared with the coordinator down: it can do nothing."
+    outline) is prepared with the coordinator down: it cannot decide alone."
   - "**COMMITTED** (green outline) and **ABORTED** (gray outline) are final.
     Their locks are released."
   - "**P2 votes** makes one participant vote no. **coordinator crashes** picks

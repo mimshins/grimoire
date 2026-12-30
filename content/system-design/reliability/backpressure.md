@@ -324,14 +324,14 @@ seconds of peak (2,000 ÷ 200), and from then on every accepted event waits abou
 type: line
 title: Wait of an event arriving at each moment
 subtitle: Seconds. A 10-minute peak at 1,200/s, then 600/s, with a drain of 1,000/s
-labels: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20]
+labels: [0, 2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20]
 xLabel: Minutes
 yLabel: Seconds
 series:
   - name: Unbounded queue
-    values: [0, 24, 48, 72, 96, 120, 72, 24, 0, 0, 0]
+    values: [0, 30, 60, 90, 120, 60, 0, 0, 0]
   - name: Bounded at 2,000
-    values: [0, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0]
+    values: [0, 2, 2, 2, 2, 0, 0, 0, 0]
 source: Fluid model, `scripts/experiments/backpressure.ts`.
 ```
 

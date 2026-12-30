@@ -56,7 +56,6 @@ styles.replaceSync(`
   dd { margin: 0; color: var(--text); font-size: 1rem; }
   i { flex: none; width: 10px; height: 10px; box-sizing: border-box; }
   .k-right { background: var(--series-1); }
-  .k-wrong { border: 1px solid var(--series-2); background: var(--series-2); height: 4px; }
   .k-declined { border: 1px dashed var(--border-strong); }
   p { margin: 0; min-height: 7.5em; color: var(--text); }
   @media print { .controls { display: none; } }
@@ -77,7 +76,7 @@ const TEMPLATE = `
   </svg>
   <dl>
     <div><dt><i class="k-right"></i>right</dt><dd data-key="right"></dd></div>
-    <div><dt><i class="k-wrong"></i>wrong</dt><dd data-key="wrong"></dd></div>
+    <div><dt><i><svg viewBox="0 0 10 10" aria-hidden="true"><rect class="wrong" x="0.5" y="0.5" width="9" height="9"/></svg></i>wrong</dt><dd data-key="wrong"></dd></div>
     <div><dt><i class="k-declined"></i>declined</dt><dd data-key="declined"></dd></div>
     <div><dt>total cost</dt><dd data-key="cost"></dd></div>
   </dl>

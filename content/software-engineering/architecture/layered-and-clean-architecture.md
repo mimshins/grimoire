@@ -162,8 +162,9 @@ guide:
     others. This is the worst case, a change to what the module exposes."
   - "**Invert the dependency** moves the interface into Orders and turns one
     arrow around."
-  - "Try it: keep the DB driver selected and invert. Then pick the order rule and
-    invert again: now SqlOrders is the one that follows."
+  - "Try it: keep the DB driver selected and invert. Then pick the order rule:
+    now SqlOrders is one of the modules that follow. Press the button again, and
+    it no longer does."
 ```
 
 _Figure: Inversion does not remove a dependency. It chooses which side is

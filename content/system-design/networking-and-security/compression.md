@@ -356,10 +356,10 @@ guide:
     datacenter link. Then pick the 155 B reply, and the JPEG-like bytes."
 ```
 
-_Figure: Compression wins big for large text on slow links, and loses on tiny
-bodies, fast links, and already-compressed media._
+_Figure: Compression wins big for large text on slow links. On tiny bodies, fast
+links, and already-compressed media, it gains little or loses._
 
-The figure opens with Brotli 5, at about 15 ms against 82 ms. Move the level to
+The figure opens with Brotli 5, at about 16 ms against 82 ms. Move the level to
 **max**. The body gets smaller, but the lane grows to about 97 ms, which is
 slower than sending the page as is. Even at 1 Mbps, level 11 needs about 206 ms
 and level 5 about 147 ms.

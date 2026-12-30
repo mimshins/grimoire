@@ -127,7 +127,7 @@ If you have written Go before, you know `encoding/json`. Go 1.27 put two
 packages next to it.[^notes]
 
 ```mermaid
-flowchart LR
+flowchart TD
   accTitle: How the three JSON packages relate
   accDescr: v2 maps values to JSON. jsontext maps JSON to bytes. v1 calls v2.
   O[encoding/json] -->|old habits as options| V[encoding/json/v2]
@@ -932,7 +932,7 @@ The reasons to move are the strict defaults, and only having to remember one set
 of rules. Here's her route:
 
 ```mermaid
-flowchart LR
+flowchart TD
   accTitle: The six steps from v1 to v2
   accDescr: Upgrade, pin bytes, find methods, call v2 like v1, compare and flip, turn the list around.
   A[Upgrade to 1.27] --> B[Freeze the bytes]

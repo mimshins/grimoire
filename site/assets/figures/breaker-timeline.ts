@@ -71,7 +71,7 @@ const TEMPLATE = `
     <label data-breaker>open for <select data-key="openFor"><option value="2">2 ticks</option><option value="4">4 ticks</option><option value="6">6 ticks</option><option value="8">8 ticks</option></select></label>
     <label><input type="checkbox" data-key="off"> no breaker</label>
   </div>
-  <svg viewBox="0 0 328 116" role="img"></svg>
+  <svg viewBox="0 -4 328 120" role="img"></svg>
   <p class="readout" role="status"></p>
   <p class="tally"></p>`;
 

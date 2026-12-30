@@ -411,7 +411,7 @@ flowchart TD
     accDescr: The moved report, its use of the primary database, and a smaller pool together starved checkout. Missing visibility prolonged it, and the restart step made it worse.
     A[Report moved to<br/>14:00, on the<br/>primary] --> D[Checkout cannot<br/>get a connection]
     C[Pool cut from<br/>40 to 20] --> D
-    H[Job changes<br/>missing from<br/>deploy log] -->|hid the cause| D
+    H[Job changes<br/>missing from<br/>deploy log] -->|made it last| D
     D --> E[Runbook says<br/>restart everything]
     E --> G[Reconnect storm,<br/>60% fail]
 ```
@@ -591,7 +591,7 @@ is unlikely to bring a lasting improvement.
 [^hibbert]:
     Hibbert and others. "Are root cause analyses recommendations effective and
     sustainable? An observational study." International Journal for Quality in
-    Health Care 30(2), 2018. <https://doi.org/10.1093/intqhc/mzx181>
+    Health Care 30(2), 2018 (abstract). <https://doi.org/10.1093/intqhc/mzx181>
 
 [^pope]:
     Pope, Sillito. "Characterizing Post-Incident Software Evolution."

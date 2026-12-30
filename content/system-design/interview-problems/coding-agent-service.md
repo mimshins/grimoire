@@ -258,7 +258,7 @@ laptop.
 ```mermaid
 flowchart TD
     accTitle: One machine per task
-    accDescr: The API server queues a task and the scheduler gives it a microVM that holds both the agent loop and the code. All traffic from the microVM passes through proxies that hold the keys.
+    accDescr: The API server queues a task and the scheduler gives it a microVM that holds both the agent loop and the code. The microVM sends events to the API server, and reaches the model, Git, and packages only through proxies that hold the keys.
     U[Browser] <--> A[API server]
     A --> Q[Queue and scheduler]
     Q --> V[MicroVM with<br/>loop and code]
@@ -401,7 +401,7 @@ replay, so model calls must be wrapped as recorded steps[^temporal].
 ```mermaid
 flowchart TD
     accTitle: Many sandboxes per task
-    accDescr: A workflow engine runs a planner, then several agents in separate sandboxes at once, then a merge step, then checks and the pull request.
+    accDescr: A workflow engine runs a planner, then several agents in separate sandboxes at once, then a merge step, then a review, the checks, and the pull request.
     T[Task] --> P[Planner]
     P --> A[Agent and sandbox 1]
     P --> B[Agent and sandbox 2]
@@ -409,7 +409,7 @@ flowchart TD
     A --> M[Merge]
     B --> M
     C --> M
-    M --> K[Checks and<br/>pull request]
+    M --> K[Review, checks,<br/>pull request]
 ```
 
 _Figure: The parts run at the same time and meet at one merge, which is where

@@ -88,8 +88,8 @@ sequenceDiagram
     C-->>R: 10
 ```
 
-_Figure: After a crash, or a timeout calling the cache, the commit stands and
-the only process that knew about the delete is gone._
+_Figure: After a crash, the commit stands and the only process that knew about
+the delete is gone. A timeout calling the cache can lose the delete too._
 
 ### Two obvious fixes that make it worse
 

@@ -295,7 +295,7 @@ It prints the same ten lines. The counter says 1 where it used to say 400.
             ┌─ page 1 ─────────────┐ ┌─ page 2 ─────────────┐     ┌─ 400 ─┐
  archive    │ 500 shifts           │ │ 500 shifts           │ ... │       │
             └──────────────────────┘ └──────────────────────┘     └───────┘
- loop       s s s s s s s break
+ loop       s s s s s s ... s break
  request    ↑ for shift 1            ↑ only for shift 501
 ```
 

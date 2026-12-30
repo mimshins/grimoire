@@ -193,9 +193,10 @@ $ go run -tags broken ./channels/trouble winners
 14 of 100000 orders went to more than one courier
 ```
 
-It was somewhere between 10 and 21 each time we ran it. Real couriers don't tap
-within the same few nanoseconds, so in production this would be rarer, and
-harder to repeat. The race detector finds it at once, and
+The number changes from run to run. We've seen 2, and we've seen 27, and with
+two cores in place of four it was more than 40. Real couriers don't tap within
+the same few nanoseconds, so in production this would be rarer, and harder to
+repeat. The race detector finds it at once, and
 [chapter 9](./sync-and-memory-model.md) is about this kind of bug.
 
 `asking.Go` belongs to a `sync.WaitGroup`, which counts goroutines so that

@@ -363,8 +363,9 @@ guide:
   - "**history** is what earlier steps left behind, 2,000 tokens each."
   - "**The two bars** show the request against the limit. A bar marked
     'over by' does not fit."
-  - "**The sentence below** gives the total input read so far, and names
-    anything the task needs that you left out."
+  - "**The sentence below** gives the total input read so far, or the turn at
+    which the request stopped fitting. It also names anything the task needs
+    that you left out."
   - "Try this: move **tool definitions** to on demand and watch both turns
     shrink. Then leave out the **review runbook** and move the turn below 12 and
     back, and watch the sentence below."

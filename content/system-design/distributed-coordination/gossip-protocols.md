@@ -111,7 +111,7 @@ from a tenth to nine tenths, and 5.1 for the last tenth.
 ```chart
 type: line
 title: Rounds until every node knows
-subtitle: Mean of 400 runs; each node that knows tells `fanout` random peers
+subtitle: "Mean of 400 runs. Fanout: random peers each informed node tells per round"
 labels: [16, 64, 256, "1,024", "4,096", "16,384"]
 xLabel: Nodes in the cluster (each step is four times the last)
 yLabel: Rounds

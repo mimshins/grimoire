@@ -47,7 +47,7 @@ for p in "paid dispatch-flat" "bonus-flat dispatch-flat" \
 	with "$1" "$2" "$here/$1.patch"
 	[ -z "$(gofmt -l .)" ]
 	go vet $tags ./...
-	# The blind test passes most of the time, and that is its point.
+	# The blind test can pass without the lock, and that is its point.
 	[ "$1" = blind ] || go test -count=1 $tags ./... >/dev/null
 	echo "$1: ok, $(git apply --numstat "$here/$1.patch" |
 		awk '{f++; a+=$1; d+=$2} END {print f " files, " a "+ " d "-"}')"

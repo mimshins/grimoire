@@ -77,7 +77,7 @@ sequenceDiagram
     P->>M: heartbeat
     Note over P: fails
     Note over M: 1 detect, 2 decide
-    M-xP: fence
+    M->>P: fence
     M->>S: 3 promote
     M-)C: 4 redirect
     C->>S: requests
